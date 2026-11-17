@@ -46,18 +46,18 @@
      "bump_scale": 1.0
     }
    ],
-   "note": "soldier_rifle. Rigged (10 clips): the mesh at rest lies along Z, the muzzle down. The Icosphere helper goes.",
+   "note": "soldier_rifle. Rigged (10 clips): the mesh at rest lies along Z, the muzzle down. The Icosphere helper goes. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end.",
    "double_sided": false,
    "points_m": {
     "grip": [
      0.0017,
-     0.1979,
-     0.1206
+     0.2332,
+     0.0625
     ],
     "support": [
      0.0017,
      -0.1392,
-     0.1833
+     0.1378
     ],
     "muzzle": [
      0.0017,
@@ -71,8 +71,8 @@
      "name": "grip",
      "at": [
       0.0017,
-      0.1979,
-      0.1206
+      0.2332,
+      0.0625
      ]
     },
     {
@@ -80,7 +80,7 @@
      "at": [
       0.0017,
       -0.1392,
-      0.1833
+      0.1378
      ]
     },
     {
@@ -140,18 +140,18 @@
      "bump_scale": 1.0
     }
    ],
-   "note": "soldier_gas. Rigged: the mesh at rest lies along Z, the muzzle down. The three 38 mm rounds and the Icosphere helper go. The grip: low on the rear grip, 6.2 cm (the grip ends there). The support point: the front vertical grip. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm).",
+   "note": "soldier_gas. Rigged: the mesh at rest lies along Z, the muzzle down. The three 38 mm rounds and the Icosphere helper go. The grip: low on the rear grip, 6.2 cm (the grip ends there). The support point: the front vertical grip. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end.",
    "double_sided": false,
    "points_m": {
     "grip": [
      0.0,
-     0.0545,
-     0.0331
+     0.0589,
+     0.0049
     ],
     "support": [
      -0.0,
      -0.2754,
-     0.0639
+     0.0023
     ],
     "muzzle": [
      -0.0,
@@ -165,8 +165,8 @@
      "name": "grip",
      "at": [
       0.0,
-      0.0545,
-      0.0331
+      0.0589,
+      0.0049
      ]
     },
     {
@@ -174,7 +174,7 @@
      "at": [
       -0.0,
       -0.2754,
-      0.0639
+      0.0023
      ]
     },
     {
@@ -503,18 +503,18 @@
      "bump_scale": 1.0
     }
    ],
-   "note": "soldier_grenades (frag). The grip: the lower edge of the stock's wrist, 7.0 cm (the wood ends there). The support point: the wooden fore-end. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm).",
+   "note": "soldier_grenades (frag). The grip: the lower edge of the stock's wrist, 7.0 cm (the wood ends there). The support point: the wooden fore-end. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end.",
    "double_sided": false,
    "points_m": {
     "grip": [
      0.0,
-     0.1486,
-     0.0165
+     0.1409,
+     -0.0204
     ],
     "support": [
      0.0,
      -0.1435,
-     0.0596
+     -0.0019
     ],
     "muzzle": [
      -0.0,
@@ -528,8 +528,8 @@
      "name": "grip",
      "at": [
       0.0,
-      0.1486,
-      0.0165
+      0.1409,
+      -0.0204
      ]
     },
     {
@@ -537,7 +537,7 @@
      "at": [
       0.0,
       -0.1435,
-      0.0596
+      -0.0019
      ]
     },
     {
@@ -623,13 +623,13 @@
      "bump_scale": 1.0
     }
    ],
-   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Low on the grip: 8.5 cm. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm).",
+   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Low on the grip: 8.5 cm. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end.",
    "double_sided": false,
    "points_m": {
     "grip": [
      0.0002,
-     0.0657,
-     0.0229
+     0.0705,
+     0.0063
     ],
     "muzzle": [
      0.0002,
@@ -643,8 +643,8 @@
      "name": "grip",
      "at": [
       0.0002,
-      0.0657,
-      0.0229
+      0.0705,
+      0.0063
      ]
     },
     {
@@ -864,18 +864,18 @@
      "bump_scale": 1.0
     }
    ],
-   "note": "soldier_shotgun. The support point: the rear of the pump (the T49 soldier's left arm did not reach the middle, 3.2 cm short). The grip: the stock's wrist, 8.5 cm. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm).",
+   "note": "soldier_shotgun. The support point: the rear of the pump (the T49 soldier's left arm did not reach the middle, 3.2 cm short). The grip: the stock's wrist, 8.5 cm. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end.",
    "double_sided": false,
    "points_m": {
     "grip": [
      -0.0009,
      0.2106,
-     0.0869
+     0.0489
     ],
     "support": [
      -0.0009,
      -0.1117,
-     0.1348
+     0.0737
     ],
     "muzzle": [
      -0.0009,
@@ -890,7 +890,7 @@
      "at": [
       -0.0009,
       0.2106,
-      0.0869
+      0.0489
      ]
     },
     {
@@ -898,7 +898,7 @@
      "at": [
       -0.0009,
       -0.1117,
-      0.1348
+      0.0737
      ]
     },
     {

@@ -404,7 +404,8 @@ namespace GlorifiedBody.Automation
             {
                 Transform hand = animator.GetBoneTransform(bone);
                 if (hand == null || from == null) continue;
-                float top = float.MinValue, bottom = float.MaxValue;
+                float top = float.MinValue, bottom = float.MaxValue, knuckles = float.MinValue;
+                float wristAlong = (Quaternion.Inverse(gun.Model.rotation) * (hand.position - from.position)).z;
                 int n = 0;
                 foreach (SkinnedMeshRenderer smr in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
@@ -420,12 +421,13 @@ namespace GlorifiedBody.Automation
                         if (weight < 0.5f) continue;
                         Vector3 local = Quaternion.Inverse(gun.Model.rotation) * (smr.transform.TransformPoint(v[i]) - from.position);
                         top = Mathf.Max(top, local.y);
+                        if (local.z > wristAlong + 0.03f) knuckles = Mathf.Max(knuckles, local.y); // ahead of the wrist: the fingers, not the cuff
                         bottom = Mathf.Min(bottom, local.y);
                         n++;
                     }
                     Destroy(baked);
                 }
-                if (n > 0) sb.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "; {0} top {1:+0.000;-0.000} bottom {2:+0.000;-0.000} m", label, top, bottom));
+                if (n > 0) sb.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "; {0} top {1:+0.000;-0.000} (ahead of the wrist {3:+0.000;-0.000}) bottom {2:+0.000;-0.000} m", label, top, bottom, knuckles));
             }
             return sb.ToString();
         }

@@ -1,6 +1,8 @@
 # 2026-11-17: the T51 stock weapons in the hands, and the shield strike
 
-Bruno: "yes, stock shield and scalpel first", then "once the grip is fixed, import the guns into the game as well".
+Bruno: "yes, stock shield and scalpel first", then "once the grip is fixed, import the guns into the game as well", then
+on the shots: "the shield trooper ... has the hand covering the pistol entirely" and "both hands need to go lower to grip
+the weapon correctly".
 
 ## 1. The shield strike regression: no commit caused it
 
@@ -53,7 +55,28 @@ old pose and the vendor shield: `guard_shield` 2 of 337 frames cut (from swing 0
 
 - The power armour keeps the vendor guns (no T51 pick, Bruno: leave the armour).
 - W2b and W5a lie with the muzzle down once the rig is off: `pre_turn` 90 degrees about X.
-- The shotgun's left hand holds the rear of the pump: the T49 soldier's left arm did not reach the middle (3.2 cm short).
+- On the shotgun the left hand holds the rear of the pump: the left arm of the T49 soldier did not reach the middle (3.2 cm short).
+- The stock model is the first child of the root of the gun. Else the first `Renderer` under the gun was a flash
+  particle: `EnemyGun.Drop` sized the collider of a dropped gun by it, and `EnemyMoraleTests.Care_...` read the gun 9.29 m
+  from his hand (the test failed until this fix).
+
+## The hands on the grips
+
+The first grip points put the bore 5.5 cm over the palm point. The glove then covered the pistol (Bruno). The bot now
+measures the gloves (`HoldsPlaythrough.Fists`: the skinned vertices of each hand, in the frame of the gun):
+
+| Glove | Under the point | Over the point |
+|---|---|---|
+| soldier, right (grip) | 2.6 cm | 13.1 cm |
+| soldier, left (support) | 0.7 cm | 13.0 cm |
+| guard, right | 2.4 cm | 10.1 cm |
+| lab worker, right | 3.4 cm | 7.1 cm |
+| toll guard, right | 6.0 cm | 7.9 cm |
+
+The T49 gloves are about 15 cm tall and the point sits near their bottom. So each grip and support point now sits half a
+glove under the middle of what the hand holds. The middle of the glove is on the pistol grip or the wrist of the stock (right hand),
+and on the fore-end or the pump (left hand). The bore is now about 10 cm over the grip point of the pistol, as the vendor
+pistol had (10.3 cm). The shots: the slide, the receivers and the pump show over the gloves.
 - The shield: the black shield with the window (one of three in the file, PROPOSED). Its faces look to +Y in the file,
   not -Y as the T51 README says: turn 180. The window is a cutout (3.5 % of its area), so the shield casts a shadow.
 - The scalpel has the NoAI mark. It was measured by numbers only (the blade is the thin end). Nobody looked at a
@@ -73,11 +96,21 @@ back), and the forearm missed the real one by 12 to 15 cm. Now (`EnemyGun.Suppor
 
 ## Proof
 
-RESULTS_HERE
+- Bot `holds` (AI TEST), the final prefabs: PASS, 26 of 26 (`runs/20261117-203025-play-447813/`). The strike, every
+  frame: `guard_shield` 316 frames clear, `soldier_shield` 246, `labworker_knife` 174. The rest, walk and aim of both
+  shield kinds: the wrist on the handle 0.000 m, the forearm on the cuff 0.000 m. Every gun 0.0 degrees from Invector's
+  grip, and the barrel within 1 degree of the aim (the shotgun 3.9, a pass).
+- The same 26 of 26 in the three runs before it, with the per-frame check (`20261117-195056`, `-202330`, `-202619`).
+- PlayMode `EnemyAiTests`, `ArmedCivilianTests`, `HumanShieldTests`, `RagdollTests`, `CharacterTests`, `BatonTests`,
+  `CivilianEscortTests`, `EnemyMoraleTests`, `ShotSoundTests`, `FloorShieldTests`: 89 of 89
+  (`runs/20261117-201213-test-playmode-440946/`). That run used the grip points before the last move down. Bruno
+  stopped the run on the final points, so the final points have the bot only.
+- Shots, before and after at the same angles: `~/MEGA/glorified/renders/game/stock_weapons_2026-11-17/`.
 
 ## Still open
 
 - The shield pick (one of three in W7a) and the strap turn back (20 and 25 degrees): PROPOSED.
 - The T51 README, section "The Blender check", says W7a faces -Y. The file says +Y. For the T51 record.
-- No finger bones: the glove is the grip.
+- No finger bones: the glove is the grip. Next (Bruno: "yes, add the finger bones"): finger bones on the armed
+  classes, so Invector's clips curl the fingers round the grip.
 - W8a (the 40 mm round) and W9a (the smoke canister) are not in the game yet: the rounds in flight are the vendor ones.

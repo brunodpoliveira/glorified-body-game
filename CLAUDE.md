@@ -918,6 +918,20 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   poses on the class's rig (`HoldOffsets` upper body 0: rest, wind-up, thrust) and the sword's grip; the knife model's
   `grip` and `muzzle` points drive it, so a stock knife drops in. The bot `holds` also walks and strikes the shield and
   knife kinds and checks nothing cuts the body or crosses the face (`Clear`).
+- 2026-11-17, THE T51 STOCK WEAPONS (`devlog-notes/2026-11-17_stock_weapons_shield_strike.md`, Bruno: "stock shield and
+  scalpel first", "import the guns", "both hands need to go lower"): `tools/weapons_stock.sh` (the stock-prop Blender
+  step plus the hold points) -> `Assets/_Game/Art/Shared/Weapons/<thing>/PF_Weapon_<thing>.prefab`, the root at the grip,
+  the children `grip`, `muzzle`, `support`, `forearm` (`StockWeapons.BuildAll`, credits in that folder's CREDITS.md).
+  `InvectorEnemyFactory.StockGun` keeps the vendor gun's root (the Handler: `hold_offsets.asset` still fits), removes the
+  vendor meshes, and moves the vendor muzzle, flash and `leftHandIK` to the stock points; `StockKnife` (the scalpel, NoAI:
+  numbers only), `StockShield`. The power armour keeps the vendor guns. A grip or support point sits half a T49 glove
+  (5 to 6 cm) under the middle of what the hand holds (`HoldsPlaythrough.Fists` measures the gloves). THE SHIELD rides the
+  real cuff: the forearm from the elbow through the cuff to the handle (`EnemyShield.CuffLine`, `RestElbowLine`, the
+  strap turned back 20/25 degrees, PROPOSED). THE STRIKE CHECK samples every frame of the wind-up and the swing (one
+  frame-time-dependent sample passed or failed by chance: no commit caused the 14:52 fail). No vendor punch behind a
+  shield or with the knife (it turned his chest 70 degrees into the shield and the face). AFTER A NEW WEAPON MODEL: its
+  points in `tools/weapons_stock.json`, `tools/weapons_stock.sh`, `BuildT49EnemyPrefabs`, restore
+  `Assets/_Game/AI/FSM_GB_Soldier.asset` (regenerated), then the bot `holds`.
 - 2026-11-06, day, MK AS AMMUNITION (`devlog-notes/2026-11-06_mk_ammo_short_death_search.md`, Bruno: "that basically makes mk an ammo counter and the pills clips"): one MK bar for each power
   (`PsychicStats.Mk(kind)`; `Nalcon` reads the selected bar; only that bar shows on the HUD), no recharge, one capsule for each power (`DrugType.Nalcon`, `NalconFire`, `NalconLift`). Every point of MK spent fills
   SHORT (`ShortPerMkPoint`). A short can kill her (killer id `short`, its own death screen row); a second wind saves her and ends the short. SCARCITY and DEEP WELL change the cost. `FireTeam`: suppression
