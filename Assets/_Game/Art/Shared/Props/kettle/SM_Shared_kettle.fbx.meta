@@ -7,6 +7,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Shared_kettle_kettle_material
+    second: {fileID: 2100000, guid: 2552bf4dd1d7f8d2a8c04eaa3cbcd1a7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_kettle_metal_material
+    second: {fileID: 2100000, guid: 84c0e8f85d64db0c1b059503111089d5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Shared_kettle_vintage_electric_kettle
     second: {fileID: 2100000, guid: 868b8945d45435137b4e8a8226c9f612, type: 2}
   - first:

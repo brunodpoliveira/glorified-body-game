@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Shared_office_desk
     second: {fileID: 2100000, guid: 3d5d060fe6f1951e6821debffa4a809f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_office_desk_material
+    second: {fileID: 2100000, guid: 75dd2b0ffd3207a47b8c6afa63286c82, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_office_desk_material_1
+    second: {fileID: 2100000, guid: b7e15eead9904fd1e82b0860150e222d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Shared_till
+    second: {fileID: 2100000, guid: c072a6dd1daaebba6bbcb331f58ae72f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Shared_till_cashregister_01
     second: {fileID: 2100000, guid: 03685d4d80d5a040e94634edc86c6e21, type: 2}
   - first:

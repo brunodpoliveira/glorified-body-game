@@ -147,20 +147,20 @@
   },
   {
    "thing": "file_cabinet",
-   "code": "P4a",
+   "code": "P4d",
    "group": "file_cabinet",
-   "source": "P4a/P4a_e7fec8b453ef4105ace383dde017485c.glb",
+   "source": "P4d/P4d_f0742791a0ea432db1f432c24de83867.glb",
    "fbx": "file_cabinet/SM_Shared_file_cabinet.fbx",
    "mount": "floor",
-   "turn": -90,
-   "scale": 1.013885,
-   "tris_source": 1432,
-   "tris": 1432,
+   "turn": 0,
+   "scale": 0.939928,
+   "tris_source": 2227,
+   "tris": 2227,
    "budget": 8000,
    "size_m": [
-    0.487,
-    0.783,
-    1.0
+    0.44,
+    0.512,
+    1.32
    ],
    "materials": [
     {
@@ -169,7 +169,8 @@
      "maps": {
       "BaseColor": "T_Shared_file_cabinet_BaseColor.png",
       "MetallicSmoothness": "T_Shared_file_cabinet_MetallicSmoothness.png",
-      "Normal": "T_Shared_file_cabinet_Normal.png"
+      "Normal": "T_Shared_file_cabinet_Normal.png",
+      "Occlusion": "T_Shared_file_cabinet_Occlusion.png"
      },
      "warnings": [],
      "tiling": [
@@ -186,12 +187,12 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.703,
+     "metal_mean": 0.108,
+     "smoothness_mean": 0.365,
      "bump_scale": 1.0
     }
    ],
-   "note": "",
+   "note": "T51 round 235 (Bruno: \"p4d, p6c, p33c, p36c,pc8e, p54a,p55a\"): five objects, all kept. NoAI mark",
    "double_sided": false
   },
   {
@@ -246,29 +247,29 @@
   },
   {
    "thing": "office_desk",
-   "code": "P6a",
+   "code": "P6c",
    "group": "office_desk",
-   "source": "P6a/metal_office_desk_1k.gltf",
+   "source": "P6c/P6c_18abda12d33b4231aa13f92a291c717e.glb",
    "fbx": "office_desk/SM_Shared_office_desk.fbx",
    "mount": "floor",
-   "turn": 0,
-   "scale": 1.0,
-   "tris_source": 6898,
-   "tris": 6898,
+   "turn": 180,
+   "scale": 0.67918,
+   "tris_source": 2824,
+   "tris": 2824,
    "budget": 8000,
    "size_m": [
-    2.0,
-    0.947,
-    0.788
+    2.701,
+    2.642,
+    1.8
    ],
    "materials": [
     {
-     "name": "M_Shared_office_desk",
-     "stem": "office_desk",
+     "name": "M_Shared_office_desk_material",
+     "stem": "office_desk_material",
      "maps": {
-      "BaseColor": "T_Shared_office_desk_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_office_desk_MetallicSmoothness.png",
-      "Normal": "T_Shared_office_desk_Normal.png"
+      "BaseColor": "T_Shared_office_desk_material_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_office_desk_material_MetallicSmoothness.png",
+      "Normal": "T_Shared_office_desk_material_Normal.png"
      },
      "warnings": [],
      "tiling": [
@@ -285,12 +286,39 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 0.099,
-     "smoothness_mean": 0.733,
+     "metal_mean": 0.354,
+     "smoothness_mean": 0.258,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_office_desk_material_1",
+     "stem": "office_desk_material_1",
+     "maps": {
+      "BaseColor": "T_Shared_office_desk_material_1_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_office_desk_material_1_MetallicSmoothness.png",
+      "Normal": "T_Shared_office_desk_material_1_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.065,
+     "smoothness_mean": 0.409,
      "bump_scale": 1.0
     }
    ],
-   "note": "",
+   "note": "T51 round 235: a cubicle desk, the open side to the front; the desk top near 0.75 m",
    "double_sided": false
   },
   {
@@ -918,30 +946,28 @@
   },
   {
    "thing": "wall_phone",
-   "code": "P13a",
+   "code": "T54",
    "group": "wall_phone",
-   "source": "P13a/P13a_d7efe01f8f51469c821407c9e248c519.glb",
+   "source": "../../T54_hybrid_and_unique_props/props/office_phone/office_phone_wall.glb",
    "fbx": "wall_phone/SM_Shared_wall_phone.fbx",
    "mount": "wall",
    "turn": 0,
-   "scale": 0.017538,
-   "tris_source": 1304,
-   "tris": 1304,
+   "scale": 1.0,
+   "tris_source": 76,
+   "tris": 76,
    "budget": 8000,
    "size_m": [
-    0.217,
-    0.216,
-    0.65
+    0.31,
+    0.06,
+    0.346
    ],
    "materials": [
     {
-     "name": "M_Shared_wall_phone",
-     "stem": "wall_phone",
+     "name": "M_Shared_wall_phone_phone_top",
+     "stem": "wall_phone_phone_top",
      "maps": {
-      "BaseColor": "T_Shared_wall_phone_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_wall_phone_MetallicSmoothness.png",
-      "Normal": "T_Shared_wall_phone_Normal.png",
-      "Occlusion": "T_Shared_wall_phone_Occlusion.png"
+      "BaseColor": "T_Shared_wall_phone_phone_top_BaseColor.png",
+      "Normal": "T_Shared_wall_phone_phone_top_Normal.png"
      },
      "warnings": [],
      "tiling": [
@@ -956,14 +982,104 @@
      ],
      "alpha_mode": "opaque",
      "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.001,
-     "smoothness_mean": 0.647,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
      "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_wall_phone_phone_side",
+     "stem": "wall_phone_phone_side",
+     "maps": {
+      "BaseColor": "T_Shared_wall_phone_phone_side_BaseColor.png",
+      "Normal": "T_Shared_wall_phone_phone_side_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_wall_phone_phone_plastic",
+     "stem": "wall_phone_phone_plastic",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.029999999329447746,
+      0.029999999329447746,
+      0.032999999821186066,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929
+    },
+    {
+     "name": "M_Shared_wall_phone_handset_front",
+     "stem": "wall_phone_handset_front",
+     "maps": {
+      "BaseColor": "T_Shared_wall_phone_handset_front_BaseColor.png",
+      "Normal": "T_Shared_wall_phone_handset_front_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_wall_phone_handset_rib",
+     "stem": "wall_phone_handset_rib",
+     "maps": {
+      "BaseColor": "T_Shared_wall_phone_handset_rib_BaseColor.png",
+      "Normal": "T_Shared_wall_phone_handset_rib_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.5
     }
    ],
-   "note": "",
+   "note": "T54 office phone (round 238, Bruno: \"It passes\"), the wall version; it replaces the stock P13a",
    "double_sided": false
   },
   {
@@ -2354,78 +2470,64 @@
   },
   {
    "thing": "kettle",
-   "code": "P33a",
+   "code": "P33c",
    "group": "kettle",
-   "source": "P33a/vintage_electric_kettle_1k.gltf",
+   "source": "P33c/P33c_d3258646c9884e66a77aab21049af932.glb",
    "fbx": "kettle/SM_Shared_kettle.fbx",
    "mount": "floor",
    "turn": 0,
-   "scale": 0.820371,
-   "tris_source": 14838,
-   "tris": 7839,
+   "scale": 0.014626,
+   "tris_source": 1821,
+   "tris": 1821,
    "budget": 8000,
    "size_m": [
-    0.263,
-    0.204,
+    0.154,
+    0.228,
     0.25
    ],
    "materials": [
     {
-     "name": "M_Shared_kettle_vintage_electric_kettle",
-     "stem": "kettle_vintage_electric_kettle",
-     "maps": {
-      "BaseColor": "T_Shared_kettle_vintage_electric_kettle_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_kettle_vintage_electric_kettle_MetallicSmoothness.png",
-      "Normal": "T_Shared_kettle_vintage_electric_kettle_Normal.png"
-     },
+     "name": "M_Shared_kettle_kettle_material",
+     "stem": "kettle_kettle_material",
+     "maps": {},
      "warnings": [],
      "tiling": [
       1.0,
       1.0
      ],
      "color": [
-      1,
-      1,
-      1,
-      1
+      0.012986999936401844,
+      0.012986999936401844,
+      0.012986999936401844,
+      1.0
      ],
      "alpha_mode": "opaque",
      "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.454,
-     "smoothness_mean": 0.568,
-     "bump_scale": 1.0
+     "metallic": 0.0,
+     "smoothness": 0.011011362075805664
     },
     {
-     "name": "M_Shared_kettle_vintage_electric_kettle_1",
-     "stem": "kettle_vintage_electric_kettle_1",
-     "maps": {
-      "BaseColor": "T_Shared_kettle_vintage_electric_kettle_1_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_kettle_vintage_electric_kettle_1_MetallicSmoothness.png",
-      "Normal": "T_Shared_kettle_vintage_electric_kettle_1_Normal.png"
-     },
+     "name": "M_Shared_kettle_metal_material",
+     "stem": "kettle_metal_material",
+     "maps": {},
      "warnings": [],
      "tiling": [
       1.0,
       1.0
      ],
      "color": [
-      1,
-      1,
-      1,
-      1
+      0.09976638108491898,
+      0.09416039288043976,
+      0.09416039288043976,
+      1.0
      ],
      "alpha_mode": "opaque",
      "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.454,
-     "smoothness_mean": 0.568,
-     "bump_scale": 1.0
+     "metallic": 0.0,
+     "smoothness": 0.8858612775802612
     }
    ],
-   "note": "",
+   "note": "T51 round 235: no textures",
    "double_sided": false
   },
   {
@@ -2537,29 +2639,29 @@
   },
   {
    "thing": "till",
-   "code": "P36a",
+   "code": "P36c",
    "group": "till",
-   "source": "P36a/CashRegister_01_1k.gltf",
+   "source": "P36c/P36c_ac4a966b35da48ddb0621a821c351074.glb",
    "fbx": "till/SM_Shared_till.fbx",
    "mount": "floor",
    "turn": 0,
-   "scale": 0.724223,
-   "tris_source": 9927,
-   "tris": 7840,
+   "scale": 1.400607,
+   "tris_source": 4662,
+   "tris": 4662,
    "budget": 8000,
    "size_m": [
-    0.435,
-    0.452,
-    0.45
+    1.398,
+    0.796,
+    0.9
    ],
    "materials": [
     {
-     "name": "M_Shared_till_cashregister_01",
-     "stem": "till_cashregister_01",
+     "name": "M_Shared_till",
+     "stem": "till",
      "maps": {
-      "BaseColor": "T_Shared_till_cashregister_01_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_till_cashregister_01_MetallicSmoothness.png",
-      "Normal": "T_Shared_till_cashregister_01_Normal.png"
+      "BaseColor": "T_Shared_till_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_till_MetallicSmoothness.png",
+      "Normal": "T_Shared_till_Normal.png"
      },
      "warnings": [],
      "tiling": [
@@ -2576,39 +2678,12 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 0.363,
-     "smoothness_mean": 0.599,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_till_cashregister_01_glass",
-     "stem": "till_cashregister_01_glass",
-     "maps": {
-      "BaseColor": "T_Shared_till_cashregister_01_glass_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_till_cashregister_01_glass_MetallicSmoothness.png",
-      "Normal": "T_Shared_till_cashregister_01_glass_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.002,
-     "smoothness_mean": 0.777,
+     "metal_mean": 0.135,
+     "smoothness_mean": 0.487,
      "bump_scale": 1.0
     }
    ],
-   "note": "",
+   "note": "T51 round 235: a checkout counter with a belt and a till, about 1.4 m long",
    "double_sided": false
   },
   {
@@ -2663,65 +2738,31 @@
   },
   {
    "thing": "cctv_camera",
-   "code": "P38a",
+   "code": "P38e",
    "group": "cctv_camera",
-   "source": "P38a/P38a_e69d5eb37ffb4f188e4d3c84a5d79cdc.glb",
+   "source": "P38e/P38e_3d7f98993ee340179af212e465dd8b4e.glb",
    "fbx": "cctv_camera/SM_Shared_cctv_camera.fbx",
    "mount": "wall",
-   "turn": 0,
-   "scale": 0.15,
-   "tris_source": 3166,
-   "tris": 3166,
+   "turn": 180,
+   "scale": 0.166276,
+   "tris_source": 1370,
+   "tris": 1370,
    "budget": 8000,
    "size_m": [
-    0.099,
+    0.075,
     0.3,
-    0.199
+    0.218
    ],
    "materials": [
     {
-     "name": "M_Shared_cctv_camera_black_glass",
-     "stem": "cctv_camera_black_glass",
+     "name": "M_Shared_cctv_camera_standard_varnish",
+     "stem": "cctv_camera_standard_varnish",
      "maps": {
-      "BaseColor": "T_Shared_cctv_camera_black_glass_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_cctv_camera_black_glass_MetallicSmoothness.png",
-      "Normal": "T_Shared_cctv_camera_black_glass_Normal.png",
-      "Occlusion": "T_Shared_cctv_camera_black_glass_Occlusion.png",
-      "Emission": "T_Shared_cctv_camera_black_glass_Emission.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "cutout",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.021,
-     "smoothness_mean": 0.961,
-     "bump_scale": 1.0,
-     "emission": [
-      1.0,
-      1.0,
-      1.0,
-      1.0
-     ]
-    },
-    {
-     "name": "M_Shared_cctv_camera_camera_plastic",
-     "stem": "cctv_camera_camera_plastic",
-     "maps": {
-      "BaseColor": "T_Shared_cctv_camera_camera_plastic_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_cctv_camera_camera_plastic_MetallicSmoothness.png",
-      "Normal": "T_Shared_cctv_camera_camera_plastic_Normal.png",
-      "Occlusion": "T_Shared_cctv_camera_camera_plastic_Occlusion.png"
+      "BaseColor": "T_Shared_cctv_camera_standard_varnish_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cctv_camera_standard_varnish_MetallicSmoothness.png",
+      "Normal": "T_Shared_cctv_camera_standard_varnish_Normal.png",
+      "Occlusion": "T_Shared_cctv_camera_standard_varnish_Occlusion.png",
+      "Emission": "T_Shared_cctv_camera_standard_varnish_Emission.png"
      },
      "warnings": [],
      "tiling": [
@@ -2738,12 +2779,43 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 0.027,
-     "smoothness_mean": 0.582,
-     "bump_scale": 1.0
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.487,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_cctv_camera_glass",
+     "stem": "cctv_camera_glass",
+     "maps": {
+      "BaseColor": "T_Shared_cctv_camera_glass_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cctv_camera_glass_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.487
     }
    ],
-   "note": "",
+   "note": "T51 round 235: the rig's pan is not kept, the mesh at rest",
    "double_sided": false
   },
   {
@@ -3420,6 +3492,210 @@
    "double_sided": false
   },
   {
+   "thing": "fern_a",
+   "code": "P46a",
+   "group": "fern",
+   "source": "P46a/fern_02_1k.gltf",
+   "fbx": "fern/SM_Shared_fern_a.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 784,
+   "tris": 784,
+   "budget": 8000,
+   "size_m": [
+    0.552,
+    0.613,
+    0.287
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fern",
+     "stem": "fern",
+     "maps": {
+      "BaseColor": "T_Shared_fern_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fern_MetallicSmoothness.png",
+      "Normal": "T_Shared_fern_Normal.png"
+     },
+     "warnings": [
+      "Alpha: nodes on the way ['MATH_SUBTRACT', 'MATH_LESS_THAN']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.058,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)",
+   "double_sided": false
+  },
+  {
+   "thing": "fern_b",
+   "code": "P46a",
+   "group": "fern",
+   "source": "P46a/fern_02_1k.gltf",
+   "fbx": "fern/SM_Shared_fern_b.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 2384,
+   "tris": 2384,
+   "budget": 8000,
+   "size_m": [
+    0.99,
+    0.894,
+    0.428
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fern",
+     "stem": "fern",
+     "maps": {
+      "BaseColor": "T_Shared_fern_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fern_MetallicSmoothness.png",
+      "Normal": "T_Shared_fern_Normal.png"
+     },
+     "warnings": [
+      "Alpha: nodes on the way ['MATH_SUBTRACT', 'MATH_LESS_THAN']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.058,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)",
+   "double_sided": false
+  },
+  {
+   "thing": "fern_c",
+   "code": "P46a",
+   "group": "fern",
+   "source": "P46a/fern_02_1k.gltf",
+   "fbx": "fern/SM_Shared_fern_c.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 2248,
+   "tris": 2248,
+   "budget": 8000,
+   "size_m": [
+    0.874,
+    0.765,
+    0.349
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fern",
+     "stem": "fern",
+     "maps": {
+      "BaseColor": "T_Shared_fern_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fern_MetallicSmoothness.png",
+      "Normal": "T_Shared_fern_Normal.png"
+     },
+     "warnings": [
+      "Alpha: nodes on the way ['MATH_SUBTRACT', 'MATH_LESS_THAN']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.058,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)",
+   "double_sided": false
+  },
+  {
+   "thing": "fern_d",
+   "code": "P46a",
+   "group": "fern",
+   "source": "P46a/fern_02_1k.gltf",
+   "fbx": "fern/SM_Shared_fern_d.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 816,
+   "tris": 816,
+   "budget": 8000,
+   "size_m": [
+    0.573,
+    0.593,
+    0.213
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fern",
+     "stem": "fern",
+     "maps": {
+      "BaseColor": "T_Shared_fern_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fern_MetallicSmoothness.png",
+      "Normal": "T_Shared_fern_Normal.png"
+     },
+     "warnings": [
+      "Alpha: nodes on the way ['MATH_SUBTRACT', 'MATH_LESS_THAN']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.058,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)",
+   "double_sided": false
+  },
+  {
    "thing": "potted_plant",
    "code": "P46b",
    "group": "potted_plant",
@@ -3547,9 +3823,9 @@
       1.0
      ],
      "color": [
-      0.9473065137863159,
-      0.0,
-      0.0,
+      0.015,
+      0.015,
+      0.017,
       1.0
      ],
      "alpha_mode": "opaque",
@@ -3673,13 +3949,13 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.0,
      "smoothness": 0.892971359193325
     }
    ],
-   "note": "",
+   "note": "Stevens' car, the Corvo (LORE): black, the plate HUMAN (Bruno, 2026-11-17)",
    "double_sided": false
   },
   {
@@ -4044,7 +4320,7 @@
      "smoothness_mean": 0.406
     }
    ],
-   "note": "T51 round 217: an armoured police truck, 6.3 m as made",
+   "note": "T51 round 217: an armoured police truck, 6.3 m as made; the revolver patch of the soldiers on both sides of the box (Bruno, 2026-11-17)",
    "double_sided": false
   },
   {
@@ -4293,6 +4569,1565 @@
    ],
    "note": "T51 round 218: the padded dummy of W7, it faces the front",
    "double_sided": false
+  },
+  {
+   "thing": "shower_head",
+   "code": "P54a",
+   "group": "shower_head",
+   "source": "P54a/P54a_30f7b45d601d4769be5b02a897c39e75.glb",
+   "fbx": "shower_head/SM_Shared_shower_head.fbx",
+   "mount": "wall",
+   "turn": -90,
+   "scale": 0.423497,
+   "tris_source": 2840,
+   "tris": 2840,
+   "budget": 8000,
+   "size_m": [
+    0.347,
+    0.551,
+    2.1
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_shower_head_cold",
+     "stem": "shower_head_cold",
+     "maps": {
+      "BaseColor": "T_Shared_shower_head_cold_BaseColor.png",
+      "Normal": "T_Shared_shower_head_cold_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.18411535024642944,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_shower_head_material",
+     "stem": "shower_head_material",
+     "maps": {
+      "BaseColor": "T_Shared_shower_head_material_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.16587454080581665
+    },
+    {
+     "name": "M_Shared_shower_head_metal",
+     "stem": "shower_head_metal",
+     "maps": {
+      "BaseColor": "T_Shared_shower_head_metal_BaseColor.png",
+      "Normal": "T_Shared_shower_head_metal_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.8164532333612442,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_shower_head_metal2",
+     "stem": "shower_head_metal2",
+     "maps": {
+      "BaseColor": "T_Shared_shower_head_metal2_BaseColor.png",
+      "Normal": "T_Shared_shower_head_metal2_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7070102095603943,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 235: W4, a slide-rail column with a head and two handles",
+   "double_sided": false
+  },
+  {
+   "thing": "hand_shower",
+   "code": "P55a",
+   "group": "hand_shower",
+   "source": "P55a/P55a_c4d23c9e82574040b5384ad6563b83cd.glb",
+   "fbx": "hand_shower/SM_Shared_hand_shower.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.009997,
+   "tris_source": 15232,
+   "tris": 7839,
+   "budget": 8000,
+   "size_m": [
+    0.4,
+    0.476,
+    0.944
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_hand_shower",
+     "stem": "hand_shower",
+     "maps": {
+      "BaseColor": "T_Shared_hand_shower_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_hand_shower_MetallicSmoothness.png",
+      "Normal": "T_Shared_hand_shower_Normal.png",
+      "Occlusion": "T_Shared_hand_shower_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.922,
+     "smoothness_mean": 0.598,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 235: W4, an arm and head, a mixer, a hand shower on a hose; the finish wants chrome later",
+   "double_sided": false
+  },
+  {
+   "thing": "desk_phone",
+   "code": "T54",
+   "group": "desk_phone",
+   "source": "../../T54_hybrid_and_unique_props/props/office_phone/office_phone_desk.glb",
+   "fbx": "desk_phone/SM_Shared_desk_phone.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 52,
+   "tris": 52,
+   "budget": 8000,
+   "size_m": [
+    0.308,
+    0.32,
+    0.04
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_desk_phone_phone_top",
+     "stem": "desk_phone_phone_top",
+     "maps": {
+      "BaseColor": "T_Shared_desk_phone_phone_top_BaseColor.png",
+      "Normal": "T_Shared_desk_phone_phone_top_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_desk_phone_phone_side",
+     "stem": "desk_phone_phone_side",
+     "maps": {
+      "BaseColor": "T_Shared_desk_phone_phone_side_BaseColor.png",
+      "Normal": "T_Shared_desk_phone_phone_side_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_desk_phone_phone_plastic",
+     "stem": "desk_phone_phone_plastic",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.029999999329447746,
+      0.029999999329447746,
+      0.032999999821186066,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929
+    },
+    {
+     "name": "M_Shared_desk_phone_handset_front",
+     "stem": "desk_phone_handset_front",
+     "maps": {
+      "BaseColor": "T_Shared_desk_phone_handset_front_BaseColor.png",
+      "Normal": "T_Shared_desk_phone_handset_front_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_desk_phone_handset_rib",
+     "stem": "desk_phone_handset_rib",
+     "maps": {
+      "BaseColor": "T_Shared_desk_phone_handset_rib_BaseColor.png",
+      "Normal": "T_Shared_desk_phone_handset_rib_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929,
+     "bump_scale": 1.5
+    }
+   ],
+   "note": "T54 office phone (round 238), the desk version",
+   "double_sided": false
+  },
+  {
+   "thing": "shower_chair",
+   "code": "P56a",
+   "group": "shower_chair",
+   "source": "P56a/P56a_6cdb5da8388847f295ba4aea0f5765f4.glb",
+   "fbx": "shower_chair/SM_Shared_shower_chair.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.81556,
+   "tris_source": 3430,
+   "tris": 3430,
+   "budget": 8000,
+   "size_m": [
+    1.034,
+    0.773,
+    1.1
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_shower_chair",
+     "stem": "shower_chair",
+     "maps": {
+      "BaseColor": "T_Shared_shower_chair_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_shower_chair_MetallicSmoothness.png",
+      "Normal": "T_Shared_shower_chair_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.549,
+     "smoothness_mean": 0.719,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): W4",
+   "double_sided": false
+  },
+  {
+   "thing": "wheelchair",
+   "code": "P57b",
+   "group": "wheelchair",
+   "source": "P57b/P57b_dc0456f0afd8420a97eeb718991c2dcd.glb",
+   "fbx": "wheelchair/SM_Shared_wheelchair.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.93941,
+   "tris_source": 4236,
+   "tris": 4236,
+   "budget": 8000,
+   "size_m": [
+    0.668,
+    1.066,
+    0.95
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_wheelchair",
+     "stem": "wheelchair",
+     "maps": {
+      "BaseColor": "T_Shared_wheelchair_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.18826472759246826
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "double_sided": false
+  },
+  {
+   "thing": "iv_stand",
+   "code": "P58a",
+   "group": "iv_stand",
+   "source": "P58a/P58a_76521e2f71704b1986cf5ac54368b14f.glb",
+   "fbx": "iv_stand/SM_Shared_iv_stand.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.167787,
+   "tris_source": 1036,
+   "tris": 1036,
+   "budget": 8000,
+   "size_m": [
+    0.701,
+    0.701,
+    2.0
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_iv_stand",
+     "stem": "iv_stand",
+     "maps": {
+      "BaseColor": "T_Shared_iv_stand_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_iv_stand_MetallicSmoothness.png",
+      "Normal": "T_Shared_iv_stand_Normal.png",
+      "Occlusion": "T_Shared_iv_stand_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.588,
+     "smoothness_mean": 0.681,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): one of the three poles, the one with the bag",
+   "double_sided": false
+  },
+  {
+   "thing": "wall_clock",
+   "code": "P59a",
+   "group": "wall_clock",
+   "source": "P59a/P59a_2e964ac0242e4b1789adfd9549c653dc.glb",
+   "fbx": "wall_clock/SM_Shared_wall_clock.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.000948,
+   "tris_source": 798,
+   "tris": 798,
+   "budget": 8000,
+   "size_m": [
+    0.3,
+    0.024,
+    0.3
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_wall_clock_clock",
+     "stem": "wall_clock_clock",
+     "maps": {
+      "Normal": "T_Shared_wall_clock_clock_Normal.png"
+     },
+     "warnings": [
+      "Base Color: nodes on the way ['ATTRIBUTE']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.0,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_wall_clock_glass",
+     "stem": "wall_clock_glass",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 0.02603074163198471,
+     "metallic": 0.0,
+     "smoothness": 0.0
+    },
+    {
+     "name": "M_Shared_wall_clock_black_pointer",
+     "stem": "wall_clock_black_pointer",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.015989800915122032,
+      0.015989800915122032,
+      0.015989800915122032,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.003575444221496582
+    },
+    {
+     "name": "M_Shared_wall_clock_red_pointer",
+     "stem": "wall_clock_red_pointer",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.800000011920929,
+      0.02191459946334362,
+      0.026304099708795547,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.04196035861968994
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "double_sided": false
+  },
+  {
+   "thing": "clipboard",
+   "code": "P60a",
+   "group": "clipboard",
+   "source": "P60a/P60a_a5f71d0bd08d4653880a92f19dbbf72a.glb",
+   "fbx": "clipboard/SM_Shared_clipboard.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.878865,
+   "tris_source": 656,
+   "tris": 656,
+   "budget": 8000,
+   "size_m": [
+    0.32,
+    0.199,
+    0.026
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_clipboard",
+     "stem": "clipboard",
+     "maps": {
+      "BaseColor": "T_Shared_clipboard_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_clipboard_MetallicSmoothness.png",
+      "Normal": "T_Shared_clipboard_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.059,
+     "smoothness_mean": 0.408,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): it lies flat",
+   "double_sided": false
+  },
+  {
+   "thing": "whiteboard",
+   "code": "P61b",
+   "group": "whiteboard",
+   "source": "P61b/P61b_eff6059c0f654aa3a5ba5e10eb59591e.glb",
+   "fbx": "whiteboard/SM_Shared_whiteboard.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.004185,
+   "tris_source": 948,
+   "tris": 948,
+   "budget": 8000,
+   "size_m": [
+    1.2,
+    0.409,
+    0.738
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_whiteboard",
+     "stem": "whiteboard",
+     "maps": {
+      "BaseColor": "T_Shared_whiteboard_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_whiteboard_MetallicSmoothness.png",
+      "Normal": "T_Shared_whiteboard_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.376,
+     "smoothness_mean": 0.356,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "double_sided": false
+  },
+  {
+   "thing": "corkboard",
+   "code": "P62c",
+   "group": "corkboard",
+   "source": "P62c/P62c_1e5469eaf8b54337aacfc42a713b3a98.glb",
+   "fbx": "corkboard/SM_Shared_corkboard.fbx",
+   "mount": "wall",
+   "turn": -90,
+   "scale": 0.013333,
+   "tris_source": 5516,
+   "tris": 5516,
+   "budget": 8000,
+   "size_m": [
+    1.2,
+    0.057,
+    0.8
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_corkboard",
+     "stem": "corkboard",
+     "maps": {
+      "BaseColor": "T_Shared_corkboard_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_corkboard_MetallicSmoothness.png",
+      "Normal": "T_Shared_corkboard_Normal.png",
+      "Occlusion": "T_Shared_corkboard_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.057,
+     "smoothness_mean": 0.422,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 7 (round 249, Bruno: \"Yes, download\"): an empty cork board in an aluminium frame. NoAI mark",
+   "double_sided": false
+  },
+  {
+   "thing": "flip_chart",
+   "code": "P63a",
+   "group": "flip_chart",
+   "source": "P63a/P63a_1dcc6a7a23a54aa794e77ca5519de3ac.glb",
+   "fbx": "flip_chart/SM_Shared_flip_chart.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.548369,
+   "tris_source": 492,
+   "tris": 492,
+   "budget": 8000,
+   "size_m": [
+    0.865,
+    0.804,
+    1.9
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_flip_chart_sm_flipchart_metal_iron",
+     "stem": "flip_chart_sm_flipchart_metal_iron",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.20392200350761414,
+      0.21176500618457794,
+      0.22745099663734436,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.1401270031929016
+    },
+    {
+     "name": "M_Shared_flip_chart_sm_flipchart_metal_zinc",
+     "stem": "flip_chart_sm_flipchart_metal_zinc",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.4313730001449585,
+      0.4352940022945404,
+      0.4392159879207611,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7059969902038574
+    },
+    {
+     "name": "M_Shared_flip_chart_sm_flipchart_surface_whi",
+     "stem": "flip_chart_sm_flipchart_surface_whi",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.749019980430603,
+      0.749019980430603,
+      0.749019980430603,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.17322802543640137
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): no textures",
+   "double_sided": false
+  },
+  {
+   "thing": "gas_cylinder",
+   "code": "P65c",
+   "group": "gas_cylinder",
+   "source": "P65c/P65c_63476db1a763402c94a8acfc92dc98e0.glb",
+   "fbx": "gas_cylinder/SM_Shared_gas_cylinder.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.163273,
+   "tris_source": 4402,
+   "tris": 4402,
+   "budget": 8000,
+   "size_m": [
+    0.265,
+    0.265,
+    1.4
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_gas_cylinder_m_canister_gas",
+     "stem": "gas_cylinder_m_canister_gas",
+     "maps": {
+      "BaseColor": "T_Shared_gas_cylinder_m_canister_gas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_gas_cylinder_m_canister_gas_MetallicSmoothness.png",
+      "Normal": "T_Shared_gas_cylinder_m_canister_gas_Normal.png",
+      "Occlusion": "T_Shared_gas_cylinder_m_canister_gas_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.955,
+     "smoothness_mean": 0.427,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_gas_cylinder_m_glass_canister_gas",
+     "stem": "gas_cylinder_m_glass_canister_gas",
+     "maps": {
+      "BaseColor": "T_Shared_gas_cylinder_m_glass_canister_gas_BaseColor.png",
+      "Normal": "T_Shared_gas_cylinder_m_glass_canister_gas_Normal.png",
+      "Occlusion": "T_Shared_gas_cylinder_m_glass_canister_gas_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.8161033391952515,
+     "smoothness": 0.18389666080474854,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 7 (round 249): a tall red cylinder, the halon tank of G17 (four copies in the room)",
+   "double_sided": false
+  },
+  {
+   "thing": "archive_boxes",
+   "code": "P66a",
+   "group": "archive_boxes",
+   "source": "P66a/P66a_8986ba512f704ac5b253286a0d1ad8bb.glb",
+   "fbx": "archive_boxes/SM_Shared_archive_boxes.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 1188,
+   "tris": 1188,
+   "budget": 8000,
+   "size_m": [
+    1.446,
+    0.943,
+    0.85
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_archive_boxes",
+     "stem": "archive_boxes",
+     "maps": {
+      "BaseColor": "T_Shared_archive_boxes_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_archive_boxes_MetallicSmoothness.png",
+      "Normal": "T_Shared_archive_boxes_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.195,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): a pile of 11 boxes. NoAI mark",
+   "double_sided": false
+  },
+  {
+   "thing": "lab_freezer",
+   "code": "P67a",
+   "group": "lab_freezer",
+   "source": "P67a/P67a_2071bda681b642218b6829b82e4fd93b.glb",
+   "fbx": "lab_freezer/SM_Shared_lab_freezer.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.238923,
+   "tris_source": 2096,
+   "tris": 2096,
+   "budget": 8000,
+   "size_m": [
+    0.945,
+    0.816,
+    1.9
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_lab_freezer",
+     "stem": "lab_freezer",
+     "maps": {
+      "BaseColor": "T_Shared_lab_freezer_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_lab_freezer_MetallicSmoothness.png",
+      "Normal": "T_Shared_lab_freezer_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.715,
+     "smoothness_mean": 0.675,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): W16",
+   "double_sided": false
+  },
+  {
+   "thing": "ice_freezer",
+   "code": "P67b",
+   "group": "ice_freezer",
+   "source": "P67b/P67b_ef3e64b3f227470495fc836f1ff451e8.glb",
+   "fbx": "ice_freezer/SM_Shared_ice_freezer.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.024033,
+   "tris_source": 564,
+   "tris": 564,
+   "budget": 8000,
+   "size_m": [
+    1.202,
+    0.841,
+    1.65
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_ice_freezer_metal",
+     "stem": "ice_freezer_metal",
+     "maps": {
+      "BaseColor": "T_Shared_ice_freezer_metal_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_ice_freezer_metal_MetallicSmoothness.png",
+      "Normal": "T_Shared_ice_freezer_metal_Normal.png",
+      "Occlusion": "T_Shared_ice_freezer_metal_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.107,
+     "smoothness_mean": 0.745,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_ice_freezer_white",
+     "stem": "ice_freezer_white",
+     "maps": {
+      "BaseColor": "T_Shared_ice_freezer_white_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_ice_freezer_white_MetallicSmoothness.png",
+      "Normal": "T_Shared_ice_freezer_white_Normal.png",
+      "Occlusion": "T_Shared_ice_freezer_white_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.386,
+     "smoothness_mean": 0.269,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): the GALLOP gas station (Bruno: the ice box is a nice prop for the gas station)",
+   "double_sided": false
+  },
+  {
+   "thing": "sample_rack",
+   "code": "P68c",
+   "group": "sample_rack",
+   "source": "P68c/P68c_fd33026357a94938a6b8fce69525a537.glb",
+   "fbx": "sample_rack/SM_Shared_sample_rack.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 18290,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.197,
+    0.072,
+    0.16
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_sample_rack_glass",
+     "stem": "sample_rack_glass",
+     "maps": {},
+     "warnings": [
+      "transmission: a see-through material at alpha 0.35"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 0.25,
+     "metallic": 0.0,
+     "smoothness": 1.0
+    },
+    {
+     "name": "M_Shared_sample_rack_tube_rack_material",
+     "stem": "sample_rack_tube_rack_material",
+     "maps": {
+      "BaseColor": "T_Shared_sample_rack_tube_rack_material_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_sample_rack_tube_rack_material_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.739
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "double_sided": false
+  },
+  {
+   "thing": "beanbag_a",
+   "code": "P69a",
+   "group": "beanbag",
+   "source": "P69a/P69a_faea9d00f0874a1bb9ce61b6d680f3d6.glb",
+   "fbx": "beanbag/SM_Shared_beanbag_a.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 314,
+   "tris": 314,
+   "budget": 8000,
+   "size_m": [
+    0.919,
+    0.902,
+    0.88
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_beanbag",
+     "stem": "beanbag",
+     "maps": {
+      "BaseColor": "T_Shared_beanbag_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_beanbag_MetallicSmoothness.png",
+      "Normal": "T_Shared_beanbag_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.239,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): the first of the two beanbags",
+   "double_sided": false
+  },
+  {
+   "thing": "beanbag_b",
+   "code": "P69a",
+   "group": "beanbag",
+   "source": "P69a/P69a_faea9d00f0874a1bb9ce61b6d680f3d6.glb",
+   "fbx": "beanbag/SM_Shared_beanbag_b.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 940,
+   "tris": 940,
+   "budget": 8000,
+   "size_m": [
+    1.008,
+    1.044,
+    0.802
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_beanbag",
+     "stem": "beanbag",
+     "maps": {
+      "BaseColor": "T_Shared_beanbag_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_beanbag_MetallicSmoothness.png",
+      "Normal": "T_Shared_beanbag_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.239,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): the second beanbag",
+   "double_sided": false
+  },
+  {
+   "thing": "toy",
+   "code": "P70a",
+   "group": "toy",
+   "source": "P70a/P70a_d69e9bb7bfc6451993bf84f3e763a28a.glb",
+   "fbx": "toy/SM_Shared_toy.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.389803,
+   "tris_source": 2224,
+   "tris": 2224,
+   "budget": 8000,
+   "size_m": [
+    0.35,
+    0.333,
+    0.349
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_toy",
+     "stem": "toy",
+     "maps": {
+      "BaseColor": "T_Shared_toy_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_toy_MetallicSmoothness.png",
+      "Normal": "T_Shared_toy_Normal.png",
+      "Occlusion": "T_Shared_toy_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.078,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): a plush dino",
+   "double_sided": false
+  },
+  {
+   "thing": "champagne_bottle",
+   "code": "P71a",
+   "group": "champagne_bottle",
+   "source": "P71a/P71a_1ce8a43374bf4057b757dc635351042b.glb",
+   "fbx": "champagne_bottle/SM_Shared_champagne_bottle.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.021457,
+   "tris_source": 1036,
+   "tris": 1036,
+   "budget": 8000,
+   "size_m": [
+    0.085,
+    0.085,
+    0.3
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_champagne_bottle",
+     "stem": "champagne_bottle",
+     "maps": {
+      "BaseColor": "T_Shared_champagne_bottle_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_champagne_bottle_MetallicSmoothness.png",
+      "Normal": "T_Shared_champagne_bottle_Normal.png",
+      "Occlusion": "T_Shared_champagne_bottle_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.265,
+     "smoothness_mean": 0.803,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): the source leans about 15 degrees: upright",
+   "double_sided": false
+  },
+  {
+   "thing": "champagne_glass",
+   "code": "P71c",
+   "group": "champagne_glass",
+   "source": "P71c/P71c_c3bc3c0f910549b09590400821e2fa1e.glb",
+   "fbx": "champagne_glass/SM_Shared_champagne_glass.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.020664,
+   "tris_source": 5520,
+   "tris": 5520,
+   "budget": 8000,
+   "size_m": [
+    0.068,
+    0.068,
+    0.23
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_champagne_glass",
+     "stem": "champagne_glass",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.86,
+      0.9,
+      0.88,
+      1.0
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 0.28,
+     "metallic": 0.0,
+     "smoothness": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "double_sided": false
+  },
+  {
+   "thing": "foil_tray",
+   "code": "P72a",
+   "group": "foil_tray",
+   "source": "P72a/P72a_398c1b3b8114409a89eb02f9b42f8064.glb",
+   "fbx": "foil_tray/SM_Shared_foil_tray.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.16,
+   "tris_source": 1807,
+   "tris": 1807,
+   "budget": 8000,
+   "size_m": [
+    0.32,
+    0.197,
+    0.104
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_foil_tray",
+     "stem": "foil_tray",
+     "maps": {
+      "BaseColor": "T_Shared_foil_tray_BaseColor.png",
+      "Normal": "T_Shared_foil_tray_Normal.png",
+      "Occlusion": "T_Shared_foil_tray_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7589880377054214,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "double_sided": false
+  },
+  {
+   "thing": "roast",
+   "code": "P72b",
+   "group": "roast",
+   "source": "P72b/P72b_31feb23fb05c4881a72c68e9e9ef03c0.glb",
+   "fbx": "roast/SM_Shared_roast.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.008437,
+   "tris_source": 5294,
+   "tris": 5294,
+   "budget": 8000,
+   "size_m": [
+    0.315,
+    0.4,
+    0.138
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_roast_chicken_smichicken_dinne",
+     "stem": "roast_chicken_smichicken_dinne",
+     "maps": {
+      "BaseColor": "T_Shared_roast_chicken_smichicken_dinne_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_roast_chicken_smichicken_dinne_MetallicSmoothness.png",
+      "Normal": "T_Shared_roast_chicken_smichicken_dinne_Normal.png",
+      "Occlusion": "T_Shared_roast_chicken_smichicken_dinne_Occlusion.png"
+     },
+     "warnings": [
+      "base: tiled x1.0054",
+      "metallic: tiled x1.0054",
+      "roughness: tiled x1.0054",
+      "normal: tiled x1.0054",
+      "occlusion: tiled x1.0054"
+     ],
+     "tiling": [
+      1.0054,
+      1.0049
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.028,
+     "smoothness_mean": 0.721,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_roast_plate_smichicken_dinner",
+     "stem": "roast_plate_smichicken_dinner",
+     "maps": {
+      "BaseColor": "T_Shared_roast_plate_smichicken_dinner_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_roast_plate_smichicken_dinner_MetallicSmoothness.png",
+      "Normal": "T_Shared_roast_plate_smichicken_dinner_Normal.png",
+      "Occlusion": "T_Shared_roast_plate_smichicken_dinner_Occlusion.png"
+     },
+     "warnings": [
+      "base: tiled x1.0039",
+      "metallic: tiled x1.0039",
+      "roughness: tiled x1.0039",
+      "normal: tiled x1.0039",
+      "occlusion: tiled x1.0039"
+     ],
+     "tiling": [
+      1.0039,
+      1.0049
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.513,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): a roast chicken on a platter, for G10",
+   "double_sided": false
+  },
+  {
+   "thing": "server_rack",
+   "code": "T54",
+   "group": "server_rack",
+   "source": "../../T54_hybrid_and_unique_props/props/server_rack/server_rack.glb",
+   "fbx": "server_rack/SM_Shared_server_rack.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 908,
+   "tris": 908,
+   "budget": 8000,
+   "size_m": [
+    1.582,
+    1.582,
+    1.79
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_server_rack_rack_black",
+     "stem": "server_rack_rack_black",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.00800000037997961,
+      0.00800000037997961,
+      0.008999999612569809,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9200000017881393
+    },
+    {
+     "name": "M_Shared_server_rack_rack_led",
+     "stem": "server_rack_rack_led",
+     "maps": {
+      "Emission": "T_Shared_server_rack_rack_led_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.00800000037997961,
+      0.00800000037997961,
+      0.008999999612569809,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "shader": "GlorifiedBody/RackLed",
+     "extra_props": [
+      "_MaskMap"
+     ],
+     "extra_files": [
+      "T_Shared_server_rack_rack_led_Mask.png"
+     ],
+     "metallic": 0.0,
+     "smoothness": 0.9200000017881393,
+     "emission": [
+      3.0,
+      3.0,
+      3.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "T54 server rack of G17 (round 246, Bruno: \"It passes\"), in place of P64: one block of 1.6 x 1.6 x 1.8 m, four in G17; red LED bars that scroll (GB_RackLed)",
+   "double_sided": false,
+   "keep_uv2": true
   }
  ]
 }

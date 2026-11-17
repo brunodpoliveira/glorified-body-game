@@ -11,7 +11,10 @@
   "budget: the most triangles (PROPOSED: a plain prop 8,000, a large prop 10,000). More gets a decimate.",
   "skip: the reason a pick is not imported.",
   "double_sided: draw both faces of every material (thin cloth or panels).",
-  "mount: floor (the pivot at the floor centre), wall (the floor centre of the back face), ceiling (the top centre)."
+  "mount: floor (the pivot at the floor centre), wall (the floor centre of the back face), ceiling (the top centre).",
+  "paint: changes of colour, plates and decals after the Blender step (tools/props_paint.py; its docstring has the rule forms).",
+  "path: a model of our own outside the downloads (a T54 unique prop), with own: true (no credit line).",
+  "upright: turn the mesh so its long axis points up, before the scale (a model that leans in its source)."
  ],
  "props": [
   {
@@ -42,12 +45,14 @@
   },
   {
    "thing": "file_cabinet",
-   "code": "P4a",
-   "turn": -90,
+   "code": "P4d",
+   "src": "P4d_f0742791a0ea432db1f432c24de83867.glb",
+   "turn": 0,
    "scale": [
     "z",
-    1.0
-   ]
+    1.32
+   ],
+   "note": "T51 round 235 (Bruno: \"p4d, p6c, p33c, p36c,pc8e, p54a,p55a\"): five objects, all kept. NoAI mark"
   },
   {
    "thing": "lockers",
@@ -59,9 +64,14 @@
   },
   {
    "thing": "office_desk",
-   "code": "P6a",
-   "src": "metal_office_desk_1k.gltf",
-   "scale": 1
+   "code": "P6c",
+   "src": "P6c_18abda12d33b4231aa13f92a291c717e.glb",
+   "turn": 180,
+   "scale": [
+    "z",
+    1.8
+   ],
+   "note": "T51 round 235: a cubicle desk, the open side to the front; the desk top near 0.75 m"
   },
   {
    "thing": "office_chair",
@@ -113,12 +123,13 @@
   },
   {
    "thing": "wall_phone",
-   "code": "P13a",
-   "scale": [
-    "z",
-    0.65
-   ],
-   "mount": "wall"
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/office_phone/office_phone_wall.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "mount": "wall",
+   "note": "T54 office phone (round 238, Bruno: \"It passes\"), the wall version; it replaces the stock P13a"
   },
   {
    "thing": "flat_tv",
@@ -304,12 +315,14 @@
   },
   {
    "thing": "kettle",
-   "code": "P33a",
-   "src": "vintage_electric_kettle_1k.gltf",
+   "code": "P33c",
+   "src": "P33c_d3258646c9884e66a77aab21049af932.glb",
+   "turn": 0,
    "scale": [
     "z",
     0.25
-   ]
+   ],
+   "note": "T51 round 235: no textures"
   },
   {
    "thing": "water_cooler",
@@ -334,12 +347,14 @@
   },
   {
    "thing": "till",
-   "code": "P36a",
-   "src": "CashRegister_01_1k.gltf",
+   "code": "P36c",
+   "src": "P36c_ac4a966b35da48ddb0621a821c351074.glb",
+   "turn": 0,
    "scale": [
     "z",
-    0.45
-   ]
+    0.9
+   ],
+   "note": "T51 round 235: a checkout counter with a belt and a till, about 1.4 m long"
   },
   {
    "thing": "fire_extinguisher",
@@ -351,12 +366,15 @@
   },
   {
    "thing": "cctv_camera",
-   "code": "P38a",
+   "code": "P38e",
+   "src": "P38e_3d7f98993ee340179af212e465dd8b4e.glb",
+   "turn": 180,
    "scale": [
     "max",
     0.3
    ],
-   "mount": "wall"
+   "mount": "wall",
+   "note": "T51 round 235: the rig's pan is not kept, the mesh at rest"
   },
   {
    "thing": "fluorescent_light",
@@ -437,7 +455,13 @@
     "fern_02_a"
    ],
    "scale": 1,
-   "skip": "the Poly Haven 1k glTF names an alpha map it does not hold (fern_02_alpha_1k.png): the leaves are cards and draw as green slabs without it"
+   "paint": [
+    {
+     "stem": "fern",
+     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
   },
   {
    "thing": "fern_b",
@@ -448,7 +472,13 @@
     "fern_02_b"
    ],
    "scale": 1,
-   "skip": "the Poly Haven 1k glTF names an alpha map it does not hold (fern_02_alpha_1k.png): the leaves are cards and draw as green slabs without it"
+   "paint": [
+    {
+     "stem": "fern",
+     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
   },
   {
    "thing": "fern_c",
@@ -459,7 +489,13 @@
     "fern_02_c"
    ],
    "scale": 1,
-   "skip": "the Poly Haven 1k glTF names an alpha map it does not hold (fern_02_alpha_1k.png): the leaves are cards and draw as green slabs without it"
+   "paint": [
+    {
+     "stem": "fern",
+     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
   },
   {
    "thing": "fern_d",
@@ -470,7 +506,13 @@
     "fern_02_d"
    ],
    "scale": 1,
-   "skip": "the Poly Haven 1k glTF names an alpha map it does not hold (fern_02_alpha_1k.png): the leaves are cards and draw as green slabs without it"
+   "paint": [
+    {
+     "stem": "fern",
+     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+    }
+   ],
+   "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
   },
   {
    "thing": "potted_plant",
@@ -486,7 +528,30 @@
     "x",
     4.4
    ],
-   "budget": 10000
+   "budget": 10000,
+   "paint": [
+    {
+     "stem": "gt_coupe_cheetah84_bodymat",
+     "base_value": [
+      0.015,
+      0.015,
+      0.017,
+      1.0
+     ]
+    },
+    {
+     "stem": "gt_coupe_numberplates_misk_u",
+     "plate": "HUMAN",
+     "uv": [
+      0.0,
+      0.0,
+      0.5,
+      0.25
+     ],
+     "flip_v": true
+    }
+   ],
+   "note": "Stevens' car, the Corvo (LORE): black, the plate HUMAN (Bruno, 2026-11-17)"
   },
   {
    "thing": "monitor",
@@ -515,7 +580,44 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 217: an armoured police truck, 6.3 m as made"
+   "note": "T51 round 217: an armoured police truck, 6.3 m as made; the revolver patch of the soldiers on both sides of the box (Bruno, 2026-11-17)",
+   "paint": [
+    {
+     "stem": "armoured_van_md84armored_bodymat",
+     "decal": "revolver_patch.png",
+     "height_m": 0.7,
+     "places": [
+      {
+       "uv": [
+        0.7106,
+        0.5601
+       ],
+       "right": [
+        0.10381,
+        0.0
+       ],
+       "up": [
+        0.0,
+        -0.10722
+       ]
+      },
+      {
+       "uv": [
+        0.7101,
+        0.1477
+       ],
+       "right": [
+        -0.10412,
+        0.0
+       ],
+       "up": [
+        0.0,
+        0.10755
+       ]
+      }
+     ]
+    }
+   ]
   },
   {
    "thing": "desktop_tree",
@@ -555,6 +657,273 @@
     1.8
    ],
    "note": "T51 round 218: the padded dummy of W7, it faces the front"
+  },
+  {
+   "thing": "shower_head",
+   "code": "P54a",
+   "src": "P54a_30f7b45d601d4769be5b02a897c39e75.glb",
+   "turn": -90,
+   "scale": [
+    "z",
+    2.1
+   ],
+   "mount": "wall",
+   "note": "T51 round 235: W4, a slide-rail column with a head and two handles"
+  },
+  {
+   "thing": "hand_shower",
+   "code": "P55a",
+   "src": "P55a_c4d23c9e82574040b5384ad6563b83cd.glb",
+   "turn": 0,
+   "scale": [
+    "z",
+    0.944
+   ],
+   "mount": "wall",
+   "note": "T51 round 235: W4, an arm and head, a mixer, a hand shower on a hose; the finish wants chrome later"
+  },
+  {
+   "thing": "desk_phone",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/office_phone/office_phone_desk.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 office phone (round 238), the desk version"
+  },
+  {
+   "thing": "shower_chair",
+   "code": "P56a",
+   "scale": [
+    "z",
+    1.1
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): W4"
+  },
+  {
+   "thing": "wheelchair",
+   "code": "P57b",
+   "scale": [
+    "z",
+    0.95
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)"
+  },
+  {
+   "thing": "iv_stand",
+   "code": "P58a",
+   "keep_parts": [
+    "y",
+    ">",
+    1.5
+   ],
+   "scale": [
+    "z",
+    2.0
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): one of the three poles, the one with the bag"
+  },
+  {
+   "thing": "wall_clock",
+   "code": "P59a",
+   "scale": [
+    "max",
+    0.3
+   ],
+   "mount": "wall",
+   "note": "T51 round 6 (rounds 243 and 245)"
+  },
+  {
+   "thing": "clipboard",
+   "code": "P60a",
+   "scale": [
+    "max",
+    0.32
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): it lies flat"
+  },
+  {
+   "thing": "whiteboard",
+   "code": "P61b",
+   "scale": [
+    "x",
+    1.2
+   ],
+   "mount": "wall",
+   "note": "T51 round 6 (rounds 243 and 245)"
+  },
+  {
+   "thing": "corkboard",
+   "code": "P62c",
+   "src": "P62c_1e5469eaf8b54337aacfc42a713b3a98.glb",
+   "turn": -90,
+   "scale": [
+    "y",
+    1.2
+   ],
+   "mount": "wall",
+   "note": "T51 round 7 (round 249, Bruno: \"Yes, download\"): an empty cork board in an aluminium frame. NoAI mark"
+  },
+  {
+   "thing": "flip_chart",
+   "code": "P63a",
+   "scale": [
+    "z",
+    1.9
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): no textures"
+  },
+  {
+   "thing": "gas_cylinder",
+   "code": "P65c",
+   "src": "P65c_63476db1a763402c94a8acfc92dc98e0.glb",
+   "turn": 0,
+   "scale": [
+    "z",
+    1.4
+   ],
+   "note": "T51 round 7 (round 249): a tall red cylinder, the halon tank of G17 (four copies in the room)"
+  },
+  {
+   "thing": "archive_boxes",
+   "code": "P66a",
+   "scale": 1,
+   "note": "T51 round 6 (rounds 243 and 245): a pile of 11 boxes. NoAI mark"
+  },
+  {
+   "thing": "lab_freezer",
+   "code": "P67a",
+   "scale": [
+    "z",
+    1.9
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): W16"
+  },
+  {
+   "thing": "ice_freezer",
+   "code": "P67b",
+   "scale": [
+    "z",
+    1.65
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): the GALLOP gas station (Bruno: the ice box is a nice prop for the gas station)"
+  },
+  {
+   "thing": "sample_rack",
+   "code": "P68c",
+   "scale": 1,
+   "note": "T51 round 6 (rounds 243 and 245)"
+  },
+  {
+   "thing": "beanbag_a",
+   "code": "P69a",
+   "group": "beanbag",
+   "keep": [
+    "BeanBag_type1"
+   ],
+   "scale": 1,
+   "note": "T51 round 6 (rounds 243 and 245): the first of the two beanbags"
+  },
+  {
+   "thing": "beanbag_b",
+   "code": "P69a",
+   "group": "beanbag",
+   "keep": [
+    "BeanBag_type2"
+   ],
+   "scale": 1,
+   "note": "T51 round 6 (rounds 243 and 245): the second beanbag"
+  },
+  {
+   "thing": "toy",
+   "code": "P70a",
+   "scale": [
+    "max",
+    0.35
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): a plush dino"
+  },
+  {
+   "thing": "champagne_bottle",
+   "code": "P71a",
+   "upright": true,
+   "scale": [
+    "z",
+    0.3
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): the source leans about 15 degrees: upright",
+   "paint": [
+    {
+     "stem": "champagne_bottle",
+     "fill_clear": {
+      "below": 0.5,
+      "color": [
+       0.06,
+       0.16,
+       0.08
+      ],
+      "alpha": 0.85
+     }
+    }
+   ]
+  },
+  {
+   "thing": "champagne_glass",
+   "code": "P71c",
+   "scale": [
+    "z",
+    0.23
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)",
+   "paint": [
+    {
+     "stem": "champagne_glass",
+     "base_value": [
+      0.86,
+      0.9,
+      0.88,
+      1.0
+     ],
+     "alpha_value": 0.28
+    }
+   ]
+  },
+  {
+   "thing": "foil_tray",
+   "code": "P72a",
+   "scale": [
+    "x",
+    0.32
+   ],
+   "note": "T51 round 6 (rounds 243 and 245)"
+  },
+  {
+   "thing": "roast",
+   "code": "P72b",
+   "scale": [
+    "max",
+    0.4
+   ],
+   "note": "T51 round 6 (rounds 243 and 245): a roast chicken on a platter, for G10"
+  },
+  {
+   "thing": "server_rack",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/server_rack/server_rack.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 server rack of G17 (round 246, Bruno: \"It passes\"), in place of P64: one block of 1.6 x 1.6 x 1.8 m, four in G17; red LED bars that scroll (GB_RackLed)",
+   "paint": [
+    {
+     "stem": "server_rack_rack_led",
+     "unity_shader": "GlorifiedBody/RackLed",
+     "extra": {
+      "_MaskMap": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/textures/rack/rack_led_mask.png"
+     },
+     "keep_uv2": true
+    }
+   ]
   }
  ]
 }
