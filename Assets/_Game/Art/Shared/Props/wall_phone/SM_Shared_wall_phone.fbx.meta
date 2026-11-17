@@ -9,6 +9,31 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Shared_wall_phone
     second: {fileID: 2100000, guid: 34577591081efd7869946b53d3da46cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_wall_phone_handset_front
+    second: {fileID: 2100000, guid: b2dacffab24dc6f859ecc67b9f57d5ac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_wall_phone_handset_rib
+    second: {fileID: 2100000, guid: cd2228584d34d9eeabecd5dbeb1e4f8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_wall_phone_phone_plastic
+    second: {fileID: 2100000, guid: 7a3b531c43345cdaf88fbaaeabd1c77d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_wall_phone_phone_side
+    second: {fileID: 2100000, guid: a62da36d3aaff58779fe770a10c0d900, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_wall_phone_phone_top
+    second: {fileID: 2100000, guid: 9b55049dae147864f9b209ea732976fa, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
