@@ -1,0 +1,12 @@
+{
+ "parts": [
+  {
+   "node": "power_armour_t49",
+   "stem": "power_armour"
+  },
+  {
+   "node": "waist_gear",
+   "stem": "power_armour_waist_gear"
+  }
+ ]
+}

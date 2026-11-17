@@ -136,6 +136,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: -1251852529421846940, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.05942069
+      objectReference: {fileID: 0}
+    - target: {fileID: -1251852529421846940, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.00082888396
+      objectReference: {fileID: 0}
     - target: {fileID: -560817636964312369, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -171,14 +179,6 @@ PrefabInstance:
     - target: {fileID: 4100551248300926049, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
       propertyPath: m_Layer
       value: 9
-      objectReference: {fileID: 0}
-    - target: {fileID: 5351420149985443078, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.1463741
-      objectReference: {fileID: 0}
-    - target: {fileID: 5351420149985443078, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0.24914806
       objectReference: {fileID: 0}
     - target: {fileID: 5528860797864257434, guid: 0621adb4a28834856afe9dfa3773eaee, type: 3}
       propertyPath: m_Layer

@@ -53,7 +53,11 @@ namespace GlorifiedBody.Tests.PlayMode
                 yield return null;
                 yield return null;
 
-                SkinnedMeshRenderer skin = figure.GetComponentInChildren<SkinnedMeshRenderer>();
+                // The body is the largest skinned mesh (T53, round 215: a part such as the nurse's chest_patch decal can
+                // come first in the hierarchy).
+                SkinnedMeshRenderer skin = null;
+                foreach (SkinnedMeshRenderer part in figure.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    if (part.sharedMesh != null && (skin == null || part.sharedMesh.triangles.Length > skin.sharedMesh.triangles.Length)) skin = part;
                 Assert.IsNotNull(skin, id + ": a skinned mesh");
                 Assert.IsNotNull(skin.sharedMaterial, id + ": a material");
                 Assert.IsTrue(skin.sharedMaterial.shader.name.Contains("Universal Render Pipeline"), id + ": a URP material (" + skin.sharedMaterial.shader.name + ")");

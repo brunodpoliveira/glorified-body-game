@@ -7,18 +7,25 @@ Without --maps (the T19 classes): writes <out_dir>/<class>_basecolor.png at 1024
 ART_LESSONS §3) and prints the path. The normal and the metal-rough maps stay out: on the T19 models they ghost the
 painted detail.
 
-With --maps (a passed T49 game file, rounds 23, 24, 175, 178: the normal map carries the relief, the metal-rough map the
-gloss by material): the maps stay at their delivered size (2048). For each mesh node, three files: the largest mesh (the
-body) as <class>, any other mesh as <class>_<node> (Lucy's Crown: lucy_bare_crown_t27):
-  <stem>_basecolor.png  the base colour (sRGB)
-  <stem>_normal.png     the normal map as delivered (glTF and Unity both read +Y up: no flip)
-  <stem>_ms.png         Unity's metallic-smoothness map (linear): R = metal (glTF B), A = smoothness (1 - glTF G)
-The import (CharacterImportSettings) reads the names; CreateCharacterAssets makes one material for each stem and gives a
-part's material to the renderer of the same name.
+With --maps (a passed T49 game file, rounds 23, 24, 175, 178; the T53 maps, round 215: the normal map carries the relief,
+the metal-rough map the gloss by material): the maps stay at their delivered size (2048). One map set for each material:
+the material of the largest mesh (the body) is <class>; a material on one other mesh is <class>_<node> (Lucy's Crown:
+lucy_bare_crown_t27; the nurse's chest_patch); a material on more than one mesh is <class>_<material> (the soldier's
+mask_fittings on the filter, the valve and the speech disc, round 215).
+  <stem>_basecolor.png  the base colour (sRGB). RGBA when the material is alphaMode MASK or BLEND (a decal: the nurse's
+                        chest_patch, the armour's waist_gear); the import clips it at 0.5.
+  <stem>_normal.png     the normal map as delivered (glTF and Unity both read +Y up: no flip). None when the material
+                        has none (the soldier's eyepieces, the decals).
+  <stem>_ms.png         Unity's metallic-smoothness map (linear): R = metal (glTF B), A = smoothness (1 - glTF G), times
+                        the glTF factors. A material with no metal-rough map gets a flat 4 x 4 map from its factors.
+<out_dir>/<class>.parts.json names the map set of each mesh node: {"parts": [{"node": <node as a name>, "stem": <stem>}]}.
+The import (CharacterImportSettings) reads the names; CreateCharacterAssets makes one material for each stem and gives
+each renderer the material of its node.
 Without Pillow the base colour goes out as delivered (png or jpg) and --maps fails.
 """
 import io
 import json
+import os
 import struct
 import sys
 
@@ -67,28 +74,47 @@ def mesh_parts(doc):
 
 
 def write_maps(doc, blob, material, stem, Image):
-    """The three maps of one material: <stem>_basecolor.png, <stem>_normal.png, <stem>_ms.png."""
+    """The maps of one material: <stem>_basecolor.png, <stem>_normal.png (when it has one), <stem>_ms.png."""
     import numpy as np
     pbr = material.get("pbrMetallicRoughness", {})
     base_data, _ = image_of(doc, blob, pbr.get("baseColorTexture"))
     normal_data, _ = image_of(doc, blob, material.get("normalTexture"))
     mr_data, _ = image_of(doc, blob, pbr.get("metallicRoughnessTexture"))
-    if base_data is None or normal_data is None or mr_data is None:
-        raise SystemExit(f"--maps: the material {material.get('name')} lacks a base colour, a normal or a metal-rough map")
-    picture = Image.open(io.BytesIO(base_data)).convert("RGB")
+    if base_data is None:
+        raise SystemExit(f"--maps: the material {material.get('name')} lacks a base colour map")
+    cutout = material.get("alphaMode", "OPAQUE") in ("MASK", "BLEND")
+    picture = Image.open(io.BytesIO(base_data)).convert("RGBA" if cutout else "RGB")
     picture.save(stem + "_basecolor.png", optimize=True)
-    Image.open(io.BytesIO(normal_data)).convert("RGB").save(stem + "_normal.png", optimize=True)
-    mr = np.asarray(Image.open(io.BytesIO(mr_data)).convert("RGB"), np.uint8)
-    ms = np.zeros(mr.shape[:2] + (4,), np.uint8)
-    ms[..., 0] = mr[..., 2]          # metal
-    ms[..., 3] = 255 - mr[..., 1]    # smoothness = 1 - roughness
+    if normal_data is not None:
+        Image.open(io.BytesIO(normal_data)).convert("RGB").save(stem + "_normal.png", optimize=True)
+    metal_factor = float(pbr.get("metallicFactor", 1.0))
+    rough_factor = float(pbr.get("roughnessFactor", 1.0))
+    if mr_data is not None:
+        mr = np.asarray(Image.open(io.BytesIO(mr_data)).convert("RGB"), np.float32) / 255.0
+        metal = mr[..., 2] * metal_factor
+        rough = mr[..., 1] * rough_factor
+    else:
+        metal = np.full((4, 4), metal_factor, np.float32)
+        rough = np.full((4, 4), rough_factor, np.float32)
+    smooth = 1.0 - rough
+    ms = np.zeros(metal.shape + (4,), np.uint8)
+    ms[..., 0] = np.round(metal * 255)       # metal
+    ms[..., 3] = np.round(smooth * 255)      # smoothness = 1 - roughness
     Image.fromarray(ms, "RGBA").save(stem + "_ms.png", optimize=True)
-    metal = mr[..., 2] / 255.0
-    smooth = 1.0 - mr[..., 1] / 255.0
     hard = metal >= 0.5
-    print(f"[characters_basecolor] {stem.rsplit('/', 1)[-1]} ({material.get('name')}): {picture.size[0]} px, "
+    extra = []
+    if normal_data is None:
+        extra.append("no normal map")
+    if mr_data is None:
+        extra.append(f"flat metal {metal_factor:.2f} smoothness {1 - rough_factor:.2f}")
+    if cutout:
+        alpha = np.asarray(picture)[..., 3]
+        extra.append(f"alpha {material.get('alphaMode')}: {(alpha >= 128).mean() * 100:.1f} % kept at 0.5")
+    print(f"[characters_basecolor] {stem.rsplit('/', 1)[-1]} ({material.get('name')}): {picture.size[0]} x {picture.size[1]} px, "
           f"metal >= 0.5 on {hard.mean() * 100:.1f} % (smoothness median {np.median(smooth[hard]) if hard.any() else 0:.2f}), "
-          f"the rest smoothness median {np.median(smooth[~hard]):.2f}, p95 {np.percentile(smooth[~hard], 95):.2f}", file=sys.stderr)
+          f"the rest smoothness median {np.median(smooth[~hard]) if (~hard).any() else 0:.2f}"
+          + (f", p95 {np.percentile(smooth[~hard], 95):.2f}" if (~hard).any() else "")
+          + ("; " + "; ".join(extra) if extra else ""), file=sys.stderr)
 
 
 def main(glb_path, out_stem, maps):
@@ -98,15 +124,33 @@ def main(glb_path, out_stem, maps):
         raise SystemExit(f"no image in {glb_path}")
 
     if maps:
-        # One map set for each mesh node: the largest mesh (the body) is <class>, a part is <class>_<node>
-        # (T49 Lucy: the Crown crown_t27 with its own material, round 178).
+        # One map set for each material: the body's is <class>, a part's is <class>_<node> or, when the material
+        # is on more than one mesh, <class>_<material> (see the docstring).
         try:
             from PIL import Image
         except ImportError:
             raise SystemExit("--maps needs Pillow")
         stem = out_stem[:-len("_basecolor")] if out_stem.endswith("_basecolor") else out_stem
-        for i, (name, mat, _tris) in enumerate(mesh_parts(doc)):
-            write_maps(doc, blob, doc["materials"][mat], stem if i == 0 else f"{stem}_{part_name(name)}", Image)
+        parts = mesh_parts(doc)
+        users = {}
+        for name, mat, _tris in parts:
+            users.setdefault(mat, []).append(name)
+        stems = {}  # material index -> stem
+        for i, (name, mat, _tris) in enumerate(parts):
+            if mat in stems:
+                continue
+            if i == 0:
+                stems[mat] = stem
+            elif len(users[mat]) == 1:
+                stems[mat] = f"{stem}_{part_name(name)}"
+            else:
+                stems[mat] = f"{stem}_{part_name(doc['materials'][mat].get('name', f'material{mat}'))}"
+            write_maps(doc, blob, doc["materials"][mat], stems[mat], Image)
+        out_dir, cls = os.path.split(stem)
+        record = {"parts": [{"node": part_name(name), "stem": os.path.basename(stems[mat])} for name, mat, _tris in parts]}
+        with open(os.path.join(out_dir, cls + ".parts.json"), "w") as f:
+            json.dump(record, f, indent=1)
+            f.write("\n")
         print(stem + "_basecolor.png")
         return
 

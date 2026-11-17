@@ -201,6 +201,15 @@ namespace GlorifiedBody.Editor.Characters
             Texture2D texture = texPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(texPath) : null;
             material.SetTexture("_BaseMap", texture);
             material.SetColor("_BaseColor", Color.white);
+            // A decal part (an RGBA base colour, round 215: the nurse's chest_patch, the armour's waist_gear): opaque
+            // with the alpha clip, so only the patch shape shows, and both faces drawn (the glTF file is double-sided).
+            bool cutout = texPath != null && CharacterImportSettings.HasAlpha(texPath);
+            material.SetFloat("_AlphaClip", cutout ? 1f : 0f);
+            material.SetFloat("_Cutoff", CharacterImportSettings.CutoutAlpha);
+            material.SetFloat("_Cull", cutout ? 0f : 2f);
+            SetKeyword(material, "_ALPHATEST_ON", cutout);
+            material.SetOverrideTag("RenderType", cutout ? "TransparentCutout" : "Opaque");
+            material.renderQueue = cutout ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest : -1;
             string normalPath = MapPath(id, "normal"), msPath = MapPath(id, "ms");
             Texture2D normal = normalPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) : null;
             Texture2D ms = msPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(msPath) : null;
@@ -235,6 +244,26 @@ namespace GlorifiedBody.Editor.Characters
             }
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        [System.Serializable]
+        private sealed class PartStem { public string node, stem; }
+
+        [System.Serializable]
+        private sealed class PartStemFile { public PartStem[] parts; }
+
+        /// <summary>
+        /// The map set of each mesh node of a class (Models/<class>.parts.json, tools/characters_basecolor.py --maps):
+        /// node name (PartName) to stem. Empty for a class without the file.
+        /// </summary>
+        public static Dictionary<string, string> ReadPartStems(string id)
+        {
+            var stems = new Dictionary<string, string>();
+            string path = $"{ModelsFolder}/{id}.parts.json";
+            if (!File.Exists(path)) return stems;
+            PartStemFile file = JsonUtility.FromJson<PartStemFile>(File.ReadAllText(path));
+            if (file?.parts != null) foreach (PartStem p in file.parts) if (!string.IsNullOrEmpty(p.node)) stems[p.node] = p.stem;
+            return stems;
         }
 
         /// <summary>A mesh name as a file name: letters, digits and _ (the same rule as characters_basecolor.part_name).</summary>
@@ -539,11 +568,13 @@ namespace GlorifiedBody.Editor.Characters
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
+            Dictionary<string, string> stems = ReadPartStems(c.id);
             foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>())
             {
-                // A part with its own maps (tools/characters_basecolor.py --maps: <class>_<part>) has its own material.
-                string partId = c.id + "_" + PartName(renderer.name);
-                renderer.sharedMaterial = TexturePath(partId) != null ? BuildMaterial(partId) : material;
+                // A part with its own maps has its own material: the stem of its node in <class>.parts.json
+                // (tools/characters_basecolor.py --maps; the soldier's mask parts share one), else <class>_<part>.
+                if (!stems.TryGetValue(PartName(renderer.name), out string partId)) partId = c.id + "_" + PartName(renderer.name);
+                renderer.sharedMaterial = partId != c.id && TexturePath(partId) != null ? BuildMaterial(partId) : material;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 if (renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = true;
             }

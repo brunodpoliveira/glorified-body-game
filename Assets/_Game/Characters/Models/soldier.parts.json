@@ -1,0 +1,36 @@
+{
+ "parts": [
+  {
+   "node": "guard_game",
+   "stem": "soldier"
+  },
+  {
+   "node": "mask_valve",
+   "stem": "soldier_mask_fittings"
+  },
+  {
+   "node": "mask_filter",
+   "stem": "soldier_mask_fittings"
+  },
+  {
+   "node": "mask_speech_disc",
+   "stem": "soldier_mask_fittings"
+  },
+  {
+   "node": "eyepiece_rim_left",
+   "stem": "soldier_eyepiece_rim"
+  },
+  {
+   "node": "eyepiece_rim_right",
+   "stem": "soldier_eyepiece_rim"
+  },
+  {
+   "node": "eyepiece_lens_left",
+   "stem": "soldier_eyepiece_lens"
+  },
+  {
+   "node": "eyepiece_lens_right",
+   "stem": "soldier_eyepiece_lens"
+  }
+ ]
+}

@@ -891,6 +891,17 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   launcher's grip; `EnemyGun.Protract` turns the left clavicle forward (at most 20 degrees, only when the straight arm is
   short). The bot `holds` logs the arm, the reach, the shoulder turn and the pump.
   Round 184: the `guard` class is the new T49 guard (`renders/T49_characters/guard_t27/guard_t49_game.glb`, 8,999).
+- 2026-11-17, THE T53 MAPS (`devlog-notes/2026-11-17_t53_maps.md`, round 215, Bruno: "import all 11"): every class takes
+  `renders/T53_texture_refine/<class>/<class>_t53_game.glb` (`tools/characters.sh` `ONE_FILE`): new 2048 maps and UVs, the
+  same rig, clips and pace. `characters_basecolor.py --maps` writes one map set for each MATERIAL (the body `<class>`, a
+  part on one mesh `<class>_<node>`, a material on more meshes `<class>_<material>`) and `Models/<class>.parts.json` (node
+  to stem); `CreateCharacterAssets.BuildPrefab` reads it. A material with no metal-rough map gets a flat `_ms` from its
+  factors; no normal map stays none. An RGBA base colour (glTF MASK or BLEND: the nurse's `chest_patch`, the armour's
+  `waist_gear`) is a decal: alpha clip 0.5, both faces, the alpha-test queue (`CharacterImportSettings.HasAlpha`,
+  `CutoutAlpha`). The soldier: body `guard_game` (8,866) and the S10 gas mask (`eyepiece_rim_*`, `eyepiece_lens_*`,
+  `mask_filter`, `mask_valve`, `mask_speech_disc`, 100 % on the head; materials `soldier_eyepiece_rim`,
+  `soldier_eyepiece_lens`, `soldier_mask_fittings`). Lucy's Crown: the same files as T49. Then `BuildAll`,
+  `BuildT49EnemyPrefabs` (17), restore the scenes.
 - 2026-11-17, THE STALE AVATARS AND THE INVECTOR HOLDS (`devlog-notes/2026-11-17_stale_avatar_neck.md`,
   `2026-11-17_invector_holds.md`). The guard's "REAL thin neck": a new FBX under the old node names kept the old
   reference pose; `AvatarIsStale` now compares the reference positions too (more than 1 %), `BuildAll` maps a stale

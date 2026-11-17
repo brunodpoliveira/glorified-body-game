@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
+using UnityEngine.Experimental.Rendering;
 using GlorifiedBody.Characters;
 using GlorifiedBody.Editor.Characters;
 
@@ -106,10 +107,16 @@ namespace GlorifiedBody.Tests.EditMode
         /// with the cloth capped at about 0.25 (ART_LESSONS §3 item 8).</summary>
         [TestCase("guard", "guard_t49", 8999)]
         [TestCase("patient", "patient_t49", 8999)]
-        [TestCase("nurse", "nurse_t49", 9000)]
         public void TheRound178Classes_AreT49Models_WithTheirMaps(string id, string mesh, int triangles)
         {
             CheckT49Class(id, travels: true, new[] { (mesh, triangles) }, maxClothSmoothness: 0.3f, wantsMetal: false);
+        }
+
+        /// <summary>The nurse (round 178; the T53 maps, round 215): the body (9,000) and the gear patch decal chest_patch (128).</summary>
+        [Test]
+        public void TheNurse_IsTheT49Model_WithItsChestPatch()
+        {
+            CheckT49Class("nurse", travels: true, new[] { ("nurse_t49", 9000), ("chest_patch", 128) }, maxClothSmoothness: 0.3f, wantsMetal: false);
         }
 
         /// <summary>
@@ -150,12 +157,25 @@ namespace GlorifiedBody.Tests.EditMode
             CheckT49Class(id, travels: true, new[] { (mesh, triangles) }, maxClothSmoothness: 0.3f, wantsMetal: false);
         }
 
-        /// <summary>The T49 soldier and fireman (round 181): 8,999 and 8,998 triangles, the walk and the run travel, the cloth matte.</summary>
-        [TestCase("soldier", "soldier_t49", 8999)]
+        /// <summary>The T49 fireman (round 181): 8,998 triangles, the walk and the run travel, the cloth matte.</summary>
         [TestCase("fireman", "fireman_t49", 8998)]
         public void TheRound181Classes_AreT49Models_WithTheirMaps(string id, string mesh, int triangles)
         {
             CheckT49Class(id, travels: true, new[] { (mesh, triangles) }, maxClothSmoothness: 0.3f, wantsMetal: false);
+        }
+
+        /// <summary>
+        /// The T53 soldier (round 215): the body guard_game (8,866: Bruno's hand edit cut the faces under the mask) and
+        /// the S10 gas mask parts: the eyepiece rims and lenses, the filter, the valve and the speech disc.
+        /// </summary>
+        [Test]
+        public void TheSoldier_IsTheT53Model_WithTheGasMask()
+        {
+            CheckT49Class("soldier", travels: true, new[]
+            {
+                ("guard_game", 8866), ("eyepiece_lens_left", 6), ("eyepiece_lens_right", 6), ("eyepiece_rim_left", 64),
+                ("eyepiece_rim_right", 64), ("mask_filter", 208), ("mask_speech_disc", 144), ("mask_valve", 336),
+            }, maxClothSmoothness: 0.3f, wantsMetal: false);
         }
 
         /// <summary>
@@ -214,7 +234,7 @@ namespace GlorifiedBody.Tests.EditMode
         [Test]
         public void ThePowerArmour_IsTheT49Model_AndKeepsItsGlossyPlates()
         {
-            CheckT49Class("power_armour", travels: true, new[] { ("power_armour_t49", 8974) }, maxClothSmoothness: 1f, wantsMetal: false, minClothSmoothness: 0.6f);
+            CheckT49Class("power_armour", travels: true, new[] { ("power_armour_t49", 8974), ("waist_gear", 128) }, maxClothSmoothness: 1f, wantsMetal: false, minClothSmoothness: 0.6f);
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(CreateCharacterAssets.CatalogPath);
             Assert.AreEqual(2.90f, catalog.Find("power_armour").height, 1e-3f, "DEMO_PLAN §3.2: 2.90 m");
         }
@@ -254,6 +274,70 @@ namespace GlorifiedBody.Tests.EditMode
             {
                 Assert.IsNotNull(skin.sharedMesh, $"{kind}/{skin.name}: a mesh");
                 Assert.IsTrue(meshes.Contains(skin.sharedMesh), $"{kind}/{skin.name}: the mesh {skin.sharedMesh.name} comes from {fbx}");
+            }
+        }
+
+        /// <summary>
+        /// The T53 parts (round 215): every renderer of a class prefab wears the material of its map set in
+        /// <class>.parts.json. The decals (the nurse's chest_patch, the armour's waist_gear) clip their alpha (only the
+        /// patch shape shows). The soldier's mask parts sit 100 % on the head; the filter, the valve and the speech disc
+        /// share one material with its normal map.
+        /// </summary>
+        [TestCase("lucy_bare")]
+        [TestCase("lucy_guard")]
+        [TestCase("guard")]
+        [TestCase("patient")]
+        [TestCase("nurse")]
+        [TestCase("labworker")]
+        [TestCase("soldier")]
+        [TestCase("fireman")]
+        [TestCase("power_armour")]
+        [TestCase("lodge_staff")]
+        [TestCase("toll_guard")]
+        public void T53Parts_WearTheMaterialOfTheirMapSet(string id)
+        {
+            var stems = CreateCharacterAssets.ReadPartStems(id);
+            Assert.Greater(stems.Count, 0, id + ".parts.json (tools/characters.sh)");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{CreateCharacterAssets.PrefabsFolder}/{id}.prefab");
+            Assert.IsNotNull(prefab, id + ".prefab");
+            SkinnedMeshRenderer[] skins = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            Assert.AreEqual(stems.Count, skins.Length, id + ": one renderer for each mesh node of parts.json");
+            foreach (SkinnedMeshRenderer skin in skins)
+            {
+                Assert.IsTrue(stems.TryGetValue(CreateCharacterAssets.PartName(skin.name), out string stem), $"{id}/{skin.name} is in parts.json");
+                Material want = AssetDatabase.LoadAssetAtPath<Material>($"{CreateCharacterAssets.MaterialsFolder}/{stem}.mat");
+                Assert.IsNotNull(want, stem + ".mat");
+                Assert.AreEqual(want, skin.sharedMaterial, $"{id}/{skin.name} wears {stem}.mat");
+                bool decal = stem == "nurse_chest_patch" || stem == "power_armour_waist_gear";
+                Assert.AreEqual(decal, want.IsKeywordEnabled("_ALPHATEST_ON"), $"{stem}: the alpha clip {(decal ? "on (a decal)" : "off")}");
+                Assert.AreEqual(decal ? 1f : 0f, want.GetFloat("_AlphaClip"), stem + ": _AlphaClip");
+                Assert.IsNotNull(want.GetTexture("_BaseMap"), stem + ": the base colour");
+                Assert.IsNotNull(want.GetTexture("_MetallicGlossMap"), stem + ": the metallic-smoothness map");
+                if (decal)
+                {
+                    Assert.AreEqual(CharacterImportSettings.CutoutAlpha, want.GetFloat("_Cutoff"), 1e-4f, stem + ": the cutoff");
+                    Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, want.renderQueue, stem + ": the alpha-test queue");
+                    var tex = (Texture2D)want.GetTexture("_BaseMap");
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex));
+                    Assert.AreEqual(TextureImporterAlphaSource.FromInput, importer.alphaSource, stem + ": the alpha from the file");
+                    Assert.IsTrue(importer.DoesSourceTextureHaveAlpha(), stem + ": the file has an alpha channel");
+                }
+            }
+            if (id == "soldier")
+            {
+                Material fittings = AssetDatabase.LoadAssetAtPath<Material>(CreateCharacterAssets.MaterialsFolder + "/soldier_mask_fittings.mat");
+                Assert.IsNotNull(fittings, "soldier_mask_fittings.mat");
+                Assert.IsNotNull(fittings.GetTexture("_BumpMap"), "the mask fittings' normal map");
+                Assert.AreEqual(1024, fittings.GetTexture("_BaseMap").width, "the mask fittings' atlas at 1024");
+                foreach (SkinnedMeshRenderer skin in skins)
+                {
+                    if (!skin.name.StartsWith("mask_") && !skin.name.StartsWith("eyepiece_")) continue;
+                    foreach (BoneWeight w in skin.sharedMesh.boneWeights)
+                    {
+                        Assert.GreaterOrEqual(w.weight0, 0.999f, skin.name + ": one bone a vertex");
+                        Assert.AreEqual("mixamorig:Head", skin.bones[w.boneIndex0].name, skin.name + ": every vertex on the head");
+                    }
+                }
             }
         }
 
@@ -299,6 +383,9 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.AreEqual(TextureImporterType.NormalMap, normalImporter.textureType, id + ": the normal map imports as a normal map");
             var msImporter = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(ms));
             Assert.IsFalse(msImporter.sRGBTexture, id + ": the metallic-smoothness map is linear");
+            // The smoothness is in the alpha: the import must keep it (with no alpha source the cloth shines, 2026-11-17).
+            Assert.AreEqual(TextureImporterAlphaSource.FromInput, msImporter.alphaSource, id + ": the ms map keeps its alpha (the smoothness)");
+            Assert.IsTrue(GraphicsFormatUtility.HasAlphaChannel(ms.graphicsFormat), $"{id}: the imported ms map has an alpha channel ({ms.graphicsFormat})");
 
             // The gloss rule (round 24, ART_LESSONS §3 item 8): read the file, the smoothness as the material shows it
             // (alpha x _Smoothness). The median of what is not metal (the skin, the cloth) is matte; the gloss stays on

@@ -1,0 +1,12 @@
+{
+ "parts": [
+  {
+   "node": "nurse_t49",
+   "stem": "nurse"
+  },
+  {
+   "node": "chest_patch",
+   "stem": "nurse_chest_patch"
+  }
+ ]
+}

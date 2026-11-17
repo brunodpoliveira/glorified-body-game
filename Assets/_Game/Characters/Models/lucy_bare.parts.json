@@ -1,0 +1,12 @@
+{
+ "parts": [
+  {
+   "node": "lucy_t49_base",
+   "stem": "lucy_bare"
+  },
+  {
+   "node": "crown_t27",
+   "stem": "lucy_bare_crown_t27"
+  }
+ ]
+}

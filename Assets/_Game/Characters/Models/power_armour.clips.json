@@ -1,5 +1,5 @@
 {
-  "source": "power_armour_t49_game.glb",
+  "source": "power_armour_t53_game.glb",
   "hips": "mixamorig:Hips",
   "chain": [
     "Armature",
@@ -24,7 +24,7 @@
       "travel": 3.3258,
       "reach": 3.3258,
       "travels": true,
-      "ground": 2.407
+      "ground": 2.4071
     },
     {
       "name": "walk",

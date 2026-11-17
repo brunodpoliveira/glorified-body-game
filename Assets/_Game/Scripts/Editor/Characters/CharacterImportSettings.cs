@@ -193,7 +193,9 @@ namespace GlorifiedBody.Editor.Characters
             // A T19 class: the base colour at 1024. A T49 class (a <class>_normal.png next to it): the map set at 2048
             // (round 24: "the helmet maps at 2048"; round 175: "2048 maps").
             string stem = name.EndsWith("_basecolor") ? name.Substring(0, name.Length - "_basecolor".Length) : name;
-            bool mapSet = data || File.Exists(Path.Combine(Path.GetDirectoryName(assetPath), stem + "_normal.png"));
+            // A T53 part may have no normal map (the soldier's eyepieces, the decals): its _ms map marks the set too.
+            string dir = Path.GetDirectoryName(assetPath);
+            bool mapSet = data || File.Exists(Path.Combine(dir, stem + "_normal.png")) || File.Exists(Path.Combine(dir, stem + "_ms.png"));
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.maxTextureSize = mapSet ? MapSetTextureSize : TextureSize;
             importer.filterMode = FilterMode.Point;
@@ -202,8 +204,34 @@ namespace GlorifiedBody.Editor.Characters
             // material) is compressed at high quality: uncompressed it would take about 21 MB a map on a 2 GB card.
             importer.textureCompression = mapSet ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.sRGBTexture = !data; // the normal and the metallic-smoothness maps are data, not colour
-            importer.alphaIsTransparency = false;
+            // A decal's base colour (RGBA, round 215: the nurse's chest_patch, the armour's waist_gear) is clipped at
+            // CutoutAlpha: the colour bleeds into the cut-away texels, and the mips keep the patch's coverage.
+            // The alpha always comes from the file: the _ms map keeps the smoothness in it (with no alpha source the
+            // smoothness reads 1 and every cloth shines, 2026-11-17).
+            bool cutout = !data && HasAlpha(assetPath);
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = cutout;
+            importer.mipMapsPreserveCoverage = cutout;
+            importer.alphaTestReferenceValue = CutoutAlpha;
             importer.wrapMode = TextureWrapMode.Repeat;
+        }
+
+        /// <summary>The alpha clip of a decal part (the glTF file says BLEND; the game clips it: no sorting, a hard edge).</summary>
+        public const float CutoutAlpha = 0.5f;
+
+        /// <summary>
+        /// True when the PNG on disk has an alpha channel (the colour type in its header: 4 or 6).
+        /// tools/characters_basecolor.py writes RGBA only for a material with alphaMode MASK or BLEND.
+        /// </summary>
+        public static bool HasAlpha(string path)
+        {
+            if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return false;
+            using (FileStream f = File.OpenRead(path))
+            {
+                var header = new byte[26];
+                if (f.Read(header, 0, header.Length) < header.Length) return false;
+                return header[25] == 4 || header[25] == 6;
+            }
         }
 
         /// <summary>
