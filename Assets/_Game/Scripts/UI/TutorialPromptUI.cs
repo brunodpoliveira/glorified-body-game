@@ -70,7 +70,7 @@ namespace GlorifiedBody.UI
             RawImage stripes = MenuStyle.StripeStrip(panel.transform, "Stripes", new Vector2(180f, 16f));
             MenuStyle.Place(stripes.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(444f, 0f), new Vector2(180f, 16f));
 
-            lineText = MakeText(panel.transform, "Line", MenuStyle.Body, 30, MenuStyle.OffWhite, new Vector2(0f, 10f), 40f);
+            lineText = MakeText(panel.transform, "Line", MenuStyle.Prose, 32, MenuStyle.OffWhite, new Vector2(0f, 10f), 40f);
             hintText = MakeText(panel.transform, "Hint", MenuStyle.Head, 24, MenuStyle.Silver, new Vector2(0f, -36f), 32f);
         }
 

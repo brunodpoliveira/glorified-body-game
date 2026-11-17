@@ -1,0 +1,4298 @@
+{
+ "props": [
+  {
+   "thing": "plastic_crate",
+   "code": "P1a",
+   "group": "plastic_crate",
+   "source": "P1a/plastic_crate_02_1k.gltf",
+   "fbx": "plastic_crate/SM_Shared_plastic_crate.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 5840,
+   "tris": 5840,
+   "budget": 8000,
+   "size_m": [
+    0.506,
+    0.406,
+    0.254
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_plastic_crate",
+     "stem": "plastic_crate",
+     "maps": {
+      "BaseColor": "T_Shared_plastic_crate_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_plastic_crate_MetallicSmoothness.png",
+      "Normal": "T_Shared_plastic_crate_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.341,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "pallet",
+   "code": "P2a",
+   "group": "pallet",
+   "source": "P2a/P2a_dba5c00928cd400796d9f6fffdd724b3.glb",
+   "fbx": "pallet/SM_Shared_pallet.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.592809,
+   "tris_source": 228,
+   "tris": 228,
+   "budget": 8000,
+   "size_m": [
+    1.186,
+    1.186,
+    0.144
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_pallet",
+     "stem": "pallet",
+     "maps": {
+      "BaseColor": "T_Shared_pallet_BaseColor.png",
+      "Normal": "T_Shared_pallet_Normal.png",
+      "Occlusion": "T_Shared_pallet_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "steel_shelves",
+   "code": "P3a",
+   "group": "steel_shelves",
+   "source": "P3a/steel_frame_shelves_01_1k.gltf",
+   "fbx": "steel_shelves/SM_Shared_steel_shelves.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.093436,
+   "tris_source": 4348,
+   "tris": 4348,
+   "budget": 8000,
+   "size_m": [
+    1.025,
+    0.469,
+    2.0
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_steel_shelves",
+     "stem": "steel_shelves",
+     "maps": {
+      "BaseColor": "T_Shared_steel_shelves_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_steel_shelves_MetallicSmoothness.png",
+      "Normal": "T_Shared_steel_shelves_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.532,
+     "smoothness_mean": 0.567,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "file_cabinet",
+   "code": "P4a",
+   "group": "file_cabinet",
+   "source": "P4a/P4a_e7fec8b453ef4105ace383dde017485c.glb",
+   "fbx": "file_cabinet/SM_Shared_file_cabinet.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 1.013885,
+   "tris_source": 1432,
+   "tris": 1432,
+   "budget": 8000,
+   "size_m": [
+    0.487,
+    0.783,
+    1.0
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_file_cabinet",
+     "stem": "file_cabinet",
+     "maps": {
+      "BaseColor": "T_Shared_file_cabinet_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_file_cabinet_MetallicSmoothness.png",
+      "Normal": "T_Shared_file_cabinet_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 1.0,
+     "smoothness_mean": 0.703,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "lockers",
+   "code": "P5a",
+   "group": "lockers",
+   "source": "P5a/P5a_41f55ae53fca41c3b861cebe5244b5dd.glb",
+   "fbx": "lockers/SM_Shared_lockers.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.008793,
+   "tris_source": 1670,
+   "tris": 1670,
+   "budget": 8000,
+   "size_m": [
+    1.916,
+    0.463,
+    1.8
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_lockers",
+     "stem": "lockers",
+     "maps": {
+      "BaseColor": "T_Shared_lockers_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_lockers_MetallicSmoothness.png",
+      "Normal": "T_Shared_lockers_Normal.png",
+      "Occlusion": "T_Shared_lockers_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.328,
+     "smoothness_mean": 0.507,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "office_desk",
+   "code": "P6a",
+   "group": "office_desk",
+   "source": "P6a/metal_office_desk_1k.gltf",
+   "fbx": "office_desk/SM_Shared_office_desk.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 6898,
+   "tris": 6898,
+   "budget": 8000,
+   "size_m": [
+    2.0,
+    0.947,
+    0.788
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_office_desk",
+     "stem": "office_desk",
+     "maps": {
+      "BaseColor": "T_Shared_office_desk_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_office_desk_MetallicSmoothness.png",
+      "Normal": "T_Shared_office_desk_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.099,
+     "smoothness_mean": 0.733,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "office_chair",
+   "code": "P7a",
+   "group": "office_chair",
+   "source": "P7a/P7a_675f34f7304e4d92812a41e9750539aa.glb",
+   "fbx": "office_chair/SM_Shared_office_chair.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.003982,
+   "tris_source": 1234,
+   "tris": 1234,
+   "budget": 8000,
+   "size_m": [
+    0.723,
+    0.763,
+    0.97
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_office_chair",
+     "stem": "office_chair",
+     "maps": {
+      "BaseColor": "T_Shared_office_chair_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_office_chair_MetallicSmoothness.png",
+      "Normal": "T_Shared_office_chair_Normal.png",
+      "Occlusion": "T_Shared_office_chair_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.333,
+     "smoothness_mean": 0.615,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "school_chair",
+   "code": "P8a",
+   "group": "school_chair",
+   "source": "P8a/SchoolChair_01_1k.gltf",
+   "fbx": "school_chair/SM_Shared_school_chair.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 5072,
+   "tris": 5072,
+   "budget": 8000,
+   "size_m": [
+    0.566,
+    0.675,
+    1.006
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_school_chair",
+     "stem": "school_chair",
+     "maps": {
+      "BaseColor": "T_Shared_school_chair_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_school_chair_MetallicSmoothness.png",
+      "Normal": "T_Shared_school_chair_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.308,
+     "smoothness_mean": 0.705,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "cafeteria_table",
+   "code": "P9a",
+   "group": "cafeteria_table",
+   "source": "P9a/P9a_e0a0be3011da4e19963467d20daeaf61.glb",
+   "fbx": "cafeteria_table/SM_Shared_cafeteria_table.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.002714,
+   "tris_source": 8056,
+   "tris": 7839,
+   "budget": 8000,
+   "size_m": [
+    3.676,
+    1.301,
+    0.75
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_cafeteria_table",
+     "stem": "cafeteria_table",
+     "maps": {
+      "BaseColor": "T_Shared_cafeteria_table_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cafeteria_table_MetallicSmoothness.png",
+      "Normal": "T_Shared_cafeteria_table_Normal.png",
+      "Occlusion": "T_Shared_cafeteria_table_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.011,
+     "smoothness_mean": 0.643,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "waiting_seats",
+   "code": "P10a",
+   "group": "waiting_seats",
+   "source": "P10a/P10a_3bd109dcaaab463b92e747ad6f95f46f.glb",
+   "fbx": "waiting_seats/SM_Shared_waiting_seats.fbx",
+   "mount": "floor",
+   "turn": 90,
+   "scale": 0.094537,
+   "tris_source": 12092,
+   "tris": 9799,
+   "budget": 10000,
+   "size_m": [
+    2.453,
+    0.683,
+    0.85
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_waiting_seats_steel",
+     "stem": "waiting_seats_steel",
+     "maps": {
+      "BaseColor": "T_Shared_waiting_seats_steel_BaseColor.png"
+     },
+     "warnings": [
+      "base: tiled x15",
+      "metallic: the map reads the UV set UVMap.001, Unity reads UVMap",
+      "metallic: tiled x15",
+      "roughness: the map reads the UV set UVMap.001, Unity reads UVMap",
+      "roughness: tiled x15",
+      "normal: the map reads the UV set UVMap.002, Unity reads UVMap",
+      "normal: tiled x15",
+      "metallic: tiled another UV set on a x15 material: its mean 0.72",
+      "roughness: tiled another UV set on a x15 material: its mean 0.13",
+      "normal: tiled another UV set on a x15 material: left out"
+     ],
+     "tiling": [
+      15.0,
+      15.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.724706768989563,
+     "smoothness": 0.8689369261264801
+    },
+    {
+     "name": "M_Shared_waiting_seats_black_iron",
+     "stem": "waiting_seats_black_iron",
+     "maps": {
+      "BaseColor": "T_Shared_waiting_seats_black_iron_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_waiting_seats_black_iron_MetallicSmoothness.png",
+      "Normal": "T_Shared_waiting_seats_black_iron_Normal.png"
+     },
+     "warnings": [
+      "base: tiled x5",
+      "metallic: tiled x5",
+      "roughness: tiled x5",
+      "normal: tiled x5"
+     ],
+     "tiling": [
+      5.0,
+      5.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.116,
+     "smoothness_mean": 0.76,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_waiting_seats_hole",
+     "stem": "waiting_seats_hole",
+     "maps": {
+      "BaseColor": "T_Shared_waiting_seats_hole_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_waiting_seats_hole_MetallicSmoothness.png",
+      "Normal": "T_Shared_waiting_seats_hole_Normal.png"
+     },
+     "warnings": [
+      "base: tiled x14",
+      "metallic: tiled x14",
+      "roughness: tiled x14",
+      "normal: tiled x14"
+     ],
+     "tiling": [
+      14.0,
+      14.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.133,
+     "smoothness_mean": 0.832,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_waiting_seats_black",
+     "stem": "waiting_seats_black",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0708530992269516,
+      0.0708530992269516,
+      0.0708530992269516,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.5,
+     "smoothness": 0.7999999970197678
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "desktop_computer",
+   "code": "P11a",
+   "group": "desktop_computer",
+   "source": "P11a/P11a_561abc2fc95941609fc7bc6f232895c2.glb",
+   "fbx": "desktop_computer/SM_Shared_desktop_computer.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.687833,
+   "tris_source": 794,
+   "tris": 794,
+   "budget": 8000,
+   "size_m": [
+    0.689,
+    0.449,
+    0.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_desktop_computer",
+     "stem": "desktop_computer",
+     "maps": {
+      "BaseColor": "T_Shared_desktop_computer_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_desktop_computer_MetallicSmoothness.png",
+      "Normal": "T_Shared_desktop_computer_Normal.png",
+      "Occlusion": "T_Shared_desktop_computer_Occlusion.png",
+      "Emission": "T_Shared_desktop_computer_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.44,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "floor_copier",
+   "code": "P12a",
+   "group": "floor_copier",
+   "source": "P12a/P12a_d55f6fca7c3d45c883bbff770672970d.glb",
+   "fbx": "floor_copier/SM_Shared_floor_copier.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.008504,
+   "tris_source": 7678,
+   "tris": 7678,
+   "budget": 8000,
+   "size_m": [
+    1.023,
+    0.585,
+    1.15
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_floor_copier_printerdrawerhandle",
+     "stem": "floor_copier_printerdrawerhandle",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerdrawerhandle_BaseColor.png",
+      "Normal": "T_Shared_floor_copier_printerdrawerhandle_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerdrawerhandle_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7019607424736023,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerbodytray",
+     "stem": "floor_copier_printerbodytray",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerbodytray_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerbodytray_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerbodytray_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerbodytray_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.622,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerbodydark",
+     "stem": "floor_copier_printerbodydark",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerbodydark_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerbodydark_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerbodydark_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerbodydark_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.347,
+     "smoothness_mean": 0.664,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerplasticverydark",
+     "stem": "floor_copier_printerplasticverydark",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerplasticverydark_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerplasticverydark_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerplasticverydark_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerplasticverydark_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.638,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerplasticlight",
+     "stem": "floor_copier_printerplasticlight",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerplasticlight_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerplasticlight_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerplasticlight_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerplasticlight_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.507,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerbody",
+     "stem": "floor_copier_printerbody",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerbody_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerbody_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerbody_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerbody_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.041,
+     "smoothness_mean": 0.622,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerblackstuff",
+     "stem": "floor_copier_printerblackstuff",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerblackstuff_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerblackstuff_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerblackstuff_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerblackstuff_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.084,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_floor_copier_printerscreenmenu",
+     "stem": "floor_copier_printerscreenmenu",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerscreenmenu_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerscreenmenu_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerscreenmenu_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerscreenmenu_Occlusion.png",
+      "Emission": "T_Shared_floor_copier_printerscreenmenu_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.738,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_floor_copier_printerplasticdark",
+     "stem": "floor_copier_printerplasticdark",
+     "maps": {
+      "BaseColor": "T_Shared_floor_copier_printerplasticdark_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_floor_copier_printerplasticdark_MetallicSmoothness.png",
+      "Normal": "T_Shared_floor_copier_printerplasticdark_Normal.png",
+      "Occlusion": "T_Shared_floor_copier_printerplasticdark_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.51,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "wall_phone",
+   "code": "P13a",
+   "group": "wall_phone",
+   "source": "P13a/P13a_d7efe01f8f51469c821407c9e248c519.glb",
+   "fbx": "wall_phone/SM_Shared_wall_phone.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.017538,
+   "tris_source": 1304,
+   "tris": 1304,
+   "budget": 8000,
+   "size_m": [
+    0.217,
+    0.216,
+    0.65
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_wall_phone",
+     "stem": "wall_phone",
+     "maps": {
+      "BaseColor": "T_Shared_wall_phone_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_wall_phone_MetallicSmoothness.png",
+      "Normal": "T_Shared_wall_phone_Normal.png",
+      "Occlusion": "T_Shared_wall_phone_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.001,
+     "smoothness_mean": 0.647,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "flat_tv",
+   "code": "P14a",
+   "group": "flat_tv",
+   "source": "P14a/P14a_f90d4fb91dd34b6791e8d66d00f96591.glb",
+   "fbx": "flat_tv/SM_Shared_flat_tv.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.947626,
+   "tris_source": 2706,
+   "tris": 2706,
+   "budget": 8000,
+   "size_m": [
+    1.1,
+    0.347,
+    0.679
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_flat_tv",
+     "stem": "flat_tv",
+     "maps": {
+      "BaseColor": "T_Shared_flat_tv_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_flat_tv_MetallicSmoothness.png",
+      "Normal": "T_Shared_flat_tv_Normal.png",
+      "Occlusion": "T_Shared_flat_tv_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.013,
+     "smoothness_mean": 0.669,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "projector_screen",
+   "code": "P15a",
+   "group": "projector_screen",
+   "source": "P15a/projector_screen_1k.gltf",
+   "fbx": "projector_screen/SM_Shared_projector_screen.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 8727,
+   "tris": 8727,
+   "budget": 10000,
+   "size_m": [
+    1.094,
+    0.916,
+    1.799
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_projector_screen_projector_screen_frame",
+     "stem": "projector_screen_projector_screen_frame",
+     "maps": {
+      "BaseColor": "T_Shared_projector_screen_projector_screen_frame_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_projector_screen_projector_screen_frame_MetallicSmoothness.png",
+      "Normal": "T_Shared_projector_screen_projector_screen_frame_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.671,
+     "smoothness_mean": 0.598,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_projector_screen_projector_screen",
+     "stem": "projector_screen_projector_screen",
+     "maps": {
+      "BaseColor": "T_Shared_projector_screen_projector_screen_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_projector_screen_projector_screen_MetallicSmoothness.png",
+      "Normal": "T_Shared_projector_screen_projector_screen_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.004,
+     "smoothness_mean": 0.587,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "easel",
+   "code": "P16a",
+   "group": "easel",
+   "source": "P16a/P16a_f6a4467f137141209b6c585a8c5a3ad6.glb",
+   "fbx": "easel/SM_Shared_easel.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.659579,
+   "tris_source": 384,
+   "tris": 384,
+   "budget": 8000,
+   "size_m": [
+    0.64,
+    0.502,
+    1.7
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_easel",
+     "stem": "easel",
+     "maps": {
+      "BaseColor": "T_Shared_easel_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_easel_MetallicSmoothness.png",
+      "Normal": "T_Shared_easel_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.17,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "office_bin",
+   "code": "P17a",
+   "group": "office_bin",
+   "source": "P17a/P17a_38d4771d62cd47cca50ac39deab0bf04.glb",
+   "fbx": "office_bin/SM_Shared_office_bin.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 3010,
+   "tris": 3010,
+   "budget": 8000,
+   "size_m": [
+    0.339,
+    0.205,
+    0.437
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_office_bin",
+     "stem": "office_bin",
+     "maps": {
+      "BaseColor": "T_Shared_office_bin_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_office_bin_MetallicSmoothness.png",
+      "Normal": "T_Shared_office_bin_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.618,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "hospital_bed",
+   "code": "P18e",
+   "group": "hospital_bed",
+   "source": "P18e/P18e_1c6a700978674aa7996b239362557c05.glb",
+   "fbx": "hospital_bed/SM_Shared_hospital_bed.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.846693,
+   "tris_source": 10576,
+   "tris": 9800,
+   "budget": 10000,
+   "size_m": [
+    0.969,
+    2.0,
+    0.865
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_hospital_bed",
+     "stem": "hospital_bed",
+     "maps": {
+      "BaseColor": "T_Shared_hospital_bed_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_hospital_bed_MetallicSmoothness.png",
+      "Normal": "T_Shared_hospital_bed_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.279,
+     "smoothness_mean": 0.506,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 226 (Bruno: \"use P18e and P25d\"): a clean, modern bed, the foot to the front, the P18a footprint (2.0 m)",
+   "double_sided": false
+  },
+  {
+   "thing": "gurney",
+   "code": "P19a",
+   "group": "gurney",
+   "source": "P19a/P19a_a74239ec0dfe454a906c339071855d87.glb",
+   "fbx": "gurney/SM_Shared_gurney.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.008023,
+   "tris_source": 3600,
+   "tris": 3600,
+   "budget": 8000,
+   "size_m": [
+    1.95,
+    0.864,
+    1.242
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_gurney_colchao",
+     "stem": "gurney_colchao",
+     "maps": {
+      "BaseColor": "T_Shared_gurney_colchao_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17605829238891602
+    },
+    {
+     "name": "M_Shared_gurney_lencol",
+     "stem": "gurney_lencol",
+     "maps": {
+      "BaseColor": "T_Shared_gurney_lencol_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17605829238891602
+    },
+    {
+     "name": "M_Shared_gurney_metalbranco",
+     "stem": "gurney_metalbranco",
+     "maps": {
+      "BaseColor": "T_Shared_gurney_metalbranco_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.5992758870124817,
+     "smoothness": 0.8309832364320755
+    },
+    {
+     "name": "M_Shared_gurney_metalescuro",
+     "stem": "gurney_metalescuro",
+     "maps": {
+      "BaseColor": "T_Shared_gurney_metalescuro_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.5017149448394775,
+     "smoothness": 0.8919588401913643
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "medical_cart",
+   "code": "P20a",
+   "group": "medical_cart",
+   "source": "P20a/P20a_2a0a574f9e374702af8c415fce296f45.glb",
+   "fbx": "medical_cart/SM_Shared_medical_cart.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.010701,
+   "tris_source": 17744,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.989,
+    0.497,
+    0.95
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_medical_cart",
+     "stem": "medical_cart",
+     "maps": {
+      "BaseColor": "T_Shared_medical_cart_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_medical_cart_MetallicSmoothness.png",
+      "Normal": "T_Shared_medical_cart_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.294,
+     "smoothness_mean": 0.397,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "exam_table",
+   "code": "P21d",
+   "group": "exam_table",
+   "source": "P21d/P21d_f3ccdc6c083045928b68db0e5bcb277b.glb",
+   "fbx": "exam_table/SM_Shared_exam_table.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.992685,
+   "tris_source": 24244,
+   "tris": 7839,
+   "budget": 8000,
+   "size_m": [
+    0.67,
+    1.901,
+    1.39
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_exam_table",
+     "stem": "exam_table",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    }
+   ],
+   "note": "T51 round 230 (Bruno: \"p21d,p24e,p27c,p29c\"): a clean exam table, the foot to the front, a plain white material",
+   "double_sided": false
+  },
+  {
+   "thing": "drug_cabinet",
+   "code": "P22a",
+   "group": "drug_cabinet",
+   "source": "P22a/P22a_3251d73995f54398b118d1aa0bb34489.glb",
+   "fbx": "drug_cabinet/SM_Shared_drug_cabinet.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.998512,
+   "tris_source": 354,
+   "tris": 354,
+   "budget": 8000,
+   "size_m": [
+    0.485,
+    0.249,
+    0.66
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_drug_cabinet",
+     "stem": "drug_cabinet",
+     "maps": {
+      "BaseColor": "T_Shared_drug_cabinet_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_drug_cabinet_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.011,
+     "smoothness_mean": 0.829
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "privacy_screen",
+   "code": "P23b",
+   "group": "privacy_screen",
+   "source": "P23b/P23b_61896277b8994127b239639e6f3e159d.glb",
+   "fbx": "privacy_screen/SM_Shared_privacy_screen.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.503816,
+   "tris_source": 1514,
+   "tris": 1514,
+   "budget": 8000,
+   "size_m": [
+    1.275,
+    0.715,
+    1.75
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_privacy_screen",
+     "stem": "privacy_screen",
+     "maps": {
+      "BaseColor": "T_Shared_privacy_screen_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_privacy_screen_MetallicSmoothness.png",
+      "Normal": "T_Shared_privacy_screen_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.875,
+     "smoothness_mean": 0.567,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "bunk_bed",
+   "code": "P24e",
+   "group": "bunk_bed",
+   "source": "P24e/P24e_9c05091f02074a908120600e5dbbf5d8.glb",
+   "fbx": "bunk_bed/SM_Shared_bunk_bed.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.954294,
+   "tris_source": 4384,
+   "tris": 4384,
+   "budget": 8000,
+   "size_m": [
+    1.764,
+    1.106,
+    1.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_bunk_bed",
+     "stem": "bunk_bed",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234
+    }
+   ],
+   "note": "T51 round 230: a clean bunk bed, no textures",
+   "double_sided": false
+  },
+  {
+   "thing": "mattress",
+   "code": "P25d",
+   "group": "mattress",
+   "source": "P25d/P25d_8438f2be1e53416d84cc358f15dedff9.glb",
+   "fbx": "mattress/SM_Shared_mattress.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.931971,
+   "tris_source": 5744,
+   "tris": 5744,
+   "budget": 8000,
+   "size_m": [
+    0.896,
+    1.96,
+    0.161
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_mattress_material",
+     "stem": "mattress_material",
+     "maps": {
+      "BaseColor": "T_Shared_mattress_material_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_mattress_material_MetallicSmoothness.png",
+      "Normal": "T_Shared_mattress_material_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.048,
+     "smoothness_mean": 0.566,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_mattress_material_1",
+     "stem": "mattress_material_1",
+     "maps": {
+      "BaseColor": "T_Shared_mattress_material_1_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_mattress_material_1_MetallicSmoothness.png",
+      "Normal": "T_Shared_mattress_material_1_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.087,
+     "smoothness_mean": 0.406,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_mattress_material_2",
+     "stem": "mattress_material_2",
+     "maps": {
+      "BaseColor": "T_Shared_mattress_material_2_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_mattress_material_2_MetallicSmoothness.png",
+      "Normal": "T_Shared_mattress_material_2_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.087,
+     "smoothness_mean": 0.217,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 226: a clean mattress, 0.90 x 0.16 x 1.96 m",
+   "double_sided": false
+  },
+  {
+   "thing": "clothes_rack",
+   "code": "P26a",
+   "group": "clothes_rack",
+   "source": "P26a/P26a_6cf5500314b34485b88e72d9a53b4855.glb",
+   "fbx": "clothes_rack/SM_Shared_clothes_rack.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.209428,
+   "tris_source": 4141,
+   "tris": 4141,
+   "budget": 8000,
+   "size_m": [
+    1.634,
+    1.454,
+    1.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_clothes_rack_rack_001",
+     "stem": "clothes_rack_rack_001",
+     "maps": {
+      "BaseColor": "T_Shared_clothes_rack_rack_001_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.35823172330856323
+    },
+    {
+     "name": "M_Shared_clothes_rack_rack",
+     "stem": "clothes_rack_rack",
+     "maps": {
+      "BaseColor": "T_Shared_clothes_rack_rack_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.5106707215309143,
+     "smoothness": 1.0
+    },
+    {
+     "name": "M_Shared_clothes_rack_wheels",
+     "stem": "clothes_rack_wheels",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0012420200509950519,
+      0.0012420200509950519,
+      0.0012420200509950519,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "toilet",
+   "code": "P27c",
+   "group": "toilet",
+   "source": "P27c/P27c_de07cccdb657428cadc06f6bb96a551d.glb",
+   "fbx": "toilet/SM_Shared_toilet.fbx",
+   "mount": "floor",
+   "turn": 90,
+   "scale": 0.779737,
+   "tris_source": 2360,
+   "tris": 2360,
+   "budget": 8000,
+   "size_m": [
+    0.351,
+    0.627,
+    0.82
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_toilet_ceramics",
+     "stem": "toilet_ceramics",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8999999761581421,
+      0.8807470202445984,
+      0.84757399559021,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.8944789171218872
+    },
+    {
+     "name": "M_Shared_toilet_chrome",
+     "stem": "toilet_chrome",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.40196898579597473,
+      0.40196898579597473,
+      0.40196898579597473,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.949336227029562
+    },
+    {
+     "name": "M_Shared_toilet_plastic_seat",
+     "stem": "toilet_plastic_seat",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.6689544320106506
+    }
+   ],
+   "note": "T51 round 230: a clean toilet, three materials (ceramics, seat, chrome)",
+   "double_sided": false
+  },
+  {
+   "thing": "sink",
+   "code": "P28a",
+   "group": "sink",
+   "source": "P28a/P28a_31b10aabd2784a699f3bba2c5da7df51.glb",
+   "fbx": "sink/SM_Shared_sink.fbx",
+   "mount": "floor",
+   "turn": 90,
+   "scale": 0.359154,
+   "tris_source": 1874,
+   "tris": 1874,
+   "budget": 8000,
+   "size_m": [
+    1.818,
+    0.846,
+    1.3
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_sink_material_011",
+     "stem": "sink_material_011",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234
+    },
+    {
+     "name": "M_Shared_sink_material_001",
+     "stem": "sink_material_001",
+     "maps": {
+      "BaseColor": "T_Shared_sink_material_001_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.6567939519882202,
+     "smoothness": 0.3529571294784546
+    },
+    {
+     "name": "M_Shared_sink_dark_sink",
+     "stem": "sink_dark_sink",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234
+    },
+    {
+     "name": "M_Shared_sink_material_007",
+     "stem": "sink_material_007",
+     "maps": {
+      "BaseColor": "T_Shared_sink_material_007_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.0
+    },
+    {
+     "name": "M_Shared_sink_sink_inside",
+     "stem": "sink_sink_inside",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.11063148826360703,
+      0.11063148826360703,
+      0.11063148826360703,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.8573262691497803,
+     "smoothness": 0.3651105761528015
+    },
+    {
+     "name": "M_Shared_sink_sink_top",
+     "stem": "sink_sink_top",
+     "maps": {
+      "BaseColor": "T_Shared_sink_sink_top_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7722519636154175
+    },
+    {
+     "name": "M_Shared_sink_material_008",
+     "stem": "sink_material_008",
+     "maps": {
+      "BaseColor": "T_Shared_sink_material_008_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.3104199469089508,
+     "smoothness": 0.45626163482666016
+    },
+    {
+     "name": "M_Shared_sink_material_002",
+     "stem": "sink_material_002",
+     "maps": {
+      "BaseColor": "T_Shared_sink_material_002_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.33472689986228943,
+     "smoothness": 0.41372448205947876
+    }
+   ],
+   "note": "1.3 m with the tap: the cabinet top at about 0.88 m",
+   "double_sided": false
+  },
+  {
+   "thing": "mop",
+   "code": "P29b",
+   "group": "cleaning_set",
+   "source": "P29b/P29b_516c4336c23343bc8803a10416c03be6.glb",
+   "fbx": "cleaning_set/SM_Shared_mop.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 956,
+   "tris": 956,
+   "budget": 8000,
+   "size_m": [
+    0.586,
+    0.215,
+    1.404
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_cleaning_set",
+     "stem": "cleaning_set",
+     "maps": {
+      "BaseColor": "T_Shared_cleaning_set_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cleaning_set_MetallicSmoothness.png",
+      "Normal": "T_Shared_cleaning_set_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.215,
+     "smoothness_mean": 0.705,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "mop_bucket",
+   "code": "P29c",
+   "group": "mop_bucket",
+   "source": "P29c/P29c_f2c7767efe75472cabb5812cd6d84d3d.glb",
+   "fbx": "mop_bucket/SM_Shared_mop_bucket.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.010225,
+   "tris_source": 7490,
+   "tris": 7490,
+   "budget": 8000,
+   "size_m": [
+    0.588,
+    0.418,
+    0.9
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_mop_bucket",
+     "stem": "mop_bucket",
+     "maps": {
+      "BaseColor": "T_Shared_mop_bucket_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_mop_bucket_MetallicSmoothness.png",
+      "Normal": "T_Shared_mop_bucket_Normal.png",
+      "Occlusion": "T_Shared_mop_bucket_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.368,
+     "smoothness_mean": 0.632,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 230: a clean mop bucket; the mop stays P29b",
+   "double_sided": false
+  },
+  {
+   "thing": "fridge",
+   "code": "P30a",
+   "group": "fridge",
+   "source": "P30a/P30a_2071bda681b642218b6829b82e4fd93b.glb",
+   "fbx": "fridge/SM_Shared_fridge.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.213773,
+   "tris_source": 2096,
+   "tris": 2096,
+   "budget": 8000,
+   "size_m": [
+    0.846,
+    0.73,
+    1.7
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fridge",
+     "stem": "fridge",
+     "maps": {
+      "BaseColor": "T_Shared_fridge_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fridge_MetallicSmoothness.png",
+      "Normal": "T_Shared_fridge_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.715,
+     "smoothness_mean": 0.675,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "microwave",
+   "code": "P31a",
+   "group": "microwave",
+   "source": "P31a/P31a_3421e492257f40959859104f46128304.glb",
+   "fbx": "microwave/SM_Shared_microwave.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.008727,
+   "tris_source": 1962,
+   "tris": 1962,
+   "budget": 8000,
+   "size_m": [
+    0.48,
+    0.426,
+    0.299
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_microwave",
+     "stem": "microwave",
+     "maps": {
+      "BaseColor": "T_Shared_microwave_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_microwave_MetallicSmoothness.png",
+      "Normal": "T_Shared_microwave_Normal.png",
+      "Occlusion": "T_Shared_microwave_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.758,
+     "smoothness_mean": 0.847,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "coffee_maker",
+   "code": "P32a",
+   "group": "coffee_maker",
+   "source": "P32a/P32a_9ccda2fddba846e6ba97eb774b8a09c6.glb",
+   "fbx": "coffee_maker/SM_Shared_coffee_maker.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.000447,
+   "tris_source": 9804,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.183,
+    0.362,
+    0.36
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_coffee_maker_base",
+     "stem": "coffee_maker_base",
+     "maps": {
+      "BaseColor": "T_Shared_coffee_maker_base_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_coffee_maker_base_MetallicSmoothness.png",
+      "Normal": "T_Shared_coffee_maker_base_Normal.png",
+      "Occlusion": "T_Shared_coffee_maker_base_Occlusion.png",
+      "Emission": "T_Shared_coffee_maker_base_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.565,
+     "smoothness_mean": 0.742,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_coffee_maker_vannbeh_takt",
+     "stem": "coffee_maker_vannbeh_takt",
+     "maps": {
+      "BaseColor": "T_Shared_coffee_maker_vannbeh_takt_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_coffee_maker_vannbeh_takt_MetallicSmoothness.png",
+      "Normal": "T_Shared_coffee_maker_vannbeh_takt_Normal.png",
+      "Occlusion": "T_Shared_coffee_maker_vannbeh_takt_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.046,
+     "smoothness_mean": 0.803,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_coffee_maker_kanne",
+     "stem": "coffee_maker_kanne",
+     "maps": {
+      "BaseColor": "T_Shared_coffee_maker_kanne_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_coffee_maker_kanne_MetallicSmoothness.png",
+      "Normal": "T_Shared_coffee_maker_kanne_Normal.png",
+      "Occlusion": "T_Shared_coffee_maker_kanne_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.484,
+     "smoothness_mean": 0.697,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "kettle",
+   "code": "P33a",
+   "group": "kettle",
+   "source": "P33a/vintage_electric_kettle_1k.gltf",
+   "fbx": "kettle/SM_Shared_kettle.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.820371,
+   "tris_source": 14838,
+   "tris": 7839,
+   "budget": 8000,
+   "size_m": [
+    0.263,
+    0.204,
+    0.25
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_kettle_vintage_electric_kettle",
+     "stem": "kettle_vintage_electric_kettle",
+     "maps": {
+      "BaseColor": "T_Shared_kettle_vintage_electric_kettle_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_kettle_vintage_electric_kettle_MetallicSmoothness.png",
+      "Normal": "T_Shared_kettle_vintage_electric_kettle_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.454,
+     "smoothness_mean": 0.568,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_kettle_vintage_electric_kettle_1",
+     "stem": "kettle_vintage_electric_kettle_1",
+     "maps": {
+      "BaseColor": "T_Shared_kettle_vintage_electric_kettle_1_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_kettle_vintage_electric_kettle_1_MetallicSmoothness.png",
+      "Normal": "T_Shared_kettle_vintage_electric_kettle_1_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.454,
+     "smoothness_mean": 0.568,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "water_cooler",
+   "code": "P34a",
+   "group": "water_cooler",
+   "source": "P34a/P34a_4b88c4c4e94c497ca39f831f374e89fc.glb",
+   "fbx": "water_cooler/SM_Shared_water_cooler.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.007598,
+   "tris_source": 2184,
+   "tris": 2184,
+   "budget": 8000,
+   "size_m": [
+    0.236,
+    0.257,
+    1.05
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_water_cooler",
+     "stem": "water_cooler",
+     "maps": {
+      "BaseColor": "T_Shared_water_cooler_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_water_cooler_MetallicSmoothness.png",
+      "Normal": "T_Shared_water_cooler_Normal.png",
+      "Occlusion": "T_Shared_water_cooler_Occlusion.png",
+      "Emission": "T_Shared_water_cooler_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.052,
+     "smoothness_mean": 0.77,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "pizza_box",
+   "code": "P35a",
+   "group": "pizza_box",
+   "source": "P35a/P35a_d589d532b2f64855be79403cfa0bf373.glb",
+   "fbx": "pizza_box/SM_Shared_pizza_box.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.202281,
+   "tris_source": 332,
+   "tris": 332,
+   "budget": 8000,
+   "size_m": [
+    0.4,
+    0.393,
+    0.069
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_pizza_box",
+     "stem": "pizza_box",
+     "maps": {
+      "BaseColor": "T_Shared_pizza_box_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_pizza_box_MetallicSmoothness.png",
+      "Normal": "T_Shared_pizza_box_Normal.png",
+      "Occlusion": "T_Shared_pizza_box_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.171,
+     "smoothness_mean": 0.244,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "till",
+   "code": "P36a",
+   "group": "till",
+   "source": "P36a/CashRegister_01_1k.gltf",
+   "fbx": "till/SM_Shared_till.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.724223,
+   "tris_source": 9927,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.435,
+    0.452,
+    0.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_till_cashregister_01",
+     "stem": "till_cashregister_01",
+     "maps": {
+      "BaseColor": "T_Shared_till_cashregister_01_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_till_cashregister_01_MetallicSmoothness.png",
+      "Normal": "T_Shared_till_cashregister_01_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.363,
+     "smoothness_mean": 0.599,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_till_cashregister_01_glass",
+     "stem": "till_cashregister_01_glass",
+     "maps": {
+      "BaseColor": "T_Shared_till_cashregister_01_glass_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_till_cashregister_01_glass_MetallicSmoothness.png",
+      "Normal": "T_Shared_till_cashregister_01_glass_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.002,
+     "smoothness_mean": 0.777,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "fire_extinguisher",
+   "code": "P37a",
+   "group": "fire_extinguisher",
+   "source": "P37a/P37a_5676b179b3b744c0aaae53a3dcea2300.glb",
+   "fbx": "fire_extinguisher/SM_Shared_fire_extinguisher.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.275,
+   "tris_source": 2792,
+   "tris": 2792,
+   "budget": 8000,
+   "size_m": [
+    0.297,
+    0.152,
+    0.55
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fire_extinguisher",
+     "stem": "fire_extinguisher",
+     "maps": {
+      "BaseColor": "T_Shared_fire_extinguisher_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fire_extinguisher_MetallicSmoothness.png",
+      "Normal": "T_Shared_fire_extinguisher_Normal.png",
+      "Occlusion": "T_Shared_fire_extinguisher_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.109,
+     "smoothness_mean": 0.752,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "cctv_camera",
+   "code": "P38a",
+   "group": "cctv_camera",
+   "source": "P38a/P38a_e69d5eb37ffb4f188e4d3c84a5d79cdc.glb",
+   "fbx": "cctv_camera/SM_Shared_cctv_camera.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.15,
+   "tris_source": 3166,
+   "tris": 3166,
+   "budget": 8000,
+   "size_m": [
+    0.099,
+    0.3,
+    0.199
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_cctv_camera_black_glass",
+     "stem": "cctv_camera_black_glass",
+     "maps": {
+      "BaseColor": "T_Shared_cctv_camera_black_glass_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cctv_camera_black_glass_MetallicSmoothness.png",
+      "Normal": "T_Shared_cctv_camera_black_glass_Normal.png",
+      "Occlusion": "T_Shared_cctv_camera_black_glass_Occlusion.png",
+      "Emission": "T_Shared_cctv_camera_black_glass_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.021,
+     "smoothness_mean": 0.961,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_cctv_camera_camera_plastic",
+     "stem": "cctv_camera_camera_plastic",
+     "maps": {
+      "BaseColor": "T_Shared_cctv_camera_camera_plastic_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cctv_camera_camera_plastic_MetallicSmoothness.png",
+      "Normal": "T_Shared_cctv_camera_camera_plastic_Normal.png",
+      "Occlusion": "T_Shared_cctv_camera_camera_plastic_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.027,
+     "smoothness_mean": 0.582,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "fluorescent_light",
+   "code": "P39a",
+   "group": "fluorescent_light",
+   "source": "P39a/P39a_bca96f873b0743f88d61cd12b0750507.glb",
+   "fbx": "fluorescent_light/SM_Shared_fluorescent_light.fbx",
+   "mount": "ceiling",
+   "turn": 0,
+   "scale": 0.008012,
+   "tris_source": 252,
+   "tris": 252,
+   "budget": 8000,
+   "size_m": [
+    1.2,
+    0.079,
+    0.093
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fluorescent_light",
+     "stem": "fluorescent_light",
+     "maps": {
+      "BaseColor": "T_Shared_fluorescent_light_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fluorescent_light_MetallicSmoothness.png",
+      "Normal": "T_Shared_fluorescent_light_Normal.png",
+      "Occlusion": "T_Shared_fluorescent_light_Occlusion.png",
+      "Emission": "T_Shared_fluorescent_light_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.007,
+     "smoothness_mean": 0.583,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "fire_alarm",
+   "code": "P40a",
+   "group": "fire_alarm",
+   "source": "P40a/fire_alarm_1k.gltf",
+   "fbx": "fire_alarm/SM_Shared_fire_alarm.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 2705,
+   "tris": 2705,
+   "budget": 8000,
+   "size_m": [
+    0.099,
+    0.026,
+    0.144
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fire_alarm",
+     "stem": "fire_alarm",
+     "maps": {
+      "BaseColor": "T_Shared_fire_alarm_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fire_alarm_MetallicSmoothness.png",
+      "Normal": "T_Shared_fire_alarm_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.093,
+     "smoothness_mean": 0.703,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "wet_floor_sign",
+   "code": "P40b",
+   "group": "wet_floor_sign",
+   "source": "P40b/WetFloorSign_01_1k.gltf",
+   "fbx": "wet_floor_sign/SM_Shared_wet_floor_sign.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 228,
+   "tris": 228,
+   "budget": 8000,
+   "size_m": [
+    0.3,
+    0.359,
+    0.63
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_wet_floor_sign",
+     "stem": "wet_floor_sign",
+     "maps": {
+      "BaseColor": "T_Shared_wet_floor_sign_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_wet_floor_sign_MetallicSmoothness.png",
+      "Normal": "T_Shared_wet_floor_sign_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.005,
+     "smoothness_mean": 0.812,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "radio",
+   "code": "P41a",
+   "group": "radio",
+   "source": "P41a/P41a_00e19a0326c84dabb2a995d92985470b.glb",
+   "fbx": "radio/SM_Shared_radio.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.211804,
+   "tris_source": 2672,
+   "tris": 2672,
+   "budget": 8000,
+   "size_m": [
+    0.082,
+    0.034,
+    0.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_radio",
+     "stem": "radio",
+     "maps": {
+      "BaseColor": "T_Shared_radio_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_radio_MetallicSmoothness.png",
+      "Normal": "T_Shared_radio_Normal.png",
+      "Occlusion": "T_Shared_radio_Occlusion.png",
+      "Emission": "T_Shared_radio_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.024,
+     "smoothness_mean": 0.575,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "camera_tripod",
+   "code": "P42a",
+   "group": "camera_tripod",
+   "source": "P42a/P42a_05277d8574704c10a83b7e5f5eacac97.glb",
+   "fbx": "camera_tripod/SM_Shared_camera_tripod.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.901532,
+   "tris_source": 4884,
+   "tris": 4884,
+   "budget": 8000,
+   "size_m": [
+    1.082,
+    0.693,
+    1.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_camera_tripod_material_011",
+     "stem": "camera_tripod_material_011",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0802197977900505,
+      0.0802197977900505,
+      0.0802197977900505,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_005",
+     "stem": "camera_tripod_material_005",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0802197977900505,
+      0.0802197977900505,
+      0.0802197977900505,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_006",
+     "stem": "camera_tripod_material_006",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.03754299879074097,
+      0.03754299879074097,
+      0.037543099373579025,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_007",
+     "stem": "camera_tripod_material_007",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.03189599886536598,
+      0.03189599886536598,
+      0.03189599886536598,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_008",
+     "stem": "camera_tripod_material_008",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.00827115960419178,
+      0.00827115960419178,
+      0.00827115960419178,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_012",
+     "stem": "camera_tripod_material_012",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.56700199842453,
+      0.001758489990606904,
+      0.0011892300099134445,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.6545450091362
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_013",
+     "stem": "camera_tripod_material_013",
+     "maps": {
+      "BaseColor": "T_Shared_camera_tripod_material_013_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_003",
+     "stem": "camera_tripod_material_003",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0802197977900505,
+      0.0802197977900505,
+      0.0802197977900505,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_001",
+     "stem": "camera_tripod_material_001",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.03189599886536598,
+      0.03189599886536598,
+      0.03189599886536598,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_002",
+     "stem": "camera_tripod_material_002",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0802197977900505,
+      0.0802197977900505,
+      0.0802197977900505,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_004",
+     "stem": "camera_tripod_material_004",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0802197977900505,
+      0.0802197977900505,
+      0.0802197977900505,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_009",
+     "stem": "camera_tripod_material_009",
+     "maps": {
+      "BaseColor": "T_Shared_camera_tripod_material_009_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    },
+    {
+     "name": "M_Shared_camera_tripod_material_010",
+     "stem": "camera_tripod_material_010",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.03189599886536598,
+      0.03189599886536598,
+      0.03189599886536598,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "work_light",
+   "code": "P43a",
+   "group": "work_light",
+   "source": "P43a/P43a_ff0abe17dc64498191bb41c905d00ab0.glb",
+   "fbx": "work_light/SM_Shared_work_light.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.017185,
+   "tris_source": 18984,
+   "tris": 5880,
+   "budget": 6000,
+   "size_m": [
+    1.23,
+    2.717,
+    1.904
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_work_light_industrial_light_transpa",
+     "stem": "work_light_industrial_light_transpa",
+     "maps": {
+      "BaseColor": "T_Shared_work_light_industrial_light_transpa_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_work_light_industrial_light_transpa_MetallicSmoothness.png",
+      "Normal": "T_Shared_work_light_industrial_light_transpa_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.076,
+     "smoothness_mean": 0.487,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_work_light_industrial_light",
+     "stem": "work_light_industrial_light",
+     "maps": {
+      "BaseColor": "T_Shared_work_light_industrial_light_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_work_light_industrial_light_MetallicSmoothness.png",
+      "Normal": "T_Shared_work_light_industrial_light_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.076,
+     "smoothness_mean": 0.487,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "step_ladder",
+   "code": "P44a",
+   "group": "step_ladder",
+   "source": "P44a/P44a_670ef4373d544ea5ab577ef00161ffc3.glb",
+   "fbx": "step_ladder/SM_Shared_step_ladder.fbx",
+   "mount": "floor",
+   "turn": 90,
+   "scale": 0.007383,
+   "tris_source": 1616,
+   "tris": 1616,
+   "budget": 8000,
+   "size_m": [
+    0.347,
+    0.817,
+    1.5
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_step_ladder",
+     "stem": "step_ladder",
+     "maps": {
+      "BaseColor": "T_Shared_step_ladder_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_step_ladder_MetallicSmoothness.png",
+      "Normal": "T_Shared_step_ladder_Normal.png",
+      "Occlusion": "T_Shared_step_ladder_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.885,
+     "smoothness_mean": 0.641,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "cement_mixer",
+   "code": "P45a",
+   "group": "cement_mixer",
+   "source": "P45a/P45a_482fc2ec1008460c9b890b5c4b7b881f.glb",
+   "fbx": "cement_mixer/SM_Shared_cement_mixer.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.111903,
+   "tris_source": 5945,
+   "tris": 5945,
+   "budget": 8000,
+   "size_m": [
+    0.871,
+    1.317,
+    1.2
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_cement_mixer",
+     "stem": "cement_mixer",
+     "maps": {
+      "BaseColor": "T_Shared_cement_mixer_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cement_mixer_MetallicSmoothness.png",
+      "Normal": "T_Shared_cement_mixer_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.111,
+     "smoothness_mean": 0.617,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "potted_plant",
+   "code": "P46b",
+   "group": "potted_plant",
+   "source": "P46b/potted_plant_04_1k.gltf",
+   "fbx": "potted_plant/SM_Shared_potted_plant.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 8929,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.168,
+    0.185,
+    0.267
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_potted_plant",
+     "stem": "potted_plant",
+     "maps": {
+      "BaseColor": "T_Shared_potted_plant_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_potted_plant_MetallicSmoothness.png",
+      "Normal": "T_Shared_potted_plant_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.493,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "gt_coupe",
+   "code": "P47a",
+   "group": "gt_coupe",
+   "source": "P47a/P47a_c967ab4abbc54ae4b7933fd81a86c99c.glb",
+   "fbx": "gt_coupe/SM_Shared_gt_coupe.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.965958,
+   "tris_source": 23336,
+   "tris": 9800,
+   "budget": 10000,
+   "size_m": [
+    1.878,
+    4.402,
+    1.145
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_gt_coupe_ucb_lights_and_glass",
+     "stem": "gt_coupe_ucb_lights_and_glass",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_ucb_lights_and_glass_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9335005655884743
+    },
+    {
+     "name": "M_Shared_gt_coupe_carbadges_misc_u",
+     "stem": "gt_coupe_carbadges_misc_u",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_carbadges_misc_u_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.8742097020149231,
+     "smoothness": 0.9335005655884743
+    },
+    {
+     "name": "M_Shared_gt_coupe_cheetah84_bodymat",
+     "stem": "gt_coupe_cheetah84_bodymat",
+     "maps": {
+      "Occlusion": "T_Shared_gt_coupe_cheetah84_bodymat_Occlusion.png"
+     },
+     "warnings": [
+      "metallic: tiled x20",
+      "roughness: tiled x20",
+      "metallic: tiled 20.0 on a x1 material: its mean 0.46",
+      "roughness: tiled 20.0 on a x1 material: its mean 0.08"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.9473065137863159,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.460183322429657,
+     "smoothness": 0.9152815341949463
+    },
+    {
+     "name": "M_Shared_gt_coupe_ucb_bottom_lt",
+     "stem": "gt_coupe_ucb_bottom_lt",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_ucb_bottom_lt_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_gt_coupe_ucb_bottom_lt_MetallicSmoothness.png",
+      "Occlusion": "T_Shared_gt_coupe_ucb_bottom_lt_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.209,
+     "smoothness_mean": 0.406
+    },
+    {
+     "name": "M_Shared_gt_coupe_rb1c_tire_1k",
+     "stem": "gt_coupe_rb1c_tire_1k",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_rb1c_tire_1k_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_gt_coupe_rb1c_tire_1k_MetallicSmoothness.png",
+      "Occlusion": "T_Shared_gt_coupe_rb1c_tire_1k_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.127,
+     "smoothness_mean": 0.406
+    },
+    {
+     "name": "M_Shared_gt_coupe_ucb_lights_and_glass_tra",
+     "stem": "gt_coupe_ucb_lights_and_glass_tra",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_ucb_lights_and_glass_tra_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9395735710859299
+    },
+    {
+     "name": "M_Shared_gt_coupe_ucb_interiors_2",
+     "stem": "gt_coupe_ucb_interiors_2",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_ucb_interiors_2_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_gt_coupe_ucb_interiors_2_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.239,
+     "smoothness_mean": 0.237
+    },
+    {
+     "name": "M_Shared_gt_coupe_numberplates_misk_u",
+     "stem": "gt_coupe_numberplates_misk_u",
+     "maps": {
+      "BaseColor": "T_Shared_gt_coupe_numberplates_misk_u_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.892971359193325
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "monitor",
+   "code": "P48b",
+   "group": "monitor",
+   "source": "P48b/P48b_a30bb55b7e774b1fa696edbee9588835.glb",
+   "fbx": "monitor/SM_Shared_monitor.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.373314,
+   "tris_source": 366,
+   "tris": 366,
+   "budget": 8000,
+   "size_m": [
+    0.602,
+    0.171,
+    0.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_monitor_plastic",
+     "stem": "monitor_plastic",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0029914912302047014,
+      0.0029914912302047014,
+      0.0029914912302047014,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.6000000238418579,
+     "smoothness": 0.19999998807907104
+    },
+    {
+     "name": "M_Shared_monitor_screen",
+     "stem": "monitor_screen",
+     "maps": {
+      "BaseColor": "T_Shared_monitor_screen_BaseColor.png",
+      "Emission": "T_Shared_monitor_screen_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.20000000298023224,
+     "smoothness": 0.8999999985098839,
+     "emission": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_monitor_material",
+     "stem": "monitor_material",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.6000000238418579,
+     "smoothness": 0.08690744638442993
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "laptop",
+   "code": "P49a",
+   "group": "laptop",
+   "source": "P49a/P49a_9eb033212e384f9c94ad3d22e8b4215e.glb",
+   "fbx": "laptop/SM_Shared_laptop.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.008789,
+   "tris_source": 434,
+   "tris": 434,
+   "budget": 8000,
+   "size_m": [
+    0.35,
+    0.303,
+    0.263
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_laptop",
+     "stem": "laptop",
+     "maps": {
+      "BaseColor": "T_Shared_laptop_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_laptop_MetallicSmoothness.png",
+      "Normal": "T_Shared_laptop_Normal.png",
+      "Occlusion": "T_Shared_laptop_Occlusion.png",
+      "Emission": "T_Shared_laptop_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.851,
+     "smoothness_mean": 0.693,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "",
+   "double_sided": false
+  },
+  {
+   "thing": "armoured_van",
+   "code": "P50b",
+   "group": "armoured_van",
+   "source": "P50b/P50b_26e809cce40e4359a3199649f12ef295.glb",
+   "fbx": "armoured_van/SM_Shared_armoured_van.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 1.0,
+   "tris_source": 20355,
+   "tris": 9799,
+   "budget": 10000,
+   "size_m": [
+    2.691,
+    6.336,
+    2.587
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_armoured_van_ucb_lights_and_glass",
+     "stem": "armoured_van_ucb_lights_and_glass",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_ucb_lights_and_glass_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9638656117022038
+    },
+    {
+     "name": "M_Shared_armoured_van_carbadges_misc_u",
+     "stem": "armoured_van_carbadges_misc_u",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_carbadges_misc_u_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.6069973111152649,
+     "smoothness": 0.892971359193325
+    },
+    {
+     "name": "M_Shared_armoured_van_md84armored_bodymat",
+     "stem": "armoured_van_md84armored_bodymat",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_md84armored_bodymat_BaseColor.png",
+      "Normal": "T_Shared_armoured_van_md84armored_bodymat_Normal.png",
+      "Occlusion": "T_Shared_armoured_van_md84armored_bodymat_Occlusion.png"
+     },
+     "warnings": [
+      "metallic: tiled x20",
+      "roughness: tiled x20",
+      "metallic: tiled 20.0 on a x1 material: its mean 0.46",
+      "roughness: tiled 20.0 on a x1 material: its mean 0.35"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.460183322429657,
+     "smoothness": 0.6541420519351959,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_armoured_van_ucb_bottom",
+     "stem": "armoured_van_ucb_bottom",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_ucb_bottom_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_armoured_van_ucb_bottom_MetallicSmoothness.png",
+      "Occlusion": "T_Shared_armoured_van_ucb_bottom_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.336,
+     "smoothness_mean": 0.67
+    },
+    {
+     "name": "M_Shared_armoured_van_ucb_lights_and_glass_tra",
+     "stem": "armoured_van_ucb_lights_and_glass_tra",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_ucb_lights_and_glass_tra_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9456465803086758
+    },
+    {
+     "name": "M_Shared_armoured_van_ucb_interiors_2",
+     "stem": "armoured_van_ucb_interiors_2",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_ucb_interiors_2_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_armoured_van_ucb_interiors_2_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.239,
+     "smoothness_mean": 0.237
+    },
+    {
+     "name": "M_Shared_armoured_van_numberplates_misk_u",
+     "stem": "armoured_van_numberplates_misk_u",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_numberplates_misk_u_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.892971359193325
+    },
+    {
+     "name": "M_Shared_armoured_van_rb1c_tire_1k",
+     "stem": "armoured_van_rb1c_tire_1k",
+     "maps": {
+      "BaseColor": "T_Shared_armoured_van_rb1c_tire_1k_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_armoured_van_rb1c_tire_1k_MetallicSmoothness.png",
+      "Occlusion": "T_Shared_armoured_van_rb1c_tire_1k_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.113,
+     "smoothness_mean": 0.406
+    }
+   ],
+   "note": "T51 round 217: an armoured police truck, 6.3 m as made",
+   "double_sided": false
+  },
+  {
+   "thing": "desktop_tree",
+   "code": "P51a",
+   "group": "desktop_tree",
+   "source": "P51a/P51a_7ba9f879b3ab41f6a5fb6c1c7728859a.glb",
+   "fbx": "desktop_tree/SM_Shared_desktop_tree.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 23.640816,
+   "tris_source": 15776,
+   "tris": 7839,
+   "budget": 8000,
+   "size_m": [
+    0.338,
+    0.303,
+    0.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_desktop_tree",
+     "stem": "desktop_tree",
+     "maps": {
+      "BaseColor": "T_Shared_desktop_tree_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_desktop_tree_MetallicSmoothness.png",
+      "Occlusion": "T_Shared_desktop_tree_Occlusion.png",
+      "Emission": "T_Shared_desktop_tree_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.182,
+     "smoothness_mean": 0.468,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "T51 round 217: the desktop tree of G10, the gifts removed",
+   "double_sided": false
+  },
+  {
+   "thing": "string_lights",
+   "code": "P52a",
+   "group": "string_lights",
+   "source": "P52a/P52a_9c659deb6b4b42fdbd882219c064afc3.glb",
+   "fbx": "string_lights/SM_Shared_string_lights.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 10948,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    5.483,
+    0.113,
+    0.11
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_string_lights_openpbr_shader1",
+     "stem": "string_lights_openpbr_shader1",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.1927996426820755,
+      0.18686214089393616,
+      0.6117233633995056,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_string_lights_red1",
+     "stem": "string_lights_red1",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.46189361810684204,
+      0.46189361810684204,
+      0.46189361810684204,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_string_lights_red2",
+     "stem": "string_lights_red2",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.9122925400733948,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_string_lights_greenn",
+     "stem": "string_lights_greenn",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0008839517249725759,
+      0.9410070776939392,
+      0.034140314906835556,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_string_lights_rs_material_1_2",
+     "stem": "string_lights_rs_material_1_2",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.437930166721344,
+      0.437930166721344,
+      0.437930166721344,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.936323881149292,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_string_lights_yeeow",
+     "stem": "string_lights_yeeow",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.9827538132667542,
+      1.0,
+      0.10074365139007568,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    }
+   ],
+   "note": "T51 round 217: the string of lights of G10, 5.5 m, flat colours (no textures)",
+   "double_sided": false
+  },
+  {
+   "thing": "padded_dummy",
+   "code": "P53a",
+   "group": "padded_dummy",
+   "source": "P53a/P53a_e94b37855a524daeaa623e44097cd744.glb",
+   "fbx": "padded_dummy/SM_Shared_padded_dummy.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.832117,
+   "tris_source": 9396,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.73,
+    0.584,
+    1.8
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_padded_dummy",
+     "stem": "padded_dummy",
+     "maps": {
+      "BaseColor": "T_Shared_padded_dummy_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_padded_dummy_MetallicSmoothness.png",
+      "Normal": "T_Shared_padded_dummy_Normal.png",
+      "Occlusion": "T_Shared_padded_dummy_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.56,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 218: the padded dummy of W7, it faces the front",
+   "double_sided": false
+  }
+ ]
+}

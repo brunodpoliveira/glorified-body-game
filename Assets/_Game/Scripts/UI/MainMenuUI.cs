@@ -39,9 +39,13 @@ namespace GlorifiedBody.UI
         private const float RowHeight = 250f;       // the symbol row: 250 px over the bottom, y 830 of 1080 (round 182)
         private const float BackgroundBrightness = 1f; // the B12 frame is already at 80 % with a vignette (round 182)
 
-        private static Font headFont, profileFont;
+        private static Font headFont, profileFont, proseFont, namesFont;
         public static Font HeadFont => headFont != null ? headFont : headFont = LoadFont("RobotoCondensed-wght700");
         public static Font ProfileFont => profileFont != null ? profileFont : profileFont = LoadFont("Arimo-wght600");
+        /// <summary>The body of round 129: EB Garamond 450, for prose (logs, notes, subtitles, the guide pages).</summary>
+        public static Font ProseFont => proseFont != null ? proseFont : proseFont = LoadFont("EBGaramond-wght450");
+        /// <summary>The names of round 129: Archivo Narrow 450, as published (the credits).</summary>
+        public static Font NamesFont => namesFont != null ? namesFont : namesFont = LoadFont("ArchivoNarrow-wght450");
 
         private static Font LoadFont(string name)
         {

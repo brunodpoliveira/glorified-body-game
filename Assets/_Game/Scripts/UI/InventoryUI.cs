@@ -549,7 +549,8 @@ namespace GlorifiedBody.UI
             readerPanel = reader.gameObject;
             readerTitle = Label(readerPanel.transform, "Title", 34, FontStyle.Normal, MenuStyle.Orange, TextAnchor.UpperCenter, new Vector2(900f, 580f));
             readerTitle.font = MenuStyle.Head;
-            readerBody = Label(readerPanel.transform, "Body", 22, FontStyle.Normal, MenuStyle.OffWhite, TextAnchor.MiddleLeft, new Vector2(880f, 460f));
+            readerBody = Label(readerPanel.transform, "Body", 25, FontStyle.Normal, MenuStyle.OffWhite, TextAnchor.MiddleLeft, new Vector2(880f, 460f));
+            readerBody.font = MenuStyle.Prose; // round 129: the body font for text to read
             readerPanel.SetActive(false);
             root.SetActive(false);
         }

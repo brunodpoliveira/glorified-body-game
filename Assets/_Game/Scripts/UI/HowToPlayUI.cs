@@ -230,7 +230,8 @@ namespace GlorifiedBody.UI
 
         private void CreateBody(Transform parent, string text)
         {
-            var label = CreateLabel(parent, text, 16, TextAnchor.UpperLeft, 0, FontStyle.Normal, MenuStyle.Silver);
+            var label = CreateLabel(parent, text, 18, TextAnchor.UpperLeft, 0, FontStyle.Normal, MenuStyle.Silver);
+            label.font = MenuStyle.Prose; // round 129: the body font for text to read
             // The vertical layout controls the height. A LayoutElement with -1 is "not set", so the Text supplies its
             // own preferred height from the wrapped lines. With 0 the row collapsed and the text overlapped the
             // controls (seen in how_to_play_ui.png, 2026-10-20). A ContentSizeFitter fights the layout group.

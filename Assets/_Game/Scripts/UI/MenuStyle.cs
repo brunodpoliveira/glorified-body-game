@@ -44,8 +44,13 @@ namespace GlorifiedBody.UI
 
         public const float TitleSqueeze = 0.64f;
 
+        // The fonts of round 129. Head: titles, buttons, keys. Body (the PROFILE font, Arimo): labels, values, hints and
+        // short lines. Prose (EB Garamond, "the body" of round 129): text to read (logs, notes, subtitles, the guide).
+        // Names (Archivo Narrow): people's names (the credits). The kanji font (Noto Serif JP) has no text to show yet.
         public static Font Head => MainMenuUI.HeadFont;
         public static Font Body => MainMenuUI.ProfileFont;
+        public static Font Prose => MainMenuUI.ProseFont;
+        public static Font Names => MainMenuUI.NamesFont;
 
         /// <summary>The colours of a button or a row: the wash at rest, orange when selected or pointed.</summary>
         public static ColorBlock Colors(ColorBlock c)

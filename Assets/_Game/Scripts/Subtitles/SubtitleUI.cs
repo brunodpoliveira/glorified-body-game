@@ -86,8 +86,9 @@ namespace GlorifiedBody.Subtitles
             layout.childForceExpandHeight = false;
             box.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // T46 (2026-11-17): Arimo 600, the body font of the menus. The yellow and the black outline stay (2026-10-25).
-            Font font = GlorifiedBody.UI.MainMenuUI.ProfileFont;
+            // EB Garamond 450, the body font of round 129 (the T29 sample is a subtitle overlay). The yellow and the black
+            // outline stay (2026-10-25).
+            Font font = GlorifiedBody.UI.MainMenuUI.ProseFont;
             for (int i = 0; i < SubtitleService.MaxLines; i++)
             {
                 var obj = new GameObject("Line" + i, typeof(RectTransform));

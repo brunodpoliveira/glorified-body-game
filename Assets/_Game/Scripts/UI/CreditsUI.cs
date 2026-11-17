@@ -208,7 +208,7 @@ namespace GlorifiedBody.UI
 
         private void CreateCreditEntry(Transform parent, string name)
         {
-            CreateLabel(parent, name, 19, TextAnchor.MiddleCenter, 25, FontStyle.Normal, MenuStyle.OffWhite);
+            CreateLabel(parent, name, 21, TextAnchor.MiddleCenter, 25, FontStyle.Normal, MenuStyle.OffWhite).font = MenuStyle.Names; // round 129: the names font
         }
 
         private Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)

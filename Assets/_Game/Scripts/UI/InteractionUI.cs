@@ -212,7 +212,7 @@ namespace GlorifiedBody.UI
             // The question and the short message: the compact AC3 dialog.
             confirmFrame = MenuStyle.Dialog(root.transform, "CONFIRM", "", new Vector2(820f, 330f));
             confirmPanel = confirmFrame.Root.gameObject;
-            confirmText = MenuStyle.Words(confirmFrame.Content, "Text", "", MenuStyle.Body, 30, MenuStyle.OffWhite, TextAnchor.MiddleCenter);
+            confirmText = MenuStyle.Words(confirmFrame.Content, "Text", "", MenuStyle.Prose, 32, MenuStyle.OffWhite, TextAnchor.MiddleCenter);
             MenuStyle.Fill(confirmText.rectTransform, 10f);
             confirmText.horizontalOverflow = HorizontalWrapMode.Wrap;
             confirmText.verticalOverflow = VerticalWrapMode.Truncate; // best fit needs a fixed box
@@ -245,7 +245,7 @@ namespace GlorifiedBody.UI
             icon.texture = Resources.Load<Texture2D>(MainMenuUI.ArtFolder + "UI_menu_log");
             icon.color = new Color(0.03f, 0.03f, 0.04f, 1f);
             icon.raycastTarget = false;
-            readerBody = MenuStyle.Words(reader.Content, "Body", "", MenuStyle.Body, 24, MenuStyle.OffWhite, TextAnchor.UpperLeft);
+            readerBody = MenuStyle.Words(reader.Content, "Body", "", MenuStyle.Prose, 27, MenuStyle.OffWhite, TextAnchor.UpperLeft);
             MenuStyle.Fill(readerBody.rectTransform, 0f);
             readerBody.rectTransform.offsetMin = new Vector2(26f, 56f);
             readerBody.rectTransform.offsetMax = new Vector2(-26f, -14f);
@@ -279,7 +279,7 @@ namespace GlorifiedBody.UI
             MenuStyle.Fill(tagText.rectTransform, 0f);
             RawImage tagStripes = MenuStyle.StripeStrip(scanPanel.transform, "Stripes", new Vector2(300f, 22f));
             MenuStyle.Place(tagStripes.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(-520f, 483f), new Vector2(300f, 22f));
-            scanCaption = MenuStyle.Words(scanPanel.transform, "Caption", "", MenuStyle.Body, 28, MenuStyle.OffWhite, TextAnchor.MiddleCenter);
+            scanCaption = MenuStyle.Words(scanPanel.transform, "Caption", "", MenuStyle.Prose, 31, MenuStyle.OffWhite, TextAnchor.MiddleCenter);
             MenuStyle.Place(scanCaption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(1400f, 40f));
             scanCaption.horizontalOverflow = HorizontalWrapMode.Wrap;
 
