@@ -519,6 +519,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                 Transform t = FindDeep(gun.transform, unused);
                 if (t != null) Object.DestroyImmediate(t.gameObject);
             }
+            StockGun(gun, StockGunThing(weapon));
             SetLayer(gun, LayerMask.NameToLayer("Enemy"));
 
             var flashes = new List<ParticleSystem>();
@@ -551,6 +552,63 @@ namespace GlorifiedBody.Integration.Invector.Build
             EditorUtility.SetDirty(enemyGun);
         }
 
+        /// <summary>The T51 stock gun of a weapon kind (StockWeapons), or null: the power armour keeps the vendor guns (no T51 pick).</summary>
+        public static string StockGunThing(DummyShooter.Weapon weapon)
+        {
+            switch (weapon)
+            {
+                case DummyShooter.Weapon.Pistol: return "pistol";              // W1a
+                case DummyShooter.Weapon.Rifle: return "assault_rifle";        // W2b
+                case DummyShooter.Weapon.Shotgun: return "shotgun";            // W3a
+                case DummyShooter.Weapon.GrenadeLauncher: return "grenade_launcher"; // W4b
+                case DummyShooter.Weapon.GasLauncher: return "gas_launcher";   // W5a
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// The stock gun in place of the vendor mesh (T51, 2026-11-17). The vendor gun's root stays: it is the palm of
+        /// Invector's Handler, so the measured holds (HoldOffsets) still fit. Its meshes go, and the stock prefab goes
+        /// under the root with its grip at the root and its barrel along +z (the vendor barrel). The vendor muzzle,
+        /// with the flash, the smoke and the light, moves to the stock muzzle; the vendor leftHandIK moves to the stock
+        /// support point (a long gun). False without the stock prefab (tools/weapons_stock.sh): the vendor mesh stays.
+        /// </summary>
+        private static bool StockGun(GameObject gun, string thing)
+        {
+            GameObject prefab = thing != null ? GlorifiedBody.Editor.Props.StockWeapons.Load(thing) : null;
+            if (prefab == null) return false;
+            foreach (MeshRenderer r in gun.GetComponentsInChildren<MeshRenderer>(true)) Object.DestroyImmediate(r);
+            foreach (SkinnedMeshRenderer r in gun.GetComponentsInChildren<SkinnedMeshRenderer>(true)) Object.DestroyImmediate(r);
+            foreach (MeshFilter f in gun.GetComponentsInChildren<MeshFilter>(true)) Object.DestroyImmediate(f);
+            var stock = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(stock, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            var children = new List<Transform>();
+            foreach (Transform child in stock.transform) children.Add(child);
+            foreach (Transform child in children) child.SetParent(gun.transform, false);
+            Object.DestroyImmediate(stock);
+            children[0].name = "StockModel";
+            children[0].SetAsFirstSibling(); // the first Renderer under the gun is the gun (Drop sizes its collider by it), not a flash particle
+            Transform stockMuzzle = children.Find(c => c.name == "muzzle"), support = children.Find(c => c.name == "support"), grip = children.Find(c => c.name == "grip");
+            if (stockMuzzle != null) stockMuzzle.name = "stock_muzzle"; // so the vendor muzzle is the one FindDeep finds
+            Transform muzzle = FindDeep(gun.transform, "muzzle");
+            if (muzzle != null && stockMuzzle != null)
+            {
+                Vector3 shift = stockMuzzle.position - muzzle.position;
+                // The flash, the smoke and the light keep their place at the muzzle.
+                foreach (ParticleSystem ps in gun.GetComponentsInChildren<ParticleSystem>(true))
+                    if (ps.transform.parent == null || ps.transform.parent.GetComponentInParent<ParticleSystem>() == null) ps.transform.position += shift;
+                foreach (Light l in gun.GetComponentsInChildren<Light>(true)) l.transform.position += shift;
+                muzzle.position = stockMuzzle.position;
+                Object.DestroyImmediate(stockMuzzle.gameObject);
+            }
+            Transform left = FindDeep(gun.transform, "leftHandIK");
+            if (left != null && support != null) left.position = support.position;
+            if (support != null) Object.DestroyImmediate(support.gameObject);
+            if (grip != null) Object.DestroyImmediate(grip.gameObject); // the root is the grip (a knife reads "grip"; a gun must not)
+            Debug.Log($"[InvectorEnemyFactory] gun: the stock {thing} in place of the vendor mesh; muzzle {(muzzle != null ? muzzle.localPosition.ToString("F3") : "none")}, leftHandIK {(left != null ? left.localPosition.ToString("F3") : "none")}.");
+            return true;
+        }
+
         public const string KnifeMaterialFolder = "Assets/_Game/Rendering/Materials";
 
         public const string ShortSwordPath = "Assets/Invector-3rdPersonController/Melee Combat/3DModels/vMeleeWeapons/vSword/SwordV_short.fbx";
@@ -570,14 +628,39 @@ namespace GlorifiedBody.Integration.Invector.Build
             knife.transform.SetParent(root.transform, false);
             knife.transform.localScale = Vector3.one / scale; // the root carries the model scale: the knife in metres
             Transform tip;
-            if (!VendorKnife(knife.transform, out tip)) tip = BoxKnife(knife.transform);
+            if (StockKnife(knife.transform, out tip)) { } // the T51 scalpel (W6c), its own grip and tip
+            else if (!VendorKnife(knife.transform, out tip)) tip = BoxKnife(knife.transform);
             // The hold's points (EnemyGun.InvectorKnife): the grip in the palm, the tip ("muzzle") along the blade. A new model brings its own.
-            var grip = new GameObject("grip").transform;
-            grip.SetParent(knife.transform, false);
+            if (knife.transform.Find("grip") == null)
+            {
+                var grip = new GameObject("grip").transform;
+                grip.SetParent(knife.transform, false);
+            }
             SetLayer(knife, LayerMask.NameToLayer("Enemy"));
             EnemyGun enemyGun = root.AddComponent<EnemyGun>();
             enemyGun.Bind(knife.transform, tip, new ParticleSystem[0], null, null, null, 0, 0);
             EditorUtility.SetDirty(enemyGun);
+        }
+
+        /// <summary>The stock knife of T51 (StockWeapons "scalpel", W6c, Bruno's pick): its model, "grip" and "muzzle" under the knife root. False before tools/weapons_stock.sh.</summary>
+        public const string StockKnifeThing = "scalpel";
+
+        private static bool StockKnife(Transform knife, out Transform tip)
+        {
+            tip = null;
+            GameObject prefab = GlorifiedBody.Editor.Props.StockWeapons.Load(StockKnifeThing);
+            if (prefab == null) return false;
+            var stock = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(stock, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            // The prefab's root is the grip: its children (the model and the points) go under the knife root.
+            var children = new List<Transform>();
+            foreach (Transform child in stock.transform) children.Add(child);
+            foreach (Transform child in children) child.SetParent(knife, false);
+            Object.DestroyImmediate(stock);
+            tip = knife.Find("muzzle");
+            if (tip == null) { Debug.LogError($"[InvectorEnemyFactory] the stock knife has no muzzle point."); return false; }
+            Debug.Log($"[InvectorEnemyFactory] knife: the stock {StockKnifeThing}, {tip.localPosition.magnitude:0.000} m from the grip to the tip.");
+            return true;
         }
 
         /// <summary>
@@ -700,6 +783,7 @@ namespace GlorifiedBody.Integration.Invector.Build
         /// </summary>
         private static void BuildShield(GameObject root, float rootScale)
         {
+            if (StockShield(root, rootScale)) return;
             GameObject shield = StrippedVendorModel(ShieldPrefabPath, "Shield", root, rootScale);
             if (shield == null) return;
             SetLayer(shield, LayerMask.NameToLayer("Enemy"));
@@ -768,6 +852,54 @@ namespace GlorifiedBody.Integration.Invector.Build
             EnemyShield guard = root.AddComponent<EnemyShield>();
             guard.Bind(shield.transform, face);
             EditorUtility.SetDirty(guard);
+        }
+
+        /// <summary>
+        /// The vendor guns measured in their root's frame (the Handler, the palm): the mesh box, the muzzle and the
+        /// left-hand point. Batch: tools/unity.sh exec GlorifiedBody.Integration.Invector.Build.InvectorEnemyFactory.ProbeVendorGuns
+        /// </summary>
+        public static void ProbeVendorGuns()
+        {
+            foreach (string path in new[] { GunPrefabPath, RiflePrefabPath, LauncherPrefabPath })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                gun.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var sb = new System.Text.StringBuilder($"[InvectorEnemyFactory] probe {prefab.name}:");
+                foreach (Renderer r in gun.GetComponentsInChildren<Renderer>(true))
+                    if (r is MeshRenderer || r is SkinnedMeshRenderer) sb.Append($"\n  mesh {r.name}: centre {r.bounds.center.ToString("F3")} size {r.bounds.size.ToString("F3")} min {r.bounds.min.ToString("F3")} max {r.bounds.max.ToString("F3")}");
+                foreach (string n in new[] { "muzzle", "leftHandIK", "AimReference" })
+                {
+                    Transform t = FindDeep(gun.transform, n);
+                    if (t != null) sb.Append($"\n  {n}: {t.position.ToString("F3")} forward {t.forward.ToString("F2")} up {t.up.ToString("F2")}");
+                }
+                Debug.Log(sb.ToString());
+                Object.DestroyImmediate(gun);
+            }
+        }
+
+        /// <summary>The stock riot shield of T51 (StockWeapons "riot_shield", W7a): its face to +z, up +y, the handle ("grip") and the cuff ("forearm") as children.</summary>
+        public const string StockShieldThing = "riot_shield";
+
+        /// <summary>
+        /// The stock shield (0.95 m, its own handle and cuff) in place of the vendor great shield. EnemyShield reads the
+        /// two points and holds the handle at the left wrist. False before tools/weapons_stock.sh.
+        /// </summary>
+        private static bool StockShield(GameObject root, float rootScale)
+        {
+            GameObject prefab = GlorifiedBody.Editor.Props.StockWeapons.Load(StockShieldThing);
+            if (prefab == null) return false;
+            var shield = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(shield, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            shield.name = "Shield";
+            shield.transform.SetParent(root.transform, false);
+            shield.transform.localScale = Vector3.one / rootScale; // the root carries the model scale: the shield in metres
+            SetLayer(shield, LayerMask.NameToLayer("Enemy"));
+            EnemyShield guard = root.AddComponent<EnemyShield>();
+            guard.Bind(shield.transform, Quaternion.identity); // built with its face to +z and its height to +y
+            EditorUtility.SetDirty(guard);
+            Debug.Log($"[InvectorEnemyFactory] shield: the stock {StockShieldThing}.");
+            return true;
         }
 
         /// <summary>Batch entry: tools/unity.sh exec GlorifiedBody.Integration.Invector.Build.InvectorEnemyFactory.BuildShotEffects</summary>

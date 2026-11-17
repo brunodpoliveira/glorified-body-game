@@ -100,11 +100,30 @@ namespace GlorifiedBody.Enemy
             hasPoints = true;
         }
 
-        // The left arm that carries it (EnemyGun.SupportHandOff): the wrist on the handle and the elbow, in his frame, in
-        // metres for a 1.8 m man. At rest the shield covers his chest; in the aim the arm goes left, so the pistol arm fires
-        // past the shield's right edge. PROPOSED.
-        public static readonly Vector3 RestHand = new Vector3(-0.18f, 1.11f, 0.34f), RestElbow = new Vector3(-0.36f, 1.02f, 0.10f);
-        public static readonly Vector3 AimHand = new Vector3(-0.26f, 1.1f, 0.35f), AimElbow = new Vector3(-0.44f, 1.0f, 0.10f);
+        // The left arm that carries it (EnemyGun.SupportHandOff, 2026-11-17, the T51 shield): the upper arm from the
+        // shoulder along this line in his frame (x his right, y up, z ahead), then the forearm through the cuff to the
+        // handle. So the forearm lies along the shield's back, as the real strap holds it. At rest the shield covers his
+        // chest; in the aim the elbow goes out to his left, so the pistol arm fires past the shield's right edge. PROPOSED.
+        // His upper arm is too short to hold a level forearm both far enough ahead of his chest and left of his pistol
+        // arm, so the forearm (and the cuff on it) also turns back toward his body by these degrees: the shield's face then
+        // looks that much to his left. HoldOn's lean (at most MaxStrapTurn) lays the cuff on that forearm. PROPOSED.
+        public static readonly Vector3 RestElbowLine = new Vector3(-0.45f, -0.6f, 0.66f), AimElbowLine = new Vector3(-0.8f, -0.35f, 0.5f);
+        public const float RestStrapBack = 20f, AimStrapBack = 25f;
+
+        /// <summary>
+        /// The forearm's line from the handle through the cuff for a face toward `face`: the cuff's own line (as HoldOn
+        /// turns the shield before its lean), turned back toward his body by RestStrapBack ... AimStrapBack.
+        /// </summary>
+        public Vector3 CuffLine(Vector3 face)
+        {
+            face = Vector3.ProjectOnPlane(face, Vector3.up);
+            if (face.sqrMagnitude < 1e-6f) face = transform.forward;
+            Quaternion frame = Quaternion.LookRotation(Quaternion.AngleAxis(aimYaw * AimBlend, Vector3.up) * face.normalized, Vector3.up);
+            Vector3 line = forearmLocal - gripLocal;
+            line = line.sqrMagnitude > 1e-8f ? line.normalized : Vector3.left;
+            return frame * (Quaternion.AngleAxis(-Mathf.Lerp(RestStrapBack, AimStrapBack, AimBlend), Vector3.up) * line);
+        }
+
         private const float MaxStrapTurn = 25f; // degrees the shield may lean off his front to lay its cuff on the forearm
 
         /// <summary>How far the shield is in its aim pose now (0 at rest, 1 in the aim).</summary>

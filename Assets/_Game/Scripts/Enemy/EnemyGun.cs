@@ -57,6 +57,8 @@ namespace GlorifiedBody.Enemy
         private float lightOffAt = -1f;
         private float swingStart = -10f;
         private const float SwingSeconds = 0.35f;
+        /// <summary>The strike's progress: 0 at the swing's start, 1 at its end (more after it, under 0 before the first).</summary>
+        public float SwingPhase => (Time.time - swingStart) / SwingSeconds;
         private bool hasUpperBody, hasAiming, hasCanAim, hasShotId, hasShoot, hasWeakAttack;
         private Transform leftGrip, leftUpper, leftLower, leftHand, leftClavicle;
         private Transform rightUpper, rightLower, rightKnuckle, leftKnuckle;
@@ -742,12 +744,16 @@ namespace GlorifiedBody.Enemy
             leftIK.SetIKWeight(1f);
             if (shield != null && shield.IsUp && shield.HasPoints)
             {
-                // The shield on the forearm: the arm carries it ahead of the chest (EnemyShield.RestHand ... AimElbow), then
-                // the shield sits on the arm, its handle at the wrist and its strap along the forearm; the fingers round the
-                // handle toward his right, the palm to the shield.
-                float scale = Mathf.Max(1f, transform.lossyScale.y / 1.8f), blend = shield.AimBlend;
-                Vector3 wrist = transform.TransformPoint(Vector3.Lerp(EnemyShield.RestHand, EnemyShield.AimHand, blend) * scale / Mathf.Max(1e-4f, transform.lossyScale.y));
-                Vector3 elbow = transform.TransformPoint(Vector3.Lerp(EnemyShield.RestElbow, EnemyShield.AimElbow, blend) * scale / Mathf.Max(1e-4f, transform.lossyScale.y));
+                // The shield on the forearm (2026-11-17, the T51 shield and its real cuff): the upper arm goes down and ahead
+                // from the shoulder (EnemyShield.RestElbowLine ... AimElbowLine), the forearm from that elbow through the
+                // cuff to the handle. Then the shield sits on the arm, its handle at the wrist and its cuff on the forearm;
+                // the fingers round the handle toward his right, the palm to the shield.
+                float blend = shield.AimBlend;
+                float upper = Vector3.Distance(leftUpper.position, leftLower.position), fore = Vector3.Distance(leftLower.position, leftHand.position);
+                Vector3 line = transform.rotation * Vector3.Lerp(EnemyShield.RestElbowLine, EnemyShield.AimElbowLine, blend).normalized;
+                Vector3 elbowAt = leftUpper.position + line * upper;
+                Vector3 wrist = elbowAt - shield.CuffLine(flatForward) * fore;
+                Vector3 elbow = elbowAt + (elbowAt - (leftUpper.position + wrist) * 0.5f); // the hint past the elbow, in the arm's plane
                 LeftShoulderTurn = Protract(leftClavicle, leftUpper, arm, wrist);
                 leftIK.SetIKHintPosition(elbow);
                 leftIK.SetIKPosition(wrist);
@@ -996,7 +1002,12 @@ namespace GlorifiedBody.Enemy
         {
             MeleeSwings++;
             swingStart = Time.time;
-            if (animator != null && hasWeakAttack) animator.SetTrigger(WeakAttackId);
+            // The vendor punch turns his chest about 70 degrees to his left (the bot holds, 2026-11-17). Under the knife's
+            // sword arms the right shoulder came in front of his face, and behind a shield it went into the shield. So the
+            // knife strike is the sword poses alone, and a strike behind a shield is the arm's swing alone.
+            if (shield == null) shield = GetComponent<EnemyShield>();
+            bool shieldUp = shield != null && shield.IsUp;
+            if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp) animator.SetTrigger(WeakAttackId);
             ShotEffects fx = ShotEffects.Load();
             if (fx != null) ShotEffects.PlayAt(hit ? fx.meleeHitClips : fx.meleeSwingClips, transform.position + Vector3.up * 1.2f);
         }

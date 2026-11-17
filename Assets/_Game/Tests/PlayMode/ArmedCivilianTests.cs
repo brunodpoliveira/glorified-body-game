@@ -25,7 +25,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// </summary>
     public class ArmedCivilianTests
     {
-        private const float InvectorKnifeReach = 0.39f; // InvectorEnemyFactory.KnifeLength 0.45 less KnifeGripBack 0.06
+        private const float KnifeReach = 0.114f; // the T51 scalpel (W6c, StockWeapons): 0.114 m from the grip point to the tip (0.16 m long)
 
         private const string Room = "LabTest";
         private const string Knife = "Lab_Knife", Carrier = "Lab_Gun1", Gunman = "Lab_Gun2", Drop = "Drop_LabCard", Door = "Door_Store";
@@ -104,9 +104,9 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(SoldierBrain.Approach.HeadOn, GameObject.Find(Gunman).GetComponent<SoldierBrain>().Style, "the pistol scientist comes head-on (Bruno, 2026-11-03)");
             EnemyGun knifeHold = GameObject.Find(Knife).GetComponent<EnemyGun>();
             Assert.IsNotNull(knifeHold.Model, "the knife model in the hand");
-            Assert.IsNotNull(knifeHold.Model.Find("Blade"), "the vendor short sword as the knife (Bruno, 2026-10-29)");
+            Assert.IsNotNull(knifeHold.Model.Find("model"), "the stock scalpel as the knife (T51 W6c, Bruno's pick)");
             float reach = Vector3.Distance(knifeHold.Model.position, knifeHold.Muzzle.position);
-            Assert.AreEqual(InvectorKnifeReach, reach, 0.02f, "a knife, not a sword: 0.39 m from the hand point to the tip (2026-11-17: larger, to read at the play camera)");
+            Assert.AreEqual(KnifeReach, reach, 0.01f, "the scalpel: 0.114 m from the grip point to the tip");
 
             DummyShooter pistol = GameObject.Find(Gunman).GetComponent<DummyShooter>();
             Assert.AreEqual(DummyShooter.Weapon.Pistol, pistol.WeaponKind);

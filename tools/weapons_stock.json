@@ -1,0 +1,217 @@
+{
+ "_about": [
+  "The T51 stock weapons (~/MEGA/glorified/production/tests/T51_stock_props/README.md), read by tools/weapons_stock.sh.",
+  "The fields thing, code, src, keep, keep_parts, drop_parts, turn, scale and budget are those of tools/props_stock.json (tools/props_stock_blender.py does the import).",
+  "turn: degrees about the Blender Z axis, so the muzzle (the blade, the shield's face) looks to Blender -Y (Unity +z).",
+  "pre_turn: [axis, degrees], a turn of the source before everything else (a rigged model lies with its muzzle down once its rig is off). The points turn with it.",
+  "points: the hold points in the SOURCE file's Blender coordinates (metres of the file, before the turn and the scale). tools/weapons_stock_blender.py puts an empty of that name in the FBX.",
+  "  grip: where the right palm (a gun, the knife) or the left wrist (the shield) sits. The prefab's root. A gun's grip point is about 8.5 cm under the bore: the sculpted glove (no finger bones) is about 10 cm tall.",
+  "  muzzle: the barrel's end (a gun), the tip (the knife).",
+  "  support: the left palm on a long gun (the vendor gun's leftHandIK moves there).",
+  "  forearm: the middle of the shield's cuff, where the left forearm lies.",
+  "roll: degrees about the muzzle line, applied in Unity (the knife's flat side to his side).",
+  "alpha_mode: the alpha of every material of the weapon in Unity (opaque, cutout, transparent), over the maps step. The shield: cutout, so its window is a hole and it casts a shadow."
+ ],
+ "weapons": [
+  {
+   "thing": "riot_shield",
+   "code": "W7a",
+   "keep": [
+    "shield_riot1"
+   ],
+   "turn": 180,
+   "scale": [
+    "z",
+    0.95
+   ],
+   "points": {
+    "grip": [
+     -0.929,
+     -0.0745,
+     0.027
+    ],
+    "forearm": [
+     -1.137,
+     -0.06,
+     -0.01
+    ]
+   },
+   "note": "The black shield with the small window (one of three in the file). The handle is a bar 0.105 m right of the middle, the cuff a strap 0.108 m left of it. The faces look to +Y in the file (README 'the Blender check' says -Y): turn 180.",
+   "alpha_mode": "cutout"
+  },
+  {
+   "thing": "scalpel",
+   "code": "W6c",
+   "keep": [
+    "Object_4"
+   ],
+   "turn": 0,
+   "scale": [
+    "y",
+    0.16
+   ],
+   "roll": 90,
+   "points": {
+    "grip": [
+     0.002,
+     0.11,
+     0.0
+    ],
+    "muzzle": [
+     -0.0026,
+     -0.269,
+     0.0
+    ]
+   },
+   "note": "NoAI: never send the model or a picture of it to an AI tool. The clean scalpel (Object_4), not the one with blood. Measured by numbers only: the blade is the thin end at -Y (2.4 cm after the scale), the handle 13.6 cm."
+  },
+  {
+   "thing": "pistol",
+   "code": "W1a",
+   "turn": 90,
+   "scale": [
+    "x",
+    0.19
+   ],
+   "points": {
+    "grip": [
+     0.82,
+     0.0,
+     -0.47
+    ],
+    "muzzle": [
+     -1.21,
+     0.0,
+     0.6
+    ]
+   },
+   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Low on the grip: 8.5 cm. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm)."
+  },
+  {
+   "thing": "assault_rifle",
+   "code": "W2b",
+   "keep": [
+    "Object_17"
+   ],
+   "pre_turn": [
+    "x",
+    90
+   ],
+   "turn": 180,
+   "scale": [
+    "y",
+    0.9
+   ],
+   "points": {
+    "grip": [
+     0.0,
+     -95.0,
+     230.0
+    ],
+    "support": [
+     0.0,
+     -15.0,
+     -200.0
+    ],
+    "muzzle": [
+     0.0,
+     15.0,
+     -596.5
+    ]
+   },
+   "note": "soldier_rifle. Rigged (10 clips): the mesh at rest lies along Z, the muzzle down. The Icosphere helper goes."
+  },
+  {
+   "thing": "shotgun",
+   "code": "W3a",
+   "turn": -90,
+   "scale": [
+    "x",
+    0.95
+   ],
+   "points": {
+    "grip": [
+     -0.26,
+     0.0,
+     0.012
+    ],
+    "support": [
+     0.13,
+     0.0,
+     0.07
+    ],
+    "muzzle": [
+     0.57,
+     0.0,
+     0.115
+    ]
+   },
+   "note": "soldier_shotgun. The support point: the rear of the pump (the T49 soldier's left arm did not reach the middle, 3.2 cm short). The grip: the stock's wrist, 8.5 cm. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm)."
+  },
+  {
+   "thing": "grenade_launcher",
+   "code": "W4b",
+   "turn": 180,
+   "scale": [
+    "y",
+    0.73
+   ],
+   "points": {
+    "grip": [
+     0.0,
+     -1.0,
+     -0.66
+    ],
+    "support": [
+     0.0,
+     0.9,
+     -0.38
+    ],
+    "muzzle": [
+     0.0,
+     2.34,
+     -0.2
+    ]
+   },
+   "note": "soldier_grenades (frag). The grip: the lower edge of the stock's wrist, 7.0 cm (the wood ends there). The support point: the wooden fore-end. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm)."
+  },
+  {
+   "thing": "gas_launcher",
+   "code": "W5a",
+   "keep": [
+    "Object_7",
+    "Object_9",
+    "Object_11",
+    "Object_13"
+   ],
+   "pre_turn": [
+    "x",
+    90
+   ],
+   "turn": 180,
+   "scale": [
+    "y",
+    0.8
+   ],
+   "budget": 8000,
+   "points": {
+    "grip": [
+     0.0,
+     -0.7,
+     0.5
+    ],
+    "support": [
+     0.0,
+     -0.35,
+     -3.25
+    ],
+    "muzzle": [
+     0.0,
+     0.0,
+     -4.667
+    ]
+   },
+   "note": "soldier_gas. Rigged: the mesh at rest lies along Z, the muzzle down. The three 38 mm rounds and the Icosphere helper go. The grip: low on the rear grip, 6.2 cm (the grip ends there). The support point: the front vertical grip. The grip point is about 8.5 cm under the bore (Bruno, 2026-11-17: the glove covered the pistol; the rifle's 8.6 cm reads well, the vendor guns had 9 to 10 cm)."
+  }
+ ]
+}

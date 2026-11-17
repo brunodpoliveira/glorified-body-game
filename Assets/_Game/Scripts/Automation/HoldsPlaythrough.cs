@@ -228,6 +228,7 @@ namespace GlorifiedBody.Automation
                 if (!shooter.HoldsSlot) { Record($"{kind}_aims", false, "no aim in 30 s"); Destroy(body); yield return null; continue; }
                 yield return BotClock.Wait(melee ? 0.25f : 0.6f);
                 bool ok = MeasureHold(kind, gun, shooter, animator, melee, out string detail);
+                if (!melee) detail += Fists(animator, gun);
                 Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
                 float scale = Scale(animator);
                 yield return Shot($"{kind}_aim_hands", hand.position + body.transform.right * 0.7f * scale + body.transform.forward * 0.15f * scale + Vector3.up * 0.1f * scale, hand.position);
@@ -237,16 +238,27 @@ namespace GlorifiedBody.Automation
                 if (moves && shooter.CanMelee)
                 {
                     // The strike: she stands in his reach.
+                    // Every frame from the wind-up to the end of the swing is checked (2026-11-17). One sample at 0.12 s
+                    // plus the shots landed anywhere from 0.24 to 0.46 s into a 0.35 s swing, so it passed or failed by
+                    // the frame time.
                     int swings = gun.MeleeSwings;
+                    var strike = new StrikeSamples();
                     tank.Teleport(body.transform.position + body.transform.forward * 1.3f, 0f);
                     float s0 = BotClock.Now;
-                    while (BotClock.Now - s0 < 12f && gun.MeleeSwings == swings) yield return null;
+                    while (BotClock.Now - s0 < 12f && gun.MeleeSwings == swings)
+                    {
+                        yield return null;
+                        if (shooter.HoldsSlot && shooter.CurrentAttack == Enemy.DummyShooter.Attack.Melee)
+                            strike.Add($"wind-up {shooter.TelegraphProgress:0.00}", ClearAt(animator, gun, out string d), d);
+                    }
                     if (gun.MeleeSwings == swings) Record($"{kind}_strikes", false, "no strike in 12 s");
                     else
                     {
+                        StartCoroutine(SampleSwing(strike, animator, gun));
                         yield return BotClock.Wait(0.12f);
                         yield return Views(kind, "strike", animator);
-                        Clear(kind, "strike", animator, gun);
+                        while (!strike.Done) yield return null;
+                        Record($"{kind}_strike_clear", strike.Bad == 0, strike.Summary());
                     }
                 }
                 seen++;
@@ -265,6 +277,55 @@ namespace GlorifiedBody.Automation
         /// each side, 0.15 m up and down, 0.45 m forward, in a 1.8 m man).
         /// </summary>
         private void Clear(string kind, string moment, Animator animator, Enemy.EnemyGun gun)
+        {
+            bool ok = ClearAt(animator, gun, out string detail);
+            Record($"{kind}_{moment}_clear", ok, detail);
+        }
+
+        /// <summary>The strike's samples: each frame's phase and verdict, the first and the worst cut.</summary>
+        private sealed class StrikeSamples
+        {
+            public int Count, Bad;
+            public bool Done;
+            private string firstBad, lastGood = "";
+            private float minPhase = float.MaxValue, maxPhase = float.MinValue;
+
+            public void Add(string phase, bool ok, string detail)
+            {
+                Count++;
+                if (ok) { lastGood = detail; return; }
+                Bad++;
+                if (firstBad == null) firstBad = $"{phase}: {detail}";
+            }
+
+            public void Swing(float phase) { minPhase = Mathf.Min(minPhase, phase); maxPhase = Mathf.Max(maxPhase, phase); }
+
+            public string Summary()
+            {
+                string range = maxPhase >= minPhase ? $", swing {minPhase:0.00} to {maxPhase:0.00}" : "";
+                return Bad == 0
+                    ? $"{Count} frames clear{range}; last: {lastGood}"
+                    : $"{Bad} of {Count} frames cut{range}; first at {firstBad}";
+            }
+        }
+
+        /// <summary>Checks every frame of the swing, from its start to its end (EnemyGun.SwingPhase 0 to 1), then the next frame.</summary>
+        private IEnumerator SampleSwing(StrikeSamples strike, Animator animator, Enemy.EnemyGun gun)
+        {
+            while (animator != null && gun != null)
+            {
+                float phase = gun.SwingPhase;
+                strike.Swing(phase);
+                strike.Add($"swing {phase:0.00}", ClearAt(animator, gun, out string d), d);
+                if (phase >= 1f) break;
+                yield return null;
+            }
+            strike.Done = true;
+        }
+
+        private readonly Dictionary<Animator, Vector3> headForward = new Dictionary<Animator, Vector3>(); // the face's line in the head bone, from his rest
+
+        private bool ClearAt(Animator animator, Enemy.EnemyGun gun, out string detail)
         {
             float s = Scale(animator);
             Transform B(HumanBodyBones b) => animator.GetBoneTransform(b);
@@ -297,11 +358,19 @@ namespace GlorifiedBody.Automation
             if (gun.UpperBody == 0 && head != null) // the knife
             {
                 Vector3 forward = Vector3.ProjectOnPlane(animator.transform.forward, Vector3.up).normalized, right = Vector3.Cross(Vector3.up, forward);
+                // The turns of his head and chest from his root (a cut by the turned body, not by the arm, shows here).
+                if (!headForward.TryGetValue(animator, out Vector3 headLocal))
+                    headForward[animator] = headLocal = Quaternion.Inverse(head.rotation) * forward; // the first check: rest, the head ahead
+                Transform lu = B(HumanBodyBones.LeftUpperArm);
+                float headYaw = Vector3.SignedAngle(forward, Vector3.ProjectOnPlane(head.rotation * headLocal, Vector3.up), Vector3.up);
+                float chestYaw = lu != null ? Vector3.SignedAngle(forward, Vector3.Cross(Vector3.ProjectOnPlane(ru.position - lu.position, Vector3.up), Vector3.up), Vector3.up) : 0f;
+                string turns = string.Format(System.Globalization.CultureInfo.InvariantCulture, " [head {0:0} deg, chest {1:0} deg from his front]", headYaw, chestYaw);
                 foreach (var (name, point) in arm)
                 {
                     Vector3 d = point - head.position;
                     if (Mathf.Abs(Vector3.Dot(d, right)) < 0.12f * s && Vector3.Dot(d, forward) > 0f && Vector3.Dot(d, forward) < 0.45f * s && Mathf.Abs(d.y) < 0.15f * s)
-                        cuts.Add("face/" + name);
+                        cuts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "face/{0} (right {1:0.00}, ahead {2:0.00}, up {3:0.00} m)",
+                            name, Vector3.Dot(d, right), Vector3.Dot(d, forward), d.y) + turns);
                 }
             }
             string armNote = "";
@@ -317,7 +386,48 @@ namespace GlorifiedBody.Automation
                 held = grip < 0.03f * s && strap < 0.08f * s;
                 armNote = $"; left wrist {grip:0.000} m from the handle, forearm {strap:0.000} m from the strap";
             }
-            Record($"{kind}_{moment}_clear", cuts.Count == 0 && held, (cuts.Count == 0 ? "nothing through the body or across the face" : string.Join(", ", cuts)) + armNote);
+            detail = (cuts.Count == 0 ? "nothing through the body or across the face" : string.Join(", ", cuts)) + armNote;
+            return cuts.Count == 0 && held;
+        }
+
+        /// <summary>
+        /// Where the gloves sit on the gun (2026-11-17, Bruno: "both hands need to go lower"): the skinned vertices of each
+        /// hand (weight over half on the hand bone), in the gun's frame (x right, y up, z along the barrel). The right
+        /// fist from the gun's root (the grip), the left one from leftHandIK (the support point): the top and the bottom
+        /// of each fist, in metres.
+        /// </summary>
+        private static string Fists(Animator animator, Enemy.EnemyGun gun)
+        {
+            if (gun.Model == null) return "";
+            var sb = new StringBuilder();
+            foreach (var (bone, label, from) in new[] { (HumanBodyBones.RightHand, "right fist", gun.Model), (HumanBodyBones.LeftHand, "left fist", FindDeep(gun.Model, "leftHandIK")) })
+            {
+                Transform hand = animator.GetBoneTransform(bone);
+                if (hand == null || from == null) continue;
+                float top = float.MinValue, bottom = float.MaxValue;
+                int n = 0;
+                foreach (SkinnedMeshRenderer smr in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    int index = Array.IndexOf(smr.bones, hand);
+                    if (index < 0 || smr.sharedMesh == null) continue;
+                    var baked = new Mesh();
+                    smr.BakeMesh(baked, true);
+                    Vector3[] v = baked.vertices;
+                    BoneWeight[] w = smr.sharedMesh.boneWeights;
+                    for (int i = 0; i < v.Length && i < w.Length; i++)
+                    {
+                        float weight = w[i].boneIndex0 == index ? w[i].weight0 : w[i].boneIndex1 == index ? w[i].weight1 : w[i].boneIndex2 == index ? w[i].weight2 : w[i].boneIndex3 == index ? w[i].weight3 : 0f;
+                        if (weight < 0.5f) continue;
+                        Vector3 local = Quaternion.Inverse(gun.Model.rotation) * (smr.transform.TransformPoint(v[i]) - from.position);
+                        top = Mathf.Max(top, local.y);
+                        bottom = Mathf.Min(bottom, local.y);
+                        n++;
+                    }
+                    Destroy(baked);
+                }
+                if (n > 0) sb.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "; {0} top {1:+0.000;-0.000} bottom {2:+0.000;-0.000} m", label, top, bottom));
+            }
+            return sb.ToString();
         }
 
         /// <summary>The figure's height against a 1.8 m man (the power armour stands 2.9 m).</summary>
