@@ -6,7 +6,7 @@ Run (through tools/props_stock.sh, never alone):
 For each prop of the list (or only the named things):
 1. Import the download. Remove the importer's helper objects and every armature.
 2. Keep the asked objects (keep) or loose parts (keep_parts), or drop loose parts (drop_parts), of a file with more
-   than one item.
+   than one item. Stand a leaning model upright (upright).
 3. Put each mesh in world space, join them into one mesh named SM_Shared_<thing>.
 4. Turn about Z (the front to Blender -Y, which is Unity +z), scale to the real size, decimate above the budget.
 5. Move the pivot: floor centre, the floor centre of the back face (wall) or the top centre (ceiling).
@@ -38,6 +38,8 @@ def log(*parts):
 
 
 def source_file(prop):
+    if prop.get("path"):  # a model of our own (a T54 unique prop), outside the downloads
+        return os.path.expanduser(prop["path"])
     folder = os.path.join(DOWNLOADS, prop["code"])
     if prop.get("src"):
         return os.path.join(folder, prop["src"])
@@ -239,6 +241,20 @@ def drop_loose_parts(obj, rules):
     bm.free()
 
 
+def stand_upright(obj):
+    """Turns the mesh so its long axis (the main axis of its vertices) points up (+Z): a model that leans in its source
+    (the champagne bottle P71a, about 15 degrees). The axis keeps its sign toward the old +Z."""
+    import numpy as np
+    pts = np.array([v.co[:] for v in obj.data.vertices])
+    w, vec = np.linalg.eigh(np.cov((pts - pts.mean(0)).T))
+    axis = Vector(vec[:, -1].tolist())
+    if axis.z < 0:
+        axis = -axis
+    rot = axis.rotation_difference(Vector((0.0, 0.0, 1.0))).to_matrix().to_4x4()
+    obj.data.transform(rot)
+    obj.data.update()
+
+
 def keep_loose_parts(obj, axis, op, limit):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -327,6 +343,8 @@ def build(prop):
         keep_loose_parts(obj, *prop["keep_parts"])
     if prop.get("drop_parts"):
         drop_loose_parts(obj, prop["drop_parts"])
+    if prop.get("upright"):
+        stand_upright(obj)
 
     # The materials in use only.
     used = {p.material_index for p in obj.data.polygons}

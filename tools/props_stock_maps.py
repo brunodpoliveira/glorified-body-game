@@ -130,6 +130,14 @@ def make(folder, out_dir, m):
         alpha_mode, alpha_value = "transparent", min(alpha_value, 0.35)
         res["warnings"].append("transmission: a see-through material at alpha 0.35")
     res["alpha_mode"], res["alpha"] = alpha_mode, alpha_value
+    if m.get("unity_shader"):  # a material of its own shader (tools/props_paint.py): its textures go as they are
+        res["shader"] = m["unity_shader"]
+        res["extra_props"], res["extra_files"] = [], []
+        for prop, src in (m.get("extra") or {}).items():
+            name = f"T_Shared_{stem}_Mask.png" if prop == "_MaskMap" else f"T_Shared_{stem}_{prop.strip('_')}.png"
+            Image.open(src).save(os.path.join(out_dir, name))
+            res["extra_props"].append(prop)
+            res["extra_files"].append(name)
 
     # --- metal and smoothness
     ms_size = size

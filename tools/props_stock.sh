@@ -6,7 +6,7 @@
 #   tools/props_stock.sh [thing ...]      default: every prop of tools/props_stock.json
 #
 # 1. Blender (through the kit wrapper, a RAM cap): tools/props_stock_blender.py, the FBX and the source maps.
-# 2. python3: tools/props_stock_maps.py, the textures and Assets/_Game/Art/Shared/Props/props_manifest.json;
+# 2. python3: tools/props_paint.py, the paint rules (a colour, a plate, a decal); tools/props_stock_maps.py, the textures and Assets/_Game/Art/Shared/Props/props_manifest.json;
 #    tools/props_stock_credits.py, CREDITS.md (every CC-BY credit) in the same folder.
 # 3. Unity (through tools/unity.sh, one batch slot): GlorifiedBody.Editor.Props.StockProps.BuildAll, the import
 #    settings, the materials and the prefabs. Then StockProps.Sheet renders the check shots and
@@ -26,6 +26,7 @@ bash "$RUNNER" -b --factory-startup -P "$TOP/tools/props_stock_blender.py" -- \
   "$TOP/tools/props_stock.json" "$DOWNLOADS" "$ASSETS" "$WORK" "$@" > "$WORK/blender.log" 2>&1
 grep -E "^\[props_stock\]|PEAK_RSS" "$WORK/blender.log"
 grep -q "failed: none" "$WORK/blender.log" || { echo "[props_stock] the Blender step failed (see the log)"; exit 1; }
+python3 -I "$TOP/tools/props_paint.py" "$WORK" || exit 1
 python3 -I "$TOP/tools/props_stock_maps.py" "$WORK" "$ASSETS" || exit 1
 python3 -I "$TOP/tools/props_stock_credits.py" "$DOWNLOADS" "$TOP/tools/props_stock.json" "$ASSETS/CREDITS.md" || exit 1
 [ "${GB_PROPS_SKIP_UNITY:-0}" = 1 ] && exit 0

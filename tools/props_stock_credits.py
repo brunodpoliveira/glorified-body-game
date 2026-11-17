@@ -11,7 +11,7 @@ import re
 import sys
 
 downloads, listing, out = sys.argv[1:4]
-props = [p for p in json.load(open(listing))["props"] if not p.get("skip")]
+props = [p for p in json.load(open(listing))["props"] if not p.get("skip") and not p.get("own")]  # own: our model, no credit
 things = {}
 for p in props:
     things.setdefault(p["code"], []).append(p["thing"])

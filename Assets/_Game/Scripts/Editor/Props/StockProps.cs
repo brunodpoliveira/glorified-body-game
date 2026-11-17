@@ -43,6 +43,8 @@ namespace GlorifiedBody.Editor.Props
             public float[] color, emission, tiling;
             public float alpha = 1f, metallic, smoothness = 0.5f, bump_scale = 1f;
             public string[] warnings;
+            public string shader;                     // a shader of its own (the T54 rack LEDs), else URP Lit
+            public string[] extra_props, extra_files; // its extra textures: the property, the file of the folder
         }
 
         [Serializable]
@@ -53,6 +55,7 @@ namespace GlorifiedBody.Editor.Props
             public int tris_source, tris, budget;
             public float[] size_m; // Blender x (width), y (depth), z (height)
             public bool double_sided;
+            public bool keep_uv2; // the model's second UV set stays (a shader reads it): no lightmap UV
             public Mat[] materials;
         }
 
@@ -76,7 +79,7 @@ namespace GlorifiedBody.Editor.Props
         {
             if (!assetPath.StartsWith(Folder + "/") || !assetPath.EndsWith(".png")) return null;
             string name = Path.GetFileNameWithoutExtension(assetPath);
-            foreach (string map in new[] { "BaseColor", "Normal", "MetallicSmoothness", "Occlusion", "Emission" })
+            foreach (string map in new[] { "BaseColor", "Normal", "MetallicSmoothness", "Occlusion", "Emission", "Mask" })
                 if (name.EndsWith("_" + map)) return map;
             return null;
         }
@@ -124,11 +127,43 @@ namespace GlorifiedBody.Editor.Props
             mi.meshCompression = ModelImporterMeshCompression.Off;
             mi.isReadable = false;
             mi.addCollider = false;
-            mi.generateSecondaryUV = true;
+            mi.generateSecondaryUV = !KeepsUv2(mi.assetPath);
             mi.importNormals = ModelImporterNormals.Import;
             mi.importTangents = ModelImporterTangents.CalculateMikk;
             mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
+        }
+
+        /// <summary>True when the manifest marks the model's second UV set as used (keep_uv2).</summary>
+        private static bool KeepsUv2(string assetPath)
+        {
+            if (!File.Exists(ManifestPath)) return false;
+            foreach (Prop p in Load().props)
+                if (p.keep_uv2 && assetPath == ModelPath(p)) return true;
+            return false;
+        }
+
+        /// <summary>A material with a shader of its own: the base colour, the emission map and the extra textures.</summary>
+        private static Material BuildCustomMaterial(Prop p, Mat m, string path, List<string> problems)
+        {
+            Shader shader = Shader.Find(m.shader);
+            if (shader == null) { problems.Add($"{m.name}: no shader {m.shader}"); shader = Shader.Find("Universal Render Pipeline/Lit"); }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null) { mat = new Material(shader) { name = m.name }; AssetDatabase.CreateAsset(mat, path); }
+            else if (mat.shader != shader) mat.shader = shader;
+            Maps maps = m.maps ?? new Maps();
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", Tex(p, maps.BaseColor));
+            if (mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", Tex(p, maps.Emission));
+            if (mat.HasProperty("_BaseColor") && m.color != null && m.color.Length >= 3)
+                mat.SetColor("_BaseColor", new Color(m.color[0], m.color[1], m.color[2], 1f));
+            for (int i = 0; m.extra_props != null && i < m.extra_props.Length; i++)
+            {
+                Texture2D t = Tex(p, m.extra_files[i]);
+                if (t == null) problems.Add($"{m.name}: the map {m.extra_files[i]} does not load");
+                mat.SetTexture(m.extra_props[i], t);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // ------------------------------------------------------------------ the build
@@ -185,6 +220,7 @@ namespace GlorifiedBody.Editor.Props
 
         private static Material BuildMaterial(Prop p, Mat m, string path, List<string> problems)
         {
+            if (!string.IsNullOrEmpty(m.shader)) return BuildCustomMaterial(p, m, path, problems);
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
@@ -266,8 +302,11 @@ namespace GlorifiedBody.Editor.Props
                 if (mf != null && mf.sharedMesh != null) tris += mf.sharedMesh.triangles.Length / 3;
                 foreach (Material m in r.sharedMaterials)
                 {
-                    if (m == null || m.shader == null || m.shader.name != "Universal Render Pipeline/Lit")
-                        problems.Add($"{p.thing}: a renderer without the URP Lit material ({(m == null ? "none" : m.name + " " + m.shader?.name)})");
+                    string wantShader = "Universal Render Pipeline/Lit";
+                    foreach (Mat pm in p.materials)
+                        if (m != null && pm.name == m.name && !string.IsNullOrEmpty(pm.shader)) wantShader = pm.shader; // its own shader
+                    if (m == null || m.shader == null || m.shader.name != wantShader)
+                        problems.Add($"{p.thing}: a renderer without its material ({(m == null ? "none" : m.name + " " + m.shader?.name)}, want {wantShader})");
                     else if (!AssetDatabase.GetAssetPath(m).StartsWith(Folder))
                         problems.Add($"{p.thing}: the material {m.name} is not remapped");
                 }
@@ -372,6 +411,13 @@ namespace GlorifiedBody.Editor.Props
                     ("front", new Vector3(0f, 0.12f * up, 1f).normalized),
                     ("three_quarter", new Vector3(0.75f, 0.45f * up, 1f).normalized),
                 };
+                // A vehicle (over 3 m) also gets its side and its back: the van's patch, the coupe's plate.
+                if (span > 3f)
+                    views = new List<(string, Vector3)>(views)
+                    {
+                        ("side", new Vector3(1f, 0.2f, 0f).normalized),
+                        ("back", new Vector3(0f, 0.2f, -1f).normalized),
+                    }.ToArray();
                 foreach ((string name, Vector3 dir) in views)
                 {
                     cam.transform.position = b.center + dir * dist;
