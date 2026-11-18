@@ -777,6 +777,13 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
 1. Unity 6000.3.15f1 (installed at `/home/pc/Unity/Hub/Editor/6000.3.15f1`). Start it only through `tools/unity.sh`
    (RAM gate, one batch slot shared with Warspite, run folders in `runs/`). One batch Unity at a time. Close the
    editor before a batch run.
+   - **Never write a wait loop before a Unity job** (Bruno, 2026-11-18: "this is happening very frequently"). `tools/unity.sh`
+     waits for its slot itself (`flock` on `~/.warspite-locks/batch.lock`, "waiting for slot 'batch'"). Start the job
+     at once, in the background when it is long.
+   - `pgrep -f PATTERN` also finds the shell that runs it, because the pattern is in that shell's own command line. So
+     `while pgrep -f "Unity -batchmode"; do sleep; done` never ends. To test for a process, put one letter of the
+     pattern in brackets: `pgrep -af '[E]ditor/Unity'`. To test the slot: `flock -n ~/.warspite-locks/batch.lock true`
+     (exit 0 = free).
 2. `.megaignore` keeps Library, Temp, Logs, UserSettings, builds, `runs/` and the vendor folders out of MEGA. Keep
    it. Renders and captures go in `~/MEGA/glorified/renders/game/`.
 3. Keyboard and mouse only for now. Render pipeline: URP. Input: the legacy Input Manager with the KeyCode remapper.
