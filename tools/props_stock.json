@@ -933,7 +933,7 @@
     "z",
     1.9
    ],
-   "note": "T51 round 8 (round 253): the GALLOP pump, cream and green (round 212); the decal waits for a decal quad",
+   "note": "T51 round 8 (round 253): the GALLOP pump in cream and green (round 212); no decal, the paint carries the brand (Bruno, 2026-11-18: \"Paint only\")",
    "paint": [
     {
      "stem": "fuel_pump_pompe",
@@ -1141,7 +1141,49 @@
    "thing": "restaurant_table",
    "code": "P85a",
    "scale": 1,
-   "note": "T51 round 9 (round 262): a round table 1.32 m, G18; the checked cloth gets white linen later"
+   "note": "T51 round 9 (round 262): a round table 1.32 m, G18; the checked cloth repainted white linen (round 74: white linen)",
+   "paint": [
+    {
+     "stem": "restaurant_table",
+     "recolour": [
+      {
+       "hue": [
+        130,
+        170
+       ],
+       "sat_min": 0.08,
+       "to": [
+        240,
+        238,
+        232
+       ],
+       "flat": true,
+       "light_min": 0.17
+      },
+      {
+       "sat_max": 0.12,
+       "light_min": 0.78,
+       "to": [
+        240,
+        238,
+        232
+       ],
+       "flat": true
+      },
+      {
+       "sat_max": 0.3,
+       "light_min": 0.3,
+       "light_max": 0.78,
+       "to": [
+        240,
+        238,
+        232
+       ],
+       "flat": true
+      }
+     ]
+    }
+   ]
   },
   {
    "thing": "restaurant_chair",

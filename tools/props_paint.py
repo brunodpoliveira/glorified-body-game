@@ -15,8 +15,9 @@ rules of tools/props_stock.json and changes <work>/<thing>/maps.json and its pic
       mirror in the texture).
 
   {"stem": ..., "base_value": [r, g, b, a], "alpha_value": 0.3}    a see-through glass (a transparent material).
-  {"stem": ..., "recolour": [{"hue": [h0, h1], "sat_min": s, "light_max": l, "to": [r, g, b]}, ...]}
-      colour groups of the base picture take new colours and keep their shading (the GALLOP pump).
+  {"stem": ..., "recolour": [{"hue": [h0, h1], "sat_min": s, "light_max": l, "to": [r, g, b], "flat": false}, ...]}
+      colour groups of the base picture take new colours and keep their shading (the GALLOP pump); "flat": true gives
+      one even colour (the white linen of the G18 table, over its checks).
   {"stem": ..., "fill_clear": {"below": 0.5, "color": [r, g, b], "alpha": 0.8}}
       the near-clear areas of the base picture get a colour and an alpha (a glass that is almost invisible).
   {"stem": ..., "unity_shader": "GlorifiedBody/RackLed", "extra": {"_MaskMap": "<path>"}, "keep_uv2": true}
@@ -106,6 +107,8 @@ def recolour(folder, m, groups):
             continue
         ref = float(light[sel].mean())
         k = np.clip(light / max(ref, 1e-3), 0.25, 1.6)[..., None]
+        if grp.get("flat"):  # one even colour: a pattern (the checks of a cloth) must not show through
+            k = np.ones_like(k)
         to = np.array(grp["to"][:3], np.float32) / 255.0
         rgb[sel] = np.clip(to * k, 0, 1)[sel]
         taken |= sel
