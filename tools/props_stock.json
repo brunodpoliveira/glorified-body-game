@@ -11,7 +11,7 @@
   "budget: the most triangles (PROPOSED: a plain prop 8,000, a large prop 10,000). More gets a decimate.",
   "skip: the reason a pick is not imported.",
   "double_sided: draw both faces of every material (thin cloth or panels).",
-  "mount: floor (the pivot at the floor centre), wall (the floor centre of the back face), ceiling (the top centre).",
+  "mount: floor (the pivot at the floor centre), wall (the floor centre of the back face), ceiling (the top centre), source (the origin of the source file stays).",
   "paint: changes of colour, plates and decals after the Blender step (tools/props_paint.py; its docstring has the rule forms).",
   "path: a model of our own outside the downloads (a T54 unique prop), with own: true (no credit line).",
   "upright: turn the mesh so its long axis points up, before the scale (a model that leans in its source)."
@@ -924,6 +924,356 @@
      "keep_uv2": true
     }
    ]
+  },
+  {
+   "thing": "fuel_pump",
+   "code": "P73a",
+   "turn": -90,
+   "scale": [
+    "z",
+    1.9
+   ],
+   "note": "T51 round 8 (round 253): the GALLOP pump, cream and green (round 212); the decal waits for a decal quad",
+   "paint": [
+    {
+     "stem": "fuel_pump_pompe",
+     "recolour": [
+      {
+       "hue": [
+        330,
+        30
+       ],
+       "sat_min": 0.3,
+       "to": [
+        248,
+        242,
+        228
+       ]
+      },
+      {
+       "sat_max": 0.25,
+       "light_max": 0.32,
+       "to": [
+        28,
+        80,
+        51
+       ]
+      }
+     ]
+    },
+    {
+     "stem": "fuel_pump_pompe_lumire_alum",
+     "base_value": [
+      0.11,
+      0.31,
+      0.2,
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "thing": "car_hatchback",
+   "code": "P74b",
+   "turn": -90,
+   "scale": 1,
+   "budget": 10000,
+   "note": "T51 round 8 (round 253): 3.85 m"
+  },
+  {
+   "thing": "car_wagon",
+   "code": "P74c",
+   "turn": -90,
+   "scale": 1,
+   "budget": 10000,
+   "note": "T51 round 8 (round 253): 5.03 m"
+  },
+  {
+   "thing": "drinks_fridge",
+   "code": "P76a",
+   "scale": [
+    "z",
+    2.0
+   ],
+   "note": "T51 round 8 (round 253): the glass door to the front",
+   "turn": 180
+  },
+  {
+   "thing": "snack_bags",
+   "code": "P77a",
+   "scale": [
+    "z",
+    0.3
+   ],
+   "note": "T51 round 8 (round 253): three bags; the labels get greeked"
+  },
+  {
+   "thing": "car_lift",
+   "code": "P78a",
+   "scale": 1,
+   "note": "T51 round 8 (round 253): a two-post lift, 2.88 m, R2"
+  },
+  {
+   "thing": "tool_chest",
+   "code": "P79b",
+   "turn": -90,
+   "scale": [
+    "z",
+    1.5
+   ],
+   "note": "T51 round 8 (round 253): the drawers to the front"
+  },
+  {
+   "thing": "tyres",
+   "code": "P80a",
+   "scale": 1,
+   "note": "T51 round 8 (round 253): two truck wheels"
+  },
+  {
+   "thing": "oil_drum",
+   "code": "P81b",
+   "scale": [
+    "z",
+    0.88
+   ],
+   "note": "T51 round 8 (round 253)"
+  },
+  {
+   "thing": "toll_booth",
+   "code": "P82a",
+   "scale": 1,
+   "note": "T51 round 8 (round 253): 2.6 m, the window to the front, R3"
+  },
+  {
+   "thing": "barrier",
+   "code": "P83a",
+   "scale": [
+    "z",
+    1.1
+   ],
+   "note": "T51 round 8 (round 253): the post 1.1 m, the arm about 5.7 m, R3"
+  },
+  {
+   "thing": "shop_shelf",
+   "code": "P75a",
+   "keep_parts": [
+    "y",
+    ">",
+    100
+   ],
+   "drop_parts": [
+    [
+     "y",
+     ">",
+     200
+    ]
+   ],
+   "scale": [
+    "z",
+    1.66
+   ],
+   "note": "T51 round 8 (round 253): one double-sided gondola module of the source aisle (the one at y 150 cm), 1 x 1 x 1.66 m"
+  },
+  {
+   "thing": "chips_bags",
+   "code": "P77b",
+   "scale": 1,
+   "note": "T51 round 8 (round 253): ten flavours; the real brand greeked before the import",
+   "skip": "a real brand or the art of another game: it waits for the fictional brands of our own (Bruno, 2026-11-17); never import the source textures"
+  },
+  {
+   "thing": "soda_can",
+   "code": "P77c",
+   "scale": [
+    "z",
+    0.122
+   ],
+   "note": "T51 round 8 (round 253): the real brand greeked before the import",
+   "skip": "a real brand or the art of another game: it waits for the fictional brands of our own (Bruno, 2026-11-17); never import the source textures"
+  },
+  {
+   "thing": "arcade_machine",
+   "code": "P84a",
+   "scale": [
+    "z",
+    1.8
+   ],
+   "note": "T51 round 8 (round 253): a fan model of a real cabinet; its art replaced before the import; Bruno places it",
+   "skip": "a real brand or the art of another game: it waits for the fictional brands of our own (Bruno, 2026-11-17); never import the source textures"
+  },
+  {
+   "thing": "car_sedan",
+   "code": "P74a",
+   "src": "P74a_d604871eee5b4181bb298163b0b675b7.glb",
+   "turn": -90,
+   "scale": 1,
+   "budget": 10000,
+   "note": "T51 round 8, added (round 255): 5.17 m"
+  },
+  {
+   "thing": "box_truck",
+   "code": "P74e",
+   "src": "P74e_3be03b6a43aa41898c9ca806b8787052.glb",
+   "turn": -90,
+   "scale": 1,
+   "budget": 10000,
+   "note": "T51 round 8, added (round 255): 5.86 m long, 2.84 m high"
+  },
+  {
+   "thing": "car_compact",
+   "code": "P74f",
+   "src": "P74f_7fd6e15785fa4aa9bfd6e31eb7c97ba6.glb",
+   "turn": -90,
+   "scale": 1,
+   "budget": 10000,
+   "note": "T51 round 8, added (round 258): 4.36 m"
+  },
+  {
+   "thing": "car_suv",
+   "code": "P74g",
+   "src": "P74g_2866efdfa943484391ef8313768e074d.glb",
+   "turn": -90,
+   "scale": 1,
+   "budget": 10000,
+   "note": "T51 round 8, added (round 258): 4.29 m"
+  },
+  {
+   "thing": "restaurant_table",
+   "code": "P85a",
+   "scale": 1,
+   "note": "T51 round 9 (round 262): a round table 1.32 m, G18; the checked cloth gets white linen later"
+  },
+  {
+   "thing": "restaurant_chair",
+   "code": "P86a",
+   "scale": 1,
+   "note": "T51 round 9 (round 262): a bentwood chair, G18"
+  },
+  {
+   "thing": "banquette",
+   "code": "P87a",
+   "turn": -90,
+   "scale": 1,
+   "note": "T51 round 9 (round 262): a straight banquette, G18"
+  },
+  {
+   "thing": "host_stand",
+   "code": "P88a",
+   "scale": [
+    "z",
+    1.2
+   ],
+   "note": "T51 round 9 (round 262): G18; the plain wood panel is the guest side"
+  },
+  {
+   "thing": "prep_table",
+   "code": "P89a",
+   "scale": [
+    "z",
+    0.85
+   ],
+   "note": "T51 round 9 (round 262): G19, no textures"
+  },
+  {
+   "thing": "range",
+   "code": "P90a",
+   "scale": [
+    "x",
+    1.2
+   ],
+   "note": "T51 round 9 (round 262): G19, the knobs to the front; its brand badge goes with a texture pass"
+  },
+  {
+   "thing": "chafing_dish",
+   "code": "P91a",
+   "group": "buffet",
+   "keep": [
+    "Food Warmer 2_",
+    "Food Warmer Lid 2_",
+    "Capjay"
+   ],
+   "scale": 1,
+   "note": "T51 round 9 (round 262): one dish of the buffet kit, with its lid and food, G19 pass"
+  },
+  {
+   "thing": "plate_stack",
+   "code": "P91a",
+   "group": "buffet",
+   "keep": [
+    "Stack of Plate_"
+   ],
+   "scale": 1,
+   "note": "T51 round 9 (round 262): the larger plate stack of the buffet kit"
+  },
+  {
+   "thing": "conference_table",
+   "code": "P93a",
+   "scale": [
+    "z",
+    0.75
+   ],
+   "note": "T51 round 9 (round 262): 4.5 x 1.5 m, G12"
+  },
+  {
+   "thing": "coffee_mug",
+   "code": "P95a",
+   "scale": [
+    "z",
+    0.1
+   ],
+   "note": "T51 round 9 (round 262)"
+  },
+  {
+   "thing": "folder",
+   "code": "P96a",
+   "scale": [
+    "max",
+    0.32
+   ],
+   "note": "T51 round 9 (round 262): A4, it lies flat"
+  },
+  {
+   "thing": "queue_barrier",
+   "code": "P97a",
+   "scale": 1,
+   "note": "T51 round 9 (round 262): a post 0.96 m with a 1.76 m belt, G13"
+  },
+  {
+   "thing": "key_board",
+   "code": "T54",
+   "group": "key_board",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/key_board/key_board.glb",
+   "own": true,
+   "keep": [
+    "key_board"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "T54 key board of the G19 kitchen office (round 266, Bruno: \"Both pass\"); hangs on the wall; the same origin as duty_key"
+  },
+  {
+   "thing": "duty_key",
+   "code": "T54",
+   "group": "key_board",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/key_board/key_board.glb",
+   "own": true,
+   "keep": [
+    "duty_key"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "the DUTY KEY (the item of L34), a separate prefab: placed at the board's transform, it hangs on hook 20"
+  },
+  {
+   "thing": "speakerphone",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/speakerphone/speakerphone.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 speakerphone of G12 (round 266): 0.32 m, at Colton's place"
   }
  ]
 }
