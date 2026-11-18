@@ -1,0 +1,492 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using GlorifiedBody.Editor.Demo;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace GlorifiedBody.Editor.Act1
+{
+    /// <summary>
+    /// The details the concepts and their notes ask for (round 277: "are you not looking at the concept arts? you should! the
+    /// greybox is placeholder, not final shape!"; "look at the notes, too!"). Built over the room after the shell (Act1Art),
+    /// visual only: no collider, so the gameplay of the greybox stays. A greybox piece that a detail replaces stops drawing
+    /// (its collider and its part in the game stay).
+    ///   The Hold (H00 v3b and its faults, v1/v3 for the tube and the collar): the clear ribbed round tube, folded short in a
+    ///   collar on the landing that faces the box until EXTEND; the round steel door in the END wall of the airlock; the Font
+    ///   of H4 (H04): a chrome ring on a column with SIX jointed arms (a surgical drill, not a power drill), red LED readouts;
+    ///   the restraint of H1 (H01): the drain line at neck height, the cage over the head.
+    ///   The ward (W02 to W14, P01): the induction machine of W8, the halos of wire over the W11 chairs, the W9 counter in
+    ///   black tile, the W4 stalls with shower chairs and the basins under the mirror, the W7 line and dummies, the W3
+    ///   cabinet and camera, the purple and blue of W09 v4b in the bounce of every ward room.
+    /// </summary>
+    public static class Act1Details
+    {
+        public const string MeshFolder = "Assets/_Game/Art/Rooms/Act1_Greybox";
+
+        public static void Build(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> s)
+        {
+            Directory.CreateDirectory(MeshFolder);
+            if (rooms.ContainsKey("HT")) Tube(rooms["HT"], rooms["H6"], rooms["H5"], s);
+            if (rooms.ContainsKey("H4")) Font(rooms["H4"], s["H4"]);
+            if (rooms.ContainsKey("H1")) Restraint(rooms["H1"]);
+            if (rooms.ContainsKey("H5"))
+                foreach (Light l in rooms["H5"].Story.GetComponentsInChildren<Light>(true))
+                    if (l.name == "Lockdown_Light") { l.intensity = 0.7f; l.range = 4.5f; } // the lockdown lamp (the beat) stays, lower: it filled the white ceiling red
+            if (rooms.ContainsKey("W8")) Induction(rooms["W8"]);
+            if (rooms.ContainsKey("W11")) Halos(rooms["W11"]);
+            if (rooms.ContainsKey("W9")) TiledCounter(rooms["W9"]);
+            if (rooms.ContainsKey("W4")) Showers(rooms["W4"], s["W4"]);
+            if (rooms.ContainsKey("W7")) Gym(rooms["W7"], s["W7"]);
+            if (rooms.ContainsKey("W3")) PatientRoom(rooms["W3"], s["W3"]);
+            if (rooms.ContainsKey("W14")) DayRoomCode(rooms["W14"]);
+            foreach (KeyValuePair<string, DemoRoom> pair in rooms)
+                if (pair.Key.StartsWith("W") && pair.Key != "W14") WardTint(pair.Value, s[pair.Key]); // round 278: strong electric blue and purple
+        }
+
+        // ── Materials and pieces ─────────────────────────────────────
+
+        private static Material Chrome => Act1Art.Surface("chrome");
+        private static Material White => Act1Art.Surface("painted_steel", "Shared", new Color(0.93f, 0.94f, 0.95f), null, "white");
+
+        private static Material Lit(string name, Color c, float smooth = 0.4f, float metal = 0f)
+        {
+            string path = $"{Act1Art.LitFolder}/M_Act1_{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Metallic", metal);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static Material Glow(string name, Color c, float strength)
+        {
+            string path = $"{Act1Art.LitFolder}/M_Act1_{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", Color.black);
+            m.SetColor("_EmissionColor", c * strength);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static GameObject Piece(GameObject parent, string name, PrimitiveType type, Vector3 at, Vector3 scale, Quaternion turn, Material m)
+        {
+            GameObject obj = GameObject.CreatePrimitive(type);
+            obj.name = name;
+            Object.DestroyImmediate(obj.GetComponent<Collider>());
+            obj.transform.SetParent(parent.transform, false);
+            obj.transform.SetPositionAndRotation(at, turn);
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = m;
+            return obj;
+        }
+
+        /// <summary>A rod from a to b (a scaled cylinder).</summary>
+        private static GameObject Rod(GameObject parent, string name, Vector3 a, Vector3 b, float thick, Material m) =>
+            Piece(parent, name, PrimitiveType.Cylinder, (a + b) * 0.5f, new Vector3(thick, (b - a).magnitude * 0.5f, thick), Quaternion.FromToRotation(Vector3.up, b - a), m);
+
+        private static GameObject MeshPiece(GameObject parent, string name, Mesh mesh, Vector3 at, Quaternion turn, Vector3 scale, Material m)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent.transform, false);
+            obj.transform.SetPositionAndRotation(at, turn);
+            obj.transform.localScale = scale;
+            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
+            obj.AddComponent<MeshRenderer>().sharedMaterial = m;
+            return obj;
+        }
+
+        /// <summary>Hides a greybox piece by name under the root (the collider stays: the game keeps it).</summary>
+        private static void Hide(GameObject root, params string[] names)
+        {
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+                if (names.Any(n => r.name == n || r.name.StartsWith(n))) r.enabled = false;
+        }
+
+        /// <summary>An open tube along +z, radius 1, length 1 (from z 0 to 1), its faces both ways (the material draws both sides).</summary>
+        private static Mesh TubeMesh()
+        {
+            string path = $"{MeshFolder}/SM_Act1_tube_open.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            mesh = new Mesh { name = "SM_Act1_tube_open" };
+            const int n = 32;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            for (int i = 0; i <= n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                v.Add(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f)); uv.Add(new Vector2(i / (float)n, 0f));
+                v.Add(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 1f)); uv.Add(new Vector2(i / (float)n, 1f));
+            }
+            for (int i = 0; i < n; i++) { int k = i * 2; t.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 }); }
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        /// <summary>A ring in the xy plane, the major radius 1, the given minor radius (a rib of the tube, a halo, the Font's ring).</summary>
+        private static Mesh TorusMesh(float minor)
+        {
+            string path = $"{MeshFolder}/SM_Act1_torus_{Mathf.RoundToInt(minor * 1000)}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path) };
+            const int n = 40, m = 8;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i <= n; i++)
+                for (int j = 0; j <= m; j++)
+                {
+                    float a = i * Mathf.PI * 2f / n, b = j * Mathf.PI * 2f / m;
+                    Vector3 c = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    v.Add(c * (1f + minor * Mathf.Cos(b)) + Vector3.forward * minor * Mathf.Sin(b));
+                }
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < m; j++)
+                {
+                    int k = i * (m + 1) + j, k2 = (i + 1) * (m + 1) + j;
+                    t.AddRange(new[] { k, k2, k + 1, k + 1, k2, k2 + 1 });
+                }
+            mesh.SetVertices(v); mesh.SetTriangles(t, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        private static Material Plastic()
+        {
+            string path = $"{Act1Art.LitFolder}/M_Act1_tube_plastic.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", new Color(0.55f, 0.62f, 0.66f, 0.1f)); // thin clear plastic: see-through, its gloss carries it
+            m.SetFloat("_Smoothness", 0.95f);
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", (float)CullMode.Off);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // ── The Hold ─────────────────────────────────────────────────
+
+        /// <summary>
+        /// The tube (round 277, reference hold_suspended_glass_cell_tube, H00 v1 and v3): clear plastic, round, ribbed, its deck
+        /// inside. Out (EXTEND): from the collar on the landing to the airlock. In (the start): folded short in the collar, which
+        /// faces the box across the black gap. The round steel door frames the end wall of the airlock (the v3b fault).
+        /// </summary>
+        private static void Tube(DemoRoom ht, DemoRoom h6, DemoRoom h5, Dictionary<string, RoomSpec> s)
+        {
+            RoomSpec t = s["HT"];
+            Transform gate = ht.Story.transform.Find("Gate_Tube");
+            if (gate == null) return;
+            Transform old = gate.Find("Tube_Shell");
+            if (old != null) Object.DestroyImmediate(old.gameObject); // the flat shell of the first pass
+            Hide(gate.gameObject, "Rib_");
+            float cz = (t.Z0 + t.Z1) * 0.5f, radius = 1.4f, y = 1.3f, len = t.X1 - t.X0;
+            Material plastic = Plastic(), rib = Glow("tube_rib", new Color(0.85f, 0.9f, 0.95f), 0.6f), steel = Chrome; // the ribs read lit in the dark hall
+            Mesh tube = TubeMesh(), ring = TorusMesh(0.018f), collar = TorusMesh(0.12f);
+            var shell = new GameObject("Tube_Round");
+            shell.transform.SetParent(gate, false);
+            MeshPiece(shell, "Tube_Skin", tube, new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, len), plastic);
+            for (float x = t.X0 + 0.5f; x < t.X1; x += 0.5f)
+                MeshPiece(shell, $"Rib_Ring_{x:0.00}", ring, new Vector3(x, y, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * radius, rib);
+            // Three lamps in its crown, shown with it (no bounce baked: it comes and goes).
+            for (int k = 0; k < 3; k++)
+            {
+                Light l = LookTestSetup.Spot(shell, $"Tube_Lamp_{k}", new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 3f), y + radius - 0.15f, cz), Quaternion.Euler(90f, 0f, 0f), new Color(0.95f, 0.97f, 1f), 6f, 120f, 5f);
+                l.lightmapBakeType = LightmapBakeType.Realtime;
+            }
+            foreach (Transform c in shell.GetComponentsInChildren<Transform>(true)) c.gameObject.isStatic = false;
+            // The collar on the landing, facing the box, and the tube folded in it until EXTEND.
+            GameObject collarRoot = MenuLoopSetup.EnsureChild(h6.Room, "[Collar]");
+            MeshPiece(collarRoot, "Collar_Ring", collar, new Vector3(t.X0 + 0.15f, y, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * (radius + 0.1f), steel);
+            MeshPiece(collarRoot, "Collar_Sleeve", tube, new Vector3(t.X0 - 0.2f, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius + 0.15f, radius + 0.15f, 0.6f), steel);
+            GameObject folded = MenuLoopSetup.EnsureChild(ht.Story, "Gate_Tube_Folded");
+            var fold = MenuLoopSetup.EnsureComponent<GlorifiedBody.Story.FlagGate>(folded);
+            fold.flag = DemoHold.TubeOut;
+            fold.showWhenRaised = false;
+            MeshPiece(folded, "Folded_Skin", tube, new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, 1.1f), plastic);
+            for (float x = t.X0 + 0.08f; x < t.X0 + 1.1f; x += 0.08f)
+                MeshPiece(folded, $"Folded_Rib_{x:0.00}", ring, new Vector3(x, y, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * radius, rib);
+            // The round steel door: a ring round the airlock's doorway to the tube, in the end wall of the box.
+            RoomSpec a = s["H5"];
+            GameObject door = MenuLoopSetup.EnsureChild(h5.Room, "[Round_Door]");
+            MeshPiece(door, "Round_Door_Ring", collar, new Vector3(a.X0 + 0.02f, y + 0.1f, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * 1.55f, steel);
+            MeshPiece(door, "Round_Door_Ring_Out", collar, new Vector3(a.X0 - 0.18f, y + 0.1f, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * 1.55f, steel);
+        }
+
+        /// <summary>
+        /// The Font of the Theatre (H04, round 277): a chrome ring on a column from the ceiling, SIX jointed arms (the concept has
+        /// four), black square-grid panels with red LED readouts on the upper arms, the tools over the table: a surgical drill
+        /// (not a hand power drill), a needle, a lens, a clamp, a scalpel, a suction tip. The drapes are white.
+        /// </summary>
+        private static void Font(DemoRoom r, RoomSpec s)
+        {
+            Transform arm = r.Props.transform.Find("Font_Arm_A");
+            if (arm == null) return;
+            Vector3 centre = new Vector3(arm.position.x + 0.6f, 0f, arm.position.z); // the greybox arms stood 1.2 m apart round the middle
+            Hide(r.Props, "Font_Arm_", "Font_Ring");
+            Machine(r.Props, "Font", centre, s.Height, 2.35f, 1.0f, 6);
+            foreach (Renderer d in r.Props.GetComponentsInChildren<Renderer>(true))
+                if (d.name == "Drapes") d.sharedMaterial = Lit("drapes_white", new Color(0.92f, 0.93f, 0.94f), 0.15f);
+            // The instrument tray on its stand, by the table.
+            Transform table = r.Props.transform.Find("Surgery_Table");
+            if (table != null)
+            {
+                Vector3 at = table.position + new Vector3(-1.4f, 0f, -0.2f);
+                Piece(r.Props, "Tray_Stand", PrimitiveType.Cylinder, at + Vector3.up * 0.45f, new Vector3(0.04f, 0.45f, 0.04f), Quaternion.identity, Chrome);
+                Piece(r.Props, "Tray", PrimitiveType.Cube, at + Vector3.up * 0.92f, new Vector3(0.55f, 0.03f, 0.38f), Quaternion.identity, Chrome);
+            }
+            // The booth's glass reads as glass (the greybox pane was a flat pale colour: "a large plain white wall", round 277 review).
+            foreach (Renderer g in r.Room.GetComponentsInChildren<Renderer>(true).Concat(r.Props.GetComponentsInChildren<Renderer>(true)))
+                if (g.name.StartsWith("Booth_Glass_") || g.name == "Booth_Door") g.sharedMaterial = Act1Art.GlassMaterial();
+            // The round speaking grille in the booth's glass door.
+            Transform boothDoor = r.Props.transform.Find("Booth_Door");
+            if (boothDoor != null)
+            {
+                GameObject grille = Piece(boothDoor.gameObject, "Speaking_Grille", PrimitiveType.Cylinder, boothDoor.position + Vector3.up * 0.35f + Vector3.back * 0.04f, Vector3.one, Quaternion.Euler(90f, 0f, 0f), Chrome);
+                grille.transform.localScale = new Vector3(0.24f / boothDoor.lossyScale.x, 0.01f / boothDoor.lossyScale.z, 0.24f / boothDoor.lossyScale.y);
+                grille.isStatic = false;
+            }
+        }
+
+        /// <summary>A ring machine: a column from the ceiling, a chrome ring, jointed arms down to the tools over its middle.</summary>
+        private static void Machine(GameObject parent, string name, Vector3 centre, float ceiling, float ringY, float ringR, int arms)
+        {
+            GameObject root = new GameObject(name + "_Machine");
+            root.transform.SetParent(parent.transform, false);
+            Material chrome = Chrome, black = Lit("machine_black", new Color(0.04f, 0.04f, 0.045f), 0.5f), led = Glow("led_red", new Color(1f, 0.08f, 0.05f), 3f);
+            Rod(root, "Column", centre + Vector3.up * ringY, centre + Vector3.up * ceiling, 0.22f, chrome);
+            MeshPiece(root, "Ring", TorusMesh(0.08f), centre + Vector3.up * ringY, Quaternion.LookRotation(Vector3.up), Vector3.one * ringR, chrome);
+            string[] tools = { "Surgical_Drill", "Needle", "Lens", "Clamp", "Scalpel", "Suction" };
+            for (int i = 0; i < arms; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 2f / arms;
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Vector3 shoulder = centre + dir * ringR + Vector3.up * ringY;
+                Vector3 elbow = centre + dir * (ringR + 0.45f) + Vector3.up * (ringY - 0.55f);
+                Vector3 wrist = centre + dir * 0.45f + Vector3.up * 1.25f;
+                Rod(root, $"Arm_{i}_Upper", shoulder, elbow, 0.1f, chrome);
+                Rod(root, $"Arm_{i}_Lower", elbow, wrist, 0.08f, chrome);
+                Piece(root, $"Arm_{i}_Elbow", PrimitiveType.Sphere, elbow, Vector3.one * 0.16f, Quaternion.identity, chrome);
+                // The black square-grid panel and its red readout on the upper arm.
+                Vector3 mid = Vector3.Lerp(shoulder, elbow, 0.5f);
+                GameObject panel = Piece(root, $"Arm_{i}_Panel", PrimitiveType.Cube, mid + dir * 0.06f, new Vector3(0.14f, 0.3f, 0.03f), Quaternion.LookRotation(dir), black);
+                Piece(root, $"Arm_{i}_Readout", PrimitiveType.Cube, mid + dir * 0.08f + Vector3.up * 0.08f, new Vector3(0.1f, 0.04f, 0.01f), Quaternion.LookRotation(dir), led);
+                // The tool: the drill is a slim surgical hand piece with a burr, not a power drill.
+                string tool = tools[i % tools.Length];
+                Vector3 tip = wrist + Vector3.down * 0.22f;
+                Rod(root, $"Arm_{i}_{tool}", wrist, tip, tool == "Surgical_Drill" ? 0.045f : 0.03f, tool == "Lens" ? black : chrome);
+                if (tool == "Surgical_Drill") Rod(root, $"Arm_{i}_Burr", tip, tip + Vector3.down * 0.08f, 0.012f, chrome);
+                if (tool == "Lens") Piece(root, $"Arm_{i}_Glass", PrimitiveType.Sphere, tip, Vector3.one * 0.07f, Quaternion.identity, Glow("lens_blue", new Color(0.4f, 0.6f, 1f), 1.5f));
+            }
+        }
+
+        /// <summary>The restraint of H1 (H01 faults): the drain line at neck height (it hung at the chest), the cage over the head.</summary>
+        private static void Restraint(DemoRoom r)
+        {
+            Transform frame = r.Props.transform.Find("Restraint_Frame");
+            if (frame == null) return;
+            Transform line = frame.Find("Drain_Line");
+            if (line != null) line.position = new Vector3(line.position.x, 1.47f, line.position.z); // her neck: 1.45 to 1.5 m on a 1.70 m body
+        }
+
+        // ── The ward ─────────────────────────────────────────────────
+
+        /// <summary>W8 (W08): the reclining chair under a ring of steel arms with instruments, the machine of the induction.</summary>
+        private static void Induction(DemoRoom r)
+        {
+            Transform chair = r.Props.transform.Find("Induction_Chair");
+            if (chair == null) return;
+            Hide(r.Props, "Machine_Arm_", "Machine_Ring");
+            Machine(r.Props, "Induction", new Vector3(chair.position.x, 0f, chair.position.z), 3f, 2.45f, 0.95f, 6);
+            chair.GetComponent<Renderer>().sharedMaterial = Lit("leather_black", new Color(0.05f, 0.05f, 0.055f), 0.55f);
+        }
+
+        /// <summary>W11 (W11 keep): a halo of wires over each small chair (the chairs stay child size: the documents win).</summary>
+        private static void Halos(DemoRoom r)
+        {
+            Mesh wire = TorusMesh(0.02f);
+            foreach (Transform chair in r.Props.transform.Cast<Transform>().Where(t => t.name.StartsWith("Small_Chair_")).ToList())
+            {
+                Vector3 top = chair.position + Vector3.up * 1.25f;
+                GameObject halo = new GameObject(chair.name + "_Halo");
+                halo.transform.SetParent(r.Props.transform, false);
+                MeshPiece(halo, "Wire_H", wire, top, Quaternion.LookRotation(Vector3.up), Vector3.one * 0.3f, Chrome);
+                MeshPiece(halo, "Wire_A", wire, top + Vector3.up * 0.05f, Quaternion.LookRotation(Vector3.right), new Vector3(0.3f, 0.3f, 0.3f), Chrome);
+                MeshPiece(halo, "Wire_B", wire, top + Vector3.up * 0.05f, Quaternion.LookRotation(Vector3.forward), new Vector3(0.3f, 0.3f, 0.3f), Chrome);
+                Rod(halo, "Stem", chair.position + Vector3.up * 0.7f + Vector3.back * 0.3f, top + Vector3.back * 0.3f, 0.025f, Chrome);
+            }
+        }
+
+        /// <summary>W9 (W09 v4b): the counter clad in the black tile.</summary>
+        private static void TiledCounter(DemoRoom r)
+        {
+            Material tile = Act1Art.Surface("tile_black");
+            foreach (Transform c in r.Props.transform.Cast<Transform>().Where(t => t.name == "Counter").ToList())
+            {
+                Renderer box = c.GetComponent<Renderer>();
+                if (box == null) continue;
+                Bounds b = box.bounds;
+                box.enabled = false;
+                GameObject clad = new GameObject("Counter_Tile");
+                clad.transform.SetParent(r.Props.transform, false);
+                void Side(string n, Vector3 at, Quaternion q, float w, float h) => FaceOn(clad, n, at, q, w, h, tile);
+                Side("Top", new Vector3(b.center.x, b.max.y + 0.002f, b.center.z), Quaternion.LookRotation(Vector3.down, Vector3.forward), b.size.x, b.size.z);
+                Side("N", new Vector3(b.center.x, b.center.y, b.max.z + 0.002f), Quaternion.Euler(0f, 180f, 0f), b.size.x, b.size.y);
+                Side("S", new Vector3(b.center.x, b.center.y, b.min.z - 0.002f), Quaternion.identity, b.size.x, b.size.y);
+                Side("E", new Vector3(b.max.x + 0.002f, b.center.y, b.center.z), Quaternion.Euler(0f, -90f, 0f), b.size.z, b.size.y);
+                Side("W", new Vector3(b.min.x - 0.002f, b.center.y, b.center.z), Quaternion.Euler(0f, 90f, 0f), b.size.z, b.size.y);
+            }
+        }
+
+        private static void FaceOn(GameObject parent, string name, Vector3 at, Quaternion q, float w, float h, Material m)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent.transform, false);
+            obj.transform.SetPositionAndRotation(at, q);
+            obj.AddComponent<MeshFilter>();
+            obj.AddComponent<MeshRenderer>().sharedMaterial = m;
+            var face = obj.AddComponent<GlorifiedBody.Rendering.RoomFace>();
+            face.width = w; face.height = h; face.tileMetres = 1.5f; face.colliderDepth = 0f;
+            face.Build();
+        }
+
+        /// <summary>W4 (W04): a white shower chair and a chrome hose in each stall, a row of basins under the long mirror, a floor drain.</summary>
+        private static void Showers(DemoRoom r, RoomSpec s)
+        {
+            int n = 0;
+            foreach (Transform shower in r.Props.transform.Cast<Transform>().Where(t => t.name.StartsWith("Shower_")).ToList())
+            {
+                Vector3 at = shower.position;
+                Stock(r.Props, "shower_chair", $"Look_Shower_Chair_{n}", new Vector3(at.x - 0.6f, 0f, at.z), Quaternion.Euler(0f, -90f, 0f), 0.75f);
+                Stock(r.Props, "hand_shower", $"Look_Hose_{n++}", new Vector3(at.x - 0.05f, 1.0f, at.z + 0.3f), Quaternion.Euler(0f, -90f, 0f), 0f);
+            }
+            Transform mirror = r.Props.transform.Find("Mirror");
+            if (mirror != null)
+            {
+                float len = mirror.lossyScale.z;
+                for (int i = 0; i < 3; i++)
+                    Stock(r.Props, "sink", $"Look_Basin_{i}", new Vector3(mirror.position.x + 0.45f, 0f, mirror.position.z + (i - 1) * len / 3f), Quaternion.Euler(0f, 90f, 0f), 0.95f, width: Mathf.Min(1.2f, len / 3f - 0.1f));
+            }
+            Piece(r.Props, "Floor_Drain", PrimitiveType.Cylinder, new Vector3((s.X0 + s.X1) * 0.5f + 1f, 0.004f, (s.Z0 + s.Z1) * 0.5f), new Vector3(0.25f, 0.002f, 0.25f), Quaternion.identity, Chrome);
+            // One curtain drawn across the first stall.
+            Transform stall = r.Props.transform.Find("Stall_Wall_A");
+            if (stall != null)
+                Piece(r.Props, "Curtain_Drawn", PrimitiveType.Cube, stall.position + new Vector3(0.75f, 1.05f, -1.05f), new Vector3(1.4f, 1.8f, 0.03f), Quaternion.identity, Lit("curtain_white", new Color(0.85f, 0.86f, 0.88f), 0.1f));
+        }
+
+        /// <summary>W7 (W07): the white line on the rubber floor, two more padded dummies, the tripod camera.</summary>
+        private static void Gym(DemoRoom r, RoomSpec s)
+        {
+            Piece(r.Room, "Floor_Line", PrimitiveType.Cube, new Vector3((s.X0 + s.X1) * 0.5f, 0.006f, (s.Z0 + s.Z1) * 0.5f - 0.6f), new Vector3(s.Width - 1f, 0.004f, 0.08f), Quaternion.identity, Lit("line_white", new Color(0.9f, 0.9f, 0.9f), 0.3f));
+            Transform dummy = r.Props.transform.Find("Padded_Dummy");
+            if (dummy != null)
+                for (int i = 0; i < 2; i++)
+                    Stock(r.Props, "padded_dummy", $"Look_Dummy_{i}", dummy.position + new Vector3(-1.4f * (i + 1), 0f, 0.4f * i), Quaternion.Euler(0f, 180f + i * 15f, 0f), 1.7f);
+            Transform tripod = r.Props.transform.Find("Camera_Tripod");
+            if (tripod != null && tripod.GetComponent<Renderer>() != null && tripod.GetComponent<Renderer>().enabled)
+            {
+                tripod.GetComponent<Renderer>().enabled = false;
+                Stock(r.Props, "camera_tripod", "Camera_Tripod_Model", new Vector3(tripod.position.x, 0f, tripod.position.z), Quaternion.Euler(0f, 45f, 0f), 1.5f);
+            }
+        }
+
+        /// <summary>
+        /// W14 (W14 v3, round 96): the numbers in crayon on the wall UNDER the door with the one red dot. The numbers are the code of
+        /// the game, 8 6 7 5 3 0 9 (CANON, rounds 113 and 172; the concept wrote 5 2 8 1).
+        /// </summary>
+        private static void DayRoomCode(DemoRoom r)
+        {
+            Transform sign = r.Props.transform.Find("Sign_Code"), door = r.Props.transform.Find("Drawing_Door");
+            if (sign == null || door == null) return;
+            sign.position = new Vector3(sign.position.x, door.position.y - 0.42f, sign.position.z);
+        }
+
+        /// <summary>W3 (W01, the closest look for a patient room): the cabinet by the bed, the camera in the corner.</summary>
+        private static void PatientRoom(DemoRoom r, RoomSpec s)
+        {
+            Stock(r.Props, "drug_cabinet", "Look_Cabinet", new Vector3(s.X1 - 2.2f, 0f, s.Z1 - 0.35f), Quaternion.Euler(0f, 180f, 0f), 1.6f);
+            Stock(r.Props, "cctv_camera", "Look_Camera", new Vector3(s.X0 + 0.3f, s.Height - 0.35f, s.Z1 - 0.3f), Quaternion.Euler(0f, 135f, 0f), 0f);
+        }
+
+        /// <summary>
+        /// The light of the ward (round 278, Bruno: "the blue and purple eletric lights need to be stronger so they'll influence
+        /// the whole mood of the room"; the strength of W09 v4b and W04): wall washers in electric blue and purple under the
+        /// ceiling, along every wall, a spot every 6 m aimed down at the wall, hard shadows. They colour the walls, the tile and
+        /// its reflections. The white ceiling panels stay the key light. The Hold stays white.
+        /// </summary>
+        private static void WardTint(DemoRoom r, RoomSpec s)
+        {
+            GameObject root = MenuLoopSetup.EnsureChild(r.Root, "[Lights]");
+            if (root.transform.Find("Wash_N_0") != null) return;
+            Color purple = new Color(0.62f, 0.22f, 1f), blue = new Color(0.12f, 0.45f, 1f);
+            float strength = s.Id == "W9" || s.Id == "W4" ? 9f : 7f;
+            foreach (char side in new[] { 'N', 'S', 'E', 'W' })
+            {
+                bool alongX = side == 'N' || side == 'S';
+                float a0 = alongX ? s.X0 : s.Z0, a1 = alongX ? s.X1 : s.Z1, len = a1 - a0;
+                int n = Mathf.Max(1, Mathf.RoundToInt(len / 6f));
+                for (int k = 0; k < n; k++)
+                {
+                    float along = a0 + len * (k + 0.5f) / n;
+                    Vector3 inward = side == 'N' ? Vector3.back : side == 'S' ? Vector3.forward : side == 'E' ? Vector3.left : Vector3.right;
+                    Vector3 wall = alongX ? new Vector3(along, 0f, side == 'N' ? s.Z1 : s.Z0) : new Vector3(side == 'E' ? s.X1 : s.X0, 0f, along);
+                    Vector3 at = wall + inward * 1.1f + Vector3.up * (s.Height - 0.15f);
+                    Vector3 aim = wall + Vector3.up * 0.6f - at;
+                    Color c = ((side == 'N' || side == 'E') ^ (k % 2 == 1)) ? purple : blue;
+                    Light l = LookTestSetup.Spot(root, $"Wash_{side}_{k}", at, Quaternion.LookRotation(aim), c, strength, 125f, s.Height + Mathf.Min(s.Width, s.Depth));
+                    Medium(l);
+                }
+            }
+        }
+
+        private static void Medium(Light l)
+        {
+            var data = l.GetUniversalAdditionalLightData();
+            var so = new SerializedObject(data);
+            so.FindProperty("m_AdditionalLightsShadowResolutionTier").intValue = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A stock prop (Assets/_Game/Art/Shared/Props) at a place, scaled to a height (0: its own size), its colliders off.</summary>
+        private static GameObject Stock(GameObject parent, string thing, string name, Vector3 foot, Quaternion turn, float height, float width = 0f)
+        {
+            string path = $"{Act1Art.PropsFolder}/{thing}/PF_Shared_{thing}.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null) { Debug.LogWarning("[Act1Details] no prop " + path); return null; }
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = name;
+            model.transform.SetParent(parent.transform, false);
+            model.transform.SetPositionAndRotation(Vector3.zero, turn);
+            Renderer[] rends = model.GetComponentsInChildren<Renderer>(true);
+            if (rends.Length == 0) return model;
+            Bounds b = rends[0].bounds;
+            foreach (Renderer x in rends) b.Encapsulate(x.bounds);
+            float k = 1f;
+            if (height > 0f) k = height / Mathf.Max(0.01f, b.size.y);
+            if (width > 0f) k = Mathf.Min(k, width / Mathf.Max(0.01f, Mathf.Max(b.size.x, b.size.z)));
+            model.transform.localScale = Vector3.one * k;
+            b = rends[0].bounds;
+            foreach (Renderer x in rends) b.Encapsulate(x.bounds);
+            model.transform.position = new Vector3(foot.x - b.center.x, foot.y - b.min.y, foot.z - b.center.z);
+            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            return model;
+        }
+    }
+}
+#endif

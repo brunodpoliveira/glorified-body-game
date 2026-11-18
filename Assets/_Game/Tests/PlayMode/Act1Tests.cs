@@ -1,0 +1,236 @@
+#if UNITY_INCLUDE_TESTS
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using GlorifiedBody.Automation;
+using GlorifiedBody.Cameras;
+using GlorifiedBody.Core;
+using GlorifiedBody.Interaction;
+using GlorifiedBody.Saving;
+using GlorifiedBody.Story;
+using GlorifiedBody.Systems;
+
+namespace GlorifiedBody.Tests.PlayMode
+{
+    /// <summary>
+    /// The real level's first slice (round 276): Scenes/Act1/Act1.unity, floor 2 stretched by the layout table. The same
+    /// rules as the greybox: every room with its cameras and its neighbours, no blind spot (the coverage rule), no cut that
+    /// flips her screen direction (the 180 rule), no camera that sees another room except through a doorway, no cell camera
+    /// over a tall thing, and a NavMesh path on every leg of the main way and the code loop. The rooms are their layout size.
+    /// The scene: Act1World.BuildAll. Batch: tools/unity.sh test playmode Act1Tests.
+    /// </summary>
+    public class Act1Tests
+    {
+        private const string World = "Act1";
+        private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9",
+            "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1" };
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            Time.timeScale = 1f;
+            SaveSystem.Folder = Path.Combine(Application.temporaryCachePath, "gb_act1_tests");
+            if (Directory.Exists(SaveSystem.Folder)) Directory.Delete(SaveSystem.Folder, true);
+            SceneManager.LoadScene("Main_Menu");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Main_Menu" && GameManager.Instance != null && GameManager.Instance.IsInMenu, 10f);
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
+            yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
+            SaveSystem.Folder = null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TheSlice_LoadsOnce_EveryRoom_ItsCamerasFrameItsFloor_AndItsNeighboursExist()
+        {
+            yield return LoadWorld();
+            Assert.AreEqual(Rooms.Length, GlorifiedBody.Rooms.Room.All.Count, "the rooms of floor 2 and the stair");
+            Assert.AreEqual(1, GameObject.FindGameObjectsWithTag("Player").Length, "one Lucy");
+            Assert.AreEqual(0, GlorifiedBody.Enemy.EnemySpawn.Missing, "every figure's prefab is there");
+            var failures = new List<string>();
+            foreach (string id in Rooms)
+            {
+                GlorifiedBody.Rooms.Room room = GlorifiedBody.Rooms.Room.Of(id);
+                if (room == null) { failures.Add(id + ": missing"); continue; }
+                if (room.GetComponentsInChildren<FixedCamera>().Length == 0) failures.Add(id + ": no camera");
+                foreach (string n in room.neighbours)
+                {
+                    GlorifiedBody.Rooms.Room other = GlorifiedBody.Rooms.Room.Of(n);
+                    if (other == null) failures.Add($"{id}: a doorway to {n}, a room that does not exist");
+                    else if (!other.IsNeighbour(id)) failures.Add($"{id}: {n} does not list it back");
+                }
+            }
+            FixedCameraDirector director = UnityEngine.Object.FindFirstObjectByType<FixedCameraDirector>();
+            CameraCoverage.Report report = CameraCoverage.Check(director, CameraCoverage.GameRoomNear, false);
+            Debug.Log($"[Act1Tests] coverage: {report.Uncovered.Count} of {report.Total} floor points out of frame, {UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).Length} cameras");
+            if (report.Uncovered.Count > 0) failures.Add(report.ToString());
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        [UnityTest]
+        public IEnumerator NoCut_FlipsHerScreenDirection()
+        {
+            yield return LoadWorld();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var failures = new List<string>();
+            foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None))
+                if (cam.followPlayerYaw && cam.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null)
+                    failures.Add($"{cam.name} turns to follow her: no camera moves in play");
+            List<CameraZone> zones = UnityEngine.Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None)
+                .Where(z => z.isActiveAndEnabled && z.fixedCamera != null && z.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null).ToList();
+            List<ScreenDirection.Cut> cuts = ScreenDirection.Cuts(GlorifiedBody.Rooms.Room.All, zones, solid);
+            var flips = new Dictionary<string, (int count, Vector3 at)>();
+            foreach (ScreenDirection.Cut cut in cuts)
+            {
+                FixedCamera a = cut.from.fixedCamera, b = cut.to.fixedCamera;
+                if (a.followPlayerYaw || b.followPlayerYaw || !ScreenDirection.Flips(cut)) continue;
+                string key = string.CompareOrdinal(a.name, b.name) < 0 ? $"{a.name} | {b.name}" : $"{b.name} | {a.name}";
+                flips[key] = flips.TryGetValue(key, out var f) ? (f.count + 1, f.at) : (1, cut.at);
+            }
+            foreach (var f in flips.OrderBy(f => f.Key))
+                failures.Add($"{f.Key}: {f.Value.count} steps flip, at {f.Value.at.x:0.0} {f.Value.at.y:0.0} {f.Value.at.z:0.0}");
+            foreach (string f in failures) Debug.Log("[Act1Rule180] " + f);
+            Debug.Log($"[Act1Rule180] {zones.Count} zones, {cuts.Count} cut steps, {flips.Count} camera pairs flip");
+            Assert.Greater(cuts.Count, 50, "the cuts of the slice");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        [UnityTest]
+        public IEnumerator NoCamera_SeesAnotherRoom_ExceptThroughADoorway()
+        {
+            yield return LoadWorld();
+            var rooms = GlorifiedBody.Rooms.Room.All.ToList();
+            var failures = new List<string>();
+            int cameras = 0, rays = 0;
+            foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                GlorifiedBody.Rooms.Room own = cam.GetComponentInParent<GlorifiedBody.Rooms.Room>();
+                if (own == null) continue;
+                cameras++;
+                if (cam.transform.position.y > GlorifiedBody.Rooms.RoomSight.CeilingY(own) - 0.05f)
+                    failures.Add($"{cam.name} ({own.id}): the camera at {cam.transform.position.y:0.00} is over the ceiling");
+                GlorifiedBody.Rooms.RoomSight.Result sight = GlorifiedBody.Rooms.RoomSight.Scan(cam, own, rooms);
+                rays += sight.Rays;
+                if (sight.Gaps.Count == 0) continue;
+                var where = sight.Gaps.GroupBy(g => g.what).OrderByDescending(g => g.Count()).Take(3)
+                    .Select(g => $"{g.Count()} rays to {g.Key}, out at {g.First().exit.x:0.0},{g.First().exit.y:0.0},{g.First().exit.z:0.0}");
+                failures.Add($"{cam.name} ({own.id}): {sight.Gaps.Count} of {sight.Rays} rays: {string.Join("; ", where)}");
+            }
+            foreach (string f in failures) Debug.Log("[Act1Sight] gap " + f);
+            Debug.Log($"[Act1Sight] {cameras} cameras, {rays} rays, {failures.Count} cameras with a gap");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        [UnityTest]
+        public IEnumerator NoCellCamera_HangsOverATallThing()
+        {
+            yield return LoadWorld();
+            const float TallThing = 1.4f;
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var cell = new System.Text.RegularExpressions.Regex(@"^Cam_[A-Za-z0-9]+_\d\d$");
+            var failures = new List<string>();
+            foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                if (cam.GetComponentInParent<GlorifiedBody.Rooms.Room>() == null || !cell.IsMatch(cam.name)) continue;
+                Vector3 p = cam.transform.position;
+                if (p.y <= TallThing) continue;
+                Collider[] under = Physics.OverlapBox(new Vector3(p.x, (p.y + TallThing) * 0.5f, p.z), new Vector3(0.15f, (p.y - TallThing) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+                if (under.Length > 0) failures.Add($"{cam.name} at {p}: over {string.Join(", ", under.Select(c => c.name))}");
+            }
+            Assert.IsEmpty(failures, "a cell camera over a tall thing hides what stands next to it");
+        }
+
+        /// <summary>The main way and the code loop: a NavMesh path from each room to the next through their doorway, every door open (the tube excepted: it is out of the NavMesh on purpose).</summary>
+        [UnityTest]
+        public IEnumerator TheMainWay_AndTheCodeLoop_HaveANavMeshPath_OnEveryLeg()
+        {
+            yield return LoadWorld();
+            foreach (FireDoor d in UnityEngine.Object.FindObjectsByType<FireDoor>(FindObjectsSortMode.None)) d.Open("test", true);
+            foreach (LockedDoor d in UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None)) d.Open(true);
+            foreach (GlassDoor d in UnityEngine.Object.FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) d.Open(true);
+            for (int i = 0; i < 10; i++) yield return null; // the carving follows the leaves
+            var failures = new List<string>();
+            float total = 0f;
+            for (int i = 1; i < Act1Playthrough.Way.Length; i++)
+            {
+                string from = Act1Playthrough.Way[i - 1], to = Act1Playthrough.Way[i];
+                if (from == "HT" || to == "HT") continue;
+                GlorifiedBody.Rooms.Room a = GlorifiedBody.Rooms.Room.Of(from), b = GlorifiedBody.Rooms.Room.Of(to);
+                if (a.exits.All(e => e.to != to)) { failures.Add($"{from} has no doorway to {to}"); continue; }
+                GlorifiedBody.Rooms.Room.Exit door = a.exits.First(e => e.to == to);
+                Vector3 mouth = a.transform.position + door.mouth;
+                Vector3 p = mouth - door.outward * 1.2f, q = mouth + door.outward * 1.2f;
+                if (to == "S1") q = b.transform.position + new Vector3((b.rect.x + b.rect.z) * 0.5f, -4f, b.rect.y + 1.2f);
+                if (!NavMesh.SamplePosition(p, out NavMeshHit hp, 1.5f, NavMesh.AllAreas) || !NavMesh.SamplePosition(q, out NavMeshHit hq, 1.5f, NavMesh.AllAreas))
+                { failures.Add($"{from} to {to}: no NavMesh at the doorway {mouth}"); continue; }
+                var path = new NavMeshPath();
+                bool ok = NavMesh.CalculatePath(hp.position, hq.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
+                float length = 0f;
+                for (int k = 1; k < path.corners.Length; k++) length += Vector3.Distance(path.corners[k - 1], path.corners[k]);
+                if (!ok || length > (to == "S1" ? 16f : 12f)) failures.Add($"{from} to {to}: {path.status}, {length:0.0} m through the doorway at {mouth}");
+                // The rooms themselves: from the doorway in to the middle of the next room's floor.
+                if (to != "S1" && NavMesh.SamplePosition(b.Centre, out NavMeshHit hc, 4f, NavMesh.AllAreas))
+                {
+                    var inner = new NavMeshPath();
+                    if (!NavMesh.CalculatePath(hq.position, hc.position, NavMesh.AllAreas, inner) || inner.status != NavMeshPathStatus.PathComplete)
+                        failures.Add($"{to}: no path from the doorway from {from} to its middle");
+                }
+                total += length;
+            }
+            Debug.Log($"[Act1Tests] the main way and the code loop: {Act1Playthrough.Way.Length - 1} legs, {failures.Count} failures");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>The layout table: the rooms of the slice are 1.5 times the greybox, the corridors 4 m, the tube 2.4 m.</summary>
+        [UnityTest]
+        public IEnumerator TheRooms_AreTheirLayoutSize()
+        {
+            yield return LoadWorld();
+            var failures = new List<string>();
+            void Size(string id, float w, float d)
+            {
+                GlorifiedBody.Rooms.Room r = GlorifiedBody.Rooms.Room.Of(id);
+                float rw = r.rect.z - r.rect.x, rd = r.rect.w - r.rect.y;
+                Debug.Log($"[Act1Tests] {id}: {rw:0.00} x {rd:0.00} m");
+                if (Mathf.Abs(rw - w) > 0.05f || Mathf.Abs(rd - d) > 0.05f) failures.Add($"{id}: {rw:0.00} x {rd:0.00} m, not {w} x {d}");
+            }
+            Size("H1", 9f, 7.5f);      // 6 x 5 greybox
+            Size("H4", 16.5f, 10.5f);  // 11 x 7
+            Size("HT", 17.5f, 2.4f);   // the tube keeps its doorway's width
+            Size("W2", 35.5f, 4f);     // the corridor: 3 m to 4 m
+            Size("W5", 4f, 30f);
+            Size("W9", 21f, 12f);      // 14 x 8
+            Size("W16", 7.5f, 14f);    // deep for the pods
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        private static IEnumerator LoadWorld()
+        {
+            GameManager.Instance.LoadLevel(World);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            yield return null;
+            Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the slice is in the build (Act1World.BuildAll)");
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
+            yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.Current != null, 3f);
+        }
+
+        private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (!condition() && Time.realtimeSinceStartup - t0 < timeoutSeconds) yield return null;
+        }
+    }
+}
+#endif

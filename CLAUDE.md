@@ -772,6 +772,20 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   180 check on his signal. NOT COMPILED, NOT RUN. NOT COMPILED,
   NOT RUN (Bruno's RAM): run `DemoWorld.BuildAll`, `MapAtlasSetup.BuildAtlas`, then `DemoTests`. Numbers PROPOSED.
 
+- 2026-11-18, THE REAL LEVEL STARTS, THE ACT1 SLICE (`devlog-notes/2026-11-18_act1_slice.md`, rounds 276 to 280):
+  `Scenes/Act1/Act1.unity` is floor 2 (the Hold and the ward, W2 to W17) with the stair S1 as its end (a wall at its foot).
+  `Act1World.BuildAll` reuses the greybox room code: `Act1Layout` (the table: a piecewise warp of x and z, rooms x1.5,
+  corridors 3 to 4 m, the tube 2.4 m, W16 14 m deep, `Heights` W14 6 m) stretches every room and door; `DemoRoom.Warp`
+  (null in Demo) runs each Dress in the greybox frame and `Act1Warp` moves what it made (wall strips, doorways, groups);
+  `Act1Cameras` puts back the 81 greybox cameras of Demo.unity at their stretched corners (round 279: same turn, height,
+  lens; no cell search, no 180 pass) and ADDS 19 where the coverage rule needs one; `Act1Art` and `Act1Details` dress it
+  from the concepts and their notes (round 277: the glass box, the round ribbed tube and its collar, the Font with six
+  arms, the ward tile, W14 tall). Live light only, NO BAKE (round 280); the ward has strong blue and purple wall washers
+  (round 278). The walk mode (round 280): TEST ROOMS > ACT 1: WALK (`Story/Act1WalkMode.cs`; bot `act1walk`). Tests:
+  `Act1Tests` (the 180 rule fails: 13 pairs, open for Bruno), bots `act1`, `act1walk`. Shots:
+  `~/MEGA/glorified/renders/game/act1_slice/` (early3: each camera beside its greybox shot). The layout JSON for the map:
+  `Resources/Map/act1_layout.json`; the plan: `tools/act1_plan.py`. Demo.unity is not changed.
+
 ## Rules
 
 1. Unity 6000.3.15f1 (installed at `/home/pc/Unity/Hub/Editor/6000.3.15f1`). Start it only through `tools/unity.sh`

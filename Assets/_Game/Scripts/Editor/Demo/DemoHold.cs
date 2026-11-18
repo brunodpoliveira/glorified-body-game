@@ -716,7 +716,8 @@ namespace GlorifiedBody.Editor.Demo
         /// the first scientist is dead and the second had time to run and cower (round 118: "when he cowers, the guards of
         /// H3 open the door and come for her"), the theater's door opens on its release, and the black hall around the box.
         /// </summary>
-        public static void Wire(Dictionary<string, DemoRoom> rooms)
+        /// <param name="hall">False in the real level (Act1World): it builds the hall at the stretched size of the box.</param>
+        public static void Wire(Dictionary<string, DemoRoom> rooms, bool hall = true)
         {
             foreach (FireDoor door in rooms["H2"].Root.transform.parent.GetComponentsInChildren<FireDoor>(true))
             {
@@ -740,7 +741,7 @@ namespace GlorifiedBody.Editor.Demo
                 ScriptStep.Alert(guards),
             };
             rooms["H2"].Beat("H3_Guards_Come", GuardsDone, Vector3.zero, Vector3.zero, come.ToArray());
-            Hall(rooms["HT"]); // under the tube: drawn when the gap is in view
+            if (hall) Hall(rooms["HT"]); // under the tube: drawn when the gap is in view
         }
 
         /// <summary>The fire door between the two rooms, by its name (FireDoor_A_B, either order).</summary>

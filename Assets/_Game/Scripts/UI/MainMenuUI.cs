@@ -248,6 +248,18 @@ namespace GlorifiedBody.UI
         private void OnBrainTestClicked() => GameManager.Instance?.LoadLevel(BrainTestScene);
         private void OnTrainingClicked() => GameManager.Instance?.LoadGameplay();
         // Inside the glass doors from G2, the hall in front of her (the point of DiningHallTests).
+        /// <summary>The real level, act 1 (Scenes/Act1/Act1.unity, round 276): it starts as the demo does, in the frame of H1.</summary>
+        public const string Act1Scene = "Act1";
+
+        private void OnAct1Clicked() => PlayNewGameIntro(Act1Scene);
+
+        /// <summary>The walk mode of the slice (GlorifiedBody.Story.Act1WalkMode, round 280).</summary>
+        private void OnAct1WalkClicked()
+        {
+            GlorifiedBody.Story.Act1WalkMode.Requested = true;
+            PlayNewGameIntro(Act1Scene);
+        }
+
         private void OnDiningHallClicked() => GlorifiedBody.DebugTools.DevRoomStart.Begin("G18", new Vector3(36.3f, 0f, 3f), 90f);
 
         /// <summary>
@@ -572,6 +584,10 @@ namespace GlorifiedBody.UI
             // The demo from the Dining Hall (Bruno, 2026-11-15: "get the player dragged to the dining hall").
             tests.Add(CreateButton(testColumn.transform, "DEMO: DINING HALL", 280, OnDiningHallClicked, TestButtonHeight, 20));
             // Bruno, 2026-11-16: "remove all redundant debug rooms: keep only the current useful ones for us".
+            // The real level's first slice, the Hold and the ward, textured and lit (Bruno, round 276: to walk it and tune the sizes).
+            tests.Add(CreateButton(testColumn.transform, "ACT 1: THE SLICE", 280, OnAct1Clicked, TestButtonHeight, 20));
+            // Bruno, round 280: "a walkmode for me to review": no figures, every door open, no scripts, the tube out.
+            tests.Add(CreateButton(testColumn.transform, "ACT 1: WALK", 280, OnAct1WalkClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "AI TEST", 280, OnAiTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "KIT TEST", 280, OnKitTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "BRAIN TEST", 280, OnBrainTestClicked, TestButtonHeight, 20));

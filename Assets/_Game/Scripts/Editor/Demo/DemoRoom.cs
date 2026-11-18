@@ -108,6 +108,24 @@ namespace GlorifiedBody.Editor.Demo
     }
 
     /// <summary>
+    /// The layout warp of the real level (Act1, round 276): the room builders run unchanged, the warp stretches the floor
+    /// plan. Null in the greybox (Demo.unity): then every path below is the greybox path.
+    /// </summary>
+    public interface IRoomWarp
+    {
+        /// <summary>The greybox spec of a stretched room: the dressing runs in its frame.</summary>
+        RoomSpec Greybox(string id);
+        /// <summary>Before the dressing of a room (the warp notes what exists).</summary>
+        void BeforeDress(DemoRoom room);
+        /// <summary>After the dressing: every new thing goes to its stretched place.</summary>
+        void AfterDress(DemoRoom room, List<Transform> made);
+        /// <summary>A greybox point of the room's dressing (a camera, its aim) at its stretched place.</summary>
+        Vector3 Point(string id, Vector3 p);
+        /// <summary>A greybox box of the room's dressing (a camera zone) at its stretched place.</summary>
+        Bounds Area(string id, Vector3 centre, Vector3 size);
+    }
+
+    /// <summary>
     /// The greybox of a demo room (2026-10-31, Bruno: "create the floor 2 and 1 of the demo in greybox"; the demo plan
     /// §3, §4, §7, round 18: "build the first play-through all in greybox"). Since 2026-11-02 (Bruno: "i want all the map
     /// to be built and loaded up in one go") a room is a root of the world scene (DemoWorld), not a scene: its Room
@@ -125,7 +143,11 @@ namespace GlorifiedBody.Editor.Demo
         /// <summary>Lucy in the world scene (DemoWorld makes her before the rooms): the W1 dressing places her.</summary>
         public static GameObject Lucy;
 
-        public readonly RoomSpec Spec;
+        /// <summary>The layout warp of the real level (Act1World): null for the greybox.</summary>
+        public static IRoomWarp Warp;
+
+        /// <summary>The room's spec. With a warp: the stretched spec, except while the dressing runs (then the greybox spec).</summary>
+        public RoomSpec Spec { get; private set; }
         public readonly GameObject Root, Room, Props, Figures, Story;
         public readonly CharacterCatalog Catalog;
         public readonly List<FixedCamera> Cameras = new List<FixedCamera>();
@@ -154,7 +176,17 @@ namespace GlorifiedBody.Editor.Demo
             component.rect = new Vector4(spec.X0, spec.Z0, spec.X1, spec.Z1);
             component.height = spec.Height;
             room.Shell();
-            spec.Dress?.Invoke(room);
+            if (Warp == null) spec.Dress?.Invoke(room);
+            else
+            {
+                // The real level (round 276): the dressing runs in the greybox frame, then the warp moves what it made.
+                var before = new HashSet<Transform>(SceneTransforms());
+                room.Spec = Warp.Greybox(spec.Id);
+                Warp.BeforeDress(room);
+                try { spec.Dress?.Invoke(room); }
+                finally { room.Spec = spec; }
+                Warp.AfterDress(room, SceneTransforms().Where(t => !before.Contains(t)).ToList());
+            }
             Physics.SyncTransforms();
             component.exits = spec.Doors.ConvertAll(d => new Room.Exit { mouth = room.Mouth(d), outward = Outward(d.Side), width = d.Width, to = d.To, noShot = !d.ExitShot }).ToArray();
             if (!spec.AuthoredCameras) room.CamerasOnCells();
@@ -327,6 +359,15 @@ namespace GlorifiedBody.Editor.Demo
         /// <param name="zoneFlag">The zone shows only once this flag is up (a FlagGate): the close-up of the drop after the glass door opens.</param>
         public void ExtraCamera(string tag, Vector3 cam, Vector3 look, float fov, Vector3 zoneCentre, Vector3 zoneSize, string zoneFlag = "")
         {
+            if (Warp != null)
+            {
+                // The real level: the greybox numbers to the stretched places (the call runs in the dressing).
+                Bounds zone = Warp.Area(Spec.Id, zoneCentre, zoneSize);
+                cam = Warp.Point(Spec.Id, cam);
+                look = Warp.Point(Spec.Id, look);
+                zoneCentre = zone.center;
+                zoneSize = zone.size;
+            }
             extraCameras.Add(() =>
             {
                 GameObject root = MenuLoopSetup.EnsureChild(Root, "[Cameras]");
@@ -565,8 +606,8 @@ namespace GlorifiedBody.Editor.Demo
             float[] xs = Places(cell.xMin, cell.xMax, s.X0, s.X1, wide), zs = Places(cell.yMin, cell.yMax, s.Z0, s.Z1, wide);
             if (wide) // the 180 pass: also every metre of the room
             {
-                xs = xs.Concat(Enumerable.Range(0, Mathf.FloorToInt(s.Width)).Select(i => Mathf.Clamp(s.X0 + 0.5f + i, s.X0 + 0.35f, s.X1 - 0.35f))).Distinct().ToArray();
-                zs = zs.Concat(Enumerable.Range(0, Mathf.FloorToInt(s.Depth)).Select(i => Mathf.Clamp(s.Z0 + 0.5f + i, s.Z0 + 0.35f, s.Z1 - 0.35f))).Distinct().ToArray();
+                xs = xs.Concat(Enumerable.Range(0, Mathf.FloorToInt(s.Width)).Select(i => Mathf.Clamp(s.X0 + 0.5f + i, s.X0 + CameraInset, s.X1 - CameraInset))).Distinct().ToArray();
+                zs = zs.Concat(Enumerable.Range(0, Mathf.FloorToInt(s.Depth)).Select(i => Mathf.Clamp(s.Z0 + 0.5f + i, s.Z0 + CameraInset, s.Z1 - CameraInset))).Distinct().ToArray();
             }
             Vector3 middle = new Vector3(cell.center.x, 0.7f, cell.center.y);
             var best = new Pose { cam = new Vector3(xs[0], camY, zs[0]), look = middle, fov = Lenses[0], exits = -1, points = -1, flips = int.MaxValue };
@@ -621,6 +662,12 @@ namespace GlorifiedBody.Editor.Demo
         public const float TallThing = 1.4f;
 
         /// <summary>
+        /// How far a cell camera stands at least from a wall: 0.35 m in the greybox. The real level (Act1World) sets more for its
+        /// build: a camera 0.35 m from a tiled wall had the wall fill a side of its frame (round 276 review).
+        /// </summary>
+        public static float CameraInset = 0.35f;
+
+        /// <summary>
         /// Camera places along one axis of a cell: its two edges, its middle, and 2 m past each edge, all inside the room's walls.
         /// Wide (the 180 pass): also the quarters and 1 m past each edge.
         /// </summary>
@@ -631,11 +678,15 @@ namespace GlorifiedBody.Editor.Demo
             if (wide) at.AddRange(new[] { a + (b - a) * 0.25f, a + (b - a) * 0.75f, a - 1f, b + 1f });
             foreach (float v in at)
             {
-                float inside = Mathf.Clamp(v, room0 + 0.35f, room1 - 0.35f);
+                float inside = Mathf.Clamp(v, room0 + CameraInset, room1 - CameraInset);
                 if (!places.Exists(q => Mathf.Abs(q - inside) < 0.3f)) places.Add(inside);
             }
             return places.ToArray();
         }
+
+        /// <summary>Every transform of the open scene, the inactive ones too (the warp's note of what the dressing made).</summary>
+        private static IEnumerable<Transform> SceneTransforms() =>
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true));
 
         // ── Helpers for the dressing ──────────────────────────────────
 

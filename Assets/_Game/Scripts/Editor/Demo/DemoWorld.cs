@@ -102,7 +102,7 @@ namespace GlorifiedBody.Editor.Demo
         /// DemoTests.NoCut_FlipsHerScreenDirection_AndNoCameraMoves fails on it. The zones of a flag (a FlagGate) and the
         /// cameras that turn (the brain eye) are out of the rule.
         /// </summary>
-        private static void ScreenDirections(GameObject world, Dictionary<string, DemoRoom> rooms)
+        internal static void ScreenDirections(GameObject world, Dictionary<string, DemoRoom> rooms)
         {
             // The builder leaves each fire door's leaf shut in its doorway; in play a door that starts open moves the leaf
             // into its pocket (FireDoor.Awake). The cuts of the pass are the cuts of the start: those leaves are out.
@@ -286,7 +286,19 @@ namespace GlorifiedBody.Editor.Demo
         /// down 4 m (26.6 degrees: her controller and the NavMesh take up to 45), a 2 m landing at G1's north door. The
         /// steps are a ramp under the feet; two cameras, one for each half.
         /// </summary>
-        private static List<FixedCamera> StairRoom(GameObject world)
+        private static List<FixedCamera> StairRoom(GameObject world) => StairRoom(world, DemoStair);
+
+        /// <summary>The place of the stair room: the greybox constants, or the stretched place of the real level (Act1World).</summary>
+        internal struct StairPlace
+        {
+            public float X0, X1, Top, RampTop, RampBottom, Bottom, Drop;
+            /// <summary>The real level's slice ends here: no floor 1, a wall at the foot, no exit to G1.</summary>
+            public bool BlindFoot;
+        }
+
+        private static StairPlace DemoStair => new StairPlace { X0 = StairX0, X1 = StairX1, Top = StairTop, RampTop = StairRampTop, RampBottom = StairRampBottom, Bottom = StairBottom, Drop = -Floor1Offset.y };
+
+        internal static List<FixedCamera> StairRoom(GameObject world, StairPlace p)
         {
             var root = new GameObject("[" + Stair + "]");
             root.transform.SetParent(world.transform, false);
@@ -294,43 +306,46 @@ namespace GlorifiedBody.Editor.Demo
             room.id = Stair;
             room.title = "STAIRS";
             room.floor = DemoItems.Floor2;
-            room.rect = new Vector4(StairX0, StairBottom, StairX1, StairTop);
+            room.rect = new Vector4(p.X0, p.Bottom, p.X1, p.Top);
             room.height = 3f;
             room.below = 4.5f;
             GameObject shell = MenuLoopSetup.EnsureChild(root, "[Room]");
             GameObject props = MenuLoopSetup.EnsureChild(root, "[Props]");
-            float mid = (StairX0 + StairX1) * 0.5f, width = StairX1 - StairX0, drop = -Floor1Offset.y;
-            room.exits = new[]
-            {
-                new Room.Exit { mouth = new Vector3(mid, 0f, StairTop), outward = Vector3.forward, width = 1.6f, to = "W12" },
-                new Room.Exit { mouth = new Vector3(mid, -drop, StairBottom), outward = Vector3.back, width = 1.6f, to = "G1" },
-            };
+            float mid = (p.X0 + p.X1) * 0.5f, width = p.X1 - p.X0, drop = p.Drop;
+            room.exits = p.BlindFoot
+                ? new[] { new Room.Exit { mouth = new Vector3(mid, 0f, p.Top), outward = Vector3.forward, width = 1.6f, to = "W12" } }
+                : new[]
+                {
+                    new Room.Exit { mouth = new Vector3(mid, 0f, p.Top), outward = Vector3.forward, width = 1.6f, to = "W12" },
+                    new Room.Exit { mouth = new Vector3(mid, -drop, p.Bottom), outward = Vector3.back, width = 1.6f, to = "G1" },
+                };
             Material floor = DemoRoom.Grey(0.42f), wall = DemoRoom.Grey(DemoRoom.WallShade);
-            Box(shell, "Landing_Top_Floor", new Vector3(mid, -0.05f, (StairTop + StairRampTop) * 0.5f), new Vector3(width, 0.1f, StairTop - StairRampTop), floor);
-            Box(shell, "Landing_Bottom_Floor", new Vector3(mid, -drop - 0.05f, (StairRampBottom + StairBottom) * 0.5f), new Vector3(width, 0.1f, StairRampBottom - StairBottom), floor);
-            float run = StairRampTop - StairRampBottom, slope = Mathf.Atan2(drop, run) * Mathf.Rad2Deg, length = Mathf.Sqrt(run * run + drop * drop);
-            GameObject ramp = Box(shell, "Ramp_Floor", new Vector3(mid, -drop * 0.5f - 0.05f, (StairRampTop + StairRampBottom) * 0.5f), new Vector3(width, 0.1f, length), floor);
+            Box(shell, "Landing_Top_Floor", new Vector3(mid, -0.05f, (p.Top + p.RampTop) * 0.5f), new Vector3(width, 0.1f, p.Top - p.RampTop), floor);
+            Box(shell, "Landing_Bottom_Floor", new Vector3(mid, -drop - 0.05f, (p.RampBottom + p.Bottom) * 0.5f), new Vector3(width, 0.1f, p.RampBottom - p.Bottom), floor);
+            float run = p.RampTop - p.RampBottom, slope = Mathf.Atan2(drop, run) * Mathf.Rad2Deg, length = Mathf.Sqrt(run * run + drop * drop);
+            GameObject ramp = Box(shell, "Ramp_Floor", new Vector3(mid, -drop * 0.5f - 0.05f, (p.RampTop + p.RampBottom) * 0.5f), new Vector3(width, 0.1f, length), floor);
             ramp.transform.rotation = Quaternion.Euler(-slope, 0f, 0f); // the north end up
             // The treads: thin stripes on the ramp, a stair to the eye.
             for (int i = 1; i < 16; i++)
             {
                 float t = i / 16f;
-                Vector3 on = new Vector3(mid, -drop * t + 0.01f, StairRampTop - run * t);
+                Vector3 on = new Vector3(mid, -drop * t + 0.01f, p.RampTop - run * t);
                 GameObject tread = Box(props, $"Tread_{i:00}", on, new Vector3(width - 0.1f, 0.02f, 0.04f), DemoRoom.Grey(0.6f));
                 tread.transform.rotation = ramp.transform.rotation;
                 Object.DestroyImmediate(tread.GetComponent<Collider>());
             }
-            float wallH = 3f + drop, wallY = (3f - drop) * 0.5f, len = StairTop - StairBottom;
-            Box(shell, "Wall_W", new Vector3(StairX0, wallY, (StairTop + StairBottom) * 0.5f), new Vector3(DemoRoom.Wall, wallH, len), wall);
-            Box(shell, "Wall_E", new Vector3(StairX1, wallY, (StairTop + StairBottom) * 0.5f), new Vector3(DemoRoom.Wall, wallH, len), wall);
+            float wallH = 3f + drop, wallY = (3f - drop) * 0.5f, len = p.Top - p.Bottom;
+            Box(shell, "Wall_W", new Vector3(p.X0, wallY, (p.Top + p.Bottom) * 0.5f), new Vector3(DemoRoom.Wall, wallH, len), wall);
+            Box(shell, "Wall_E", new Vector3(p.X1, wallY, (p.Top + p.Bottom) * 0.5f), new Vector3(DemoRoom.Wall, wallH, len), wall);
             // Over G1's north wall (3 m high on floor 1) the shaft goes on up to floor 2's height.
-            Box(shell, "Wall_S_Upper", new Vector3(mid, (3f - drop + 3f) * 0.5f, StairBottom), new Vector3(width + DemoRoom.Wall, 3f - (3f - drop), DemoRoom.Wall), wall);
-            DemoRoom.Ceiling(shell, new Vector3(mid, room.height, (StairTop + StairBottom) * 0.5f), new Vector2(width + DemoRoom.Wall, len + DemoRoom.Wall));
-            Box(props, "Handrail", new Vector3(StairX1 - 0.2f, -drop * 0.5f + 0.9f, (StairRampTop + StairRampBottom) * 0.5f), new Vector3(0.05f, 0.05f, length), DemoRoom.Grey(0.7f)).transform.rotation = ramp.transform.rotation;
+            Box(shell, "Wall_S_Upper", new Vector3(mid, (3f - drop + 3f) * 0.5f, p.Bottom), new Vector3(width + DemoRoom.Wall, 3f - (3f - drop), DemoRoom.Wall), wall);
+            if (p.BlindFoot) Box(shell, "Wall_S_Foot", new Vector3(mid, -drop + 1.5f, p.Bottom), new Vector3(width + DemoRoom.Wall, 3f, DemoRoom.Wall), wall); // the slice ends: no G1 behind it
+            DemoRoom.Ceiling(shell, new Vector3(mid, room.height, (p.Top + p.Bottom) * 0.5f), new Vector2(width + DemoRoom.Wall, len + DemoRoom.Wall));
+            Box(props, "Handrail", new Vector3(p.X1 - 0.2f, -drop * 0.5f + 0.9f, (p.RampTop + p.RampBottom) * 0.5f), new Vector3(0.05f, 0.05f, length), DemoRoom.Grey(0.7f)).transform.rotation = ramp.transform.rotation;
             GameObject music = MenuLoopSetup.EnsureChild(root, "[Music]");
             MenuLoopSetup.EnsureComponent<Audio.RoomMusic>(music).Key = DemoWard.Music;
             Physics.SyncTransforms();
-            return StairCameras(root, ramp.GetComponent<BoxCollider>(), drop);
+            return StairCameras(root, ramp.GetComponent<BoxCollider>(), drop, p);
         }
 
         private static GameObject Box(GameObject parent, string name, Vector3 position, Vector3 size, Material material)
@@ -341,22 +356,22 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>Two cameras for the stair: each half takes the pose (top or foot, three places across, three lenses) that frames the most of its floor points.</summary>
-        private static List<FixedCamera> StairCameras(GameObject root, BoxCollider ramp, float drop)
+        private static List<FixedCamera> StairCameras(GameObject root, BoxCollider ramp, float drop, StairPlace p)
         {
             GameObject camerasRoot = MenuLoopSetup.EnsureChild(root, "[Cameras]");
             int solid = 1 << LayerMask.NameToLayer("Default");
             var cameras = new List<FixedCamera>();
-            float half = (StairTop + StairBottom) * 0.5f;
-            foreach ((string tag, float z0, float z1) in new[] { ("00", half, StairTop), ("01", StairBottom, half) })
+            float half = (p.Top + p.Bottom) * 0.5f;
+            foreach ((string tag, float z0, float z1) in new[] { ("00", half, p.Top), ("01", p.Bottom, half) })
             {
                 var points = new List<Vector3>();
-                for (float x = StairX0 + 0.45f; x <= StairX1 - 0.45f; x += 0.5f)
+                for (float x = p.X0 + 0.45f; x <= p.X1 - 0.45f; x += 0.5f)
                     for (float z = z0 + 0.25f; z <= z1 - 0.25f; z += 0.5f)
                         if (Physics.Raycast(new Vector3(x, 1f, z), Vector3.down, out RaycastHit hit, 10f, solid, QueryTriggerInteraction.Ignore)) points.Add(hit.point);
                 Vector3 centre = points.Aggregate(Vector3.zero, (a, p) => a + p) / Mathf.Max(1, points.Count);
                 (Vector3 cam, Vector3 look, float fov, int seen) best = (Vector3.zero, Vector3.zero, 62f, -1);
-                foreach (float cx in new[] { StairX0 + 0.4f, (StairX0 + StairX1) * 0.5f, StairX1 - 0.4f })
-                    foreach (Vector3 cam in new[] { new Vector3(cx, 2.7f, StairTop - 0.4f), new Vector3(cx, -drop + 2.6f, StairBottom + 0.4f) })
+                foreach (float cx in new[] { p.X0 + 0.4f, (p.X0 + p.X1) * 0.5f, p.X1 - 0.4f })
+                    foreach (Vector3 cam in new[] { new Vector3(cx, 2.7f, p.Top - 0.4f), new Vector3(cx, -drop + 2.6f, p.Bottom + 0.4f) })
                         foreach (float fov in new[] { 62f, 72f, 84f })
                         {
                             Vector3 look = centre + Vector3.up * 0.7f;
@@ -367,7 +382,7 @@ namespace GlorifiedBody.Editor.Demo
                 FixedCamera fc = MenuLoopSetup.EnsureFixedCamera(camerasRoot, $"Cam_{Stair}_{tag}", best.cam, best.look, best.fov);
                 cameras.Add(fc);
                 float zoneY = centre.y + 1.5f;
-                MenuLoopSetup.EnsureCameraZone(camerasRoot, $"Zone_{Stair}_{tag}", new Vector3((StairX0 + StairX1) * 0.5f, zoneY, (z0 + z1) * 0.5f), new Vector3(StairX1 - StairX0, 3f + drop * 0.5f, z1 - z0), fc, 1);
+                MenuLoopSetup.EnsureCameraZone(camerasRoot, $"Zone_{Stair}_{tag}", new Vector3((p.X0 + p.X1) * 0.5f, zoneY, (z0 + z1) * 0.5f), new Vector3(p.X1 - p.X0, 3f + drop * 0.5f, z1 - z0), fc, 1);
                 if (best.seen < points.Count) Debug.Log($"[DemoWorld] {fc.cameraName}: {points.Count - best.seen} of {points.Count} points out of frame");
             }
             MenuLoopSetup.EnsureShotPoints(cameras.ToArray());
