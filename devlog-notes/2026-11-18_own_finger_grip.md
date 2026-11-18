@@ -99,18 +99,25 @@ On the rifle, the shotgun and the grenade launcher the left hand now has its own
 
 - The left hand on the gas launcher (an upright front grip) and on the two-hand pistol of the lab worker (a cup round
   the right hand): the turn of the vBot and the fingers of the clip.
-- The shield soldier at the default difficulty. The default preset (150 %) turns on CROSSFIRE ("two enemies fire at a
-  time"). Then the shield soldier joins a fire team and fires suppression at a point behind him. His chest turns 147
-  degrees and the gun points back (`soldier_shield_hold` FAIL, `soldier_shield_aim_clear` FAIL: the right forearm
-  goes through the shield). The bot passed before because the saved difficulty was 100 %. The PlayMode tests
-  (`EnemyAiTests`) set the default preset at their end, so the bot now runs at 150 %. The same fail comes with the
-  hold asset of the commit before, so the grip is not the cause. Not fixed.
 - The thumb misses its target point by 2 to 8 cm. In the close-ups it lies along the left side of the grip.
 - The wrist of the grenade launcher stays at 32 degrees. Its short grip sits 6 cm behind the trigger.
 - The wrist of the shotgun stays at 41 degrees. The left arm cannot reach the pump when the gun moves forward.
 - The numbers of `Shapes` come from side views (PROPOSED).
 - The card test (`ArmedCivilianTests.TheCarrier_DropsTheCard_...`) once read 0.17 m in a full run (the limit is 0.19 m).
   The carrier holds a pistol, so the new arm changes his fall. The next four runs read 0.24 to 0.38 m.
+
+## The shield soldier at 150 % (fixed)
+
+- The cause is not CROSSFIRE itself. At 150 % the room soldiers Soldier_A and Gasser_D see her and make a fire team
+  before the lineup. The lineup turns them off (`SetActive(false)`), but `FireTeam.Live` still counted them. So each man
+  of the lineup joined that old team. Its last-seen place was the lineup spot (0, 0). The shield soldier walked onto
+  that spot and fired suppression at his own feet. The muzzle sits ahead of him, so the gun pointed back through his arm.
+- `FireTeam.Live`: a soldier who is turned off is out of the team, like his gun (`DummyShooter.OnDisable`).
+- `SoldierBrain.SuppressPlace`: no place nearer than 2.5 m to him (`MinSuppressReach`, PROPOSED). He fires at the place
+  only from a distance. Near it, he keeps his aim for her.
+- The holds bot at the saved 150 % preset: 26 of 26 (`runs/20261118-124348-play-106557`). The room team formed again,
+  and no suppression came.
+- PlayMode, the ten enemy classes: 89 of 89 (`runs/20261118-124554-test-playmode-107846`).
 
 ## Tests
 

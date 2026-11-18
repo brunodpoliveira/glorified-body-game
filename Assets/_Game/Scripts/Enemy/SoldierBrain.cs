@@ -992,15 +992,22 @@ namespace GlorifiedBody.Enemy
             gun.SuppressPoint = suppressPlace;
         }
 
+        /// <summary>
+        /// No place near his own feet: the muzzle sits ahead of him, so a gun aimed there points back through his own arm
+        /// (2026-11-18: he stood on the place where the team last saw her, and the chest turned 147 degrees to it).
+        /// </summary>
+        private const float MinSuppressReach = 2.5f; // m, PROPOSED
+
         private Vector3? SuppressPlace()
         {
             Vector3 place = Team.LastSeen + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+            if (Flat(transform.position, place) < MinSuppressReach) return null;
             if (gun.Sees(place)) return place;
             Vector3 line = place - transform.position;
             line.y = 0f;
             Vector3 side = Vector3.Cross(Vector3.up, line).normalized;
             foreach (float step in new[] { 0.8f, -0.8f, 1.6f, -1.6f })
-                if (gun.Sees(place + side * step)) return place + side * step;
+                if (Flat(transform.position, place + side * step) >= MinSuppressReach && gun.Sees(place + side * step)) return place + side * step;
             return null;
         }
 

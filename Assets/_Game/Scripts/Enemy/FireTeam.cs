@@ -141,7 +141,10 @@ namespace GlorifiedBody.Enemy
             return this;
         }
 
-        private static bool Live(SoldierBrain b) => b != null && b.Current != SoldierBrain.Phase.Dead && !b.Retreating && !b.IsDominated;
+        // A soldier turned off (SetActive false) is out of the fight, like his gun (DummyShooter.OnDisable). The holds bot turns
+        // off the men of the room: they stayed in their team, so each man of the lineup joined it and fired at its old place
+        // (2026-11-18, soldier_shield_hold at 150 %).
+        private static bool Live(SoldierBrain b) => b != null && b.gameObject.activeInHierarchy && b.Current != SoldierBrain.Phase.Dead && !b.Retreating && !b.IsDominated;
 
         /// <summary>His element's turn to move, or a team too small for turns.</summary>
         public bool MayMove(SoldierBrain who)
