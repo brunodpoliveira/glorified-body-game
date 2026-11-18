@@ -1,0 +1,93 @@
+# 2026-11-18: our own finger grip on the guns
+
+Bruno asked for a test with the vendor model: "import a placeholder invector model + gun to see if they hold the gun
+correctly in the first place". On the shot he said: "there's not a finger even close to the trigger". Then: "yes, let's
+build our own grip", and "do this process with the other firearms; the power armor must be left for later".
+
+## 1. The baseline: Invector has no finger grip
+
+`HoldBaseline.Render` puts each subject in the vendor aim clip at the calibration frame. It renders three close-ups of
+the right hand into `~/MEGA/glorified/renders/game/hold_baseline_2026-11-18/`.
+
+Run: `tools/unity.sh exec GlorifiedBody.Integration.Invector.Build.HoldBaseline.Render`
+
+- The vendor prefab `AI - Shooter` holds its pistol on the `Handler` at local zero.
+- The avatar of the vBot maps no finger bones. Its hand is one modelled fist. So no clip puts a finger on the trigger.
+- The IK offsets of Invector (`AI - Shooter@Pistols`) move the IK target of the hand. The gun is a child of the hand,
+  so the grip does not change. Also, the prefab `AI - Shooter` links no offset list.
+- So the grip of Invector is one point on the hand bone. A person sets it by hand for each model.
+- `HoldCalibration` copied that point onto our classes. So our classes copied the bad grip of the vBot.
+- With that grip, the palm faced up and left (29 to 46 degrees up). The back of the hand rose over the slide. The fingers
+  pointed down under the grip.
+- The wrists landed within 2 cm of the wrist of the vBot. The gloves have the size of the vBot fist (about 13 cm). So the
+  proportions were not the problem.
+
+## 2. Our own grip (HoldCalibration, one for each stock gun)
+
+Each grip is now for one weapon (`HoldOffsets.Entry.weapon`). The rifle and the shotgun share the vendor set 2. The two
+launchers share set 3. But each stock gun has its own grip and its own trigger.
+
+1. **The gun in the hand** (`FingerGrip`), in the aim clip:
+   - The palm faces the right side of the grip.
+   - The line of the knuckles runs along the grip, which leans back by its rake.
+   - The pad of the index finger sits on the trigger.
+   - The knuckles sit half a grip and half a finger to the right of the middle plane of the gun.
+   - The points come from the mesh of each gun (`HoldBaseline.DumpGuns`, side views): `HoldCalibration.Shapes`.
+2. **The hand turn** (`HoldOffsets.handEuler`). The gun keeps the aim of Invector, so the hand turns at the wrist by 43
+   to 76 degrees. `EnemyGun.ClipHoldPose` applies the turn.
+3. **The fingers** (`FingerPose`, `HoldOffsets.gripFingers`). A search finds three angles for each finger and the thumb:
+   the bend of the knuckle, the bend of the two outer joints, and the spread. The search wants these results:
+   - The middle, ring and little fingers touch the gun, with their tips on its left side.
+   - The pad of the index finger touches the trigger.
+   - The last joint and the tip of the thumb lie along the left side, under the slide. No part of the thumb goes over
+     the slide (Bruno: "that thumb is mighty crooked").
+   - No point of a finger goes into the gun.
+   - `GunField` gives the distance to the real mesh of the gun, on a 4 mm grid.
+4. **The arm** (`EnemyGun.StraightenWrist`). The arm of the clip was for the grip of the vBot. So the wrist bent by 21
+   to 63 degrees on the long guns.
+   - The forearm now turns toward the line of the hand until the bend is 20 degrees at most. A real pistol grip has
+     about that bend (PROPOSED).
+   - The shoulder stays. So the wrist and the gun move, by 10 cm at most. The gun keeps its aim.
+   - On a long gun the move steps down (10, 7, 4, 2, 0 cm) until the left arm reaches the support point again. With the
+     full move, the left wrist missed the pump of the shotgun by 3.4 cm.
+
+| Gun | Hand turn | Wrist bend, clip arm | In the game (bot) |
+|---|---|---|---|
+| pistol (guard, toll guard, lab worker, soldier, both shield kinds) | 43 to 59 deg | 21 to 30 deg | 20 deg |
+| rifle | 67 deg | 36 deg | 25 deg (the reach of the left arm) |
+| shotgun | 76 deg | 47 deg | 41 deg (the reach of the left arm) |
+| grenade launcher | 66 deg | 63 deg | 32 deg (the 10 cm limit) |
+| gas launcher | 53 deg | 47 deg | 20 deg |
+
+The power armour keeps the grip of the vBot. Its own gun is not modelled yet (Bruno, 2026-11-18).
+
+## Proof
+
+- Close-ups in the calibration frame, in `hold_baseline_2026-11-18/`:
+  - `own5_sheet.jpg`: all eight guns.
+  - `own3_fingers_sheet.jpg`: the pistols before the long guns.
+  - The steps: `own1` (the gun from the fingers, the barrel up 45 degrees), `own2` (the hand turn), `own3` (the finger
+    search), `own4` and `own5` (the long guns, the arm, the thumb).
+- Bot `holds` (AI TEST): PASS, 26 of 26 (`runs/20261118-033408-play-69997`).
+  - Each gun sits 0.0 degrees and 0.000 m from its grip. Each barrel is within 1.6 degrees of the aim.
+  - Each left wrist sits 0.000 m from its support point.
+  - The shots: `hold_baseline_2026-11-18/bot_033408/`. The sheet: `own_grip_in_game.jpg`. The sheet has no knife shot,
+    because the scalpel has the NoAI mark.
+- The run before the reach steps: 25 of 26. `soldier_shotgun_hold` failed: the left wrist was 3.4 cm off the pump.
+
+## Open
+
+- The left hand. The support hand of the long guns and of the two-hand pistol of the lab worker still uses the turn of
+  the vBot on `leftHandIK`. Its fingers come from the clip.
+- The thumb misses its target point by 2 to 8 cm. In the close-ups it lies along the left side of the grip.
+- The wrist of the grenade launcher stays at 32 degrees. Its short grip sits 6 cm behind the trigger.
+- The wrist of the shotgun stays at 41 degrees. The left arm cannot reach the pump when the gun moves forward.
+- The numbers of `Shapes` come from side views (PROPOSED).
+- The card test (`ArmedCivilianTests.TheCarrier_DropsTheCard_...`) once read 0.17 m in a full run (the limit is 0.19 m).
+  The carrier holds a pistol, so the new arm changes his fall. The next four runs read 0.24 to 0.38 m.
+
+## Tests
+
+- PlayMode, the ten enemy classes: 89 of 89 (`runs/20261118-034957-test-playmode-73425`).
+- `CharacterTests.TheCast_StandsAlongTheNorthWall_InIdle` read the first skinned mesh of the power armour. Since T55 that
+  is a glove (0.78 m). The test now measures all its skinned meshes.

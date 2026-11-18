@@ -932,6 +932,12 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   shield or with the knife (it turned his chest 70 degrees into the shield and the face). AFTER A NEW WEAPON MODEL: its
   points in `tools/weapons_stock.json`, `tools/weapons_stock.sh`, `BuildT49EnemyPrefabs`, restore
   `Assets/_Game/AI/FSM_GB_Soldier.asset` (regenerated), then the bot `holds`.
+- 2026-11-18, night, OUR OWN FINGER GRIP (`devlog-notes/2026-11-18_own_finger_grip.md`, Bruno: "yes, let's build our own
+  grip", "do this process with the other firearms"): the vBot has no finger bones, so its `Handler` is no grip to copy
+  (`HoldBaseline.Render` shows it). `HoldCalibration` now finds a grip for each stock gun (`HoldOffsets.Entry.weapon`):
+  the gun from the fingers (`FingerGrip`, the points in `Shapes`), the hand turn at the wrist (`handEuler`), the fingers
+  round the real mesh (`FingerPose`, `GunField`, `gripFingers`). `EnemyGun.StraightenWrist` brings the arm in line (20
+  degrees of bend at most, the wrist moves 10 cm at most). The power armour keeps the vBot grip. OPEN: the left hand.
 - 2026-11-18, THE T55 HANDS (`devlog-notes/2026-11-18_t55_hands_fingers.md`, Bruno: "New hands first", "Yes, rig them"):
   the soldier, guard, toll guard, lab worker, power armour and fireman wear new 3D Studio gloves with 15 finger bones a
   hand (mixamo names: Unity maps 52 Humanoid bones, so Invector's clips curl the fingers). `tools/characters_hands.py`:
@@ -939,7 +945,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   `~/MEGA/glorified/renders/T55_hands/manual/`, then `--from` (the rig as he placed them; the file opens on idle, so a
   glove moves from the posed hand to the rest hand). `tools/characters.sh` reads `renders/T55_hands/classes/`.
   `EnemyGun.FindHandFrame` reads the hand frame from the finger bones when they exist. The pistol is the vendor size,
-  0.267 m. OPEN: the soldier's and the lab worker's grips. AFTER A NEW HAND FIT: `--from`, `tools/characters.sh`,
+  0.267 m. AFTER A NEW HAND FIT: `--from`, `tools/characters.sh`,
   `CreateCharacterAssets.BuildAll`, `HoldCalibration.Build`, `BuildT49EnemyPrefabs`, the bot `holds`.
 - 2026-11-06, day, MK AS AMMUNITION (`devlog-notes/2026-11-06_mk_ammo_short_death_search.md`, Bruno: "that basically makes mk an ammo counter and the pills clips"): one MK bar for each power
   (`PsychicStats.Mk(kind)`; `Nalcon` reads the selected bar; only that bar shows on the HUD), no recharge, one capsule for each power (`DrugType.Nalcon`, `NalconFire`, `NalconLift`). Every point of MK spent fills

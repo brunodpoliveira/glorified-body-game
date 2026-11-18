@@ -27,11 +27,14 @@ namespace GlorifiedBody.Integration.Invector.Build
         private const float ClipTime = 0.1f;
 
         /// <summary>The armed classes (InvectorEnemyFactory.Kinds) and their vendor weapon sets.</summary>
-        public static readonly (string classId, int upperBody)[] Holds =
+        /// Our own grips (T55) are for each stock gun: the weapon (DummyShooter.Weapon) and the enemy kind that holds it.
+        /// The power armour keeps the vBot's grip (its own gun is not modelled yet, Bruno 2026-11-18).
+        public static readonly (string classId, int upperBody, string weapon, string kind)[] Holds =
         {
-            ("soldier", 1), ("soldier", 2), ("soldier", 3),
-            ("guard", 1), ("toll_guard", 1), ("labworker", 1),
-            ("power_armour", 2), ("power_armour", 3),
+            ("soldier", 1, "Pistol", "soldier_pistol"), ("soldier", 2, "Rifle", "soldier_rifle"), ("soldier", 2, "Shotgun", "soldier_shotgun"),
+            ("soldier", 3, "GrenadeLauncher", "soldier_grenades"), ("soldier", 3, "GasLauncher", "soldier_gas"),
+            ("guard", 1, "Pistol", "guard_pistol"), ("toll_guard", 1, "Pistol", "toll_guard_pistol"), ("labworker", 1, "Pistol", "labworker_pistol"),
+            ("power_armour", 2, "", null), ("power_armour", 3, "", null),
         };
 
         /// <summary>The classes that hold a knife (InvectorEnemyFactory: labworker_knife).</summary>
@@ -67,16 +70,18 @@ namespace GlorifiedBody.Integration.Invector.Build
                 AssetDatabase.CreateAsset(set, AssetPath);
             }
             var log = new StringBuilder("[HoldCalibration]");
-            foreach (var (classId, upperBody) in Holds)
+            // The entries of a class and set with no weapon go where the set now has a grip for each weapon.
+            set.entries.RemoveAll(e => string.IsNullOrEmpty(e.weapon) && Holds.Any(h => h.classId == e.classId && h.upperBody == e.upperBody && !string.IsNullOrEmpty(h.weapon)));
+            foreach (var (classId, upperBody, weapon, kind) in Holds)
             {
-                HoldOffsets.Entry entry = set.Find(classId, upperBody);
+                HoldOffsets.Entry entry = set.entries.Find(e => e.classId == classId && e.upperBody == upperBody && (e.weapon ?? "") == weapon);
                 if (entry == null)
                 {
-                    entry = new HoldOffsets.Entry { classId = classId, upperBody = upperBody };
+                    entry = new HoldOffsets.Entry { classId = classId, upperBody = upperBody, weapon = weapon };
                     set.entries.Add(entry);
                 }
-                if (Measure(classId, upperBody, entry, out string line)) log.Append("\n  ").Append(line);
-                else log.Append($"\n  {classId} {upperBody}: NOT MEASURED ({line})");
+                if (Measure(classId, upperBody, weapon, kind, entry, out string line)) log.Append("\n  ").Append(line);
+                else log.Append($"\n  {classId} {upperBody} {weapon}: NOT MEASURED ({line})");
             }
             foreach (string classId in KnifeHolders)
             {
@@ -94,7 +99,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             Debug.Log(log.ToString());
         }
 
-        private static bool Measure(string classId, int upperBody, HoldOffsets.Entry entry, out string line)
+        private static bool Measure(string classId, int upperBody, string weapon, string kind, HoldOffsets.Entry entry, out string line)
         {
             var (gunPath, clipName) = SetOf(upperBody);
             AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(PosesFbx).OfType<AnimationClip>().FirstOrDefault(c => c.name == clipName);
@@ -123,8 +128,30 @@ namespace GlorifiedBody.Integration.Invector.Build
                 entry.gripOffset = Quaternion.Inverse(uHand.rotation) * (vGun.transform.position - vHand.position) / vForearm;
                 entry.gripEuler = (Quaternion.Inverse(uHand.rotation) * vGun.transform.rotation).eulerAngles;
                 entry.leftEuler = (Quaternion.Inverse(vLeft.rotation) * uLeft.rotation).eulerAngles;
-                line = $"{classId} {upperBody} ({clipName}): grip {entry.gripOffset} forearms, turn {entry.gripEuler}, left {entry.leftEuler}; " +
-                       $"the hand bones differ by {Quaternion.Angle(vHand.rotation, uHand.rotation):0.0} deg (right) and {Quaternion.Angle(vLeft.rotation, uLeft.rotation):0.0} deg (left)";
+                string own = "";
+                entry.handEuler = Vector3.zero;
+                entry.gripFingers = null;
+                if (kind != null && Shapes.TryGetValue(weapon, out GunShape shape) && FingerGrip(u, shape, out Vector3 gunAt, out Quaternion gunTurn, out string fit)
+                    && FieldOf(kind) is GunField field)
+                {
+                    float uForearm = Vector3.Distance(uHand.position, uFore.position);
+                    entry.gripOffset = Quaternion.Inverse(uHand.rotation) * (gunAt - uHand.position) / uForearm;
+                    entry.gripEuler = (Quaternion.Inverse(uHand.rotation) * gunTurn).eulerAngles;
+                    // The gun keeps Invector's aim (the vBot's gun turn in the clip): the hand turns at the wrist to it.
+                    Quaternion turnHand = vGun.transform.rotation * Quaternion.Inverse(gunTurn);
+                    entry.handEuler = (Quaternion.Inverse(uHand.rotation) * turnHand * uHand.rotation).eulerAngles;
+                    Vector3 foreLine = uHand.position - uFore.position;
+                    Transform middle = u.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+                    Vector3 handLine = middle.position - uHand.position;
+                    turnHand.ToAngleAxis(out float turnAngle, out _);
+                    // The hand turned as in the game, the gun where the game puts it: then the fingers close on the grip.
+                    Vector3 gunFromHand = gunAt - uHand.position;
+                    uHand.rotation = turnHand * uHand.rotation;
+                    entry.gripFingers = FingerPose(u, shape, field, uHand.position + turnHand * gunFromHand, vGun.transform.rotation, out string fingers);
+                    own = $"; OWN GRIP from the fingers: {fit}; {fingers}; the hand turns {turnAngle:0} deg at the wrist to Invector's aim (the wrist bend {Vector3.Angle(foreLine, handLine):0} -> {Vector3.Angle(foreLine, turnHand * handLine):0} deg)";
+                }
+                line = $"{classId} {upperBody} {weapon} ({clipName}): grip {entry.gripOffset} forearms, turn {entry.gripEuler}, left {entry.leftEuler}; " +
+                       $"the hand bones differ by {Quaternion.Angle(vHand.rotation, uHand.rotation):0.0} deg (right) and {Quaternion.Angle(vLeft.rotation, uLeft.rotation):0.0} deg (left){own}";
                 return true;
             }
             finally
@@ -134,6 +161,191 @@ namespace GlorifiedBody.Integration.Invector.Build
                 if (figure != null) Object.DestroyImmediate(figure);
                 if (vGun != null) Object.DestroyImmediate(vGun);
             }
+        }
+
+        /// <summary>
+        /// A stock gun's grip in the frame of the gun's root (x right, y up, z the aim; metres), read from its mesh
+        /// (HoldBaseline.DumpGuns, 2026-11-18): the index pad's middle on the trigger's face, the grip's lean back from the
+        /// gun's up, the knuckles' line right of the gun's middle plane (half the grip and half a finger), the grip's half
+        /// width, and the thumb's last joint and tip along the left side (PROPOSED).
+        /// </summary>
+        private sealed class GunShape
+        {
+            public Vector3 trigger, thumbJoint, thumbTip;
+            public float rake, knuckleSide, halfWidth;
+        }
+
+        private static readonly Dictionary<string, GunShape> Shapes = new Dictionary<string, GunShape>
+        {
+            // W1a, 0.267 m: the trigger's face at z 8.8 cm, 5 cm over the root; the grip 3.4 cm wide, 14 degrees back.
+            ["Pistol"] = new GunShape { trigger = new Vector3(0f, 0.050f, 0.096f), rake = 14f, knuckleSide = 0.027f, halfWidth = 0.017f,
+                thumbJoint = new Vector3(-0.026f, 0.072f, -0.004f), thumbTip = new Vector3(-0.026f, 0.066f, 0.026f) },
+            // W2b: the root at the grip's foot; the grip leans 28 degrees; the trigger's face at z 12.2, y 8.7 cm.
+            ["Rifle"] = new GunShape { trigger = new Vector3(0f, 0.087f, 0.131f), rake = 28f, knuckleSide = 0.023f, halfWidth = 0.013f,
+                thumbJoint = new Vector3(-0.022f, 0.105f, 0.030f), thumbTip = new Vector3(-0.022f, 0.100f, 0.060f) },
+            // W3a: a straight stock; the hand on its wrist; the trigger's face at z 7.8, y 5.5 cm.
+            ["Shotgun"] = new GunShape { trigger = new Vector3(0f, 0.055f, 0.087f), rake = 40f, knuckleSide = 0.022f, halfWidth = 0.013f,
+                thumbJoint = new Vector3(-0.021f, 0.092f, 0.000f), thumbTip = new Vector3(-0.021f, 0.088f, 0.030f) },
+            // W4b: a short grip at z 2 to 5 cm; the trigger's face at z 11.5, y 5 cm.
+            ["GrenadeLauncher"] = new GunShape { trigger = new Vector3(0f, 0.050f, 0.124f), rake = 28f, knuckleSide = 0.020f, halfWidth = 0.010f,
+                thumbJoint = new Vector3(-0.019f, 0.075f, 0.020f), thumbTip = new Vector3(-0.019f, 0.072f, 0.050f) },
+            // W5a: a thumbhole stock, its grip nearly upright; the trigger's face at z 7.7, y 9.5 cm.
+            ["GasLauncher"] = new GunShape { trigger = new Vector3(0f, 0.095f, 0.086f), rake = 8f, knuckleSide = 0.024f, halfWidth = 0.014f,
+                thumbJoint = new Vector3(-0.023f, 0.095f, 0.000f), thumbTip = new Vector3(-0.023f, 0.092f, 0.030f) },
+        };
+
+        private static bool FingerGrip(Animator a, GunShape shape, out Vector3 at, out Quaternion turn, out string log)
+        {
+            at = Vector3.zero; turn = Quaternion.identity; log = "";
+            Transform B(HumanBodyBones b) => a.GetBoneTransform(b);
+            Transform hand = B(HumanBodyBones.RightHand);
+            Transform i1 = B(HumanBodyBones.RightIndexProximal), i2 = B(HumanBodyBones.RightIndexIntermediate), i3 = B(HumanBodyBones.RightIndexDistal);
+            Transform m1 = B(HumanBodyBones.RightMiddleProximal), m2 = B(HumanBodyBones.RightMiddleIntermediate), m3 = B(HumanBodyBones.RightMiddleDistal);
+            Transform r1 = B(HumanBodyBones.RightRingProximal), l1 = B(HumanBodyBones.RightLittleProximal), l2 = B(HumanBodyBones.RightLittleIntermediate);
+            Transform t1 = B(HumanBodyBones.RightThumbProximal), t3 = B(HumanBodyBones.RightThumbDistal);
+            if (hand == null || i1 == null || i2 == null || i3 == null || m1 == null || m2 == null || m3 == null || r1 == null || l1 == null || l2 == null) return false;
+            Vector3 along = (m1.position - hand.position).normalized;
+            Vector3 across = i1.position - l1.position; // from the little knuckle to the index knuckle: up the grip
+            Vector3 palm = Vector3.Cross(along, across).normalized;
+            Vector3 right = -palm;
+            Vector3 gripUp = Vector3.ProjectOnPlane(across, right).normalized;
+            Vector3 gripLocal = Quaternion.AngleAxis(shape.rake, Vector3.right) * Vector3.up; // up the grip leans forward
+            turn = Quaternion.LookRotation(Vector3.Cross(right, gripUp), gripUp) * Quaternion.Inverse(Quaternion.LookRotation(Vector3.Cross(Vector3.right, gripLocal), gripLocal));
+            Vector3 pad = i3.childCount > 0 ? Vector3.Lerp(i3.position, i3.GetChild(0).position, 0.5f) : i3.position + (i3.position - i2.position) * 0.42f;
+            at = pad - turn * shape.trigger;
+            Vector3 knuckles = (i1.position + m1.position + r1.position + l1.position) * 0.25f;
+            float side = Vector3.Dot(knuckles - at, right) - shape.knuckleSide;
+            at += right * side;
+            Quaternion toGun = Quaternion.Inverse(turn);
+            Vector3 root = at;
+            string G(Transform t) => t != null ? (toGun * (t.position - root) * 100f).ToString("F1") : "-";
+            log = $"index pad {(toGun * (pad - root) * 100f).ToString("F1")} cm (the trigger {(shape.trigger * 100f).ToString("F1")}), the knuckles moved {side * 100f:0.0} cm to the side; " +
+                  $"wrist {G(hand)}, knuckles index {G(i1)} little {G(l1)}, middle PIP {G(m2)} DIP {G(m3)}, little PIP {G(l2)}, thumb {G(t1)} tip joint {G(t3)} cm";
+            return true;
+        }
+
+        private const float FingerRadius = 0.009f;
+        private static readonly Dictionary<string, GunField> Fields = new Dictionary<string, GunField>();
+
+        /// <summary>The distance field of the stock gun of an enemy kind (built once a run), or null.</summary>
+        private static GunField FieldOf(string kind)
+        {
+            if (Fields.TryGetValue(kind, out GunField known)) return known;
+            GunField field = null;
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>($"{InvectorEnemyFactory.PrefabFolder}/{kind}.prefab");
+            if (source != null)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
+                EnemyGun enemyGun = go.GetComponentInChildren<EnemyGun>(true);
+                Transform gun = enemyGun != null ? new SerializedObject(enemyGun).FindProperty("gun").objectReferenceValue as Transform : null;
+                if (gun != null) field = GunField.Build(gun);
+                Object.DestroyImmediate(go);
+            }
+            Fields[kind] = field;
+            return field;
+        }
+
+        /// <summary>
+        /// The fingers round the grip (T55, 2026-11-18, Bruno: "not a finger even close to the trigger", "that thumb is mighty
+        /// crooked"). For each finger, a search over two angles: the curl (the same bend at each joint, toward the palm) and
+        /// the spread (at the knuckle, about the palm's normal). The middle, ring and little fingers: each joint and the tip a
+        /// finger's half thickness from the grip. The index: its pad on the trigger. The thumb: its last joint and its tip
+        /// along the frame's left side, under the slide. No point inside the gun. Returns the local turns (GripFingers order).
+        /// </summary>
+        private static Quaternion[] FingerPose(Animator a, GunShape shape, GunField field, Vector3 gunAt, Quaternion gunTurn, out string log)
+        {
+            HumanBodyBones[] order = HoldOffsets.GripFingers;
+            var bones = new Transform[order.Length];
+            for (int i = 0; i < order.Length; i++)
+            {
+                bones[i] = a.GetBoneTransform(order[i]);
+                if (bones[i] == null) { log = "no finger bones"; return null; }
+            }
+            Transform hand = a.GetBoneTransform(HumanBodyBones.RightHand);
+            Vector3 along = (bones[6].position - hand.position).normalized;
+            Vector3 palm = Vector3.Cross(along, bones[3].position - bones[12].position).normalized;
+            Quaternion toGun = Quaternion.Inverse(gunTurn);
+            Vector3 G(Vector3 world) => toGun * (world - gunAt);
+            var text = new StringBuilder("fingers");
+            string[] names = { "thumb", "index", "middle", "ring", "little" };
+            for (int f = 0; f < 5; f++)
+            {
+                Transform p = bones[f * 3], m = bones[f * 3 + 1], d = bones[f * 3 + 2];
+                Quaternion[] start = { p.localRotation, m.localRotation, d.localRotation };
+                Vector3 Tip() => d.childCount > 0 ? d.GetChild(0).position : d.position + (d.position - m.position) * 0.85f;
+                void Pose(float baseCurl, float curl, float spread)
+                {
+                    p.localRotation = start[0]; m.localRotation = start[1]; d.localRotation = start[2];
+                    // The thumb's spread turns about the axis across its own bone (its line is not in the palm's plane).
+                    Vector3 spreadAxis = palm;
+                    if (f == 0)
+                    {
+                        Vector3 line = m.position - p.position;
+                        spreadAxis = Vector3.Cross(line, Vector3.Cross(line, palm)).normalized;
+                    }
+                    p.rotation = Quaternion.AngleAxis(spread, spreadAxis) * p.rotation;
+                    Transform[] chain = { p, m, d };
+                    for (int j = 0; j < 3; j++)
+                    {
+                        Vector3 next = j < 2 ? chain[j + 1].position : Tip();
+                        Vector3 axis = Vector3.Cross(next - chain[j].position, palm);
+                        if (axis.sqrMagnitude < 1e-10f) continue;
+                        chain[j].rotation = Quaternion.AngleAxis(j == 0 ? baseCurl : curl, axis.normalized) * chain[j].rotation;
+                    }
+                }
+                float Cost()
+                {
+                    Vector3 pk = G(p.position), mk = G(m.position), dk = G(d.position), tk = G(Tip());
+                    Vector3[] samples = { (pk + mk) * 0.5f, mk, (mk + dk) * 0.5f, dk, (dk + tk) * 0.5f, tk };
+                    float cost = 0f;
+                    foreach (Vector3 q in samples)
+                    {
+                        float inside = FingerRadius * 0.7f - field.Distance(q);
+                        if (inside > 0f) cost += 20f * inside * inside;
+                    }
+                    if (f == 1) // the index: the pad (the middle of the last bone) on the trigger
+                        cost += ((dk + tk) * 0.5f - shape.trigger).sqrMagnitude;
+                    else if (f == 0) // the thumb: its last joint and its tip along the frame's left side, under the slide
+                    {
+                        cost += (dk - shape.thumbJoint).sqrMagnitude + (tk - shape.thumbTip).sqrMagnitude;
+                        // No part of it over the slide (Bruno: "that thumb is mighty crooked"): it goes round the grip's side.
+                        foreach (Vector3 q in samples)
+                        {
+                            float over = q.y - (shape.thumbJoint.y + 0.015f);
+                            if (over > 0f) cost += 4f * over * over;
+                        }
+                    }
+                    else // round the grip: each joint and the tip on the grip, the tip on its left side (not round to the back)
+                    {
+                        foreach (Vector3 q in new[] { mk, dk, tk })
+                        {
+                            float gap = field.Distance(q) - FingerRadius;
+                            cost += gap * gap;
+                        }
+                        float side = tk.x + shape.halfWidth;
+                        if (side > 0f) cost += 4f * side * side;
+                        if (dk.x > 0f) cost += 4f * dk.x * dk.x;
+                    }
+                    return cost;
+                }
+                float best = float.MaxValue, bestBase = 0f, bestCurl = 0f, bestSpread = 0f;
+                float spreadRange = f == 0 ? 90f : 30f, baseLow = f == 0 ? -90f : -70f, baseHigh = f == 0 ? 90f : 40f, step = f == 0 ? 3f : 2.5f;
+                for (float baseCurl = baseLow; baseCurl <= baseHigh; baseCurl += step)
+                    for (float curl = -70f; curl <= 40f; curl += 2.5f)
+                        for (float spread = -spreadRange; spread <= spreadRange; spread += 5f)
+                        {
+                            Pose(baseCurl, curl, spread);
+                            float c = Cost();
+                            if (c < best) { best = c; bestBase = baseCurl; bestCurl = curl; bestSpread = spread; }
+                        }
+                Pose(bestBase, bestCurl, bestSpread);
+                Vector3 tipAt = G(Tip());
+                text.Append($" {names[f]} curl {bestBase:0}/{bestCurl:0} spread {bestSpread:0} (off {Mathf.Sqrt(best) * 100f:0.0} cm, tip {(tipAt * 100f).ToString("F1")} cm, {field.Distance(tipAt) * 100f:0.0} cm from the gun)");
+            }
+            var pose = new Quaternion[bones.Length];
+            for (int i = 0; i < bones.Length; i++) pose[i] = bones[i].localRotation;
+            log = text.ToString();
+            return pose;
         }
 
         /// <summary>

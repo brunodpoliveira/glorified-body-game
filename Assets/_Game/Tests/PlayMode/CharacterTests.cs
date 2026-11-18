@@ -350,7 +350,10 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.IsNull(figure.GetComponent<Core.Health>(), id + " has no Health (visual only)");
             }
             GameObject powerArmour = GameObject.Find("Cast_power_armour");
-            float tall = powerArmour.GetComponentInChildren<SkinnedMeshRenderer>().bounds.size.y;
+            // The whole figure: since T55 (2026-11-18) the gloves are skinned meshes of their own, and the first one is a glove.
+            Bounds whole = powerArmour.GetComponentInChildren<SkinnedMeshRenderer>().bounds;
+            foreach (SkinnedMeshRenderer skin in powerArmour.GetComponentsInChildren<SkinnedMeshRenderer>()) whole.Encapsulate(skin.bounds);
+            float tall = whole.size.y;
             Assert.Greater(tall, 2.3f, $"the power armour is larger than a person ({tall:0.00} m)");
         }
 

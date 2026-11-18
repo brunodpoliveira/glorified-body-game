@@ -490,7 +490,7 @@ namespace GlorifiedBody.Automation
                 detail = text.ToString();
                 return bladeTurn < 5f && gripGap < 0.02f;
             }
-            Enemy.HoldOffsets.Entry entry = set != null ? set.Find(classId, gun.UpperBody) : null;
+            Enemy.HoldOffsets.Entry entry = gun.HoldEntry ?? (set != null ? set.Find(classId, gun.UpperBody) : null);
             float aim = Vector3.Angle(muzzle.forward, shooter.AimPoint - muzzle.position);
             text.Append($"{classId} set {gun.UpperBody}, clip hold {gun.ClipHold}; barrel to the aim {aim:0.0} deg, the chest turned {gun.AimTurn:0.0} deg to it; palm to the grip {palmAngle:0.0} deg");
             if (entry == null) { detail = text.Append("; no Invector grip measured (HoldCalibration)").ToString(); return false; }
@@ -498,7 +498,8 @@ namespace GlorifiedBody.Automation
             Vector3 grip = right.position + right.rotation * entry.gripOffset * foreLength + model.rotation * entry.tuneGripOffset;
             float turnRight = Quaternion.Angle(right.rotation, model.rotation * Quaternion.Inverse(entry.GripRotation));
             float gapRight = Vector3.Distance(model.position, grip);
-            text.Append($"; right hand {turnRight:0.0} deg from Invector's grip, gun {gapRight:0.000} m off it");
+            text.Append($"; right hand {turnRight:0.0} deg from {(entry.gripFingers != null && entry.gripFingers.Length > 0 ? "our own finger grip" : "Invector's grip")}, gun {gapRight:0.000} m off it");
+            if (entry.gripFingers != null && entry.gripFingers.Length > 0) text.Append($", the wrist bend {gun.WristBend:0} deg");
             bool ok = turnRight < 10f && gapRight < 0.03f && aim < 6f;
             Transform leftIK = FindDeep(model, "leftHandIK");
             if (leftIK != null && gun.FreeHandTo == null)

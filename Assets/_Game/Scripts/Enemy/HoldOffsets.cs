@@ -20,12 +20,18 @@ namespace GlorifiedBody.Enemy
             public string classId;
             [Tooltip("The vendor weapon set: 1 handgun, 2 rifle, 3 shotgun (EnemyGun.upperBodyId); 0 the knife (the vendor short sword's grip).")]
             public int upperBody;
+            [Tooltip("The DummyShooter.Weapon this grip is for (our own grips differ for each stock gun). Empty: any weapon of the set.")]
+            public string weapon;
             [Tooltip("Measured: the gun's grip from the wrist, in the hand bone's turn, in forearm lengths.")]
             public Vector3 gripOffset;
             [Tooltip("Measured: the gun's turn in the hand bone's turn.")]
             public Vector3 gripEuler;
             [Tooltip("Measured: the left hand bone's turn against the gun's leftHandIK.")]
             public Vector3 leftEuler;
+            [Tooltip("Our own grip from the finger bones (T55): the hand's extra turn at the wrist in the aim clip, in the hand bone's axes, so the gun keeps Invector's aim. Zero: the vBot's grip.")]
+            public Vector3 handEuler;
+            [Tooltip("Our own grip (T55): the local turns of the right hand's finger bones round the grip (GripFingers order). Empty: the clip's fingers.")]
+            public Quaternion[] gripFingers;
             [Header("Tuned from the shots")]
             [Tooltip("Metres in the gun's own axes: the gun moves this far in the hand.")]
             public Vector3 tuneGripOffset;
@@ -46,12 +52,25 @@ namespace GlorifiedBody.Enemy
             public bool HasKnifeArms => restArms != null && guardArms != null && strikeArms != null
                 && restArms.Length == KnifeBones.Length && guardArms.Length == KnifeBones.Length && strikeArms.Length == KnifeBones.Length;
 
+            /// <summary>The hand's extra turn in its own axes for the grip (identity for the vBot's grip).</summary>
+            public Quaternion HandTurn => Quaternion.Euler(handEuler);
+
             /// <summary>The gun's turn in the hand bone's turn, with the tune.</summary>
             public Quaternion GripRotation => Quaternion.Euler(gripEuler) * Quaternion.Euler(tuneGripEuler);
 
             /// <summary>The left hand bone's world turn on a leftHandIK with this world turn.</summary>
             public Quaternion LeftHand(Quaternion leftHandIK) => leftHandIK * Quaternion.Euler(tuneLeftEuler) * Quaternion.Euler(leftEuler);
         }
+
+        /// <summary>The right hand's finger bones of the own grip, in the order of Entry.gripFingers.</summary>
+        public static readonly HumanBodyBones[] GripFingers =
+        {
+            HumanBodyBones.RightThumbProximal, HumanBodyBones.RightThumbIntermediate, HumanBodyBones.RightThumbDistal,
+            HumanBodyBones.RightIndexProximal, HumanBodyBones.RightIndexIntermediate, HumanBodyBones.RightIndexDistal,
+            HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleIntermediate, HumanBodyBones.RightMiddleDistal,
+            HumanBodyBones.RightRingProximal, HumanBodyBones.RightRingIntermediate, HumanBodyBones.RightRingDistal,
+            HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal,
+        };
 
         /// <summary>The bones of the knife poses, in the order of Entry.restArms.</summary>
         public static readonly HumanBodyBones[] KnifeBones =
@@ -62,7 +81,13 @@ namespace GlorifiedBody.Enemy
 
         public List<Entry> entries = new List<Entry>();
 
-        public Entry Find(string classId, int upperBody) => entries.Find(e => e.classId == classId && e.upperBody == upperBody);
+        /// <summary>The entry for the class, the vendor set and the weapon: the weapon's own first, then one for any weapon of the set.</summary>
+        public Entry Find(string classId, int upperBody, string weapon = null)
+        {
+            Entry own = string.IsNullOrEmpty(weapon) ? null : entries.Find(e => e.classId == classId && e.upperBody == upperBody && e.weapon == weapon);
+            return own ?? entries.Find(e => e.classId == classId && e.upperBody == upperBody && string.IsNullOrEmpty(e.weapon))
+                       ?? entries.Find(e => e.classId == classId && e.upperBody == upperBody);
+        }
 
         private static HoldOffsets cached;
 

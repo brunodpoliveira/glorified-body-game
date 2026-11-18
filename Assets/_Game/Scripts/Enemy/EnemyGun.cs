@@ -91,6 +91,8 @@ namespace GlorifiedBody.Enemy
         public int UpperBody => upperBodyId;
         /// <summary>The aim comes from Invector's clip, the gun from Invector's grip (HoldOffsets), the left hand from vIKSolver.</summary>
         public bool ClipHold => hold != null;
+        /// <summary>The grip in use (HoldOffsets), or null.</summary>
+        public HoldOffsets.Entry HoldEntry => hold;
         private HoldOffsets.Entry hold;
 
         /// <summary>The hand's fingers and palm in the world now, from the frame of the bind pose (FindHandFrame). False without it.</summary>
@@ -177,8 +179,13 @@ namespace GlorifiedBody.Enemy
                 if ((shouldered || pistolHeld) && leftUpper != null && leftLower != null && leftHand != null && muzzle != null)
                 {
                     HoldOffsets set = HoldOffsets.Load();
-                    hold = set != null ? set.Find(HoldOffsets.ClassOf(animator), upperBodyId) : null;
+                    hold = set != null ? set.Find(HoldOffsets.ClassOf(animator), upperBodyId, shooter != null ? shooter.WeaponKind.ToString() : null) : null;
                     aimSpine = animator.GetBoneTransform(HumanBodyBones.UpperChest) ?? animator.GetBoneTransform(HumanBodyBones.Chest);
+                    if (hold != null && hold.gripFingers != null && hold.gripFingers.Length == HoldOffsets.GripFingers.Length)
+                    {
+                        gripFingerBones = new Transform[HoldOffsets.GripFingers.Length];
+                        for (int i = 0; i < gripFingerBones.Length; i++) gripFingerBones[i] = animator.GetBoneTransform(HoldOffsets.GripFingers[i]);
+                    }
                 }
                 // The knife (2026-11-17, Bruno: "Yes, fix them first"): Invector's sword grip and sword poses, when measured.
                 if (shooter.WeaponKind == DummyShooter.Weapon.Knife)
@@ -245,6 +252,40 @@ namespace GlorifiedBody.Enemy
         /// Two-bone reach with a bend hint: the elbow goes to the side of the hint, the hand to the target (or as
         /// near as the arm reaches). Then the hand turns so its knuckles point along the wanted line.
         /// </summary>
+        /// <summary>Degrees between the forearm's line and the hand's line (the wrist to the middle knuckle) after StraightenWrist; the bot logs it.</summary>
+        public float WristBend { get; private set; }
+
+        private const float MaxWristBend = 20f;  // degrees: about the bend of a real pistol grip (the grip leans back), PROPOSED
+        private static readonly float[] WristShifts = { 0.10f, 0.07f, 0.04f, 0.02f, 0f }; // metres the wrist (and the gun) may move to straighten the arm, the most first, PROPOSED
+        private const float LeftReachSpare = 0.06f; // metres past the straight left arm that the shoulder's protraction still reaches (MaxProtract on the clavicle)
+
+        /// <summary>
+        /// Our own grip turns the hand at the wrist (the clip's arm was for the vBot's grip): the arm comes in line with the
+        /// hand. The forearm turns toward the hand's line (the wrist to the middle knuckle) until the bend is
+        /// MaxWristBend at most. The shoulder stays, so the wrist moves (at most maxShift) to where the arm's lengths
+        /// put it, and the elbow takes the forearm's new line. The hand keeps its turn, so the gun keeps its aim
+        /// (call PlaceGun after). Returns the wrist bend in degrees.
+        /// </summary>
+        public static float StraightenWrist(Transform upper, Transform lower, Transform hand, Transform middleKnuckle, float maxShift = 0.10f)
+        {
+            if (upper == null || lower == null || hand == null || middleKnuckle == null) return 0f;
+            Quaternion turn = hand.rotation;
+            Vector3 wrist = hand.position, line = (middleKnuckle.position - wrist).normalized;
+            Vector3 forearm = (wrist - lower.position).normalized;
+            float bend = Vector3.Angle(forearm, line);
+            if (bend <= MaxWristBend) return bend;
+            float l1 = Vector3.Distance(upper.position, lower.position), l2 = Vector3.Distance(lower.position, wrist);
+            Vector3 want = Vector3.Slerp(line, forearm, MaxWristBend / bend).normalized; // the forearm's line at the most bend
+            Vector3 centre = upper.position + want * l2; // the wrist lies l1 from here, with the elbow at wrist - want * l2
+            Vector3 away = wrist - centre;
+            if (away.sqrMagnitude < 1e-8f) return bend;
+            Vector3 target = centre + away.normalized * l1;
+            if ((target - wrist).magnitude > maxShift) target = wrist + (target - wrist).normalized * maxShift;
+            Reach(upper, lower, hand, null, target, (target - want * l2) - upper.position, Vector3.zero);
+            hand.rotation = turn;
+            return Vector3.Angle(hand.position - lower.position, middleKnuckle.position - hand.position);
+        }
+
         public static void Reach(Transform upper, Transform lower, Transform hand, Transform knuckle, Vector3 target, Vector3 bendHint, Vector3 fingers)
         {
             if (upper == null || lower == null || hand == null) return;
@@ -605,6 +646,7 @@ namespace GlorifiedBody.Enemy
         // ── Option B: Invector's aim clip, Invector's grip, vIKSolver on the left hand (2026-11-17) ──────────
 
         private Transform aimSpine;
+        private Transform[] gripFingerBones; // the right hand's fingers of the own grip (HoldOffsets.GripFingers), else null
         private vIKSolver leftIK;
         private float clipWeight;
         private const float MaxAimYaw = 45f, MaxAimPitch = 60f; // degrees the chest turns to the aim point, PROPOSED
@@ -627,9 +669,11 @@ namespace GlorifiedBody.Enemy
             bool aiming = shooter.HoldsSlot && shooter.CurrentAttack != DummyShooter.Attack.Melee;
             clipWeight = Mathf.MoveTowards(clipWeight, aiming ? 1f : 0f, Time.deltaTime * PistolRaiseRate);
             Vector3 right = Vector3.Cross(Vector3.up, flatForward);
+            // Our own grip (T55, HoldOffsets.handEuler): the hand turns at the wrist so the fingers close on the gun and the
+            // gun keeps Invector's aim. Zero for the vBot's grip.
             if (clipWeight < 1f)
             {
-                Quaternion clipUpper = rightUpper.localRotation, clipLower = rightLower.localRotation, clipHand = hand.localRotation;
+                Quaternion clipUpper = rightUpper.localRotation, clipLower = rightLower.localRotation, clipHand = hand.localRotation * hold.HandTurn;
                 LowReadyGun(flatForward, right, out Vector3 gunPosition, out Quaternion gunRotation);
                 Quaternion handRotation = gunRotation * Quaternion.Inverse(hold.GripRotation);
                 float fore = Vector3.Distance(hand.position, rightLower.position);
@@ -643,6 +687,11 @@ namespace GlorifiedBody.Enemy
                     hand.localRotation = Quaternion.Slerp(hand.localRotation, clipHand, clipWeight);
                 }
             }
+            else hand.localRotation *= hold.HandTurn;
+            // The fingers round the grip (HoldCalibration.FingerPose): the index on the trigger, the thumb along the frame.
+            if (gripFingerBones != null)
+                for (int i = 0; i < gripFingerBones.Length; i++)
+                    if (gripFingerBones[i] != null) gripFingerBones[i].localRotation = hold.gripFingers[i];
             PlaceGun();
             AimError = 0f;
             AimTurn = 0f;
@@ -656,6 +705,23 @@ namespace GlorifiedBody.Enemy
                     PlaceGun();
                 }
                 if (aiming) AimError = Vector3.Angle(muzzle.forward, shooter.AimPoint - muzzle.position);
+            }
+            // Our own grip turns the hand at the wrist: the elbow moves so the forearm runs on with the hand's line (the
+            // hand and the gun stay where they are).
+            // On a long gun the wrist moves less when the left arm would no longer reach the support point (the shotgun's
+            // pump: 3.4 cm short with the full move).
+            if (gripFingerBones != null && gripFingerBones[6] != null)
+            {
+                Quaternion upper0 = rightUpper.localRotation, lower0 = rightLower.localRotation, hand0 = hand.localRotation;
+                float leftArm = leftGrip != null && leftUpper != null && leftLower != null && leftHand != null
+                    ? Vector3.Distance(leftUpper.position, leftLower.position) + Vector3.Distance(leftLower.position, leftHand.position) : 0f;
+                foreach (float shift in WristShifts)
+                {
+                    rightUpper.localRotation = upper0; rightLower.localRotation = lower0; hand.localRotation = hand0;
+                    WristBend = StraightenWrist(rightUpper, rightLower, hand, gripFingerBones[6], shift);
+                    PlaceGun();
+                    if (leftArm <= 0f || Vector3.Distance(leftUpper.position, leftGrip.position) <= leftArm + LeftReachSpare) break;
+                }
             }
             LastAim = muzzle.forward;
             RightGap = 0f;
