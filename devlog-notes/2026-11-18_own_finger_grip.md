@@ -91,6 +91,7 @@ On the rifle, the shotgun and the grenade launcher the left hand now has its own
     sheet `own_grip_in_game.jpg` shows `bot_041804`. It has no knife shot,
     because the scalpel has the NoAI mark.
 - The run before the reach steps: 25 of 26. `soldier_shotgun_hold` failed: the left wrist was 3.4 cm off the pump.
+- PlayMode after the support grip: 89 of 89 (`runs/20261118-042045-test-playmode-80105`).
 - With the support grip, at the default difficulty (150 %): 24 of 26 (`runs/20261118-041804-play-79513`). Every gun
   hold passes, every left wrist 0.000 m from its target. The two fails are the shield soldier (see Open).
 
