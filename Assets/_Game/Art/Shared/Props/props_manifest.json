@@ -1736,7 +1736,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.048,
-     "smoothness_mean": 0.566,
+     "smoothness_mean": 0.567,
      "bump_scale": 1.0
     },
     {
@@ -1763,7 +1763,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.087,
-     "smoothness_mean": 0.406,
+     "smoothness_mean": 0.407,
      "bump_scale": 1.0
     },
     {
@@ -2398,8 +2398,8 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 0.565,
-     "smoothness_mean": 0.742,
+     "metal_mean": 0.567,
+     "smoothness_mean": 0.743,
      "bump_scale": 1.0,
      "emission": [
       1.0,
@@ -2460,7 +2460,7 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 0.484,
+     "metal_mean": 0.486,
      "smoothness_mean": 0.697,
      "bump_scale": 1.0
     }
@@ -3801,7 +3801,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.8742097020149231,
      "smoothness": 0.9335005655884743
@@ -3883,7 +3883,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.127,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     },
     {
      "name": "M_Shared_gt_coupe_ucb_lights_and_glass_tra",
@@ -4046,8 +4046,8 @@
      "smoothness": 0.08690744638442993
     }
    ],
-   "note": "",
-   "double_sided": false
+   "note": "The screen faces +z (the front) with turn 90: -90 showed the back (2026-11-18). double_sided: the screen quad of the source faces into the monitor, so Unity culled it (a black screen, 2026-11-18).",
+   "double_sided": true
   },
   {
    "thing": "laptop",
@@ -4163,7 +4163,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.6069973111152649,
      "smoothness": 0.892971359193325
@@ -4317,7 +4317,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.113,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     }
    ],
    "note": "T51 round 217: an armoured police truck, 6.3 m as made; the revolver patch of the soldiers on both sides of the box (Bruno, 2026-11-17)",
@@ -5471,7 +5471,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.0,
-     "smoothness_mean": 0.195,
+     "smoothness_mean": 0.193,
      "bump_scale": 1.0
     }
    ],
@@ -6313,7 +6313,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.7831146121025085,
      "smoothness": 0.892971359193325
@@ -6464,7 +6464,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.113,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     }
    ],
    "note": "T51 round 8 (round 253): 3.85 m",
@@ -6641,7 +6641,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.127,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     },
     {
      "name": "M_Shared_car_wagon_carbadges_misc_u",
@@ -6660,7 +6660,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.7648955583572388,
      "smoothness": 0.892971359193325
@@ -7478,6 +7478,375 @@
    "double_sided": false
   },
   {
+   "thing": "chips_bags",
+   "code": "P77b",
+   "group": "chips_bags",
+   "source": "P77b/P77b_3b3a1f7654a5447eb25c9845152cfc89.glb",
+   "fbx": "chips_bags/SM_Shared_chips_bags.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 680,
+   "tris": 680,
+   "budget": 8000,
+   "size_m": [
+    1.233,
+    0.101,
+    0.725
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_chips_bags_bbq_wavy",
+     "stem": "chips_bags_bbq_wavy",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_bbq_wavy_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_bbq_wavy_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_cheddar",
+     "stem": "chips_bags_cheddar",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_cheddar_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_cheddar_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_chile_limon",
+     "stem": "chips_bags_chile_limon",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_chile_limon_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_chile_limon_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_originals",
+     "stem": "chips_bags_originals",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_originals_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_originals_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_classic_less_salt",
+     "stem": "chips_bags_classic_less_salt",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_classic_less_salt_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_classic_less_salt_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_dill_pickle",
+     "stem": "chips_bags_dill_pickle",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_dill_pickle_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_dill_pickle_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_flaming_hot",
+     "stem": "chips_bags_flaming_hot",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_flaming_hot_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_flaming_hot_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_honey_bbq",
+     "stem": "chips_bags_honey_bbq",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_honey_bbq_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_honey_bbq_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_ranch_wavy",
+     "stem": "chips_bags_ranch_wavy",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_ranch_wavy_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_ranch_wavy_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_chips_bags_sweet_bbq",
+     "stem": "chips_bags_sweet_bbq",
+     "maps": {
+      "BaseColor": "T_Shared_chips_bags_sweet_bbq_BaseColor.png",
+      "Normal": "T_Shared_chips_bags_sweet_bbq_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.17888545989990234,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 8 (round 253): ten flavours; the real brand greeked before the import",
+   "double_sided": false
+  },
+  {
+   "thing": "soda_can",
+   "code": "P77c",
+   "group": "soda_can",
+   "source": "P77c/P77c_aaa11e57064848268d701a3586792d0d.glb",
+   "fbx": "soda_can/SM_Shared_soda_can.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.037428,
+   "tris_source": 3290,
+   "tris": 3290,
+   "budget": 8000,
+   "size_m": [
+    0.068,
+    0.068,
+    0.122
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_soda_can",
+     "stem": "soda_can",
+     "maps": {
+      "BaseColor": "T_Shared_soda_can_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_soda_can_MetallicSmoothness.png",
+      "Normal": "T_Shared_soda_can_Normal.png",
+      "Occlusion": "T_Shared_soda_can_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.147,
+     "smoothness_mean": 0.278,
+     "bump_scale": 0.44484850764274597
+    }
+   ],
+   "note": "T51 round 8 (round 253): the real brand greeked before the import",
+   "double_sided": false
+  },
+  {
+   "thing": "arcade_machine",
+   "code": "P84a",
+   "group": "arcade_machine",
+   "source": "P84a/P84a_4a4685318d234aa5a88b4a2a8a7c5735.glb",
+   "fbx": "arcade_machine/SM_Shared_arcade_machine.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.008907,
+   "tris_source": 4098,
+   "tris": 4098,
+   "budget": 8000,
+   "size_m": [
+    0.847,
+    1.138,
+    1.8
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_arcade_machine",
+     "stem": "arcade_machine",
+     "maps": {
+      "BaseColor": "T_Shared_arcade_machine_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_arcade_machine_MetallicSmoothness.png",
+      "Normal": "T_Shared_arcade_machine_Normal.png",
+      "Occlusion": "T_Shared_arcade_machine_Occlusion.png",
+      "Emission": "T_Shared_arcade_machine_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.012,
+     "smoothness_mean": 0.631,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "T51 round 8 (round 253): a fan model of a real cabinet; its art replaced before the import; Bruno places it",
+   "double_sided": false
+  },
+  {
    "thing": "car_sedan",
    "code": "P74a",
    "group": "car_sedan",
@@ -7534,7 +7903,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.740603506565094,
      "smoothness": 0.892971359193325
@@ -7685,7 +8054,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.127,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     }
    ],
    "note": "T51 round 8, added (round 255): 5.17 m",
@@ -7748,7 +8117,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.8316986560821533,
      "smoothness": 0.892971359193325
@@ -7899,7 +8268,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.127,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     }
    ],
    "note": "T51 round 8, added (round 255): 5.86 m long, 2.84 m high",
@@ -7962,7 +8331,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.6252163052558899,
      "smoothness": 0.892971359193325
@@ -8113,7 +8482,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.127,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     }
    ],
    "note": "T51 round 8, added (round 258): 4.36 m",
@@ -8176,7 +8545,7 @@
       1,
       1
      ],
-     "alpha_mode": "transparent",
+     "alpha_mode": "cutout",
      "alpha": 1.0,
      "metallic": 0.7163114547729492,
      "smoothness": 0.892971359193325
@@ -8327,7 +8696,7 @@
      "metallic": 1.0,
      "smoothness": 1.0,
      "metal_mean": 0.113,
-     "smoothness_mean": 0.406
+     "smoothness_mean": 0.405
     }
    ],
    "note": "T51 round 8, added (round 258): 4.29 m",
@@ -9079,7 +9448,7 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 0.005,
+     "metal_mean": 0.001,
      "smoothness_mean": 0.357,
      "bump_scale": 1.0
     }

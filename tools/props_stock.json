@@ -14,7 +14,8 @@
   "mount: floor (the pivot at the floor centre), wall (the floor centre of the back face), ceiling (the top centre), source (the origin of the source file stays).",
   "paint: changes of colour, plates and decals after the Blender step (tools/props_paint.py; its docstring has the rule forms).",
   "path: a model of our own outside the downloads (a T54 unique prop), with own: true (no credit line).",
-  "upright: turn the mesh so its long axis points up, before the scale (a model that leans in its source)."
+  "upright: turn the mesh so its long axis points up, before the scale (a model that leans in its source).",
+  "rename_parts: {\"old\": \"new\"} text replaced in the material part names (a real brand in a source name, the brand pass of round 270)."
  ],
  "props": [
   {
@@ -111,6 +112,15 @@
    "scale": [
     "z",
     0.45
+   ],
+   "paint": [
+    {
+     "stem": "desktop_computer",
+     "base_image": "brand_pass/desktop_computer/image_0_0.png",
+     "maps": {
+      "emission": "brand_pass/desktop_computer/image_2_3.png"
+     }
+    }
    ]
   },
   {
@@ -237,7 +247,27 @@
     "x",
     1.96
    ],
-   "note": "T51 round 226: a clean mattress, 0.90 x 0.16 x 1.96 m"
+   "note": "T51 round 226: a clean mattress, 0.90 x 0.16 x 1.96 m",
+   "paint": [
+    {
+     "stem": "mattress_material",
+     "base_image": "brand_pass/mattress/image_0_0.png",
+     "maps": {
+      "metallic": "brand_pass/mattress/image_1_1.png",
+      "normal": "brand_pass/mattress/image_2_2.png",
+      "roughness": "brand_pass/mattress/image_1_1.png"
+     }
+    },
+    {
+     "stem": "mattress_material_1",
+     "base_image": "brand_pass/mattress/image_3_3.png",
+     "maps": {
+      "metallic": "brand_pass/mattress/image_4_4.png",
+      "normal": "brand_pass/mattress/image_5_5.png",
+      "roughness": "brand_pass/mattress/image_4_4.png"
+     }
+    }
+   ]
   },
   {
    "thing": "clothes_rack",
@@ -311,6 +341,29 @@
    "scale": [
     "z",
     0.36
+   ],
+   "paint": [
+    {
+     "stem": "coffee_maker_base",
+     "base_image": "brand_pass/coffee_maker/image_6_0.png",
+     "maps": {
+      "emission": "brand_pass/coffee_maker/image_8_3.png",
+      "metallic": "brand_pass/coffee_maker/image_7_1.png",
+      "normal": "brand_pass/coffee_maker/image_9_2.png",
+      "occlusion": "brand_pass/coffee_maker/image_7_1.png",
+      "roughness": "brand_pass/coffee_maker/image_7_1.png"
+     }
+    },
+    {
+     "stem": "coffee_maker_kanne",
+     "base_image": "brand_pass/coffee_maker/image_0_7.png",
+     "maps": {
+      "metallic": "brand_pass/coffee_maker/image_1_8.png",
+      "normal": "brand_pass/coffee_maker/image_2_9.png",
+      "occlusion": "brand_pass/coffee_maker/image_1_8.png",
+      "roughness": "brand_pass/coffee_maker/image_1_8.png"
+     }
+    }
    ]
   },
   {
@@ -410,6 +463,19 @@
    "scale": [
     "z",
     0.6
+   ],
+   "paint": [
+    {
+     "stem": "radio",
+     "base_image": "brand_pass/radio/image_0_0.png",
+     "maps": {
+      "emission": "brand_pass/radio/image_2_3.png",
+      "metallic": "brand_pass/radio/image_1_1.png",
+      "normal": "brand_pass/radio/image_3_2.png",
+      "occlusion": "brand_pass/radio/image_1_1.png",
+      "roughness": "brand_pass/radio/image_1_1.png"
+     }
+    }
    ]
   },
   {
@@ -531,6 +597,10 @@
    "budget": 10000,
    "paint": [
     {
+     "stem": "gt_coupe_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/gt_coupe_badges.png"
+    },
+    {
      "stem": "gt_coupe_cheetah84_bodymat",
      "base_value": [
       0.015,
@@ -549,6 +619,15 @@
       0.25
      ],
      "flip_v": true
+    },
+    {
+     "stem": "gt_coupe_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
     }
    ],
    "note": "Stevens' car, the Corvo (LORE): black, the plate HUMAN (Bruno, 2026-11-17)"
@@ -560,7 +639,18 @@
    "scale": [
     "z",
     0.45
-   ]
+   ],
+   "paint": [
+    {
+     "stem": "monitor_screen",
+     "base_image": "brand_pass/monitor/image_0_0.png",
+     "maps": {
+      "emission": "brand_pass/monitor/image_0_0.png"
+     }
+    }
+   ],
+   "note": "The screen faces +z (the front) with turn 90: -90 showed the back (2026-11-18). double_sided: the screen quad of the source faces into the monitor, so Unity culled it (a black screen, 2026-11-18).",
+   "double_sided": true
   },
   {
    "thing": "laptop",
@@ -572,6 +662,15 @@
    "scale": [
     "y",
     0.35
+   ],
+   "paint": [
+    {
+     "stem": "laptop",
+     "base_image": "brand_pass/laptop/image_0_0.png",
+     "maps": {
+      "emission": "brand_pass/laptop/image_2_3.png"
+     }
+    }
    ]
   },
   {
@@ -582,6 +681,10 @@
    "budget": 10000,
    "note": "T51 round 217: an armoured police truck, 6.3 m as made; the revolver patch of the soldiers on both sides of the box (Bruno, 2026-11-17)",
    "paint": [
+    {
+     "stem": "armoured_van_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/armoured_van_badges.png"
+    },
     {
      "stem": "armoured_van_md84armored_bodymat",
      "decal": "revolver_patch.png",
@@ -616,6 +719,15 @@
        ]
       }
      ]
+    },
+    {
+     "stem": "armoured_van_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
     }
    ]
   },
@@ -788,7 +900,18 @@
    "thing": "archive_boxes",
    "code": "P66a",
    "scale": 1,
-   "note": "T51 round 6 (rounds 243 and 245): a pile of 11 boxes. NoAI mark"
+   "note": "T51 round 6 (rounds 243 and 245): a pile of 11 boxes. NoAI mark",
+   "paint": [
+    {
+     "stem": "archive_boxes",
+     "base_image": "brand_pass/archive_boxes/image_0_0.png",
+     "maps": {
+      "metallic": "brand_pass/archive_boxes/image_1_1.png",
+      "normal": "brand_pass/archive_boxes/image_2_2.png",
+      "roughness": "brand_pass/archive_boxes/image_1_1.png"
+     }
+    }
+   ]
   },
   {
    "thing": "lab_freezer",
@@ -853,6 +976,27 @@
    ],
    "note": "T51 round 6 (rounds 243 and 245): the source leans about 15 degrees: upright",
    "paint": [
+    {
+     "stem": "champagne_bottle",
+     "base_image": "brand_pass/champagne_bottle/image_0_0.png"
+    },
+    {
+     "stem": "champagne_bottle",
+     "recolour": [
+      {
+       "hue": [
+        10,
+        40
+       ],
+       "sat_min": 0.8,
+       "to": [
+        196,
+        160,
+        86
+       ]
+      }
+     ]
+    },
     {
      "stem": "champagne_bottle",
      "fill_clear": {
@@ -978,7 +1122,22 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 8 (round 253): 3.85 m"
+   "note": "T51 round 8 (round 253): 3.85 m",
+   "paint": [
+    {
+     "stem": "car_hatchback_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/car_hatchback_badges.png"
+    },
+    {
+     "stem": "car_hatchback_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
+    }
+   ]
   },
   {
    "thing": "car_wagon",
@@ -986,7 +1145,22 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 8 (round 253): 5.03 m"
+   "note": "T51 round 8 (round 253): 5.03 m",
+   "paint": [
+    {
+     "stem": "car_wagon_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/car_wagon_badges.png"
+    },
+    {
+     "stem": "car_wagon_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
+    }
+   ]
   },
   {
    "thing": "drinks_fridge",
@@ -996,7 +1170,16 @@
     2.0
    ],
    "note": "T51 round 8 (round 253): the glass door to the front",
-   "turn": 180
+   "turn": 180,
+   "paint": [
+    {
+     "stem": "drinks_fridge_lambert1",
+     "base_image": "brand_pass/drinks_fridge/image_4_4.png",
+     "maps": {
+      "emission": "brand_pass/drinks_fridge/image_2_3.png"
+     }
+    }
+   ]
   },
   {
    "thing": "snack_bags",
@@ -1005,7 +1188,21 @@
     "z",
     0.3
    ],
-   "note": "T51 round 8 (round 253): three bags; the labels get greeked"
+   "note": "T51 round 8 (round 253): three bags; the labels get greeked",
+   "paint": [
+    {
+     "stem": "snack_bags_package_01",
+     "base_image": "brand_pass/snack_bags/image_0_0.png"
+    },
+    {
+     "stem": "snack_bags_package_02",
+     "base_image": "brand_pass/snack_bags/image_1_1.png"
+    },
+    {
+     "stem": "snack_bags_package_03",
+     "base_image": "brand_pass/snack_bags/image_2_2.png"
+    }
+   ]
   },
   {
    "thing": "car_lift",
@@ -1027,7 +1224,16 @@
    "thing": "tyres",
    "code": "P80a",
    "scale": 1,
-   "note": "T51 round 8 (round 253): two truck wheels"
+   "note": "T51 round 8 (round 253): two truck wheels",
+   "paint": [
+    {
+     "stem": "tyres_tyre_sidewalls",
+     "base_image": "brand_pass/tyres/image_3_3.png",
+     "maps": {
+      "normal": "brand_pass/tyres/image_4_4.png"
+     }
+    }
+   ]
   },
   {
    "thing": "oil_drum",
@@ -1079,7 +1285,51 @@
    "code": "P77b",
    "scale": 1,
    "note": "T51 round 8 (round 253): ten flavours; the real brand greeked before the import",
-   "skip": "a real brand or the art of another game: it waits for the fictional brands of our own (Bruno, 2026-11-17); never import the source textures"
+   "paint": [
+    {
+     "stem": "chips_bags_bbq_wavy",
+     "base_image": "brand_pass/chips_bags/image_10_0.png"
+    },
+    {
+     "stem": "chips_bags_cheddar",
+     "base_image": "brand_pass/chips_bags/image_3_2.png"
+    },
+    {
+     "stem": "chips_bags_chile_limon",
+     "base_image": "brand_pass/chips_bags/image_4_3.png"
+    },
+    {
+     "stem": "chips_bags_originals",
+     "base_image": "brand_pass/chips_bags/image_0_4.png"
+    },
+    {
+     "stem": "chips_bags_classic_less_salt",
+     "base_image": "brand_pass/chips_bags/image_7_5.png"
+    },
+    {
+     "stem": "chips_bags_dill_pickle",
+     "base_image": "brand_pass/chips_bags/image_8_6.png"
+    },
+    {
+     "stem": "chips_bags_flaming_hot",
+     "base_image": "brand_pass/chips_bags/image_5_7.png"
+    },
+    {
+     "stem": "chips_bags_honey_bbq",
+     "base_image": "brand_pass/chips_bags/image_6_8.png"
+    },
+    {
+     "stem": "chips_bags_ranch_wavy",
+     "base_image": "brand_pass/chips_bags/image_9_9.png"
+    },
+    {
+     "stem": "chips_bags_sweet_bbq",
+     "base_image": "brand_pass/chips_bags/image_2_10.png"
+    }
+   ],
+   "rename_parts": {
+    "lays_": ""
+   }
   },
   {
    "thing": "soda_can",
@@ -1089,7 +1339,15 @@
     0.122
    ],
    "note": "T51 round 8 (round 253): the real brand greeked before the import",
-   "skip": "a real brand or the art of another game: it waits for the fictional brands of our own (Bruno, 2026-11-17); never import the source textures"
+   "paint": [
+    {
+     "stem": "soda_can",
+     "base_image": "brand_pass/soda_can/image_0_0.png",
+     "maps": {
+      "normal": "brand_pass/soda_can/image_2_2.png"
+     }
+    }
+   ]
   },
   {
    "thing": "arcade_machine",
@@ -1099,7 +1357,12 @@
     1.8
    ],
    "note": "T51 round 8 (round 253): a fan model of a real cabinet; its art replaced before the import; Bruno places it",
-   "skip": "a real brand or the art of another game: it waits for the fictional brands of our own (Bruno, 2026-11-17); never import the source textures"
+   "paint": [
+    {
+     "stem": "arcade_machine",
+     "base_image": "brand_pass/arcade_machine/image_0_0.png"
+    }
+   ]
   },
   {
    "thing": "car_sedan",
@@ -1108,7 +1371,22 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 8, added (round 255): 5.17 m"
+   "note": "T51 round 8, added (round 255): 5.17 m",
+   "paint": [
+    {
+     "stem": "car_sedan_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/car_sedan_badges.png"
+    },
+    {
+     "stem": "car_sedan_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
+    }
+   ]
   },
   {
    "thing": "box_truck",
@@ -1117,7 +1395,22 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 8, added (round 255): 5.86 m long, 2.84 m high"
+   "note": "T51 round 8, added (round 255): 5.86 m long, 2.84 m high",
+   "paint": [
+    {
+     "stem": "box_truck_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/box_truck_badges.png"
+    },
+    {
+     "stem": "box_truck_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
+    }
+   ]
   },
   {
    "thing": "car_compact",
@@ -1126,7 +1419,22 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 8, added (round 258): 4.36 m"
+   "note": "T51 round 8, added (round 258): 4.36 m",
+   "paint": [
+    {
+     "stem": "car_compact_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/car_compact_badges.png"
+    },
+    {
+     "stem": "car_compact_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
+    }
+   ]
   },
   {
    "thing": "car_suv",
@@ -1135,7 +1443,22 @@
    "turn": -90,
    "scale": 1,
    "budget": 10000,
-   "note": "T51 round 8, added (round 258): 4.29 m"
+   "note": "T51 round 8, added (round 258): 4.29 m",
+   "paint": [
+    {
+     "stem": "car_suv_carbadges_misc_u",
+     "base_image": "brand_pass/car_badges/car_suv_badges.png"
+    },
+    {
+     "stem": "car_suv_rb1c_tire_1k",
+     "base_image": "brand_pass/car_tyre/image_8_8.png",
+     "maps": {
+      "metallic": "brand_pass/car_tyre/image_9_9.png",
+      "occlusion": "brand_pass/car_tyre/image_9_9.png",
+      "roughness": "brand_pass/car_tyre/image_9_9.png"
+     }
+    }
+   ]
   },
   {
    "thing": "restaurant_table",
@@ -1272,7 +1595,18 @@
     "max",
     0.32
    ],
-   "note": "T51 round 9 (round 262): A4, it lies flat"
+   "note": "T51 round 9 (round 262): A4, it lies flat",
+   "paint": [
+    {
+     "stem": "folder_folder_1shape",
+     "base_image": "brand_pass/folder/image_3_3.png",
+     "maps": {
+      "metallic": "brand_pass/folder/image_4_4.png",
+      "normal": "brand_pass/folder/image_5_5.png",
+      "roughness": "brand_pass/folder/image_4_4.png"
+     }
+    }
+   ]
   },
   {
    "thing": "queue_barrier",

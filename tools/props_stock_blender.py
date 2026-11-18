@@ -401,6 +401,8 @@ def build(prop):
             mat = bpy.data.materials.new("none")
             s.material = mat
         part = clean_name(mat.name) if many else ""
+        for old, new in prop.get("rename_parts", {}).items():  # a real brand in a source material name goes
+            part = part.replace(old, new).strip("_")
         while many and part in taken:
             part += "_" + str(i)
         taken.add(part)

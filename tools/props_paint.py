@@ -25,6 +25,11 @@ rules of tools/props_stock.json and changes <work>/<thing>/maps.json and its pic
       model's second UV set (no lightmap UV), which the shader reads (the T54 server rack).
   {"stem": ..., "alpha_image": "<path>"}
       a picture the source file does not name becomes the alpha (grey levels) of the material (the Poly Haven fern).
+  {"stem": ..., "base_image": "<path>", "maps": {"normal": "<path>", "metallic": "<path>", ...}}
+      the base picture becomes this file, a repaint of the source map with the same UV layout (the brand pass of
+      round 270: our own brands, or the real brand painted out). A relative path is in tools/props_paint/. If the
+      material takes its alpha from the base picture, the alpha follows the new file. "maps" swaps the picture of
+      other slots the same way (an embossed logo in the normal map); each slot keeps its channel.
 
 It always starts from the source picture (maps.json keeps it as "source_image"), so a second run gives the same file.
 Usage: python3 -I tools/props_paint.py <work>
@@ -42,9 +47,10 @@ FONT = os.path.join(TOOLS, "..", "Assets", "_Game", "Resources", "UI", "Fonts", 
 
 
 def source(folder, slot):
-    """The source picture of a slot, as Blender exported it (never a painted copy)."""
+    """The source picture of a slot, as Blender exported it (never a painted copy), or the repaint of a base_image
+    rule earlier in the list (its "chain"), so a later rule (a recolour, a fill) paints on top of the repaint."""
     slot.setdefault("source_image", slot["image"])
-    return Image.open(os.path.join(folder, slot["source_image"])).convert("RGBA")
+    return Image.open(os.path.join(folder, slot.get("chain") or slot["source_image"])).convert("RGBA")
 
 
 def plate(folder, m, rule):
@@ -173,6 +179,40 @@ def decal(folder, m, rule):
     base["image"] = out
 
 
+def base_image(folder, m, path):
+    """Swaps the base picture of a material for a repainted file of the same size and UV layout."""
+    base = m["base"]
+    src = os.path.join(TOOLS, "props_paint", os.path.expanduser(path))
+    old = source(folder, base)
+    new = Image.open(src)
+    if new.size != old.size:
+        raise SystemExit(f"[props_paint] {src}: {new.size}, the source map is {old.size} (the UV layout must match)")
+    out = f"painted_{m['stem']}.png"
+    chain = f"chain_{m['stem']}.png"
+    new.save(os.path.join(folder, out))
+    new.save(os.path.join(folder, chain))
+    base["chain"] = chain
+    alpha = m.get("alpha") or {}
+    if alpha.get("image") and alpha.get("image") in (base["source_image"], base["image"]):
+        alpha.setdefault("source_image", alpha["image"])
+        alpha["image"] = out
+    base["image"] = out
+
+
+def slot_image(folder, m, slot, path):
+    """Swaps the picture of another slot (normal, metallic, roughness, occlusion, emission) for a repainted file."""
+    v = m[slot]
+    v.setdefault("source_image", v["image"])
+    src = os.path.join(TOOLS, "props_paint", os.path.expanduser(path))
+    old = Image.open(os.path.join(folder, v["source_image"]))
+    new = Image.open(src)
+    if new.size != old.size:
+        raise SystemExit(f"[props_paint] {src}: {new.size}, the source map is {old.size} (the UV layout must match)")
+    out = "painted_" + os.path.splitext(os.path.basename(path))[0] + "_" + os.path.basename(os.path.dirname(path)) + ".png"
+    new.save(os.path.join(folder, out))
+    v["image"] = out
+
+
 def main():
     with open(os.path.join(TOOLS, "props_stock.json")) as f:
         rules = {p["thing"]: p["paint"] for p in json.load(f)["props"] if p.get("paint")}
@@ -213,11 +253,18 @@ def main():
                 plate(folder, m, rule)
             elif "decal" in rule:
                 decal(folder, m, rule)
+            elif "base_image" in rule:
+                base_image(folder, m, rule["base_image"])
+                for slot, slot_path in rule.get("maps", {}).items():
+                    slot_image(folder, m, slot, slot_path)
             elif "alpha_image" in rule:
                 src = os.path.expanduser(rule["alpha_image"])
                 out = "painted_alpha_" + os.path.basename(src)
                 Image.open(src).convert("L").save(os.path.join(folder, out))
                 m["alpha"] = {"image": out, "channel": "Red", "factor": [1.0], "ops": []}
+            b = m.get("base") or {}
+            if str(b.get("image", "")).startswith("painted_"):  # the next rule paints on top of this one
+                b["chain"] = b["image"]
             print(f"[props_paint] {thing}: {rule['stem']} " + ", ".join(k for k in rule if k != "stem"))
         with open(path, "w") as f:
             json.dump(rec, f, indent=1)
