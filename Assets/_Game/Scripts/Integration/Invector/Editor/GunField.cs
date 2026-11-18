@@ -12,7 +12,7 @@ namespace GlorifiedBody.Integration.Invector.Build
     public sealed class GunField
     {
         private const float Cell = 0.004f, Reach = 0.03f; // metres: the grid step, and how far from a face the distance is exact
-        private static readonly Vector3 Low = new Vector3(-0.07f, -0.07f, -0.17f), High = new Vector3(0.07f, 0.19f, 0.23f);
+        private static readonly Vector3 Low = new Vector3(-0.07f, -0.07f, -0.17f), High = new Vector3(0.07f, 0.19f, 0.46f); // to the support points (leftHandIK, up to 37 cm along)
         private readonly int nx, ny, nz;
         private readonly float[] distance;
 
@@ -87,6 +87,18 @@ namespace GlorifiedBody.Integration.Invector.Build
         }
 
         private int Index(int x, int y, int z) => (x * ny + y) * nz + z;
+
+        /// <summary>The support point (the gun's leftHandIK) in the gun's frame, and its turn there; HasSupport is false without one.</summary>
+        public bool HasSupport { get; private set; }
+        public Vector3 Support { get; private set; }
+        public Quaternion SupportTurn { get; private set; }
+
+        public void SetSupport(Vector3 point, Quaternion turn)
+        {
+            HasSupport = true;
+            Support = point;
+            SupportTurn = turn;
+        }
 
         /// <summary>Metres from the point to the gun's surface (below zero inside), blended between the grid's cells. Far away: Reach.</summary>
         public float Distance(Vector3 p)

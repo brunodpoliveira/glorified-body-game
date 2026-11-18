@@ -61,6 +61,22 @@ launchers share set 3. But each stock gun has its own grip and its own trigger.
 
 The power armour keeps the grip of the vBot. Its own gun is not modelled yet (Bruno, 2026-11-18).
 
+## 3. The left hand under the fore-end (HoldCalibration.SupportGrip)
+
+On the rifle, the shotgun and the grenade launcher the left hand now has its own support grip:
+
+- The palm lies under the fore-end at the support point (`leftHandIK`). It faces up and about 19 degrees to the right.
+  The fingers point forward and a little to the right (PROPOSED).
+- The wrist goes where that palm needs it: `HoldOffsets.leftOffset`, from `leftHandIK` in the axes of the gun.
+  `leftEuler` holds the turn of the hand.
+- The fingers come from the same search as the right hand (`HoldOffsets.leftFingers`): up the right side of the
+  fore-end, the tips over its bottom, the thumb along its left side.
+- `EnemyGun.LeftOnGrip` applies the place, the turn and the fingers.
+- With the clip fingers the left hand hung under the fore-end like a claw. The first search let the fingers bend at
+  most 40 degrees one way, so they bent away from the gun. The search now goes 90 degrees each way.
+- The gas launcher keeps the left turn of the vBot: its front grip stands upright, and a palm under it looked wrong.
+- The two-hand pistol of the lab worker keeps it too: that left hand cups the right hand, not a fore-end.
+
 ## Proof
 
 - Close-ups in the calibration frame, in `hold_baseline_2026-11-18/`:
@@ -71,14 +87,23 @@ The power armour keeps the grip of the vBot. Its own gun is not modelled yet (Br
 - Bot `holds` (AI TEST): PASS, 26 of 26 (`runs/20261118-033408-play-69997`).
   - Each gun sits 0.0 degrees and 0.000 m from its grip. Each barrel is within 1.6 degrees of the aim.
   - Each left wrist sits 0.000 m from its support point.
-  - The shots: `hold_baseline_2026-11-18/bot_033408/`. The sheet: `own_grip_in_game.jpg`. The sheet has no knife shot,
+  - The shots: `hold_baseline_2026-11-18/bot_033408/` (right hands only) and `bot_041804/` (with the support grip). The
+    sheet `own_grip_in_game.jpg` shows `bot_041804`. It has no knife shot,
     because the scalpel has the NoAI mark.
 - The run before the reach steps: 25 of 26. `soldier_shotgun_hold` failed: the left wrist was 3.4 cm off the pump.
+- With the support grip, at the default difficulty (150 %): 24 of 26 (`runs/20261118-041804-play-79513`). Every gun
+  hold passes, every left wrist 0.000 m from its target. The two fails are the shield soldier (see Open).
 
 ## Open
 
-- The left hand. The support hand of the long guns and of the two-hand pistol of the lab worker still uses the turn of
-  the vBot on `leftHandIK`. Its fingers come from the clip.
+- The left hand on the gas launcher (an upright front grip) and on the two-hand pistol of the lab worker (a cup round
+  the right hand): the turn of the vBot and the fingers of the clip.
+- The shield soldier at the default difficulty. The default preset (150 %) turns on CROSSFIRE ("two enemies fire at a
+  time"). Then the shield soldier joins a fire team and fires suppression at a point behind him. His chest turns 147
+  degrees and the gun points back (`soldier_shield_hold` FAIL, `soldier_shield_aim_clear` FAIL: the right forearm
+  goes through the shield). The bot passed before because the saved difficulty was 100 %. The PlayMode tests
+  (`EnemyAiTests`) set the default preset at their end, so the bot now runs at 150 %. The same fail comes with the
+  hold asset of the commit before, so the grip is not the cause. Not fixed.
 - The thumb misses its target point by 2 to 8 cm. In the close-ups it lies along the left side of the grip.
 - The wrist of the grenade launcher stays at 32 degrees. Its short grip sits 6 cm behind the trigger.
 - The wrist of the shotgun stays at 41 degrees. The left arm cannot reach the pump when the gun moves forward.

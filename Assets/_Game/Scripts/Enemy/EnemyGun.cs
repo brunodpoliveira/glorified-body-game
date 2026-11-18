@@ -186,6 +186,11 @@ namespace GlorifiedBody.Enemy
                         gripFingerBones = new Transform[HoldOffsets.GripFingers.Length];
                         for (int i = 0; i < gripFingerBones.Length; i++) gripFingerBones[i] = animator.GetBoneTransform(HoldOffsets.GripFingers[i]);
                     }
+                    if (hold != null && hold.leftFingers != null && hold.leftFingers.Length == HoldOffsets.GripFingersLeft.Length)
+                    {
+                        leftFingerBones = new Transform[HoldOffsets.GripFingersLeft.Length];
+                        for (int i = 0; i < leftFingerBones.Length; i++) leftFingerBones[i] = animator.GetBoneTransform(HoldOffsets.GripFingersLeft[i]);
+                    }
                 }
                 // The knife (2026-11-17, Bruno: "Yes, fix them first"): Invector's sword grip and sword poses, when measured.
                 if (shooter.WeaponKind == DummyShooter.Weapon.Knife)
@@ -647,6 +652,7 @@ namespace GlorifiedBody.Enemy
 
         private Transform aimSpine;
         private Transform[] gripFingerBones; // the right hand's fingers of the own grip (HoldOffsets.GripFingers), else null
+        private Transform[] leftFingerBones; // the left hand's fingers of the own support grip (HoldOffsets.GripFingersLeft), else null
         private vIKSolver leftIK;
         private float clipWeight;
         private const float MaxAimYaw = 45f, MaxAimPitch = 60f; // degrees the chest turns to the aim point, PROPOSED
@@ -785,7 +791,7 @@ namespace GlorifiedBody.Enemy
         private void LeftOnGrip()
         {
             if (FreeHandTo != null) return; // the escort's hand is on the civilian (FreeHand)
-            Vector3 target = leftGrip.position + gun.rotation * hold.tuneLeftOffset;
+            Vector3 target = leftGrip.position + gun.rotation * (hold.leftOffset + hold.tuneLeftOffset);
             LeftArm = Vector3.Distance(leftUpper.position, leftLower.position) + Vector3.Distance(leftLower.position, leftHand.position);
             LeftReach = Vector3.Distance(leftUpper.position, target);
             LeftShoulderTurn = Protract(leftClavicle, leftUpper, LeftArm, target);
@@ -793,6 +799,10 @@ namespace GlorifiedBody.Enemy
             leftIK.SetIKWeight(1f);
             leftIK.SetIKPosition(target);
             leftIK.SetIKRotation(hold.LeftHand(leftGrip.rotation));
+            // The fingers round the fore-end (HoldCalibration.SupportGrip): the palm under it, the fingers up its right side.
+            if (leftFingerBones != null)
+                for (int i = 0; i < leftFingerBones.Length; i++)
+                    if (leftFingerBones[i] != null) leftFingerBones[i].localRotation = hold.leftFingers[i];
             LeftGap = Vector3.Distance(leftHand.position, target);
             LeftGripAlong = Vector3.Dot(leftGrip.position - gun.position, muzzle.forward);
         }

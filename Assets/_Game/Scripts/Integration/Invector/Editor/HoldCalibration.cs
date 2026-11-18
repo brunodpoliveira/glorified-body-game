@@ -131,6 +131,8 @@ namespace GlorifiedBody.Integration.Invector.Build
                 string own = "";
                 entry.handEuler = Vector3.zero;
                 entry.gripFingers = null;
+                entry.leftFingers = null;
+                entry.leftOffset = Vector3.zero;
                 if (kind != null && Shapes.TryGetValue(weapon, out GunShape shape) && FingerGrip(u, shape, out Vector3 gunAt, out Quaternion gunTurn, out string fit)
                     && FieldOf(kind) is GunField field)
                 {
@@ -148,7 +150,19 @@ namespace GlorifiedBody.Integration.Invector.Build
                     Vector3 gunFromHand = gunAt - uHand.position;
                     uHand.rotation = turnHand * uHand.rotation;
                     entry.gripFingers = FingerPose(u, shape, field, uHand.position + turnHand * gunFromHand, vGun.transform.rotation, out string fingers);
-                    own = $"; OWN GRIP from the fingers: {fit}; {fingers}; the hand turns {turnAngle:0} deg at the wrist to Invector's aim (the wrist bend {Vector3.Angle(foreLine, handLine):0} -> {Vector3.Angle(foreLine, turnHand * handLine):0} deg)";
+                    entry.leftOffset = Vector3.zero;
+                    entry.leftFingers = null;
+                    string supportLog = "";
+                    // The two-hand pistol (the lab worker): the left hand cups the right one, not a fore-end. It keeps the vBot's turn.
+                    string supportLine = field.HasSupport ? "" : "no support point";
+                    // The gas launcher has an upright front grip: a palm under it looks wrong. It keeps the vBot's turn too (OPEN).
+                    if (field.HasSupport && weapon != "Pistol" && weapon != "GasLauncher" && SupportGrip(u, shape, field, entry, out supportLine)) supportLog = "; " + supportLine;
+                    else
+                    {
+                        supportLog = $"; SUPPORT NONE ({supportLine})";
+                        if (field.HasSupport) { entry.leftEuler = (Quaternion.Inverse(vLeft.rotation) * uLeft.rotation).eulerAngles; entry.leftOffset = Vector3.zero; }
+                    }
+                    own = $"; OWN GRIP from the fingers: {fit}; {fingers}{supportLog}; the hand turns {turnAngle:0} deg at the wrist to Invector's aim (the wrist bend {Vector3.Angle(foreLine, handLine):0} -> {Vector3.Angle(foreLine, turnHand * handLine):0} deg)";
                 }
                 line = $"{classId} {upperBody} {weapon} ({clipName}): grip {entry.gripOffset} forearms, turn {entry.gripEuler}, left {entry.leftEuler}; " +
                        $"the hand bones differ by {Quaternion.Angle(vHand.rotation, uHand.rotation):0.0} deg (right) and {Quaternion.Angle(vLeft.rotation, uLeft.rotation):0.0} deg (left){own}";
@@ -238,12 +252,59 @@ namespace GlorifiedBody.Integration.Invector.Build
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
                 EnemyGun enemyGun = go.GetComponentInChildren<EnemyGun>(true);
                 Transform gun = enemyGun != null ? new SerializedObject(enemyGun).FindProperty("gun").objectReferenceValue as Transform : null;
-                if (gun != null) field = GunField.Build(gun);
+                if (gun != null)
+                {
+                    field = GunField.Build(gun);
+                    Transform left = FindDeep(gun, "leftHandIK");
+                    if (left != null) field.SetSupport(Quaternion.Inverse(gun.rotation) * (left.position - gun.position), Quaternion.Inverse(gun.rotation) * left.rotation);
+                }
                 Object.DestroyImmediate(go);
             }
             Fields[kind] = field;
             return field;
         }
+
+        /// <summary>
+        /// Our own support grip for the left hand (T55, 2026-11-18): the palm under the fore-end at the support point
+        /// (leftHandIK), facing up and a little to the right; the hand's line forward and a little to the right; then the
+        /// fingers up the fore-end's right side and the thumb along its left side (FingerPose). Fills the entry's leftOffset,
+        /// leftEuler and leftFingers. False with no support point, no fore-end under it, or no finger bones.
+        /// </summary>
+        private static bool SupportGrip(Animator a, GunShape shape, GunField field, HoldOffsets.Entry entry, out string log)
+        {
+            log = "";
+            if (field == null || !field.HasSupport) return false;
+            Transform hand = a.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform i1 = a.GetBoneTransform(HumanBodyBones.LeftIndexProximal), m1 = a.GetBoneTransform(HumanBodyBones.LeftMiddleProximal);
+            Transform r1 = a.GetBoneTransform(HumanBodyBones.LeftRingProximal), l1 = a.GetBoneTransform(HumanBodyBones.LeftLittleProximal);
+            if (hand == null || i1 == null || m1 == null || r1 == null || l1 == null) return false;
+            Vector3 support = field.Support;
+            float bottom = float.NaN;
+            for (float y = support.y; y < support.y + 0.20f; y += 0.002f)
+                if (field.Distance(new Vector3(0f, y, support.z)) <= 0.003f) { bottom = y; break; } // a thin shell (the handguard) reads a little over zero
+            if (float.IsNaN(bottom)) { log = "no fore-end over the support point"; return false; }
+            Vector3 along = (m1.position - hand.position).normalized;
+            Vector3 palm = Vector3.Cross(i1.position - l1.position, along).normalized;
+            Quaternion frameLocal = Quaternion.Inverse(hand.rotation) * Quaternion.LookRotation(along, palm); // the hand's own frame in the bone
+            Vector3 up = new Vector3(SupportPalmRight, 1f, 0f).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(new Vector3(SupportFingersRight, 0f, 1f), up).normalized;
+            Quaternion handInGun = Quaternion.LookRotation(forward, up) * Quaternion.Inverse(frameLocal);
+            Vector3 knuckles = (i1.position + m1.position + r1.position + l1.position) * 0.25f;
+            Vector3 palmMiddle = Quaternion.Inverse(hand.rotation) * ((hand.position + knuckles) * 0.5f + palm * PalmSkin - hand.position);
+            Vector3 wrist = new Vector3(0f, bottom, support.z) - handInGun * palmMiddle;
+            entry.leftOffset = wrist - support;
+            entry.leftEuler = (Quaternion.Inverse(field.SupportTurn) * handInGun).eulerAngles;
+            // The fingers in a gun frame round the hand where it stands: the hand's bone gets its turn in that frame.
+            Quaternion gunTurn = hand.rotation * Quaternion.Inverse(handInGun);
+            Vector3 gunAt = hand.position - gunTurn * wrist;
+            entry.leftFingers = FingerPose(a, shape, field, gunAt, gunTurn, out string fingers, true, bottom);
+            log = $"SUPPORT: the fore-end's bottom {bottom * 100f:0.0} cm at z {support.z * 100f:0.0} cm, the wrist {(entry.leftOffset * 100f).ToString("F1")} cm from leftHandIK; {fingers}";
+            return entry.leftFingers != null;
+        }
+
+        private const float SupportPalmRight = 0.35f;    // the left palm faces up and this much to the right (about 19 degrees), PROPOSED
+        private const float SupportFingersRight = 0.35f; // the left fingers point forward and this much to the right, PROPOSED
+        private const float PalmSkin = 0.02f;            // metres from the hand's bone line to the palm's skin
 
         /// <summary>
         /// The fingers round the grip (T55, 2026-11-18, Bruno: "not a finger even close to the trigger", "that thumb is mighty
@@ -252,18 +313,20 @@ namespace GlorifiedBody.Integration.Invector.Build
         /// finger's half thickness from the grip. The index: its pad on the trigger. The thumb: its last joint and its tip
         /// along the frame's left side, under the slide. No point inside the gun. Returns the local turns (GripFingers order).
         /// </summary>
-        private static Quaternion[] FingerPose(Animator a, GunShape shape, GunField field, Vector3 gunAt, Quaternion gunTurn, out string log)
+        private static Quaternion[] FingerPose(Animator a, GunShape shape, GunField field, Vector3 gunAt, Quaternion gunTurn, out string log,
+            bool support = false, float bottom = 0f)
         {
-            HumanBodyBones[] order = HoldOffsets.GripFingers;
+            HumanBodyBones[] order = support ? HoldOffsets.GripFingersLeft : HoldOffsets.GripFingers;
             var bones = new Transform[order.Length];
             for (int i = 0; i < order.Length; i++)
             {
                 bones[i] = a.GetBoneTransform(order[i]);
                 if (bones[i] == null) { log = "no finger bones"; return null; }
             }
-            Transform hand = a.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform hand = a.GetBoneTransform(support ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
             Vector3 along = (bones[6].position - hand.position).normalized;
-            Vector3 palm = Vector3.Cross(along, bones[3].position - bones[12].position).normalized;
+            Vector3 across = bones[3].position - bones[12].position;
+            Vector3 palm = (support ? Vector3.Cross(across, along) : Vector3.Cross(along, across)).normalized;
             Quaternion toGun = Quaternion.Inverse(gunTurn);
             Vector3 G(Vector3 world) => toGun * (world - gunAt);
             var text = new StringBuilder("fingers");
@@ -303,7 +366,30 @@ namespace GlorifiedBody.Integration.Invector.Build
                         float inside = FingerRadius * 0.7f - field.Distance(q);
                         if (inside > 0f) cost += 20f * inside * inside;
                     }
-                    if (f == 1) // the index: the pad (the middle of the last bone) on the trigger
+                    if (support) // the left hand under the fore-end: the fingers up its right side, the thumb along its left side
+                    {
+                        if (f == 0)
+                            foreach (Vector3 q in new[] { dk, tk })
+                            {
+                                float gap = field.Distance(q) - FingerRadius;
+                                cost += gap * gap;
+                                if (q.x > -0.005f) cost += 4f * (q.x + 0.005f) * (q.x + 0.005f);
+                                if (q.y < bottom + 0.01f) cost += 4f * (bottom + 0.01f - q.y) * (bottom + 0.01f - q.y);
+                            }
+                        else
+                        {
+                            foreach (Vector3 q in new[] { mk, dk, tk })
+                            {
+                                float gap = field.Distance(q) - FingerRadius;
+                                cost += gap * gap;
+                            }
+                            if (tk.x < 0.005f) cost += 4f * (0.005f - tk.x) * (0.005f - tk.x);
+                            // Round the fore-end, up its side: the last joint and the tip over its bottom, not hanging under it.
+                            foreach (Vector3 q in new[] { dk, tk })
+                                if (q.y < bottom + 0.01f) cost += 4f * (bottom + 0.01f - q.y) * (bottom + 0.01f - q.y);
+                        }
+                    }
+                    else if (f == 1) // the index: the pad (the middle of the last bone) on the trigger
                         cost += ((dk + tk) * 0.5f - shape.trigger).sqrMagnitude;
                     else if (f == 0) // the thumb: its last joint and its tip along the frame's left side, under the slide
                     {
@@ -329,9 +415,10 @@ namespace GlorifiedBody.Integration.Invector.Build
                     return cost;
                 }
                 float best = float.MaxValue, bestBase = 0f, bestCurl = 0f, bestSpread = 0f;
-                float spreadRange = f == 0 ? 90f : 30f, baseLow = f == 0 ? -90f : -70f, baseHigh = f == 0 ? 90f : 40f, step = f == 0 ? 3f : 2.5f;
+                float spreadRange = f == 0 ? 90f : 30f, baseLow = f == 0 || support ? -90f : -70f, baseHigh = f == 0 || support ? 90f : 40f, step = f == 0 ? 3f : 2.5f;
+                float curlLow = support ? -90f : -70f, curlHigh = support ? 90f : 40f;
                 for (float baseCurl = baseLow; baseCurl <= baseHigh; baseCurl += step)
-                    for (float curl = -70f; curl <= 40f; curl += 2.5f)
+                    for (float curl = curlLow; curl <= curlHigh; curl += 2.5f)
                         for (float spread = -spreadRange; spread <= spreadRange; spread += 5f)
                         {
                             Pose(baseCurl, curl, spread);

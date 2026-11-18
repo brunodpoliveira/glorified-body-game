@@ -937,7 +937,9 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   (`HoldBaseline.Render` shows it). `HoldCalibration` now finds a grip for each stock gun (`HoldOffsets.Entry.weapon`):
   the gun from the fingers (`FingerGrip`, the points in `Shapes`), the hand turn at the wrist (`handEuler`), the fingers
   round the real mesh (`FingerPose`, `GunField`, `gripFingers`). `EnemyGun.StraightenWrist` brings the arm in line (20
-  degrees of bend at most, the wrist moves 10 cm at most). The power armour keeps the vBot grip. OPEN: the left hand.
+  degrees of bend at most, the wrist moves 10 cm at most). The left hand under the fore-end of the rifle, shotgun and
+  grenade launcher (`SupportGrip`, `leftOffset`, `leftFingers`). The power armour keeps the vBot grip. OPEN: the gas
+  launcher's left hand; the shield soldier aims behind himself under CROSSFIRE (the default 150 % preset).
 - 2026-11-18, THE T55 HANDS (`devlog-notes/2026-11-18_t55_hands_fingers.md`, Bruno: "New hands first", "Yes, rig them"):
   the soldier, guard, toll guard, lab worker, power armour and fireman wear new 3D Studio gloves with 15 finger bones a
   hand (mixamo names: Unity maps 52 Humanoid bones, so Invector's clips curl the fingers). `tools/characters_hands.py`:

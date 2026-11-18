@@ -505,8 +505,15 @@ namespace GlorifiedBody.Automation
             if (leftIK != null && gun.FreeHandTo == null)
             {
                 float turnLeft = Quaternion.Angle(left.rotation, entry.LeftHand(leftIK.rotation));
-                float gapLeft = Vector3.Distance(left.position, leftIK.position + model.rotation * entry.tuneLeftOffset);
+                float gapLeft = Vector3.Distance(left.position, leftIK.position + model.rotation * (entry.leftOffset + entry.tuneLeftOffset));
                 text.Append($"; left hand {turnLeft:0.0} deg from the grip on leftHandIK, wrist {gapLeft:0.000} m off it");
+                Transform li = animator.GetBoneTransform(HumanBodyBones.LeftIndexProximal), lm = animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal), ll = animator.GetBoneTransform(HumanBodyBones.LeftLittleProximal);
+                if (li != null && lm != null && ll != null)
+                {
+                    Vector3 leftPalm = Vector3.Cross(li.position - ll.position, lm.position - left.position).normalized;
+                    Quaternion toModel = Quaternion.Inverse(model.rotation);
+                    text.Append($", the left palm {(toModel * leftPalm).ToString("F2")} and fingers {(toModel * (lm.position - left.position).normalized).ToString("F2")} in the gun's axes");
+                }
                 ok &= turnLeft < 30f && gapLeft < 0.03f;
             }
             else text.Append("; one hand");

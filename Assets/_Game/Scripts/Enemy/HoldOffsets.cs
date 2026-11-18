@@ -32,6 +32,10 @@ namespace GlorifiedBody.Enemy
             public Vector3 handEuler;
             [Tooltip("Our own grip (T55): the local turns of the right hand's finger bones round the grip (GripFingers order). Empty: the clip's fingers.")]
             public Quaternion[] gripFingers;
+            [Tooltip("Our own support grip (T55): the left wrist from leftHandIK, in metres in the gun's axes (leftEuler then holds the hand's own turn).")]
+            public Vector3 leftOffset;
+            [Tooltip("Our own support grip (T55): the local turns of the left hand's finger bones round the fore-end (GripFingersLeft order). Empty: the clip's fingers.")]
+            public Quaternion[] leftFingers;
             [Header("Tuned from the shots")]
             [Tooltip("Metres in the gun's own axes: the gun moves this far in the hand.")]
             public Vector3 tuneGripOffset;
@@ -70,6 +74,16 @@ namespace GlorifiedBody.Enemy
             HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleIntermediate, HumanBodyBones.RightMiddleDistal,
             HumanBodyBones.RightRingProximal, HumanBodyBones.RightRingIntermediate, HumanBodyBones.RightRingDistal,
             HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal,
+        };
+
+        /// <summary>The left hand's finger bones of the own support grip, in the order of Entry.leftFingers.</summary>
+        public static readonly HumanBodyBones[] GripFingersLeft =
+        {
+            HumanBodyBones.LeftThumbProximal, HumanBodyBones.LeftThumbIntermediate, HumanBodyBones.LeftThumbDistal,
+            HumanBodyBones.LeftIndexProximal, HumanBodyBones.LeftIndexIntermediate, HumanBodyBones.LeftIndexDistal,
+            HumanBodyBones.LeftMiddleProximal, HumanBodyBones.LeftMiddleIntermediate, HumanBodyBones.LeftMiddleDistal,
+            HumanBodyBones.LeftRingProximal, HumanBodyBones.LeftRingIntermediate, HumanBodyBones.LeftRingDistal,
+            HumanBodyBones.LeftLittleProximal, HumanBodyBones.LeftLittleIntermediate, HumanBodyBones.LeftLittleDistal,
         };
 
         /// <summary>The bones of the knife poses, in the order of Entry.restArms.</summary>
