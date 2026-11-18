@@ -11,6 +11,8 @@ namespace GlorifiedBody.UI
     /// frame on her that closes with its ring and turns red, and her vitals as it reads them (SUBJECT, a percentage). The
     /// Crown HUD is gone (PlayerHudFlags.CrownGone). BrainFight adds it. Its own life on a bar at the top (Bruno, 2026-11-08:
     /// "it also needs hp for the boss"), the sum of its nodes, PROPOSED.
+    /// Round 254 ("Same flight look"): the AC3 flight look of PlayerHud in the red of the brain. Thin lines, corner
+    /// brackets for the lock frame, the round 129 fonts (Roboto Condensed for the words, Arimo for the number).
     /// </summary>
     public sealed class BrainHud : MonoBehaviour
     {
@@ -19,6 +21,9 @@ namespace GlorifiedBody.UI
         private Text vitals;
         private RectTransform lifeFill;
         private Canvas canvas;
+        /// <summary>The red of the brain: the lines and the words of this HUD.</summary>
+        public static readonly Color BrainRed = new Color(1f, 0.25f, 0.2f);
+        private const float BracketArm = 26f;
 
         /// <summary>The words of the vitals line now (the tests).</summary>
         public string VitalsShown => vitals != null && vitals.gameObject.activeInHierarchy ? vitals.text : "";
@@ -48,7 +53,7 @@ namespace GlorifiedBody.UI
             float progress = fight.RingProgress;
             float size = progress >= 0f ? Mathf.Lerp(260f, 70f, progress) : 150f;
             frame.sizeDelta = new Vector2(size, size * 1.3f);
-            Color c = progress >= 0f ? new Color(1f, 0.15f, 0.12f, 0.95f) : new Color(0.85f, 0.85f, 0.85f, 0.35f);
+            Color c = progress >= 0f ? new Color(1f, 0.15f, 0.12f, 0.95f) : new Color(BrainRed.r, BrainRed.g, BrainRed.b, 0.45f);
             foreach (Image s in sides) s.color = c;
         }
 
@@ -69,17 +74,24 @@ namespace GlorifiedBody.UI
             frame = frameObj.GetComponent<RectTransform>();
             frame.anchorMin = frame.anchorMax = Vector2.zero;
             frame.pivot = new Vector2(0.5f, 0.5f);
-            sides = new Image[4];
-            for (int i = 0; i < 4; i++)
+            // Four corner brackets, each two thin arms of BracketArm px (the flight look), in place of four full sides.
+            sides = new Image[8];
+            for (int corner = 0; corner < 4; corner++)
             {
-                var side = new GameObject("Side_" + i, typeof(RectTransform));
-                side.transform.SetParent(frameObj.transform, false);
-                var r = side.GetComponent<RectTransform>();
-                bool vertical = i >= 2;
-                r.anchorMin = vertical ? new Vector2(i == 2 ? 0f : 1f, 0f) : new Vector2(0f, i == 0 ? 0f : 1f);
-                r.anchorMax = vertical ? new Vector2(i == 2 ? 0f : 1f, 1f) : new Vector2(1f, i == 0 ? 0f : 1f);
-                r.sizeDelta = vertical ? new Vector2(4f, 0f) : new Vector2(0f, 4f);
-                sides[i] = side.AddComponent<Image>();
+                Vector2 at = new Vector2(corner % 2, corner / 2);
+                for (int arm = 0; arm < 2; arm++)
+                {
+                    var side = new GameObject("Corner_" + corner + "_" + arm, typeof(RectTransform));
+                    side.transform.SetParent(frameObj.transform, false);
+                    var r = side.GetComponent<RectTransform>();
+                    r.anchorMin = r.anchorMax = at;
+                    r.pivot = at;
+                    r.anchoredPosition = Vector2.zero;
+                    r.sizeDelta = arm == 0 ? new Vector2(BracketArm, 3f) : new Vector2(3f, BracketArm);
+                    Image img = side.AddComponent<Image>();
+                    img.raycastTarget = false;
+                    sides[corner * 2 + arm] = img;
+                }
             }
 
             var textObj = new GameObject("Vitals", typeof(RectTransform));
@@ -90,28 +102,42 @@ namespace GlorifiedBody.UI
             tr.anchoredPosition = new Vector2(40f, -70f); // under the dev line of a dev build
             tr.sizeDelta = new Vector2(600f, 50f);
             vitals = textObj.AddComponent<Text>();
-            vitals.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            vitals.fontSize = 30;
-            vitals.fontStyle = FontStyle.Bold;
-            vitals.color = new Color(1f, 0.3f, 0.25f);
+            vitals.font = MenuStyle.Head != null ? MenuStyle.Head : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            vitals.fontSize = 32;
+            vitals.color = BrainRed;
+            vitals.raycastTarget = false;
             vitals.alignment = TextAnchor.UpperLeft;
-            // Its life: a dark red bar at the top middle, the name over it.
+            // Its life at the top middle, the name over it: a thin red track (a baseline, ticks at each quarter, end caps)
+            // and the fill over it, as the rows of the HUD.
             var barObj = new GameObject("BrainLife", typeof(RectTransform));
             barObj.transform.SetParent(root.transform, false);
             var bar = barObj.GetComponent<RectTransform>();
             bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 1f);
             bar.pivot = new Vector2(0.5f, 1f);
             bar.anchoredPosition = new Vector2(0f, -70f);
-            bar.sizeDelta = new Vector2(760f, 18f);
-            barObj.AddComponent<Image>().color = new Color(0.08f, 0.02f, 0.02f, 0.85f);
+            bar.sizeDelta = new Vector2(760f, 22f);
+            Image shade = barObj.AddComponent<Image>();
+            shade.color = new Color(0f, 0f, 0f, 0.35f);
+            shade.raycastTarget = false;
+            Rule(barObj.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 2f), BrainRed);
+            Rule(barObj.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(2f, 22f), BrainRed);
+            Rule(barObj.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(2f, 22f), BrainRed);
             var fillObj = new GameObject("Fill", typeof(RectTransform));
             fillObj.transform.SetParent(barObj.transform, false);
             lifeFill = fillObj.GetComponent<RectTransform>();
             lifeFill.anchorMin = Vector2.zero;
             lifeFill.anchorMax = Vector2.one;
-            lifeFill.offsetMin = new Vector2(2f, 2f);
-            lifeFill.offsetMax = new Vector2(-2f, -2f);
-            fillObj.AddComponent<Image>().color = new Color(0.75f, 0.12f, 0.16f);
+            lifeFill.offsetMin = new Vector2(4f, 5f);
+            lifeFill.offsetMax = new Vector2(-4f, -5f);
+            Image fillImage = fillObj.AddComponent<Image>();
+            fillImage.color = new Color(0.82f, 0.14f, 0.16f);
+            fillImage.raycastTarget = false;
+            // The quarter ticks over the fill, as on the HUD bars: a light line on a dark line.
+            for (int q = 1; q <= 3; q++)
+            {
+                Tick(barObj.transform, q / 4f, 4f, new Color(0f, 0f, 0f, 0.8f));
+                Tick(barObj.transform, q / 4f, 2f, new Color(0.95f, 0.94f, 0.9f, 0.95f));
+            }
             var nameObj = new GameObject("BrainName", typeof(RectTransform));
             nameObj.transform.SetParent(barObj.transform, false);
             var nr = nameObj.GetComponent<RectTransform>();
@@ -121,12 +147,44 @@ namespace GlorifiedBody.UI
             nr.sizeDelta = new Vector2(760f, 30f);
             var name = nameObj.AddComponent<Text>();
             name.font = vitals.font;
-            name.fontSize = 22;
-            name.fontStyle = FontStyle.Bold;
-            name.color = new Color(0.9f, 0.75f, 0.75f);
+            name.fontSize = 24;
+            name.color = BrainRed;
+            name.raycastTarget = false;
             name.alignment = TextAnchor.LowerCenter;
             name.text = "THE BRAIN";
             canvas.enabled = false;
+        }
+
+        /// <summary>A tick across the middle of the life bar at a share of its width (3 px from the top and the bottom).</summary>
+        private static void Tick(Transform parent, float at, float width, Color colour)
+        {
+            var obj = new GameObject("Tick", typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            var r = obj.GetComponent<RectTransform>();
+            r.anchorMin = new Vector2(at, 0f);
+            r.anchorMax = new Vector2(at, 1f);
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = new Vector2(width, -6f);
+            Image img = obj.AddComponent<Image>();
+            img.color = colour;
+            img.raycastTarget = false;
+        }
+
+        /// <summary>A thin line in a parent, by its anchor (min and max) and its size. The pivot is the anchor's centre at the bottom.</summary>
+        private static void Rule(Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 size, Color colour)
+        {
+            var obj = new GameObject("Rule", typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            var r = obj.GetComponent<RectTransform>();
+            r.anchorMin = anchorMin;
+            r.anchorMax = anchorMax;
+            r.pivot = new Vector2(anchorMin.x >= 1f ? 1f : anchorMin.x <= 0f ? 0f : 0.5f, 0f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = size;
+            Image img = obj.AddComponent<Image>();
+            img.color = colour;
+            img.raycastTarget = false;
         }
     }
 }

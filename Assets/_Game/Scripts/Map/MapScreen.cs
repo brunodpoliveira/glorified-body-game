@@ -148,6 +148,12 @@ namespace GlorifiedBody.Map
                 else Open();
             }
             if (wanted && lucy != null && Dead(lucy)) Close(); // the death fall (seam sweep, 2026-10-31)
+            // No map in combat (Bruno, round 254: "Close it, notice"): an open map closes when combat starts.
+            if (wanted && GlorifiedBody.UI.CombatState.Now)
+            {
+                Close();
+                RefuseInCombat();
+            }
             bool show = wanted && lucy != null;
             if (root.activeSelf != show) root.SetActive(show);
             if (!show) return;
@@ -182,6 +188,11 @@ namespace GlorifiedBody.Map
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             if (gm == null || !gm.IsPlaying || lucy == null || Dead(lucy)) return false;
             if (wanted) return true;
+            if (GlorifiedBody.UI.CombatState.Now)
+            {
+                RefuseInCombat();
+                return false;
+            }
             wanted = true;
             toggleFrame = Time.frameCount;
             root.SetActive(true);
@@ -192,6 +203,17 @@ namespace GlorifiedBody.Map
             RunTelemetry.Event("map_open", $"{ShownFloor}: {shownRooms.Count} rooms, {shownMarks.Count} marks");
             OnOpened?.Invoke();
             return true;
+        }
+
+        /// <summary>Refusals of the map in combat (the tests).</summary>
+        public int CombatRefusals { get; private set; }
+
+        /// <summary>The map does not open in combat (rounds 231 and 254): the HUD says so for a moment.</summary>
+        private void RefuseInCombat()
+        {
+            CombatRefusals++;
+            GlorifiedBody.UI.PlayerHud.Say(GlorifiedBody.UI.PlayerHud.NoMapInCombat);
+            RunTelemetry.Event("map_refused", "combat");
         }
 
         /// <summary>Hides the map.</summary>

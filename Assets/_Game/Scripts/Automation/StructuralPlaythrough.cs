@@ -566,6 +566,32 @@ namespace GlorifiedBody.Automation
             if (hud != null && hud.Canvas != null) yield return OverlayShot.Capture(hud.Canvas, "hud.png", 0.2f);
             yield return Linger(1f);
             EndClip();
+
+            // The hide rule and the map lock (rounds 231 and 254). Every bar safe, no combat: the readout hides after
+            // PlayerHud.HideSeconds. Then a hold of the music in Combat: the readout shows, and the map does not open.
+            // hud_hidden.png, hud_no_map.png.
+            if (hud != null)
+            {
+                foreach (DummyShooter dummy in FindObjectsByType<DummyShooter>(FindObjectsSortMode.None)) dummy.enabled = false;
+                stats.RefillAll();
+                stats.DebugSet(100f, 0f);
+                GlorifiedBody.Audio.MusicDirector.Hold(GlorifiedBody.Audio.MusicState.Ambient);
+                yield return WaitUntilReal(() => !hud.ReadoutShown && hud.ReadoutAlpha <= 0.001f, PlayerHud.HideSeconds + 8f);
+                bool hid = !hud.ReadoutShown && hud.ReadoutAlpha <= 0.001f;
+                if (hud.Canvas != null) yield return OverlayShot.Capture(hud.Canvas, "hud_hidden.png", 0.05f);
+                Record("hud_hides", hid, $"shown={hud.ReadoutShown} alpha={hud.ReadoutAlpha:0.00} reason={hud.ShowReason} combat={CombatState.Now}");
+
+                GlorifiedBody.Audio.MusicDirector.Hold(GlorifiedBody.Audio.MusicState.Combat);
+                yield return WaitReal(0.5f);
+                GlorifiedBody.Map.MapScreen map = GlorifiedBody.Map.MapScreen.Instance;
+                bool refused = map != null && !map.Open();
+                yield return WaitReal(0.1f);
+                bool back = hud.ReadoutShown && hud.ReadoutAlpha >= 0.999f;
+                if (hud.Canvas != null) yield return OverlayShot.Capture(hud.Canvas, "hud_no_map.png", 0.05f);
+                Record("hud_combat_map_lock", refused && back && hud.NoticeShown == PlayerHud.NoMapInCombat && (map == null || !map.IsShowing),
+                    $"refused={refused} shown={hud.ReadoutShown} alpha={hud.ReadoutAlpha:0.00} notice='{hud.NoticeShown}'");
+                GlorifiedBody.Audio.MusicDirector.Hold(null);
+            }
         }
 
         /// <summary>A game-clock pause, only on video (-gbRecord 1), so a clip holds on what it shows.</summary>

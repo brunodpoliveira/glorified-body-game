@@ -784,11 +784,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(hud.LowHpWarning, "HP at 20 percent: the low HP warning");
             Assert.IsTrue(hud.LowNalconWarning, "nalcon at 20 percent: the low nalcon warning");
             Assert.IsTrue(hud.HighShortWarning, "SHORT at 80 percent: the high SHORT warning");
-            Assert.IsTrue(hud.transform.Find("PlayerHudCanvas/Bars/HpWarning").gameObject.activeSelf, "the heart badge shows");
-            Assert.IsTrue(hud.transform.Find("PlayerHudCanvas/Bars/NalconWarning").gameObject.activeSelf, "the drop badge shows");
-            Assert.IsTrue(hud.transform.Find("PlayerHudCanvas/Bars/ShortWarning").gameObject.activeSelf, "the bolt badge shows");
-            Assert.AreEqual("! LOW", hud.transform.Find("PlayerHudCanvas/Bars/HpWarning/Text").GetComponent<Text>().text, "the word next to the icon");
-            Assert.AreEqual("! HIGH", hud.transform.Find("PlayerHudCanvas/Bars/ShortWarning/Text").GetComponent<Text>().text, "high for SHORT");
+            Assert.IsTrue(hud.transform.Find("PlayerHudCanvas/Readout/Bars/HpWarning").gameObject.activeSelf, "the heart badge shows");
+            Assert.IsTrue(hud.transform.Find("PlayerHudCanvas/Readout/Bars/NalconWarning").gameObject.activeSelf, "the drop badge shows");
+            Assert.IsTrue(hud.transform.Find("PlayerHudCanvas/Readout/Bars/ShortWarning").gameObject.activeSelf, "the bolt badge shows");
+            Assert.AreEqual("! LOW", hud.transform.Find("PlayerHudCanvas/Readout/Bars/HpWarning/Text").GetComponent<Text>().text, "the word next to the icon");
+            Assert.AreEqual("! HIGH", hud.transform.Find("PlayerHudCanvas/Readout/Bars/ShortWarning/Text").GetComponent<Text>().text, "high for SHORT");
             yield return new WaitForSecondsRealtime(1.6f);
             Assert.AreEqual(beeps0 + 9, hud.WarningBeeps, "three beeps per warning when it first triggers, three warnings");
             yield return new WaitForSecondsRealtime(1.1f);
@@ -1248,7 +1248,7 @@ namespace GlorifiedBody.Tests.PlayMode
             powers.Select(PowerKind.Blast);
             yield return null;
             yield return null;
-            Transform bars = hud.transform.Find("PlayerHudCanvas/Bars");
+            Transform bars = hud.transform.Find("PlayerHudCanvas/Readout/Bars");
             Image[] fills = bars.GetComponentsInChildren<Image>(true);
             Image fill = System.Array.Find(fills, i => i.name == "WARSPITEFill");
             Assert.IsNotNull(fill, "one MK row");

@@ -10,9 +10,12 @@ using GlorifiedBody.Systems;
 namespace GlorifiedBody.UI
 {
     /// <summary>
-    /// The greybox HUD: the bars (HP, one MK bar per power, SHORT), the selected power and the drug counts, the
-    /// charge circle over the target, and the SHORT warning. Built in code like the menus. The final art
-    /// comes with the look test.
+    /// The HUD, the Crown's readout (round 4), in the look of the Ace Combat 3 flight HUD (round 254): thin green lines
+    /// and numbers, no panels, the round 129 fonts. The bars at the bottom left (HP, the MK of the selected power,
+    /// SHORT, the level and the exp over them), the power list at the bottom right, the charge circle over the target,
+    /// the telegraph, the SHORT warning. Built in code like the menus. A proposal for Bruno's concept.
+    /// The hide rule (rounds 231 and 254): the readout fades out HideSeconds after the last reason to show (combat, a
+    /// bar at its warning level, a bar change from an item, a power, damage, a feed or a level up).
     /// </summary>
     public static class PlayerHudFlags
     {
@@ -45,8 +48,35 @@ namespace GlorifiedBody.UI
         }
         private Text hpLabel;
         private Image shortFill;
-        private Text powerText;
-        private Text drugText;
+        private Text hpValue, mkValue, shortValue;
+        // The power symbols (round 257): one square symbol for each power, in its capsule's colour, at the bottom right.
+        private sealed class PowerSlot
+        {
+            public RectTransform Root;
+            public Image Plate;
+            public RawImage Icon;
+            public Text Key;
+        }
+        private readonly List<PowerSlot> powerSlots = new List<PowerSlot>();
+        private static readonly string[] PowerIconNames = { "warspite", "erebus", "orzabal", "edgar" }; // by PowerKind
+        public const string PowerIconFolder = "UI/Hud/UI_power_";
+        private const float SymbolSelected = 56f;
+        private const float SymbolOther = 44f;
+        private const float SlotWidth = 66f;
+        /// <summary>How many power symbols show now, and the power of the bright one (the tests).</summary>
+        public int PowerSymbolsShown { get; private set; }
+        public PowerKind SelectedSymbol { get; private set; }
+
+        // The plates (round 257): a dark see-through plate behind each word of the HUD, so the scene does not hide it.
+        public static readonly Color PlateColour = new Color(0f, 0f, 0f, 0.58f);
+        private const float PlatePad = 6f;
+        private readonly List<KeyValuePair<Text, RectTransform>> plates = new List<KeyValuePair<Text, RectTransform>>();
+        /// <summary>The words on screen with a plate behind them now (the tests).</summary>
+        public int PlatesShown { get; private set; }
+        /// <summary>The words of the SHORT banner now, empty when it does not show (the tests).</summary>
+        public string ShortBannerShown => shortText != null && shortText.gameObject.activeInHierarchy ? shortText.text : "";
+        /// <summary>The words of the three warnings show now (the tests: no blink).</summary>
+        public bool WarningWordsShown => hpWarningText != null && hpWarningText.isActiveAndEnabled && nalconWarningText.isActiveAndEnabled && shortWarningText.isActiveAndEnabled;
         private Text noticeText;
         private Text orderText;
         private Text shortText;
@@ -90,7 +120,65 @@ namespace GlorifiedBody.UI
         // first triggers (DOOM 2016 style), not again until it clears and triggers again. Thresholds PROPOSED.
         public const float LowHpFraction = 0.25f;
         public const float LowNalconFraction = 0.25f;
-        private const float RowHeight = 36f;
+        private const float RowHeight = 34f;
+
+        // The flight look (round 254: "Bar colours, thin lines"): the lines, the labels and the numbers in green, HP red,
+        // MK in the capsule's colour, SHORT yellow (red when full).
+        private static Color LineColour => MenuStyle.Green;
+        private static readonly Color LineDim = new Color(0.22f, 0.89f, 0.48f, 0.38f);
+        /// <summary>The quarter ticks over the fill: off-white, so they show on red, white, yellow and the empty track.</summary>
+        private static readonly Color TickColour = new Color(0.95f, 0.94f, 0.9f, 0.95f);
+        private static readonly Color HpColour = new Color(0.92f, 0.2f, 0.18f);
+        private static readonly Color ShortColour = new Color(1f, 0.85f, 0.2f);
+        private static readonly Color ShortFullColour = new Color(1f, 0.3f, 0.2f);
+        private const float LabelWidth = 124f;
+        private const float TrackWidth = 300f;
+        private const float ValueX = LabelWidth + TrackWidth + 10f;
+
+        // The hide rule (round 254): 10 s, a 0.3 s fade (PROPOSED).
+        public const float HideSeconds = 10f;
+        public const float FadeSeconds = 0.3f;
+        public const string NoMapInCombat = "NO MAP IN COMBAT";
+        private CanvasGroup readout;
+        private float showUntil = -1f;
+        private bool primed;
+        private float lastHp, lastShort;
+        private readonly float[] lastMk = new float[4];
+        private int lastExp, lastLevel, lastDrugs;
+        private PowerKind lastSelected;
+        /// <summary>The readout should be on screen now (it fades to it). The tests read it.</summary>
+        public bool ReadoutShown { get; private set; } = true;
+        /// <summary>The alpha of the readout now (0 hidden, 1 shown).</summary>
+        public float ReadoutAlpha => readout != null ? readout.alpha : 0f;
+        /// <summary>The last reason the readout showed: combat, short, low_hp, low_mk, high_short, brain, charge, hp, mk, short_bar, exp, power, item, start, wake.</summary>
+        public string ShowReason { get; private set; } = "";
+        /// <summary>Seconds of the readout left before it starts to fade.</summary>
+        public float ShowSecondsLeft => Mathf.Max(0f, showUntil - Time.time);
+
+        /// <summary>Shows the readout again for HideSeconds (the bot before a shot, a script).</summary>
+        public void Wake(string why = "wake")
+        {
+            showUntil = Time.time + HideSeconds;
+            ShowReason = why;
+        }
+
+        /// <summary>Hides the readout now, as if its time ran out (the bot's shot of the hidden state). A reason to show brings it back.</summary>
+        public void Sleep()
+        {
+            showUntil = Time.time - 1f;
+            ReadoutShown = false;
+            if (readout != null) readout.alpha = 0f;
+        }
+
+        private static string sayWords = "";
+        private static float sayAt = -100f;
+
+        /// <summary>A refusal from outside the powers, in the notice line for NoticeSeconds ("NO MAP IN COMBAT").</summary>
+        public static void Say(string words)
+        {
+            sayWords = words;
+            sayAt = Time.time;
+        }
         private const int ShortRow = 2;
         private static readonly string[] MkNames = { "WARSPITE", "EREBUS", "ORZABAL", "EDGAR" }; // by PowerKind
         // The colours of the capsules (ItemAssets).
@@ -116,8 +204,6 @@ namespace GlorifiedBody.UI
         private Text secondWindText;
         // The exp level (design §11.2): "LV n" and a thin exp bar over the bars, "LEVEL n" for a moment at a level up.
         private Text levelText;
-        private Text outfitText; // the outfit she wears (2026-10-31, the outfit change)
-        public string OutfitShown => outfitText != null ? outfitText.text : "";
         private Image expFill;
         private Text levelUpText;
         private float levelUpUntil = -1f;
@@ -172,45 +258,52 @@ namespace GlorifiedBody.UI
             scaler.matchWidthOrHeight = 0.5f;
             canvasRect = canvasObj.GetComponent<RectTransform>();
 
-            // Bars, bottom-left.
-            var bars = Element("Bars", canvasObj.transform);
+            // The readout: the part that hides (round 254). The charge circle, the telegraph, the notices and the banners
+            // stay outside it: they show only in a fight or for a moment.
+            var readoutObj = Element("Readout", canvasObj.transform);
+            var readoutRect = readoutObj.GetComponent<RectTransform>();
+            readoutRect.anchorMin = Vector2.zero;
+            readoutRect.anchorMax = Vector2.one;
+            readoutRect.offsetMin = readoutRect.offsetMax = Vector2.zero;
+            readout = readoutObj.AddComponent<CanvasGroup>();
+            readout.interactable = false;
+            readout.blocksRaycasts = false;
+
+            // Bars, bottom-left, in the AC3 flight look: a green label, a thin track with ticks, the fill, a number.
+            var bars = Element("Bars", readoutObj.transform);
             var barsRect = bars.GetComponent<RectTransform>();
             barsRect.anchorMin = new Vector2(0f, 0f);
             barsRect.anchorMax = new Vector2(0f, 0f);
             barsRect.pivot = new Vector2(0f, 0f);
-            barsRect.anchoredPosition = new Vector2(32f, 32f);
-            barsRect.sizeDelta = new Vector2(420f, 110f);
-            hpFill = Bar(bars.transform, "HP", 0, new Color(0.85f, 0.15f, 0.15f));
+            barsRect.anchoredPosition = new Vector2(48f, 40f);
+            barsRect.sizeDelta = new Vector2(620f, 2f * RowHeight + 26f);
+            hpFill = Bar(bars.transform, "HP", 0, HpColour, out hpValue);
             foreach (Text t in bars.GetComponentsInChildren<Text>(true)) if (t.text == "HP") hpLabel = t;
             // Each power has its own MK bar (Bruno, 2026-11-06), and "only the bar of the power that it activated is visible": one
             // row, in the colour of the capsule of the selected power, with its name.
-            mkFill = Bar(bars.transform, MkNames[0], 1, MkColours[0]);
+            mkFill = Bar(bars.transform, MkNames[0], 1, MkColours[0], out mkValue);
             mkLabel = bars.transform.Find(MkNames[0]).GetComponent<Text>();
-            mkLabel.color = new Color(1f, 0.82f, 0.3f);
-            shortFill = Bar(bars.transform, "SHORT", ShortRow, new Color(1f, 0.85f, 0.2f));
+            shortFill = Bar(bars.transform, "SHORT", ShortRow, ShortColour, out shortValue);
 
-            // The MK boost (Bruno, 2026-10-22): a tick at half the MK bar, and "x2" on the bar while it is
+            // The ladder: a thin green line left of the rows, from the SHORT row up to the level, with a cap at each end.
+            float ladderTop = RowHeight + 6f;
+            float ladderBottom = -ShortRow * RowHeight - 26f;
+            Line(bars.transform, "Ladder", new Vector2(-14f, ladderBottom), new Vector2(2f, ladderTop - ladderBottom), LineDim);
+            Line(bars.transform, "LadderCapTop", new Vector2(-14f, ladderTop - 2f), new Vector2(10f, 2f), LineDim);
+            Line(bars.transform, "LadderCapBottom", new Vector2(-14f, ladderBottom), new Vector2(10f, 2f), LineDim);
+
+            // The MK boost (Bruno, 2026-10-22): a tick at half the MK bar, and "x2" next to its number while the bar is
             // at or over the tick (2x damage, 2x charge speed).
-            var tick = Element("BoostTick", bars.transform);
-            var tickRect = tick.GetComponent<RectTransform>();
-            tickRect.anchorMin = tickRect.anchorMax = new Vector2(0f, 1f);
-            tickRect.pivot = new Vector2(0.5f, 1f);
-            tickRect.anchoredPosition = new Vector2(96f + 160f, -RowHeight + 3f);
-            tickRect.sizeDelta = new Vector2(3f, 28f);
-            var tickImage = tick.AddComponent<Image>();
-            tickImage.sprite = white;
-            tickImage.color = new Color(1f, 1f, 1f, 0.85f);
-            tickImage.raycastTarget = false;
-            boostText = Label(bars.transform, "Boost", 18, TextAnchor.MiddleRight, new Vector2(0f, 1f), new Vector2(96f, -36f), new Vector2(312f, 24f));
-            boostText.fontStyle = FontStyle.Bold;
-            boostText.color = new Color(1f, 1f, 1f, 0.95f);
+            var tick = Line(bars.transform, "BoostTick", new Vector2(LabelWidth + TrackWidth * 0.5f - 1f, -RowHeight - 26f), new Vector2(2f, 26f), new Color(1f, 1f, 1f, 0.9f));
+            tick.transform.SetAsLastSibling();
+            boostText = Label(bars.transform, "Boost", 20, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(ValueX + 58f, -RowHeight), new Vector2(44f, 26f), MenuStyle.Head);
+            boostText.color = Color.white;
             boostText.text = "x2";
-            boostText.gameObject.AddComponent<Outline>().effectColor = Color.black; // the white bar lies under it
 
-            // The warnings, right of each bar: a heart, a drop, a bolt. The text blinks, the icon stays.
+            // The warnings, right of each bar: a heart, a drop, a bolt, and the word. None of them blinks (round 257).
             hpWarning = WarningBadge(bars.transform, "HpWarning", 0, MakeShapeSprite(Heart), "LOW", new Color(1f, 0.35f, 0.3f), out hpWarningText);
             nalconWarning = WarningBadge(bars.transform, "NalconWarning", 1, MakeShapeSprite(Drop), "LOW", new Color(0.45f, 0.7f, 1f), out nalconWarningText);
-            shortWarning = WarningBadge(bars.transform, "ShortWarning", ShortRow, MakeShapeSprite(Bolt), "HIGH", new Color(1f, 0.85f, 0.2f), out shortWarningText);
+            shortWarning = WarningBadge(bars.transform, "ShortWarning", ShortRow, MakeShapeSprite(Bolt), "HIGH", ShortColour, out shortWarningText);
             beepSource = canvasObj.AddComponent<AudioSource>();
             beepSource.playOnAwake = false;
             beepSource.spatialBlend = 0f;
@@ -220,63 +313,56 @@ namespace GlorifiedBody.UI
             shortBeep = MakeBeep("short_warning", 1180f, 0.07f);
 
             // The second wind cue (Bruno): the first lethal hit leaves her at 1 HP, invulnerable for 2.5 s, once.
-            secondWindText = Label(canvasObj.transform, "SecondWind", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(800f, 50f));
+            secondWindText = Label(canvasObj.transform, "SecondWind", 44, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(800f, 54f), MenuStyle.Head);
             secondWindText.color = new Color(1f, 0.95f, 0.6f);
-            secondWindText.fontStyle = FontStyle.Bold;
             secondWindText.gameObject.SetActive(false);
 
-            // The level and the exp to the next one, over the HP bar.
-            levelText = Label(bars.transform, "Level", 18, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 32f), new Vector2(90f, 24f));
-            levelText.fontStyle = FontStyle.Bold;
-            levelText.color = new Color(0.8f, 0.95f, 0.75f);
-            outfitText = Label(bars.transform, "Outfit", 16, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 56f), new Vector2(300f, 22f));
-            outfitText.fontStyle = FontStyle.Bold;
-            outfitText.color = new Color(0.75f, 0.8f, 0.9f);
-            var expBg = Element("ExpBg", bars.transform);
-            var expBgRect = expBg.GetComponent<RectTransform>();
-            expBgRect.anchorMin = expBgRect.anchorMax = new Vector2(0f, 1f);
-            expBgRect.pivot = new Vector2(0f, 1f);
-            expBgRect.anchoredPosition = new Vector2(96f, 24f);
-            expBgRect.sizeDelta = new Vector2(320f, 10f);
-            var expBgImage = expBg.AddComponent<Image>();
-            expBgImage.sprite = white;
-            expBgImage.color = new Color(0.08f, 0.08f, 0.1f, 0.85f);
-            expBgImage.raycastTarget = false;
-            var expObj = Element("ExpFill", expBg.transform);
-            var expRect = expObj.GetComponent<RectTransform>();
-            expRect.anchorMin = Vector2.zero;
-            expRect.anchorMax = Vector2.one;
-            expRect.offsetMin = new Vector2(2f, 2f);
-            expRect.offsetMax = new Vector2(-2f, -2f);
-            expFill = expObj.AddComponent<Image>();
-            expFill.sprite = white;
-            expFill.color = new Color(0.55f, 0.9f, 0.45f);
+            // The level and the exp to the next one, over the HP row: "LV n", a thin green line that fills.
+            levelText = Label(bars.transform, "Level", 20, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, RowHeight - 4f), new Vector2(LabelWidth - 6f, 24f), MenuStyle.Head);
+            levelText.color = LineColour;
+            var expBg = Line(bars.transform, "ExpBg", new Vector2(LabelWidth, RowHeight - 18f), new Vector2(TrackWidth, 2f), LineDim);
+            var expObj = Line(bars.transform, "ExpFill", new Vector2(LabelWidth, RowHeight - 19f), new Vector2(TrackWidth, 4f), LineColour);
+            expFill = expObj.GetComponent<Image>();
             expFill.type = Image.Type.Filled;
             expFill.fillMethod = Image.FillMethod.Horizontal;
             expFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            expFill.raycastTarget = false;
-            levelUpText = Label(canvasObj.transform, "LevelUp", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(800f, 50f));
-            levelUpText.color = new Color(0.7f, 1f, 0.6f);
-            levelUpText.fontStyle = FontStyle.Bold;
+            levelUpText = Label(canvasObj.transform, "LevelUp", 44, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(800f, 54f), MenuStyle.Head);
+            levelUpText.color = LineColour;
             levelUpText.gameObject.SetActive(false);
             levelUpLow = MakeBeep("level_up_low", 660f, 0.12f);
             levelUpHigh = MakeBeep("level_up_high", 990f, 0.18f);
 
-            // Power and drugs, bottom-right.
-            powerText = Label(canvasObj.transform, "Power", 24, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-32f, 64f), new Vector2(700f, 36f));
-            drugText = Label(canvasObj.transform, "Drugs", 20, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-32f, 32f), new Vector2(1200f, 30f));
-            // A refusal for a moment over the power line: "TOO HEAVY" (a lift on a heavy target), "NOT ENOUGH MK".
-            noticeText = Label(canvasObj.transform, "Notice", 24, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-32f, 104f), new Vector2(700f, 36f));
-            noticeText.color = new Color(1f, 0.55f, 0.35f);
+            // The power list, bottom-right, under a thin green rule: one square symbol for each power (round 257), the
+            // selected one large and bright, the key number under each.
+            var powerList = Element("Powers", readoutObj.transform);
+            var powerListRect = powerList.GetComponent<RectTransform>();
+            powerListRect.anchorMin = powerListRect.anchorMax = powerListRect.pivot = new Vector2(1f, 0f);
+            powerListRect.anchoredPosition = new Vector2(-48f, 36f);
+            powerListRect.sizeDelta = new Vector2(4f * SlotWidth, 90f);
+            for (int i = 0; i < PowerIconNames.Length; i++) powerSlots.Add(MakePowerSlot(powerList.transform, i));
+            var rule = Element("PowerRule", readoutObj.transform);
+            var ruleRect = rule.GetComponent<RectTransform>();
+            ruleRect.anchorMin = ruleRect.anchorMax = ruleRect.pivot = new Vector2(1f, 0f);
+            ruleRect.anchoredPosition = new Vector2(-48f, 124f);
+            ruleRect.sizeDelta = new Vector2(4f * SlotWidth, 2f);
+            var ruleImage = rule.AddComponent<Image>();
+            ruleImage.sprite = white;
+            ruleImage.color = LineDim;
+            ruleImage.raycastTarget = false;
+            // A refusal for a moment over the power list: "TOO HEAVY" (a lift on a heavy target), "NOT ENOUGH MK", "NO MAP IN COMBAT".
+            noticeText = Label(canvasObj.transform, "Notice", 24, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-48f, 136f), new Vector2(760f, 32f), MenuStyle.Body);
+            noticeText.color = MenuStyle.Orange;
             // An order she can give now: the mind she holds and a switch it can reach.
-            orderText = Label(canvasObj.transform, "Order", 24, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-32f, 140f), new Vector2(700f, 36f));
+            orderText = Label(canvasObj.transform, "Order", 24, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-48f, 176f), new Vector2(760f, 32f), MenuStyle.Body);
             orderText.color = new Color(0.78f, 0.55f, 1f);
 
             // The SHORT warning, top-centre.
-            shortText = Label(canvasObj.transform, "Short", 48, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(800f, 60f));
-            shortText.color = new Color(1f, 0.3f, 0.2f);
-            shortText.fontStyle = FontStyle.Bold;
+            shortText = Label(canvasObj.transform, "Short", 56, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(800f, 66f), MenuStyle.Head);
+            shortText.color = ShortFullColour;
             shortText.gameObject.SetActive(false);
+
+            // A plate behind every word (round 257). The labels made after this point have none: the HUD has none.
+            foreach (Text t in canvasObj.GetComponentsInChildren<Text>(true)) AddPlate(t);
 
             // The charge circle, over the target.
             var ringObj = Element("ChargeRing", canvasObj.transform);
@@ -347,38 +433,64 @@ namespace GlorifiedBody.UI
             return rect;
         }
 
-        private Image Bar(Transform parent, string label, int row, Color color)
+        /// <summary>
+        /// One row of the flight look: the label in green (Roboto Condensed), a thin track (a baseline, ticks at each
+        /// quarter, end caps), the fill in the bar's colour, and the number (Arimo) after it.
+        /// </summary>
+        private Image Bar(Transform parent, string label, int row, Color color, out Text value)
         {
             float y = -row * RowHeight;
-            Text text = Label(parent, label, 18, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(90f, 24f));
-            text.fontStyle = FontStyle.Bold;
+            Text text = Label(parent, label, 22, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(LabelWidth - 6f, 26f), MenuStyle.Head);
+            text.color = LineColour;
 
             var bg = Element(label + "Bg", parent);
             var bgRect = bg.GetComponent<RectTransform>();
             bgRect.anchorMin = new Vector2(0f, 1f);
             bgRect.anchorMax = new Vector2(0f, 1f);
             bgRect.pivot = new Vector2(0f, 1f);
-            bgRect.anchoredPosition = new Vector2(96f, y);
-            bgRect.sizeDelta = new Vector2(320f, 22f);
-            var bgImage = bg.AddComponent<Image>();
-            bgImage.sprite = white;
-            bgImage.color = new Color(0.08f, 0.08f, 0.1f, 0.85f);
-            bgImage.raycastTarget = false;
+            bgRect.anchoredPosition = new Vector2(LabelWidth, y);
+            bgRect.sizeDelta = new Vector2(TrackWidth, 26f);
+            // A faint shade under the fill, so a light floor does not hide it.
+            Line(bg.transform, "Shade", new Vector2(0f, -24f), new Vector2(TrackWidth, 22f), PlateColour);
+            Line(bg.transform, "Base", new Vector2(0f, -26f), new Vector2(TrackWidth, 2f), LineColour);
+            Line(bg.transform, "Tick0", new Vector2(0f, -26f), new Vector2(2f, 26f), LineColour);
+            Line(bg.transform, "Tick4", new Vector2(TrackWidth - 2f, -26f), new Vector2(2f, 26f), LineColour);
 
-            var fill = Element(label + "Fill", bg.transform);
-            var fillRect = fill.GetComponent<RectTransform>();
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = Vector2.one;
-            fillRect.offsetMin = new Vector2(2f, 2f);
-            fillRect.offsetMax = new Vector2(-2f, -2f);
-            var fillImage = fill.AddComponent<Image>();
-            fillImage.sprite = white;
-            fillImage.color = color;
+            var fill = Line(bg.transform, label + "Fill", new Vector2(4f, -21f), new Vector2(TrackWidth - 8f, 12f), color);
+            var fillImage = fill.GetComponent<Image>();
             fillImage.type = Image.Type.Filled;
             fillImage.fillMethod = Image.FillMethod.Horizontal;
             fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fillImage.raycastTarget = false;
+
+            // The quarter ticks go over the fill (Bruno, 2026-11-17: "they should be in front so player can judge at a glance
+            // how much left"): a light line on a dark line, so it shows on every fill colour and on the empty track.
+            for (int q = 1; q <= 3; q++)
+            {
+                float x = q * TrackWidth / 4f;
+                Line(bg.transform, "TickEdge" + q, new Vector2(x - 2f, -24f), new Vector2(4f, 18f), new Color(0f, 0f, 0f, 0.8f));
+                Line(bg.transform, "Tick" + q, new Vector2(x - 1f, -24f), new Vector2(2f, 18f), TickColour);
+            }
+
+            value = Label(parent, label + "Value", 22, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(ValueX, y), new Vector2(56f, 26f), MenuStyle.Body);
+            value.color = LineColour;
+            value.text = "100";
             return fillImage;
+        }
+
+        /// <summary>A thin solid rectangle. at: its bottom-left corner, from the top left of its parent (down is negative).</summary>
+        private GameObject Line(Transform parent, string name, Vector2 at, Vector2 size, Color colour)
+        {
+            var obj = Element(name, parent);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = at;
+            rect.sizeDelta = size;
+            var image = obj.AddComponent<Image>();
+            image.sprite = white;
+            image.color = colour;
+            image.raycastTarget = false;
+            return obj;
         }
 
         public const float NoticeSeconds = 1.5f;
@@ -418,7 +530,7 @@ namespace GlorifiedBody.UI
         /// <summary>The notice on screen now (tests read it).</summary>
         public string NoticeShown => noticeText != null ? noticeText.text : "";
 
-        private Text Label(Transform parent, string name, int size, TextAnchor anchor, Vector2 anchorPoint, Vector2 position, Vector2 sizeDelta)
+        private Text Label(Transform parent, string name, int size, TextAnchor anchor, Vector2 anchorPoint, Vector2 position, Vector2 sizeDelta, Font font = null)
         {
             var obj = Element(name, parent);
             var rect = obj.GetComponent<RectTransform>();
@@ -428,7 +540,8 @@ namespace GlorifiedBody.UI
             rect.anchoredPosition = position;
             rect.sizeDelta = sizeDelta;
             var text = obj.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = font != null ? font : MenuStyle.Body;
+            if (text.font == null) text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = size;
             text.alignment = anchor;
             text.color = new Color(0.92f, 0.92f, 0.88f);
@@ -466,7 +579,7 @@ namespace GlorifiedBody.UI
                 for (int x = 0; x < size; x++)
                 {
                     float r = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
-                    bool ring = r >= 46f && r <= 60f;
+                    bool ring = r >= 51f && r <= 59f; // thin, the flight look (round 254)
                     px[y * size + x] = ring ? new Color32(255, 255, 255, 230) : new Color32(0, 0, 0, 0);
                 }
             }
@@ -513,8 +626,6 @@ namespace GlorifiedBody.UI
             if (stats == null || levelText == null) return;
             int level = stats.Level;
             levelText.text = $"LV {level}";
-            string outfit = stats.Outfit != null ? stats.Outfit.displayName : "";
-            if (outfitText != null && outfitText.text != outfit) outfitText.text = outfit;
             int from = ExperienceRules.Threshold(level);
             int to = ExperienceRules.Threshold(level + 1);
             expFill.fillAmount = level >= ExperienceRules.MaxLevel || to <= from ? 1f : Mathf.Clamp01((stats.Exp - from) / (float)(to - from));
@@ -541,46 +652,39 @@ namespace GlorifiedBody.UI
             {
                 hpRow.SetActive(!inBrain);
                 if (hpLabel != null) hpLabel.gameObject.SetActive(!inBrain);
+                if (hpValue != null) hpValue.gameObject.SetActive(!inBrain);
             }
 
-            if (health != null) hpFill.fillAmount = health.MaxHealth > 0f ? health.CurrentHealth / health.MaxHealth : 0f;
+            if (health != null)
+            {
+                hpFill.fillAmount = health.MaxHealth > 0f ? health.CurrentHealth / health.MaxHealth : 0f;
+                SetNumber(hpValue, health.CurrentHealth);
+            }
             if (stats != null)
             {
                 mkFill.fillAmount = stats.Nalcon / PsychicStats.MaxNalcon;
-                mkFill.color = MkColours[(int)stats.Selected];
+                Color capsule = MkColours[(int)stats.Selected];
+                mkFill.color = capsule;
                 mkLabel.text = MkNames[(int)stats.Selected];
+                SetNumber(mkValue, stats.Nalcon);
                 if (boostText != null) boostText.enabled = powers != null && powers.IsBoosted && stats.Selected != PowerKind.Domination; // the boost does not help mk_edgar
                 shortFill.fillAmount = stats.Short / PsychicStats.MaxShort;
-                shortFill.color = stats.IsShortFull ? new Color(1f, 0.3f, 0.2f) : new Color(1f, 0.85f, 0.2f);
+                shortFill.color = stats.IsShortFull ? ShortFullColour : ShortColour;
+                SetNumber(shortValue, stats.Short);
             }
 
             if (powers != null && powers.Powers != null)
             {
-                string line = "";
-                for (int i = 0; i < powers.Powers.Count; i++)
-                {
-                    PowerDefinition p = powers.Powers[i];
-                    if (p.kind == PowerKind.Domination && !PsychicPowers.EdgarUnlocked) continue;
-                    bool selected = i == powers.SelectedIndex;
-                    line += (selected ? "<color=#ffd24d>" : "<color=#9a9a94>") + (i + 1) + " " + p.displayName + "</color>   ";
-                }
-                powerText.text = line.TrimEnd();
-                noticeText.text = Notice(powers.LastResult, Time.time - powers.LastResultTime);
+                UpdatePowerSymbols();
+                string notice = Notice(powers.LastResult, Time.time - powers.LastResultTime);
+                noticeText.text = notice.Length == 0 && Time.time - sayAt <= NoticeSeconds ? sayWords : notice;
                 orderText.text = powers.OfferedSwitch != null ? $"{DefendKeyName}: SEND TO THE SWITCH" : "";
-            }
-
-            if (drugs != null)
-            {
-                drugText.text = $"CAPSULES  mk_warspite {drugs.Count(DrugType.Nalcon)}  mk_erebus {drugs.Count(DrugType.NalconFire)}  mk_orzabal {drugs.Count(DrugType.NalconLift)}{(PsychicPowers.EdgarUnlocked ? $"  mk_edgar {drugs.Count(DrugType.NalconMind)}" : "")}   SHORT {drugs.Count(DrugType.Red)}   SECOND WIND {drugs.Count(DrugType.DFelon)}";
             }
 
             bool shortActive = shortController != null && shortController.IsActive;
             if (shortText.gameObject.activeSelf != shortActive) shortText.gameObject.SetActive(shortActive);
-            if (shortActive)
-            {
-                bool blink = Mathf.FloorToInt(Time.unscaledTime * 6f) % 2 == 0;
-                shortText.text = blink ? $"SHORT   {shortController.Remaining:0.0}" : "";
-            }
+            // No blink (round 257: "storbing is no bueno for epileptics"): the countdown stays on screen.
+            if (shortActive) shortText.text = $"SHORT   {shortController.Remaining:0.0}";
 
             bool charging = powers != null && powers.ShownCharge > 0f;
             if (ringRect.gameObject.activeSelf != charging) ringRect.gameObject.SetActive(charging);
@@ -607,6 +711,173 @@ namespace GlorifiedBody.UI
             UpdateThreats(Camera.main);
             UpdateWarnings();
             UpdateLevel();
+            UpdateReadout(inBrain, shortActive, charging);
+            UpdatePlates();
+        }
+
+        private PowerSlot MakePowerSlot(Transform parent, int index)
+        {
+            var root = Element("Power_" + PowerIconNames[index], parent);
+            var rect = root.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+            rect.sizeDelta = new Vector2(SlotWidth, 90f);
+            var slot = new PowerSlot { Root = rect };
+            // The plate behind the symbol, then the symbol, then the key number under it.
+            var plate = Element("Plate", root.transform);
+            var plateRect = plate.GetComponent<RectTransform>();
+            plateRect.anchorMin = plateRect.anchorMax = plateRect.pivot = new Vector2(0.5f, 0f);
+            slot.Plate = plate.AddComponent<Image>();
+            slot.Plate.sprite = white;
+            slot.Plate.raycastTarget = false;
+            var icon = Element("Symbol", root.transform);
+            var iconRect = icon.GetComponent<RectTransform>();
+            iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(0.5f, 0f);
+            iconRect.anchoredPosition = new Vector2(0f, 24f);
+            slot.Icon = icon.AddComponent<RawImage>();
+            slot.Icon.texture = Resources.Load<Texture2D>(PowerIconFolder + PowerIconNames[index]);
+            slot.Icon.raycastTarget = false;
+            slot.Key = Label(root.transform, "Key", 16, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(SlotWidth, 20f), MenuStyle.Body);
+            slot.Key.color = LineColour;
+            return slot;
+        }
+
+        /// <summary>The power symbols (round 257): the selected one large, bright, on a plate in its colour; the others small and dim.</summary>
+        private void UpdatePowerSymbols()
+        {
+            int shown = 0;
+            for (int i = 0; i < powers.Powers.Count && shown < powerSlots.Count; i++)
+            {
+                PowerDefinition p = powers.Powers[i];
+                if (p.kind == PowerKind.Domination && !PsychicPowers.EdgarUnlocked) continue;
+                PowerSlot slot = powerSlots[shown];
+                int kind = Mathf.Clamp((int)p.kind, 0, PowerIconNames.Length - 1);
+                bool selected = i == powers.SelectedIndex;
+                if (!slot.Root.gameObject.activeSelf) slot.Root.gameObject.SetActive(true);
+                Texture2D tex = Resources.Load<Texture2D>(PowerIconFolder + PowerIconNames[kind]);
+                if (slot.Icon.texture != tex) slot.Icon.texture = tex;
+                float size = selected ? SymbolSelected : SymbolOther;
+                Color colour = MkColours[kind];
+                slot.Icon.rectTransform.sizeDelta = new Vector2(size, size);
+                slot.Icon.color = selected ? colour : new Color(colour.r, colour.g, colour.b, 0.5f);
+                RectTransform plate = slot.Plate.rectTransform;
+                plate.anchoredPosition = new Vector2(0f, 24f - 5f);
+                plate.sizeDelta = new Vector2(size + 10f, size + 10f);
+                slot.Plate.color = selected ? new Color(colour.r * 0.25f, colour.g * 0.25f, colour.b * 0.25f, 0.75f) : PlateColour;
+                string key = (i + 1).ToString();
+                if (slot.Key.text != key) slot.Key.text = key;
+                slot.Key.color = selected ? colour : LineDim;
+                if (selected) SelectedSymbol = p.kind;
+                shown++;
+            }
+            for (int i = shown; i < powerSlots.Count; i++) if (powerSlots[i].Root.gameObject.activeSelf) powerSlots[i].Root.gameObject.SetActive(false);
+            // Right-aligned: the last symbol at the right edge.
+            for (int i = 0; i < shown; i++) powerSlots[i].Root.anchoredPosition = new Vector2(-(shown - 1 - i) * SlotWidth, 0f);
+            PowerSymbolsShown = shown;
+        }
+
+        /// <summary>A dark plate behind a Text, as its sibling just before it, with the Text's anchor and pivot.</summary>
+        private void AddPlate(Text text)
+        {
+            if (text == null || text.name == "Key") return; // the key numbers sit on the symbol plates
+            RectTransform t = text.rectTransform;
+            var plate = Element(text.name + "Plate", t.parent);
+            plate.transform.SetSiblingIndex(t.GetSiblingIndex());
+            var rect = plate.GetComponent<RectTransform>();
+            rect.anchorMin = t.anchorMin;
+            rect.anchorMax = t.anchorMax;
+            rect.pivot = t.pivot;
+            var image = plate.AddComponent<Image>();
+            image.sprite = white;
+            image.color = PlateColour;
+            image.raycastTarget = false;
+            plates.Add(new KeyValuePair<Text, RectTransform>(text, rect));
+        }
+
+        /// <summary>Each plate fits its words, and shows only while they show.</summary>
+        private void UpdatePlates()
+        {
+            int count = 0;
+            foreach (KeyValuePair<Text, RectTransform> pair in plates)
+            {
+                Text text = pair.Key;
+                RectTransform plate = pair.Value;
+                bool on = text.isActiveAndEnabled && !string.IsNullOrEmpty(text.text);
+                if (plate.gameObject.activeSelf != on) plate.gameObject.SetActive(on);
+                if (!on) continue;
+                count++;
+                RectTransform t = text.rectTransform;
+                float width = Mathf.Min(text.preferredWidth, t.sizeDelta.x) + 2f * PlatePad;
+                float height = Mathf.Min(text.preferredHeight, t.sizeDelta.y) + 4f;
+                Vector2 pivot = t.pivot;
+                // The words sit at the aligned edge of their box: the plate goes there, PlatePad out.
+                Vector2 offset = new Vector2((pivot.x - 0.5f) * 2f * PlatePad, (pivot.y - 0.5f) * 4f); // left-aligned: PlatePad to the left
+                // A box taller than its words (a MiddleLeft label): the plate stays on the middle of the box.
+                if (Mathf.Approximately(pivot.y, 1f) && t.sizeDelta.y > height) offset.y -= (t.sizeDelta.y - height) * 0.5f + 2f;
+                plate.anchoredPosition = t.anchoredPosition + offset;
+                plate.sizeDelta = new Vector2(width, height);
+            }
+            PlatesShown = count;
+        }
+
+        private static void SetNumber(Text text, float value)
+        {
+            if (text == null) return;
+            string words = Mathf.CeilToInt(Mathf.Max(0f, value)).ToString("000");
+            if (text.text != words) text.text = words;
+        }
+
+        /// <summary>
+        /// The hide rule (rounds 231 and 254). A held reason keeps the readout on: combat (CombatState), a short, the brain
+        /// fight, a charge, or a bar at its warning level. A change starts HideSeconds again: HP (damage, a feed), an MK bar
+        /// (a power, a capsule), SHORT that rises or drops in one step (a power, a hit, the capsule), the exp (a kill, a
+        /// level up), a power switch, a drug used. The SHORT bar that falls by itself does not count.
+        /// </summary>
+        private void UpdateReadout(bool inBrain, bool shortActive, bool charging)
+        {
+            if (readout == null) return;
+            float hp = health != null ? health.CurrentHealth : 0f;
+            float shortBar = stats != null ? stats.Short : 0f;
+            int exp = stats != null ? stats.Exp : 0;
+            int level = stats != null ? stats.Level : 1;
+            PowerKind selected = stats != null ? stats.Selected : PowerKind.Blast;
+            int drugCount = drugs != null ? drugs.Total : 0;
+            if (!primed)
+            {
+                primed = true;
+                Wake("start"); // a level starts with the readout on, then the rule takes over (PROPOSED)
+            }
+            else
+            {
+                // The cause names the reason: a hit also raises SHORT, a kill also gives exp, so those come first.
+                float shortDelta = shortBar - lastShort;
+                if (shortDelta > 0.01f || shortDelta < -1f) Wake("short_bar");
+                for (int i = 0; stats != null && i < lastMk.Length; i++)
+                {
+                    float mk = stats.Mk((PowerKind)i);
+                    float delta = mk - lastMk[i];
+                    if (delta < -0.01f || delta > 0.5f) Wake("mk"); // a power or a capsule (a slow refill, if an outfit has one, does not)
+                }
+                if (exp != lastExp || level != lastLevel) Wake("exp");
+                if (Mathf.Abs(hp - lastHp) > 0.01f) Wake("hp");
+                if (selected != lastSelected) Wake("power");
+                if (drugCount < lastDrugs) Wake("item");
+            }
+            lastHp = hp;
+            lastShort = shortBar;
+            lastExp = exp;
+            lastLevel = level;
+            lastSelected = selected;
+            lastDrugs = drugCount;
+            for (int i = 0; stats != null && i < lastMk.Length; i++) lastMk[i] = stats.Mk((PowerKind)i);
+
+            string held = CombatState.Now ? "combat" : shortActive ? "short" : inBrain ? "brain" : charging ? "charge"
+                : LowHpWarning ? "low_hp" : LowNalconWarning ? "low_mk" : HighShortWarning ? "high_short" : null;
+            if (held != null) Wake(held);
+
+            ReadoutShown = Time.time < showUntil;
+            float target = ReadoutShown ? 1f : 0f;
+            if (!Mathf.Approximately(readout.alpha, target))
+                readout.alpha = Mathf.MoveTowards(readout.alpha, target, Time.unscaledDeltaTime / FadeSeconds);
         }
 
         private void UpdateWarnings()
@@ -614,10 +885,10 @@ namespace GlorifiedBody.UI
             LowHpWarning = health != null && !health.IsDead && health.MaxHealth > 0f && health.CurrentHealth / health.MaxHealth <= LowHpFraction;
             LowNalconWarning = stats != null && stats.Nalcon / PsychicStats.MaxNalcon <= LowNalconFraction;
             HighShortWarning = stats != null && stats.Short / PsychicStats.MaxShort >= HighShortFraction;
-            bool blink = Mathf.FloorToInt(Time.unscaledTime * 6f) % 2 == 0;
-            SetBadge(hpWarning, hpWarningText, LowHpWarning, blink);
-            SetBadge(nalconWarning, nalconWarningText, LowNalconWarning, blink);
-            SetBadge(shortWarning, shortWarningText, HighShortWarning, blink);
+            // No blink (round 257): the icon and the word stay on while the warning holds. The three beeps still mark its start.
+            SetBadge(hpWarning, LowHpWarning);
+            SetBadge(nalconWarning, LowNalconWarning);
+            SetBadge(shortWarning, HighShortWarning);
 
             // Three beeps when a warning first triggers, with that bar's pitch. Two triggers at once queue up.
             if (LowHpWarning && !hpWarned) QueueBeeps(hpBeep);
@@ -635,13 +906,12 @@ namespace GlorifiedBody.UI
 
             bool secondWind = health != null && health.IsSecondWindInvulnerable;
             if (secondWindText.gameObject.activeSelf != secondWind) secondWindText.gameObject.SetActive(secondWind);
-            if (secondWind) secondWindText.text = blink ? "SECOND WIND" : "";
+            if (secondWind) secondWindText.text = "SECOND WIND"; // no blink (round 257)
         }
 
-        private static void SetBadge(GameObject badge, Text text, bool on, bool blink)
+        private static void SetBadge(GameObject badge, bool on)
         {
             if (badge.activeSelf != on) badge.SetActive(on);
-            if (on && text.enabled != blink) text.enabled = blink;
         }
 
         private void QueueBeeps(AudioClip clip)
@@ -664,8 +934,8 @@ namespace GlorifiedBody.UI
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(426f, -row * RowHeight);
-            rect.sizeDelta = new Vector2(160f, 24f);
+            rect.anchoredPosition = new Vector2(ValueX + 108f, -row * RowHeight);
+            rect.sizeDelta = new Vector2(160f, 26f);
 
             var iconObj = Element("Icon", badge.transform);
             var iconRect = iconObj.GetComponent<RectTransform>();
@@ -679,9 +949,8 @@ namespace GlorifiedBody.UI
             iconImage.color = color;
             iconImage.raycastTarget = false;
 
-            text = Label(badge.transform, "Text", 18, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(130f, 24f));
+            text = Label(badge.transform, "Text", 20, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(130f, 26f), MenuStyle.Head);
             text.text = "! " + word;
-            text.fontStyle = FontStyle.Bold;
             text.color = color;
             badge.SetActive(false);
             return badge;

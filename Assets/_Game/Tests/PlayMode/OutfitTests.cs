@@ -100,8 +100,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(0f, stats.Outfit.nalconRegenPerSecond, "the uniform covers the vents: no MK recharge");
             Assert.IsFalse(locker.shown.activeInHierarchy, "the locker is empty");
             yield return null;
-            PlayerHud hud = UnityEngine.Object.FindFirstObjectByType<PlayerHud>();
-            Assert.AreEqual("SECURITY GUARD", hud.OutfitShown, "the HUD names the outfit");
+            // The HUD does not name the outfit since round 254 (only the inventory does).
+            Assert.AreEqual("SECURITY GUARD", stats.Outfit.displayName, "the outfit's name");
 
             // The new body walks and plays its clips.
             yield return new WaitForSeconds(0.3f);
