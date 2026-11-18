@@ -1,0 +1,16 @@
+# ENGINE
+- Unity 6 (6000.3.15f1), with the Universal Render Pipeline
+
+# PLUGINS AND ASSETS
+- Invector Third Person Controller (Shooter) and FSM AI Template, by Invector
+- Gore System URP, by ThatIndividual
+- SkinGore (MIT licence)
+- The base body of Lucy: Blender Studio (CC0)
+- Sound packs by Kenney (CC0)
+
+# TOOLS
+- Blender, Inkscape, ffmpeg, Python, Demucs
+
+# FONTS
+SIL Open Font License, from Google Fonts:
+- Roboto Condensed, Arimo, EB Garamond, Archivo Narrow, Noto Serif JP

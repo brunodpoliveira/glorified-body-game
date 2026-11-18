@@ -1,0 +1,18 @@
+# GLORIFIED
+DEMO {version}
+
+# DEVELOPMENT
+* Bruno Oliveira
+
+# GAME DESIGN
+* Bruno Oliveira
+
+# PROGRAMMING
+* Bruno Oliveira
+
+# SPECIAL THANKS
+* Simone Collins
+* Malcolm Collins
+* Sketchfab, and the artists who share their models there (the MODELS page)
+* Poly Haven, for its free models and textures
+* Lusso (@luusssso), for the reference photographs (the REFERENCES page)

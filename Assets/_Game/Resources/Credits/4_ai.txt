@@ -1,0 +1,26 @@
+# AI DISCLOSURE
+GLORIFIED uses generative AI to make some of its content. This page lists that content and the tools that made it. Bruno Oliveira directed, chose and edited all of it.
+No AI makes content while you play: the game contains only content that we made before the release.
+
+# RFAB (rfab.ai)
+RFab is the AI platform that runs every AI model in this list.
+## Pictures
+- Nano Banana Pro (Google): the surface textures, the GALLOP logo, the sleeve patches, the van's patch, and the pictures that the 3D models start from
+- GPT Image 2 (OpenAI): six surface textures (the black tiles, the granite, the studded granite, the ceiling grid, the chrome, the gear decal)
+## 3D models
+- RFab 3D Studio (Tripo): the character models, their textures, their rigs and motions, and the Crown helmet
+## Music
+- Lyria 3 Pro (Google): the menu music, the combat and state music, the music of the Dining Hall
+- ACE-Step 1.5 (RFab Music Studio): the radio and television songs
+## Sound effects
+- ElevenLabs sound effects (RFab sound tools): most of the sound effects
+## Dialogue
+- The RFab narrative engine, on Claude Fable 5.1 (Anthropic): the spoken lines and the enemy barks, shown as subtitles
+
+# OTHER AI TOOLS
+- Claude Code (Anthropic: Claude Opus 5.5 and Claude Fable 5.1): the game code, the tools, and the story text, the logs and the signs
+
+# NOT MADE BY AI
+- The stock props and weapons: Sketchfab and Poly Haven artists (the MODELS page)
+- The props of our own, the menu logo and the menu background: built and rendered in Blender
+- The menu symbols, the HUD symbols and the fonts

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -6,18 +7,36 @@ using UnityEngine.UI;
 namespace GlorifiedBody.UI
 {
     /// <summary>
-    /// Credits screen overlay. Usable from both MainMenu and PauseMenu.
-    /// Creates its own Canvas and UI elements at runtime.
+    /// The credits (Bruno, 2026-11-17): pages in the AC3 frame. STAFF (the team and the thanks), MODELS (the artists of
+    /// the stock models), REFERENCES (Lusso's reference photographs), AI (the AI tools, for the Steam AI disclosure),
+    /// TOOLS (the other tools and assets). Each page is a text file of Resources/Credits, written by
+    /// tools/credits_build.py. A/D, the arrow keys or PREV and NEXT turn the pages; W/S, the arrows or the wheel scroll a
+    /// long page; Escape closes. Usable from the main menu and the pause menu.
     /// </summary>
     public class CreditsUI : MonoBehaviour
     {
+        public const string Folder = "Credits/";
+        private static readonly string[] PageFiles = { "1_staff", "2_models", "3_references", "4_ai", "5_tools" };
+        private static readonly string[] PageNames = { "STAFF", "MODELS", "REFERENCES", "AI", "TOOLS" };
+
         private Canvas canvas;
-        private GameObject rootPanel;
-        private bool isBuilt = false;
+        private bool isBuilt;
         private Action onCloseCallback;
-        private Button backBtn;
+        private Button backBtn, prevBtn, nextBtn;
+        private MenuStyle.MenuFrame frame;
+        private ScrollRect scroll;
+        private RectTransform content;
+        private Text pageLabel;
+        private int page;
+        private readonly List<string>[] pages = new List<string>[PageFiles.Length];
 
         public bool IsVisible => canvas != null && canvas.gameObject.activeSelf;
+        public Canvas Canvas => canvas;
+        public int PageCount => PageFiles.Length;
+        public int Page => page;
+        public string PageName => PageNames[page];
+        /// <summary>The words of the page shown (for the tests).</summary>
+        public string PageText => pages[page] == null ? "" : string.Join("\n", pages[page]);
 
         void Start()
         {
@@ -30,17 +49,14 @@ namespace GlorifiedBody.UI
             if (!isBuilt) BuildUI();
             onCloseCallback = onClose;
             canvas.gameObject.SetActive(true);
-
-            // Select back button for keyboard nav
-            var es = FindFirstObjectByType<EventSystem>();
-            if (es != null && backBtn != null)
-                es.SetSelectedGameObject(backBtn.gameObject);
+            ShowPage(0);
+            var es = EventSystem.current;
+            if (es != null && nextBtn != null) es.SetSelectedGameObject(nextBtn.gameObject);
         }
 
         public void Hide()
         {
-            if (canvas != null)
-                canvas.gameObject.SetActive(false);
+            if (canvas != null) canvas.gameObject.SetActive(false);
         }
 
         private void OnBackClicked()
@@ -53,33 +69,101 @@ namespace GlorifiedBody.UI
         void Update()
         {
             if (!IsVisible) return;
-
-            // Allow Escape to close credits
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                OnBackClicked();
-            }
+            if (Input.GetKeyDown(KeyCode.Escape)) { OnBackClicked(); return; }
+            if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Turn(1);
+            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Turn(-1);
+            float s = 0f;
+            if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) s += 1f;
+            if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) s -= 1f;
+            if (s != 0f && scroll != null && content.rect.height > 1f)
+                scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + s * Time.unscaledDeltaTime * 900f / content.rect.height);
         }
 
-        // ── UI Construction ────────────────────────────────────────────
+        public void Turn(int step) => ShowPage((page + step + PageFiles.Length) % PageFiles.Length);
+
+        /// <summary>Shows page i (0 to PageCount - 1) from its top.</summary>
+        public void ShowPage(int i)
+        {
+            if (!isBuilt) BuildUI();
+            page = Mathf.Clamp(i, 0, PageFiles.Length - 1);
+            pages[page] ??= Load(PageFiles[page]);
+            for (int c = content.childCount - 1; c >= 0; c--) Destroy(content.GetChild(c).gameObject);
+            content.DetachChildren();
+            foreach (string line in pages[page]) AddLine(line);
+            frame.Subtitle.text = "GLORIFIED  /  " + PageNames[page];
+            frame.Caption.text = PageNames[page];
+            pageLabel.text = $"{page + 1} / {PageFiles.Length}   {PageNames[page]}";
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            scroll.verticalNormalizedPosition = 1f;
+        }
+
+        private static List<string> Load(string file)
+        {
+            var t = Resources.Load<TextAsset>(Folder + file);
+            var lines = new List<string>(t != null ? t.text.Replace("\r", "").Split('\n') : new[] { "# MISSING", "Run tools/credits_build.py." });
+            while (lines.Count > 0 && lines[lines.Count - 1].Length == 0) lines.RemoveAt(lines.Count - 1);
+            for (int i = 0; i < lines.Count; i++) lines[i] = lines[i].Replace("{version}", Application.version);
+            return lines;
+        }
+
+        // ── The markup: "# TITLE", "## title", "* name", "- line", "" a gap, else prose ──
+
+        private void AddLine(string line)
+        {
+            if (line.Length == 0) { Spacer(6); return; }
+            if (line.StartsWith("## ")) { Label(line.Substring(3).ToUpperInvariant(), MenuStyle.Head, 19, MenuStyle.Silver, TextAnchor.MiddleLeft, 24); return; }
+            if (line.StartsWith("# "))
+            {
+                Spacer(2);
+                MenuStyle.HeadText(Label(line.Substring(2), MenuStyle.Head, 24, MenuStyle.Blue, TextAnchor.MiddleLeft, 30), MenuStyle.Blue);
+                return;
+            }
+            if (line.StartsWith("* ")) { Label(line.Substring(2), MenuStyle.Names, 22, MenuStyle.OffWhite, TextAnchor.MiddleLeft, 26); return; }
+            if (line.StartsWith("- ")) { Label(line.Substring(2), MenuStyle.Body, 18, MenuStyle.OffWhite, TextAnchor.UpperLeft, -1); return; }
+            Label(line, MenuStyle.Prose, 21, MenuStyle.Silver, TextAnchor.UpperLeft, -1);
+        }
+
+        private Text Label(string words, Font font, int size, Color colour, TextAnchor anchor, float height)
+        {
+            var obj = new GameObject("Line", typeof(RectTransform));
+            obj.transform.SetParent(content, false);
+            var le = obj.AddComponent<LayoutElement>();
+            le.preferredHeight = height; // -1: the wrapped text sets its own height
+            var t = obj.AddComponent<Text>();
+            t.text = words;
+            t.font = font;
+            t.fontSize = size;
+            t.color = colour;
+            t.alignment = anchor;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        private void Spacer(float h)
+        {
+            var obj = new GameObject("Gap", typeof(RectTransform));
+            obj.transform.SetParent(content, false);
+            obj.AddComponent<LayoutElement>().preferredHeight = h;
+        }
+
+        // ── Construction ──
 
         private void BuildUI()
         {
-            // Canvas
+            if (isBuilt) return;
             GameObject canvasObj = new GameObject("CreditsCanvas");
             canvasObj.transform.SetParent(transform);
             canvas = canvasObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 115;
-
             var scaler = canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
-
             canvasObj.AddComponent<GraphicRaycaster>();
-
-            // Ensure an EventSystem exists
             if (FindFirstObjectByType<EventSystem>() == null)
             {
                 var esObj = new GameObject("EventSystem");
@@ -87,159 +171,97 @@ namespace GlorifiedBody.UI
                 esObj.AddComponent<StandaloneInputModule>();
             }
 
-            // Dim overlay
-            GameObject overlay = CreateUIElement("Overlay", canvasObj.transform);
-            StretchFill(overlay.GetComponent<RectTransform>());
-            var overlayImg = overlay.AddComponent<Image>();
-            overlayImg.color = MenuStyle.Scrim;
+            var overlay = Element("Overlay", canvasObj.transform);
+            MenuStyle.Fill(overlay, 0f);
+            overlay.gameObject.AddComponent<Image>().color = MenuStyle.Scrim;
 
             Transform safeAreaRoot = RuntimeUIRootUtility.CreateSafeAreaRoot(canvasObj.transform);
+            frame = MenuStyle.Frame(safeAreaRoot, "CREDITS", "GLORIFIED  /  STAFF", "CREDITS", "credits", "A / D  PAGE    W / S  SCROLL    ESC  BACK");
 
-            // The AC3 frame (T46): the header plate holds the title, the framed body holds the names.
-            MenuStyle.MenuFrame frame = MenuStyle.Frame(safeAreaRoot, "CREDITS", "GLORIFIED  /  DEMO " + Application.version, "STAFF", "credits", "ESC  BACK");
-            rootPanel = CreateUIElement("CreditsRoot", frame.Content);
-            var rootRect = rootPanel.GetComponent<RectTransform>();
-            rootRect.anchorMin = new Vector2(0.5f, 0f);
-            rootRect.anchorMax = new Vector2(0.5f, 1f);
-            rootRect.pivot = new Vector2(0.5f, 0.5f);
-            rootRect.anchoredPosition = Vector2.zero;
-            rootRect.sizeDelta = new Vector2(640, 0);
-
-            // Single vertical layout for all content
-            var layout = rootPanel.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 4;
-            layout.padding = new RectOffset(20, 20, 12, 10);
-            layout.childAlignment = TextAnchor.UpperCenter;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
+            // The scrolling page: a viewport over the content, which grows with its lines.
+            var view = Element("Viewport", frame.Content);
+            MenuStyle.Fill(view, 0f);
+            view.offsetMin = new Vector2(40f, 84f);
+            view.offsetMax = new Vector2(-40f, -16f);
+            view.gameObject.AddComponent<RectMask2D>();
+            view.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.001f); // takes the wheel
+            content = Element("Page", view);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 2f;
+            layout.padding = new RectOffset(8, 24, 4, 24);
+            layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
 
-            var p = rootPanel.transform; // shorthand
-
-            // ── Title ──
-            CreateSpacer(p, 4);
-
-            // Development
-            CreateCreditSection(p, "DEVELOPMENT");
-            CreateCreditEntry(p, "Bruno Oliveira");
-            CreateCreditEntry(p, "Terry Cradock");
-            CreateSpacer(p, 8);
-
-            // Game Design
-            CreateCreditSection(p, "GAME DESIGN");
-            CreateCreditEntry(p, "Bruno Oliveira");
-            CreateSpacer(p, 8);
-
-            // Programming
-            CreateCreditSection(p, "PROGRAMMING");
-            CreateCreditEntry(p, "Bruno Oliveira");
-            CreateSpacer(p, 8);
-
-            // Plugins & Tools
-            CreateCreditSection(p, "PLUGINS, ADDONS & TOOLS");
-            CreateCreditEntry(p, "Unity 6 (6000.3.10f1)");
-            CreateCreditEntry(p, "Invector Third Person Controller");
-            CreateSpacer(p, 8);
-
-            // Special Thanks
-            CreateCreditSection(p, "SPECIAL THANKS");
-            CreateCreditEntry(p, "Simone Collins");
-            CreateCreditEntry(p, "Malcolm Collins");
-            CreateSpacer(p, 12);
-
-            // ── Back Button ──
-            backBtn = CreateButton(p, "BACK", OnBackClicked);
-
-            // Wire nav (single button, just needs explicit mode)
-            var nav = new Navigation();
-            nav.mode = Navigation.Mode.Explicit;
+            // The page row: PREV, the page, NEXT, BACK.
+            var row = Element("PageRow", frame.Content);
+            row.anchorMin = new Vector2(0f, 0f);
+            row.anchorMax = new Vector2(1f, 0f);
+            row.pivot = new Vector2(0.5f, 0f);
+            row.offsetMin = new Vector2(40f, 16f);
+            row.offsetMax = new Vector2(-40f, 72f);
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 16f;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = false;
+            h.childForceExpandHeight = true;
+            prevBtn = MakeButton(row, "PREV", () => Turn(-1), 200f);
+            pageLabel = MakePageLabel(row);
+            nextBtn = MakeButton(row, "NEXT", () => Turn(1), 200f);
+            backBtn = MakeButton(row, "BACK", OnBackClicked, 200f);
+            var nav = new Navigation { mode = Navigation.Mode.Horizontal };
+            prevBtn.navigation = nav;
+            nextBtn.navigation = nav;
             backBtn.navigation = nav;
-
             isBuilt = true;
         }
 
-        // ── UI Helpers ─────────────────────────────────────────────────
-
-        private GameObject CreateUIElement(string name, Transform parent)
+        private static Text MakePageLabel(RectTransform row)
         {
-            var obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(parent, false);
-            return obj;
+            var obj = Element("PageLabel", row);
+            obj.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            var t = obj.gameObject.AddComponent<Text>();
+            t.font = MenuStyle.Head;
+            t.fontSize = 26;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.color = MenuStyle.Silver;
+            t.raycastTarget = false;
+            return t;
         }
 
-        private void StretchFill(RectTransform rect)
+        private static Button MakeButton(RectTransform parent, string label, UnityEngine.Events.UnityAction onClick, float width)
         {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-        }
-
-        private Text CreateLabel(Transform parent, string text, int fontSize, TextAnchor alignment, float height, FontStyle style = FontStyle.Normal, Color? color = null)
-        {
-            var obj = CreateUIElement("Label_" + text.Replace("\n", ""), parent);
-            var le = obj.AddComponent<LayoutElement>();
-            le.preferredHeight = height;
-
-            var txt = obj.AddComponent<Text>();
-            txt.text = text;
-            txt.fontSize = fontSize;
-            txt.alignment = alignment;
-            txt.fontStyle = style;
-            txt.color = color ?? MenuStyle.OffWhite;
-            txt.font = MenuStyle.Body;
-            return txt;
-        }
-
-        private void CreateCreditSection(Transform parent, string title)
-        {
-            MenuStyle.HeadText(CreateLabel(parent, title, 18, TextAnchor.MiddleCenter, 24), MenuStyle.Blue);
-        }
-
-        private void CreateDivider(Transform parent, Color color, float height)
-        {
-            var obj = CreateUIElement("Divider", parent);
-            var le = obj.AddComponent<LayoutElement>();
-            le.preferredHeight = height;
-            var img = obj.AddComponent<Image>();
-            img.color = color;
-        }
-
-        private void CreateCreditEntry(Transform parent, string name)
-        {
-            CreateLabel(parent, name, 21, TextAnchor.MiddleCenter, 25, FontStyle.Normal, MenuStyle.OffWhite).font = MenuStyle.Names; // round 129: the names font
-        }
-
-        private Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)
-        {
-            var obj = CreateUIElement("Btn_" + label, parent);
-            var le = obj.AddComponent<LayoutElement>();
-            le.preferredHeight = 50;
-
-            obj.AddComponent<Image>();
-            var btn = obj.AddComponent<Button>();
+            var obj = Element("Btn_" + label, parent);
+            obj.gameObject.AddComponent<LayoutElement>().preferredWidth = width;
+            obj.gameObject.AddComponent<Image>();
+            var btn = obj.gameObject.AddComponent<Button>();
             MenuStyle.Style(btn);
             btn.onClick.AddListener(onClick);
-
-            var txtObj = CreateUIElement("Text", obj.transform);
-            var txtRect = txtObj.GetComponent<RectTransform>();
-            StretchFill(txtRect);
-
-            var txt = txtObj.AddComponent<Text>();
+            var txt = Element("Text", obj).gameObject.AddComponent<Text>();
+            MenuStyle.Fill(txt.rectTransform, 0f);
             txt.text = label;
             txt.fontSize = 26;
             txt.alignment = TextAnchor.MiddleCenter;
             MenuStyle.HeadText(txt, MenuStyle.OffWhite);
-
             return btn;
         }
 
-        private void CreateSpacer(Transform parent, float height)
+        private static RectTransform Element(string name, Transform parent)
         {
-            var obj = CreateUIElement("Spacer", parent);
-            var le = obj.AddComponent<LayoutElement>();
-            le.preferredHeight = height;
+            var obj = new GameObject(name, typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            return (RectTransform)obj.transform;
         }
     }
 }

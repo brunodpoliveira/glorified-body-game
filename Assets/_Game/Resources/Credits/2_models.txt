@@ -1,0 +1,101 @@
+# MODELS AND ARTISTS
+These models are free to share under their licences. We changed their size, pivot and textures for the game.
+
+## PROPS
+- “Carlift” by 3ddominator, Sketchfab, CC BY 4.0
+- “Medium Tube and Rack” by 3dLabWare, Sketchfab, CC BY 4.0
+- “Gas Cylinder” by Alexander Troianovskyi, Sketchfab, CC BY 4.0
+- “Electric Kettle” by Andrew.Mischenko, Sketchfab, CC BY 4.0
+- “Stuffed dino toy” by Andrey.Chegodaev, Sketchfab, CC BY 4.0
+- “Security/Parking Booth - Game Asset” by AspectStudios, Sketchfab, CC BY 4.0
+- “Curved Modern WC CC Open” by attilakozma, Sketchfab, CC BY 4.0
+- “School Cafeteria Table” by Avot, Sketchfab, CC BY 4.0
+- “Medical Bed” by benellis, Sketchfab, CC BY 4.0
+- “Modular Shelves” by billionlioe, Sketchfab, CC BY 4.0
+- “Package Low” by Bowen154, Sketchfab, CC BY 4.0
+- “medical screen” by bunnypew, Sketchfab, CC BY 4.0
+- “Ice Freezer” by Caboose3d, Sketchfab, CC BY 4.0
+- “Flipchart” by Chfirchco, Sketchfab, CC BY 4.0
+- “Trash Bin” by cringecrimson, Sketchfab, CC BY 4.0
+- “Cheetah '84 - Low poly Model” by Daniel Zhabotinsky, Sketchfab, CC BY 4.0
+- “Fairheaven SW '84 - Low poly model” by Daniel Zhabotinsky, Sketchfab, CC BY 4.0
+- “MD '84 Armored - Low poly model” by Daniel Zhabotinsky, Sketchfab, CC BY 4.0
+- “Milano '95 - Low poly model” by Daniel Zhabotinsky, Sketchfab, CC BY 4.0
+- “Garland_light bulb” by denhard, Sketchfab, CC BY 4.0
+- “Industrial Work Light” by denis_cliofas, Sketchfab, CC BY 4.0
+- “Cash register” by Dester, Sketchfab, CC BY 4.0
+- “Training Dummy” by Duznot, Sketchfab, CC BY 4.0
+- “Showerhead with Temperature Handles” by Dylan Davies s4101141, Sketchfab, CC BY 4.0
+- “School Chair 01” by Ethan Place, Poly Haven, CC0 1.0
+- “Champagne Bottle” by ethan_garden, Sketchfab, CC BY 4.0
+- “Plastic Crate 02” by Fabi_G, Poly Haven, CC0 1.0
+- “Wall Clock” by FelipeMSX, Sketchfab, CC BY 4.0
+- “Wooden Easel Stand - Game asset” by filipp.aronovits, Sketchfab, CC BY 4.0
+- “Wet Floor Sign 01” by Fran Calvente, Poly Haven, CC0 1.0
+- “Coffee maker” by Fredrik Johansen, Sketchfab, CC BY 4.0
+- “Laptop” by Free Download", Sketchfab, https://sketchfab.com/3d-models/laptop-free-download-9eb033212e384f9c94ad3d22e8b4215e
+- “Refrigerator - Grey Polished Metal” by Glowbox 3D, Sketchfab, CC BY 4.0
+- “Metal Bunk Bed” by Grimaud, Sketchfab, CC BY 4.0
+- “Hospital Stretcher” by Gunnar Correa, Sketchfab, CC BY 4.0
+- “Truck Wheels” by HGowl, Sketchfab, CC BY 4.0
+- “Flat Screen Television” by HippoStance, Sketchfab, CC BY 4.0
+- “SET DUCHA ESSENZA NEGRO-ORO ROSA” by Inmersivo S.A.S, Sketchfab, CC BY 4.0
+- “Potted Plant 04” by James Ray Cock, Poly Haven, CC0 1.0
+- “Steel Frame Shelves 01” by James Ray Cock, Poly Haven, CC0 1.0
+- “Champagne Glass Test” by jgianelli, Sketchfab, CC BY 4.0
+- “Simple cinema camera on a tripod” by jmadden64, Sketchfab, CC BY 4.0
+- “Aluminum tray” by Kathrin&Christian, Sketchfab, CC BY 4.0
+- “Yellow Cleaning Bucket” by Kerri Zhang, Sketchfab, CC BY 4.0
+- “Wardrobe Rack” by Khoa Nguyen, Sketchfab, CC BY 4.0
+- “Korean Military drum barrel” by Kwon_Hyuk, Sketchfab, CC BY 4.0
+- “Desktop monitor (low-poly)” by LagzDesign, Sketchfab, CC BY 4.0
+- “Step Ladder” by louis-muir, Sketchfab, CC BY 4.0
+- “Fire Extinguisher” by Loïc, Sketchfab, CC BY 4.0
+- “cement mixer” by mangosteen16, Sketchfab, CC BY 4.0
+- “Surveillance Cam” by Marcel Schanz, Sketchfab, CC BY 4.0
+- “Medicine Wall Cupboard, Hospital” by Medical Modeller, Sketchfab, CC BY 4.0
+- “Bed Mattress_20_MB” by Mehdi Shahsavan, Sketchfab, CC BY 4.0
+- “Clipboard_7MB” by Mehdi Shahsavan, Sketchfab, CC BY 4.0
+- “Office Desk_7_MB” by Mehdi Shahsavan, Sketchfab, CC BY 4.0
+- “Roast Chicken - low poly game asset” by Moonkhan, Sketchfab, CC BY 4.0
+- “IV Pole” by Mouch, Sketchfab, CC BY 4.0
+- “Microwave Oven” by MustafaYerebasmaz, Sketchfab, CC BY 4.0
+- “Locker” by neverfollow81, Sketchfab, CC BY 4.0
+- “Road Gate Barrier” by ngooiwong, Sketchfab, CC BY 4.0
+- “Medical Cart” by NicolasVB, Sketchfab, CC BY 4.0
+- “Set of Cardboard Boxes” by NotAnotherApocalypticCo., Sketchfab, CC BY 4.0
+- “Simple Christmas Tree” by Paris Mutter, Sketchfab, CC BY 4.0
+- “Projector Screen” by PeterM, Poly Haven, CC0 1.0
+- “Wheelchair” by photon (that one larry), Sketchfab, CC BY 4.0
+- “PRC 152” by r4m, Sketchfab, CC BY 4.0
+- “Waiting Chair” by Ranaha Creative Studio, Sketchfab, CC BY 4.0
+- “Bean Bag” by rastleks, Sketchfab, CC BY 4.0
+- “MFP Office Printer” by Red Fox / nokillnando, Sketchfab, CC BY 4.0
+- “Whiteboard” by Reflex_Entertainment, Sketchfab, CC BY 4.0
+- “Bathroom & Cleaning Props Set - Low Poly” by Renend Studio, Sketchfab, CC BY 4.0
+- “Fern 02” by Rob Tuytel, Rico Cilliers, Poly Haven, CC0 1.0
+- “Medical Examination Table” by savardekartejas, Sketchfab, CC BY 4.0
+- “Gas pump” by Savinien B., Sketchfab, CC BY 4.0
+- “Pizza Box Blank” by Scott VanArsdale, Sketchfab, CC BY 4.0
+- “Commercial Fridge” by Sean Thomas, Sketchfab, CC BY 4.0
+- “Fluorecent lights” by Sean Thomas, Sketchfab, CC BY 4.0
+- “File Cabinet” by Siberia, Sketchfab, CC BY 4.0
+- “Fire Alarm” by Slinc, Poly Haven, CC0 1.0
+- “Corkboard” by Sousinho, Sketchfab, CC BY 4.0
+- “Shower And Tub Chair” by TapvigoEDU, Sketchfab, CC BY 4.0
+- “Water cooler” by tboiston, Sketchfab, CC BY 4.0
+- “Office Chair Modern” by thethieme, Sketchfab, CC BY 4.0
+- “Desktop Computer” by Tytan, Sketchfab, CC BY 4.0
+- “Wooden Pallets” by YadroGames, Sketchfab, CC BY 4.0
+- “Low-Poly Hospital Sink” by yellowbeebee, Sketchfab, CC BY 4.0
+- “Mechanics Tool Chest with Top Box” by zeleniy89, Sketchfab, CC BY 4.0
+
+## WEAPONS
+- “Federal Riot Gun 38mm "Gas Gun” by 8sianDude, Sketchfab, CC BY 4.0
+- “Remington 870 Shotgun” by Andrei Milin, Sketchfab, CC BY 4.0
+- “Riot Shield” by Foxx Assets, Sketchfab, CC BY 4.0
+- “M79 grenade launcher” by Murky_Order, Sketchfab, CC BY 4.0
+- “Pair of Scalpels” by Sousinho, Sketchfab, CC BY 4.0
+- “9mm Pistol” by TORI106, Sketchfab, CC BY 4.0
+- “Ar15” by wburton, Sketchfab, CC BY 4.0
+

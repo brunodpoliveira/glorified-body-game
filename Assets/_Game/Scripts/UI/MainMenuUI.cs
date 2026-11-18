@@ -636,7 +636,7 @@ namespace GlorifiedBody.UI
 
         /// <summary>
         /// The "menu" bot (T46): the ADVANCED row (main_menu_advanced.png), back to the main row, the START prompt
-        /// (main_menu_tutorial_prompt.png), back again. Three checks into playthrough.json. Plain overlay shots: only a
+        /// (main_menu_tutorial_prompt.png), back again, then each credits page (built, not shot). Four checks into playthrough.json. Plain overlay shots: only a
         /// render of the growing intro stripes crashed the batch editor.
         /// </summary>
         private System.Collections.IEnumerator RunMenuBot()
@@ -653,9 +653,25 @@ namespace GlorifiedBody.UI
             OnTutorialPromptBack();
             yield return new WaitForSecondsRealtime(0.3f);
             bool back = menuPanel.activeSelf && !advancedOpen && !tutorialPrompt.activeSelf;
+            // The credits pages (2026-11-17): one shot a page.
+            bool credits = creditsUI != null;
+            if (credits)
+            {
+                creditsUI.Show();
+                for (int i = 0; i < creditsUI.PageCount; i++)
+                {
+                    creditsUI.ShowPage(i);
+                    // No overlay shot here: OverlayShot on the credits canvas crashed the batch editor every run
+                    // (2026-11-17), while the screen itself draws fine. Editor/Props/CreditsShots makes the shots.
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    credits &= creditsUI.Page == i && creditsUI.PageText.Length > 0;
+                }
+                creditsUI.Hide();
+            }
             string Step(string name, bool ok) => $"{{\"name\": \"{name}\", \"ok\": {(ok ? "true" : "false")}, \"detail\": \"\"}}";
-            string json = "{\n  \"bot\": \"menu\",\n  \"pass\": " + (advanced && prompt && back ? "true" : "false") + ",\n  \"steps\": [\n    "
-                + Step("advanced_row", advanced) + ",\n    " + Step("start_prompt", prompt) + ",\n    " + Step("back_to_main_row", back) + "\n  ]\n}\n";
+            string json = "{\n  \"bot\": \"menu\",\n  \"pass\": " + (advanced && prompt && back && credits ? "true" : "false") + ",\n  \"steps\": [\n    "
+                + Step("advanced_row", advanced) + ",\n    " + Step("start_prompt", prompt) + ",\n    " + Step("back_to_main_row", back)
+                + ",\n    " + Step("credits_pages", credits) + "\n  ]\n}\n";
             System.IO.File.WriteAllText(System.IO.Path.Combine(GlorifiedBody.Automation.BotArgs.RunDir, "playthrough.json"), json);
             Debug.Log("[MenuBot] finished");
         }
