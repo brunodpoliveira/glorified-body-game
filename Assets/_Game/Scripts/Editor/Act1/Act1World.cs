@@ -95,7 +95,7 @@ namespace GlorifiedBody.Editor.Act1
             Door down = w12.Doors.First(d => d.To == DemoWorld.Stair);
             var place = new DemoWorld.StairPlace
             {
-                X0 = down.At - 2f, X1 = down.At + 2f, Top = w12.Z0, RampTop = w12.Z0 - 2f, RampBottom = w12.Z0 - 10f, Bottom = w12.Z0 - 12f, // 4 m wide (3 m in the greybox: its camera saw two wall faces, round 277 review)
+                X0 = down.At - 1.5f, X1 = down.At + 1.5f, Top = w12.Z0, RampTop = w12.Z0 - 2f, RampBottom = w12.Z0 - 10f, Bottom = w12.Z0 - 12f, // the greybox width (round 285)
                 Drop = -DemoWorld.Floor1Offset.y, BlindFoot = true,
             };
             DemoWorld.StairRoom(world, place);
@@ -107,7 +107,7 @@ namespace GlorifiedBody.Editor.Act1
             // The 180 pass does not run: it moves cameras (DemoWorld.ScreenDirections); the test reports the cuts.
             Room stairRoom = world.GetComponentsInChildren<Room>(true).First(x => x.id == DemoWorld.Stair);
             Act1Cameras.Apply(rooms, stairRoom, warp, greyCams, new Vector3(down.At - (DemoWorld.StairX0 + DemoWorld.StairX1) * 0.5f, 0f, w12.Z0 - DemoWorld.StairTop));
-            HallCameras(rooms, stretched);
+            // The two shots from the hall (round 277) are gone (round 285: only greybox cameras, and the ones the coverage needs).
 
             GameObject director = MenuLoopSetup.EnsureChild(world, "[CameraDirector]");
             MenuLoopSetup.EnsureComponent<FixedCameraDirector>(director).SetDefaultCamera(rooms["H1"].Cameras[0]);

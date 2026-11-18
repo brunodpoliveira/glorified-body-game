@@ -788,7 +788,12 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   box with a stock model shows it (out-of-proportion ones stretch), every greybox colour is a tinted T52 texture, every
   light is a breakable lamp (`BreakableAssets.Lamp`, new optional aim, panel size, glow and housing; defaults unchanged),
   only the H5 lockdown light is not. The walk mode shows the room and camera and saves a review frame with INSERT to
-  `renders/game/act1_slice/review/` (`Story/Act1WalkReview.cs`).
+  `renders/game/act1_slice/review/` (`Story/Act1WalkReview.cs`). ROUND 285 (Bruno: "rooms are now too large in general;
+  please rebuild them on their original size"): every band of `Act1Layout` is 1.0, so every room and camera is at its
+  greybox size and pose (one added camera, Cam_H7_add0); Act1Tests 6 of 6, the 180 rule passes. The T54 unique props are
+  in (`tools/props_stock.json` "T54" entries; `tools/restraint_split.py` cuts the H1 frame into frame, cage, drain line,
+  straps; `Act1Unique` wires them to the break-free beat in Act1 only; the save machine, the collar computer, the card,
+  the sign plates; the planter and the altar as prefabs).
 
 ## Rules
 
@@ -988,3 +993,4 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
 
 - 2026-11-11, THE ARKHAM KNIGHT LOOK TEST, T38 (`devlog-notes/2026-11-11_arkham_look.md`, a TEST): `ArkhamLook.unity` and `ArkhamLookBright.unity` (copies of the T26 rooms, `ArkhamLookSetup.Build`), profile AK = B-game + eight switches (`ArkhamDirector`, F3), the Shader Graph sample rain floor (`tools/ak_import_weather.py`; `Assets/Samples/` stays out of git), a LUT fitted to the reference numbers (`tools/ak_lut.py`). Bots `record ArkhamLook Main_Menu arkham 1500` and `play ArkhamLook Main_Menu arkham_time 600`. Never put an Arkham Knight picture in this repo. Run 2 (Bruno: "Fix the 4 faults"): the accents on rendering layer 4 (never the walls), a thin warm rim, no lift in the exposure (the LUT has a highlight curve and guards). SINCE T38 THE RECORDER DRAWS THE HUD AFTER THE POST-PROCESSING (`FrameRecorder.SaveWithHud`: the HUD canvases through their own camera, composited on black and white), as the game does: clips of every bot changed, the HUD no longer takes the grade. A script-made URP Lit material with emission needs `BakedEmissive`, or URP drops `_EMISSION` on a later import. OPEN for Bruno: which switches, which rooms.
 - 2026-11-18, the Machina Ex Deus cabinet (`devlog-notes/2026-11-18_machina_cabinet.md`): `Prefabs/Props/PF_Machina_cabinet.prefab` (`ArcadeCabinetSetup.Build`) is the stock cabinet P84a with the T56 attract loop on its CRT. Interact shows the loop full screen with the world stopped (`ArcadeCabinet`). A level places the prefab and turns it about up only. Her words after the view (`afterText`) wait on the writers.
+- 2026-11-18, THE CHOKE (round 283, `devlog-notes/2026-11-18_orzabal_choke.md`): a body that mk_orzabal holds no longer hangs limp. `ChokeHold` (added by `EnemyRagdoll.Awake` on every humanoid ragdoll) poses it upright, facing her, a hand at the throat, the legs kicking: procedural, 12 variants from a shuffled bag plus random beats of the arms. A gun or shield hand hangs. All bones kinematic with colliders while it chokes; `IRagdollBody.LoosenHold` makes it limp when the throw starts. Bot `record AiTest Main_Menu choke 300`. A choked enemy keeps his gun (round 284, CANON: "Keep the gun").

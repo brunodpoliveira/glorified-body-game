@@ -199,11 +199,13 @@ namespace GlorifiedBody.Automation
                 }
                 yield return new WaitForSecondsRealtime(0.2f);
                 float legT = Time.realtimeSinceStartup - legT0;
-                bool there = RoomTracker.CurrentId == to && BotSteering.PlanarDistance(lucy.position, goal) < 1.0f;
+                // The goal on the NavMesh (the route's last corner): a goal point inside a prop moves to the nearest floor.
+                Vector3 end = route.Count > 0 ? route[route.Count - 1] : goal;
+                bool there = RoomTracker.CurrentId == to && BotSteering.PlanarDistance(lucy.position, end) < 1.0f;
                 metres += walked;
                 seconds += legT;
                 if (there) legsOk++;
-                Record($"leg_{i:00}_{from}_{to}", there, $"{walked:0.0} m in {legT:0.0} s, room {RoomTracker.CurrentId}, {BotSteering.PlanarDistance(lucy.position, goal):0.00} m from the goal");
+                Record($"leg_{i:00}_{from}_{to}", there, $"{walked:0.0} m in {legT:0.0} s, room {RoomTracker.CurrentId}, {BotSteering.PlanarDistance(lucy.position, end):0.00} m from the goal");
                 if (!there)
                 {
                     var near = new List<string>();

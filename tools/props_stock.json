@@ -1650,6 +1650,167 @@
    "turn": 0,
    "scale": 1,
    "note": "T54 speakerphone of G12 (round 266): 0.32 m, at Colton's place"
+  },
+  {
+   "thing": "restraint_frame",
+   "code": "T54",
+   "group": "restraint_frame",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "own": true,
+   "keep": [
+    "restraint_frame",
+    "filter_display",
+    "sign_plate"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "T54 restraint frame v2 of H1 (rounds 228, 240), split by tools/restraint_split.py (round 283): the frame, the filter display, the sign plate; the cage, the drain line and the three straps are props of their own on the same origin"
+  },
+  {
+   "thing": "restraint_cage",
+   "code": "T54",
+   "group": "restraint_frame",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "own": true,
+   "keep": [
+    "restraint_cage"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "the half cage over the head: it falls when she breaks free (UprightRestraint.cage)"
+  },
+  {
+   "thing": "restraint_drain",
+   "code": "T54",
+   "group": "restraint_frame",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "own": true,
+   "keep": [
+    "restraint_drain"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "the braided drain line: it tears out (UprightRestraint.drainLine)"
+  },
+  {
+   "thing": "restraint_strap_1",
+   "code": "T54",
+   "group": "restraint_frame",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "own": true,
+   "keep": [
+    "restraint_strap_1"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "the top strap (chest): UprightRestraint.straps"
+  },
+  {
+   "thing": "restraint_strap_2",
+   "code": "T54",
+   "group": "restraint_frame",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "own": true,
+   "keep": [
+    "restraint_strap_2"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "the middle strap (wrists)"
+  },
+  {
+   "thing": "restraint_strap_3",
+   "code": "T54",
+   "group": "restraint_frame",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "own": true,
+   "keep": [
+    "restraint_strap_3"
+   ],
+   "turn": 0,
+   "scale": 1,
+   "mount": "source",
+   "note": "the low strap (hips)"
+  },
+  {
+   "thing": "collar_computer",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/studio/collar_computer/collar_computer_game.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 collar computer of the H2 scientist (round 221), 3D Studio baked to 1,200 triangles"
+  },
+  {
+   "thing": "save_machine",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/save_machine_v2/save_machine.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 save machine v2 (round 228): led_display carries the LED glow in the game"
+  },
+  {
+   "thing": "security_card",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/security_card/security_card.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 security card (rounds 172, 221)"
+  },
+  {
+   "thing": "sign_2x1",
+   "code": "T54",
+   "group": "signs",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/signs/sign_2x1.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 sign plate 2:1 (round 221): the game draws the words on the face"
+  },
+  {
+   "thing": "sign_3x1",
+   "code": "T54",
+   "group": "signs",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/signs/sign_3x1.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 sign plate 3:1 (round 221)"
+  },
+  {
+   "thing": "sign_gear",
+   "code": "T54",
+   "group": "signs",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/signs/sign_gear.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 gear sign plate (round 221): the face carries the gear"
+  },
+  {
+   "thing": "planter",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/planter/planter.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 planter of G2 (round 221): floor 1, a prefab only for now"
+  },
+  {
+   "thing": "chapel_altar",
+   "code": "T54",
+   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/chapel_altar/chapel_altar.glb",
+   "own": true,
+   "turn": 0,
+   "scale": 1,
+   "note": "T54 chapel altar of G4 (round 221): floor 1, a prefab only for now"
   }
  ]
 }

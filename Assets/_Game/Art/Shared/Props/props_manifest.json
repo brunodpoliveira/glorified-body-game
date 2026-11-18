@@ -9845,6 +9845,1150 @@
    ],
    "note": "T54 speakerphone of G12 (round 266): 0.32 m, at Colton's place",
    "double_sided": false
+  },
+  {
+   "thing": "restraint_frame",
+   "code": "T54",
+   "group": "restraint_frame",
+   "source": "../../T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "fbx": "restraint_frame/SM_Shared_restraint_frame.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 1487,
+   "tris": 1487,
+   "budget": 8000,
+   "size_m": [
+    0.735,
+    1.07,
+    1.8
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_restraint_frame_filter_display",
+     "stem": "restraint_frame_filter_display",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.006000000052154064,
+      0.006000000052154064,
+      0.007000000216066837,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9200000017881393
+    },
+    {
+     "name": "M_Shared_restraint_frame_steel",
+     "stem": "restraint_frame_steel",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    },
+    {
+     "name": "M_Shared_restraint_frame_restraint_atlas",
+     "stem": "restraint_frame_restraint_atlas",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_restraint_atlas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_restraint_frame_restraint_atlas_MetallicSmoothness.png",
+      "Normal": "T_Shared_restraint_frame_restraint_atlas_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.306,
+     "smoothness_mean": 0.533,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_restraint_frame_grey_paint",
+     "stem": "restraint_frame_grey_paint",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.25,
+      0.25999999046325684,
+      0.27000001072883606,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.44999998807907104
+    },
+    {
+     "name": "M_Shared_restraint_frame_rubber",
+     "stem": "restraint_frame_rubber",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.019999999552965164,
+      0.019999999552965164,
+      0.019999999552965164,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.19999998807907104
+    },
+    {
+     "name": "M_Shared_restraint_frame_amber_glass",
+     "stem": "restraint_frame_amber_glass",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.550000011920929,
+      0.2199999988079071,
+      0.019999999552965164,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.8499999940395355,
+     "emission": [
+      0.6000000238418579,
+      0.25200000405311584,
+      0.024000000208616257,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_restraint_frame_sign_steel",
+     "stem": "restraint_frame_sign_steel",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_sign_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.6500000059604645
+    }
+   ],
+   "note": "T54 restraint frame v2 of H1 (rounds 228, 240), split by tools/restraint_split.py (round 283): the frame, the filter display, the sign plate; the cage, the drain line and the three straps are props of their own on the same origin",
+   "double_sided": false
+  },
+  {
+   "thing": "restraint_cage",
+   "code": "T54",
+   "group": "restraint_frame",
+   "source": "../../T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "fbx": "restraint_frame/SM_Shared_restraint_cage.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 482,
+   "tris": 482,
+   "budget": 8000,
+   "size_m": [
+    0.398,
+    0.175,
+    0.328
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_restraint_frame",
+     "stem": "restraint_frame",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    }
+   ],
+   "note": "the half cage over the head: it falls when she breaks free (UprightRestraint.cage)",
+   "double_sided": false
+  },
+  {
+   "thing": "restraint_drain",
+   "code": "T54",
+   "group": "restraint_frame",
+   "source": "../../T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "fbx": "restraint_frame/SM_Shared_restraint_drain.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 649,
+   "tris": 649,
+   "budget": 8000,
+   "size_m": [
+    0.111,
+    0.184,
+    1.376
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_restraint_frame_steel",
+     "stem": "restraint_frame_steel",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    },
+    {
+     "name": "M_Shared_restraint_frame_restraint_atlas",
+     "stem": "restraint_frame_restraint_atlas",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_restraint_atlas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_restraint_frame_restraint_atlas_MetallicSmoothness.png",
+      "Normal": "T_Shared_restraint_frame_restraint_atlas_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.306,
+     "smoothness_mean": 0.533,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "the braided drain line: it tears out (UprightRestraint.drainLine)",
+   "double_sided": false
+  },
+  {
+   "thing": "restraint_strap_1",
+   "code": "T54",
+   "group": "restraint_frame",
+   "source": "../../T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "fbx": "restraint_frame/SM_Shared_restraint_strap_1.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 96,
+   "tris": 96,
+   "budget": 8000,
+   "size_m": [
+    0.56,
+    0.023,
+    0.11
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_restraint_frame_steel",
+     "stem": "restraint_frame_steel",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    },
+    {
+     "name": "M_Shared_restraint_frame_restraint_atlas",
+     "stem": "restraint_frame_restraint_atlas",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_restraint_atlas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_restraint_frame_restraint_atlas_MetallicSmoothness.png",
+      "Normal": "T_Shared_restraint_frame_restraint_atlas_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.306,
+     "smoothness_mean": 0.533,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "the top strap (chest): UprightRestraint.straps",
+   "double_sided": false
+  },
+  {
+   "thing": "restraint_strap_2",
+   "code": "T54",
+   "group": "restraint_frame",
+   "source": "../../T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "fbx": "restraint_frame/SM_Shared_restraint_strap_2.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 94,
+   "tris": 94,
+   "budget": 8000,
+   "size_m": [
+    0.56,
+    0.023,
+    0.11
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_restraint_frame_steel",
+     "stem": "restraint_frame_steel",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    },
+    {
+     "name": "M_Shared_restraint_frame_restraint_atlas",
+     "stem": "restraint_frame_restraint_atlas",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_restraint_atlas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_restraint_frame_restraint_atlas_MetallicSmoothness.png",
+      "Normal": "T_Shared_restraint_frame_restraint_atlas_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.306,
+     "smoothness_mean": 0.533,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "the middle strap (wrists)",
+   "double_sided": false
+  },
+  {
+   "thing": "restraint_strap_3",
+   "code": "T54",
+   "group": "restraint_frame",
+   "source": "../../T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "fbx": "restraint_frame/SM_Shared_restraint_strap_3.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 94,
+   "tris": 94,
+   "budget": 8000,
+   "size_m": [
+    0.56,
+    0.023,
+    0.11
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_restraint_frame_steel",
+     "stem": "restraint_frame_steel",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    },
+    {
+     "name": "M_Shared_restraint_frame_restraint_atlas",
+     "stem": "restraint_frame_restraint_atlas",
+     "maps": {
+      "BaseColor": "T_Shared_restraint_frame_restraint_atlas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_restraint_frame_restraint_atlas_MetallicSmoothness.png",
+      "Normal": "T_Shared_restraint_frame_restraint_atlas_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.306,
+     "smoothness_mean": 0.533,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "the low strap (hips)",
+   "double_sided": false
+  },
+  {
+   "thing": "collar_computer",
+   "code": "T54",
+   "group": "collar_computer",
+   "source": "../../T54_hybrid_and_unique_props/studio/collar_computer/collar_computer_game.glb",
+   "fbx": "collar_computer/SM_Shared_collar_computer.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 1200,
+   "tris": 1200,
+   "budget": 8000,
+   "size_m": [
+    0.109,
+    0.075,
+    0.06
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_collar_computer",
+     "stem": "collar_computer",
+     "maps": {
+      "BaseColor": "T_Shared_collar_computer_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_collar_computer_MetallicSmoothness.png",
+      "Normal": "T_Shared_collar_computer_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.54,
+     "smoothness_mean": 0.85,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T54 collar computer of the H2 scientist (round 221), 3D Studio baked to 1,200 triangles",
+   "double_sided": false
+  },
+  {
+   "thing": "save_machine",
+   "code": "T54",
+   "group": "save_machine",
+   "source": "../../T54_hybrid_and_unique_props/props/save_machine_v2/save_machine.glb",
+   "fbx": "save_machine/SM_Shared_save_machine.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 1662,
+   "tris": 1662,
+   "budget": 8000,
+   "size_m": [
+    0.586,
+    0.586,
+    1.101
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_save_machine_led_display",
+     "stem": "save_machine_led_display",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.006000000052154064,
+      0.006000000052154064,
+      0.007000000216066837,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.9200000017881393
+    },
+    {
+     "name": "M_Shared_save_machine_chrome",
+     "stem": "save_machine_chrome",
+     "maps": {
+      "BaseColor": "T_Shared_save_machine_chrome_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7999999970197678
+    },
+    {
+     "name": "M_Shared_save_machine_black_panel",
+     "stem": "save_machine_black_panel",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.019999999552965164,
+      0.019999999552965164,
+      0.02199999988079071,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.550000011920929
+    },
+    {
+     "name": "M_Shared_save_machine_dark_ring",
+     "stem": "save_machine_dark_ring",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.014999999664723873,
+      0.014999999664723873,
+      0.014999999664723873,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.30000001192092896
+    },
+    {
+     "name": "M_Shared_save_machine_grille",
+     "stem": "save_machine_grille",
+     "maps": {
+      "BaseColor": "T_Shared_save_machine_grille_BaseColor.png",
+      "Normal": "T_Shared_save_machine_grille_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071,
+     "bump_scale": 1.5
+    },
+    {
+     "name": "M_Shared_save_machine_key_tray",
+     "stem": "save_machine_key_tray",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.012000000104308128,
+      0.012000000104308128,
+      0.014000000432133675,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_save_machine_keycaps",
+     "stem": "save_machine_keycaps",
+     "maps": {
+      "BaseColor": "T_Shared_save_machine_keycaps_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.30000001192092896
+    }
+   ],
+   "note": "T54 save machine v2 (round 228): led_display carries the LED glow in the game",
+   "double_sided": false
+  },
+  {
+   "thing": "security_card",
+   "code": "T54",
+   "group": "security_card",
+   "source": "../../T54_hybrid_and_unique_props/props/security_card/security_card.glb",
+   "fbx": "security_card/SM_Shared_security_card.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 76,
+   "tris": 76,
+   "budget": 8000,
+   "size_m": [
+    0.086,
+    0.001,
+    0.054
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_security_card",
+     "stem": "security_card",
+     "maps": {
+      "BaseColor": "T_Shared_security_card_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.6500000059604645
+    }
+   ],
+   "note": "T54 security card (rounds 172, 221)",
+   "double_sided": false
+  },
+  {
+   "thing": "sign_2x1",
+   "code": "T54",
+   "group": "signs",
+   "source": "../../T54_hybrid_and_unique_props/props/signs/sign_2x1.glb",
+   "fbx": "signs/SM_Shared_sign_2x1.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 456,
+   "tris": 456,
+   "budget": 8000,
+   "size_m": [
+    0.9,
+    0.03,
+    0.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_signs_steel_001",
+     "stem": "signs_steel_001",
+     "maps": {
+      "BaseColor": "T_Shared_signs_steel_001_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7199999988079071
+    },
+    {
+     "name": "M_Shared_signs_sign_face",
+     "stem": "signs_sign_face",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.014999999664723873,
+      0.014999999664723873,
+      0.01600000075995922,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.699999988079071
+    }
+   ],
+   "note": "T54 sign plate 2:1 (round 221): the game draws the words on the face",
+   "double_sided": false
+  },
+  {
+   "thing": "sign_3x1",
+   "code": "T54",
+   "group": "signs",
+   "source": "../../T54_hybrid_and_unique_props/props/signs/sign_3x1.glb",
+   "fbx": "signs/SM_Shared_sign_3x1.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 456,
+   "tris": 456,
+   "budget": 8000,
+   "size_m": [
+    1.5,
+    0.03,
+    0.5
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_signs_steel_002",
+     "stem": "signs_steel_002",
+     "maps": {
+      "BaseColor": "T_Shared_signs_steel_002_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7199999988079071
+    },
+    {
+     "name": "M_Shared_signs_sign_face",
+     "stem": "signs_sign_face",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.014999999664723873,
+      0.014999999664723873,
+      0.01600000075995922,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.699999988079071
+    }
+   ],
+   "note": "T54 sign plate 3:1 (round 221)",
+   "double_sided": false
+  },
+  {
+   "thing": "sign_gear",
+   "code": "T54",
+   "group": "signs",
+   "source": "../../T54_hybrid_and_unique_props/props/signs/sign_gear.glb",
+   "fbx": "signs/SM_Shared_sign_gear.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 456,
+   "tris": 456,
+   "budget": 8000,
+   "size_m": [
+    0.6,
+    0.03,
+    0.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_signs_steel",
+     "stem": "signs_steel",
+     "maps": {
+      "BaseColor": "T_Shared_signs_steel_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7199999988079071
+    },
+    {
+     "name": "M_Shared_signs_gear_face",
+     "stem": "signs_gear_face",
+     "maps": {
+      "BaseColor": "T_Shared_signs_gear_face_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.6500000059604645
+    }
+   ],
+   "note": "T54 gear sign plate (round 221): the face carries the gear",
+   "double_sided": false
+  },
+  {
+   "thing": "planter",
+   "code": "T54",
+   "group": "planter",
+   "source": "../../T54_hybrid_and_unique_props/props/planter/planter.glb",
+   "fbx": "planter/SM_Shared_planter.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 1476,
+   "tris": 1476,
+   "budget": 8000,
+   "size_m": [
+    0.814,
+    0.814,
+    2.048
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_planter_granite",
+     "stem": "planter_granite",
+     "maps": {
+      "BaseColor": "T_Shared_planter_granite_BaseColor.png",
+      "Normal": "T_Shared_planter_granite_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.75,
+     "bump_scale": 0.30000001192092896
+    },
+    {
+     "name": "M_Shared_planter_brass",
+     "stem": "planter_brass",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.7799999713897705,
+      0.6000000238418579,
+      0.2800000011920929,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.699999988079071
+    },
+    {
+     "name": "M_Shared_planter_soil",
+     "stem": "planter_soil",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.07000000029802322,
+      0.05000000074505806,
+      0.03500000014901161,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.050000011920928955
+    },
+    {
+     "name": "M_Shared_planter_bark",
+     "stem": "planter_bark",
+     "maps": {
+      "BaseColor": "T_Shared_planter_bark_BaseColor.png",
+      "Normal": "T_Shared_planter_bark_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.19999998807907104,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_planter_leaves",
+     "stem": "planter_leaves",
+     "maps": {
+      "BaseColor": "T_Shared_planter_leaves_BaseColor.png",
+      "Normal": "T_Shared_planter_leaves_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.30000001192092896,
+     "bump_scale": 1.5
+    }
+   ],
+   "note": "T54 planter of G2 (round 221): floor 1, a prefab only for now",
+   "double_sided": false
+  },
+  {
+   "thing": "chapel_altar",
+   "code": "T54",
+   "group": "chapel_altar",
+   "source": "../../T54_hybrid_and_unique_props/props/chapel_altar/chapel_altar.glb",
+   "fbx": "chapel_altar/SM_Shared_chapel_altar.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 1568,
+   "tris": 1568,
+   "budget": 8000,
+   "size_m": [
+    4.4,
+    4.4,
+    1.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_chapel_altar",
+     "stem": "chapel_altar",
+     "maps": {
+      "BaseColor": "T_Shared_chapel_altar_BaseColor.png",
+      "Normal": "T_Shared_chapel_altar_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7999999970197678,
+     "bump_scale": 0.20000000298023224
+    }
+   ],
+   "note": "T54 chapel altar of G4 (round 221): floor 1, a prefab only for now",
+   "double_sided": false
   }
  ]
 }

@@ -13,7 +13,7 @@ namespace GlorifiedBody.Story
     public sealed class Act1WalkReview : MonoBehaviour
     {
         public const KeyCode ShotKey = KeyCode.Insert;
-        private GUIStyle style, shadow;
+        private GUIStyle style, shadow, small, smallShadow;
         private string lastSaved = "";
         private float savedAt = -10f;
 
@@ -76,11 +76,19 @@ namespace GlorifiedBody.Story
                 shadow = new GUIStyle(style);
                 shadow.normal.textColor = Color.black;
             }
+            // Round 285: the room and the camera at the top left; the prompt at the bottom left, smaller (it sat on the label).
             string text = $"{RoomId}  {CameraId}";
-            if (Time.unscaledTime - savedAt < 2.5f) text += $"    saved {lastSaved}";
-            else text += "    [Insert] save the frame";
             GUI.Label(new Rect(14, 12, 1200, 30), text, shadow);
             GUI.Label(new Rect(12, 10, 1200, 30), text, style);
+            if (small == null)
+            {
+                small = new GUIStyle(style) { fontSize = 13, fontStyle = FontStyle.Normal };
+                smallShadow = new GUIStyle(small);
+                smallShadow.normal.textColor = Color.black;
+            }
+            string prompt = Time.unscaledTime - savedAt < 2.5f ? $"saved {lastSaved}" : "[Insert] save the frame";
+            GUI.Label(new Rect(13, Screen.height - 27, 1200, 22), prompt, smallShadow);
+            GUI.Label(new Rect(12, Screen.height - 28, 1200, 22), prompt, small);
         }
     }
 }

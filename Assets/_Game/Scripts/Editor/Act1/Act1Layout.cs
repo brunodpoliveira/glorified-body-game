@@ -21,8 +21,11 @@ namespace GlorifiedBody.Editor.Act1
     /// </summary>
     public sealed class Act1Layout
     {
-        /// <summary>The scale of a band that no row of the table names: rooms 1.5 times their greybox size (CANON, round 276).</summary>
-        public const float RoomScale = 1.5f;
+        /// <summary>
+        /// The scale of a band that no row of the table names. Round 285 (Bruno, after his walk: "rooms are now too large in
+        /// general; please rebuild them on their original size"): 1.0, the greybox size. It was 1.5 (round 276).
+        /// </summary>
+        public const float RoomScale = 1.0f;
 
         /// <summary>One row: the axis, the greybox span (metres), the scale, the reason. The last row that covers a band wins.</summary>
         public struct Row
@@ -34,17 +37,17 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>
-        /// THE TABLE (PROPOSED, round 276). Corridors grow less than rooms: 3 m becomes 4 m. The tube keeps the width of its
+        /// THE TABLE (round 285: every row at 1.0, the greybox size; the rows stay so one room can change later). Round 276 had: Corridors grow less than rooms: 3 m becomes 4 m. The tube keeps the width of its
         /// doorway. The box of the Hold grows to 7.5 m deep around the tube. W16 grows deep for the cryo pods of §10.5c.
         /// </summary>
         public static readonly Row[] Bands =
         {
-            new Row('z', 11f, 14f, 4f / 3f, "W2 north corridor 3 to 4 m (the north 3 m of W14 and W15 too)"),
-            new Row('x', 0f, 3f, 4f / 3f, "W5 south corridor 3 to 4 m (also 3 m of W2, H7, H8, H9, the tube)"),
-            new Row('z', 33f, 34.3f, 1.9615f, "the box H1 to H5: 7.5 m deep with the tube band at 2.4 m"),
-            new Row('z', 34.3f, 36.7f, 1f, "the tube HT: 2.4 m, the width of its doorways"),
-            new Row('z', 36.7f, 38f, 1.9615f, "the box H1 to H5: 7.5 m deep with the tube band at 2.4 m"),
-            new Row('z', -23f, -22f, 8f, "W16, the cold room: 14 m deep for two rows of five cryo pods (§10.5c)"),
+            new Row('z', 11f, 14f, 1f, "W2 north corridor (round 276: 3 to 4 m, x1.333)"),
+            new Row('x', 0f, 3f, 1f, "W5 south corridor (round 276: 3 to 4 m, x1.333)"),
+            new Row('z', 33f, 34.3f, 1f, "the box H1 to H5 around the tube (round 276: x1.96, 7.5 m deep)"),
+            new Row('z', 34.3f, 36.7f, 1f, "the tube HT: 2.4 m, the width of its doorways (always 1)"),
+            new Row('z', 36.7f, 38f, 1f, "the box H1 to H5 around the tube (round 276: x1.96, 7.5 m deep)"),
+            new Row('z', -23f, -22f, 1f, "W16, the cold room (round 276: x8, 14 m deep for the cryo pods of §10.5c)"),
         };
 
         /// <summary>

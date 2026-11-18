@@ -442,6 +442,7 @@ namespace GlorifiedBody.Editor.Act1
             {
                 bool alongX = side == 'N' || side == 'S';
                 float a0 = alongX ? s.X0 : s.Z0, a1 = alongX ? s.X1 : s.Z1, len = a1 - a0;
+                if (len < 3.5f) continue; // round 285: no washer on the short end of a corridor (the rooms are greybox size)
                 int n = Mathf.Max(1, Mathf.RoundToInt(len / 6f));
                 for (int k = 0; k < n; k++)
                 {

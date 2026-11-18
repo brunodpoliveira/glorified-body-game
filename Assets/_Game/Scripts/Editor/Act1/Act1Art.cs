@@ -86,10 +86,10 @@ namespace GlorifiedBody.Editor.Act1
             switch (id)
             {
                 case "H1": case "H2": case "H2b": case "H3": case "H3b": case "H5":
-                    return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 20f, Spacing = 2.6f, ClearOutside = true, GlassBox = true,
+                    return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 20f, Spacing = 3.4f, ClearOutside = true, GlassBox = true,
                         FloorTint = new Color(0.86f, 0.87f, 0.88f) };
                 case "H4":
-                    return new Look { Wall = "white_panel", Floor = "tile_white", Ceiling = "white_panel", Light = HoldWhite, Intensity = 20f, Spacing = 2.6f, ClearOutside = true, GlassBox = true };
+                    return new Look { Wall = "white_panel", Floor = "tile_white", Ceiling = "white_panel", Light = HoldWhite, Intensity = 20f, Spacing = 3.4f, ClearOutside = true, GlassBox = true };
                 case "H8":
                     return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 9f, Spacing = 3.6f, FloorTint = new Color(0.86f, 0.87f, 0.88f) };
                 case "H6":
@@ -107,11 +107,11 @@ namespace GlorifiedBody.Editor.Act1
                 case "W14":
                     return new Look { Wall = "painted_plaster", Floor = "foam_mats", Ceiling = "board_concrete", Light = Warm, Intensity = 14f, CeilingTint = new Color(0.75f, 0.75f, 0.75f) };
                 case "W2": case "W5":
-                    return new Look { Rails = true, Spacing = 4.5f };
+                    return new Look { Rails = true, Spacing = 5f };
                 case "W16":
                     return new Look { Light = new Color(0.8f, 0.9f, 1f), Intensity = 8f };
                 default:
-                    return new Look { Spacing = 3.4f }; // the ward: square panels close together (W02, P01)
+                    return new Look { Spacing = 4.5f }; // the ward: square panels in the grid (W02, P01); round 285: fewer for the greybox sizes
             }
         }
 
@@ -154,6 +154,7 @@ namespace GlorifiedBody.Editor.Act1
                 Reflection(r, s);
             }
             Act1Details.Build(rooms, stretched); // the concepts and their notes (round 277)
+            Act1Unique.Build(rooms); // the T54 unique props (round 283)
             if (rooms.TryGetValue("W14", out DemoRoom w14)) DayRoom(w14, stretched["W14"]);
             Room stair = world.GetComponentsInChildren<Room>(true).FirstOrDefault(x => x.id == DemoWorld.Stair);
             if (stair != null) { lit += Relight(stair.gameObject); lights += StairLights(stair); StairWalls(stair); }

@@ -205,13 +205,14 @@ namespace GlorifiedBody.Tests.PlayMode
                 Debug.Log($"[Act1Tests] {id}: {rw:0.00} x {rd:0.00} m");
                 if (Mathf.Abs(rw - w) > 0.05f || Mathf.Abs(rd - d) > 0.05f) failures.Add($"{id}: {rw:0.00} x {rd:0.00} m, not {w} x {d}");
             }
-            Size("H1", 9f, 7.5f);      // 6 x 5 greybox
-            Size("H4", 16.5f, 10.5f);  // 11 x 7
-            Size("HT", 17.5f, 2.4f);   // the tube keeps its doorway's width
-            Size("W2", 35.5f, 4f);     // the corridor: 3 m to 4 m
-            Size("W5", 4f, 30f);
-            Size("W9", 21f, 12f);      // 14 x 8
-            Size("W16", 7.5f, 14f);    // deep for the pods
+            // Round 285: the greybox sizes (the table at 1.0).
+            Size("H1", 6f, 5f);
+            Size("H4", 11f, 7f);
+            Size("HT", 12f, 2.4f);     // the gap 12 m
+            Size("W2", 24f, 3f);
+            Size("W5", 3f, 20f);
+            Size("W9", 14f, 8f);
+            Size("W16", 5f, 5f);
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
