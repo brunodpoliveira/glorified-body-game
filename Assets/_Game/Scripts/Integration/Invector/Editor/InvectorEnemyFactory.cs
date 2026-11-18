@@ -552,7 +552,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             EditorUtility.SetDirty(enemyGun);
         }
 
-        /// <summary>The T51 stock gun of a weapon kind (StockWeapons), or null: the power armour keeps the vendor guns (no T51 pick).</summary>
+        /// <summary>The stock gun of a weapon kind (StockWeapons: the T51 picks and the T57 armour gun), or null: the vendor gun stays.</summary>
         public static string StockGunThing(DummyShooter.Weapon weapon)
         {
             switch (weapon)
@@ -562,7 +562,8 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case DummyShooter.Weapon.Shotgun: return "shotgun";            // W3a
                 case DummyShooter.Weapon.GrenadeLauncher: return "grenade_launcher"; // W4b
                 case DummyShooter.Weapon.GasLauncher: return "gas_launcher";   // W5a
-                default: return null;
+                case DummyShooter.Weapon.ArmourGuns: return "armour_gun";      // T57, the pod gun of the power armour (round 274)
+                default: return null; // the launcher armour keeps the vendor gun (round 274)
             }
         }
 

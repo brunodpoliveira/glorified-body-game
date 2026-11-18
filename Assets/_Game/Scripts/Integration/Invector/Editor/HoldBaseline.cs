@@ -25,7 +25,7 @@ namespace GlorifiedBody.Integration.Invector.Build
         private const string ClipName = "Aiming@Pistol";
         private const float ClipTime = 0.1f; // HoldCalibration.ClipTime
         private const int Size = 512;
-        private static readonly string[] Kinds = { "guard_pistol", "toll_guard_pistol", "labworker_pistol", "soldier_pistol", "soldier_rifle", "soldier_shotgun", "soldier_grenades", "soldier_gas" };
+        private static readonly string[] Kinds = { "guard_pistol", "toll_guard_pistol", "labworker_pistol", "soldier_pistol", "soldier_rifle", "soldier_shotgun", "soldier_grenades", "soldier_gas", "power_armour_guns" };
         private static string ClipOf(int upperBody) => upperBody == 2 ? "Aiming@Rifle" : upperBody == 3 ? "Aiming@Shotgun" : ClipName;
 
         public static void Render()
@@ -112,7 +112,22 @@ namespace GlorifiedBody.Integration.Invector.Build
                     gun.SetPositionAndRotation(hand.position + hand.rotation * entry.gripOffset * length + turn * entry.tuneGripOffset, turn);
                     Debug.Log($"[HoldBaseline] {kind}: the wrist bend {before:0} -> {after:0} deg (StraightenWrist)");
                 }
-                Shoot(camera, output, $"{n++:00}_{kind}", u, gun);
+                Shoot(camera, output, $"{n:00}_{kind}", u, gun);
+                // The left hand on the gun (our own support grip), as EnemyGun.LeftOnGrip puts it: the hand bone alone (the arm
+                // is not solved here), for the close-ups of the left grip.
+                Transform leftGrip = FindDeep(gun, "leftHandIK");
+                if (leftGrip != null && entry.leftFingers != null && entry.leftFingers.Length == HoldOffsets.GripFingersLeft.Length)
+                {
+                    Transform leftHand = u.GetBoneTransform(HumanBodyBones.LeftHand);
+                    leftHand.SetPositionAndRotation(leftGrip.position + gun.rotation * (entry.leftOffset + entry.tuneLeftOffset), entry.LeftHand(leftGrip.rotation));
+                    for (int i = 0; i < entry.leftFingers.Length; i++)
+                    {
+                        Transform bone = u.GetBoneTransform(HoldOffsets.GripFingersLeft[i]);
+                        if (bone != null) bone.localRotation = entry.leftFingers[i];
+                    }
+                    Shoot(camera, output, $"{n:00}_{kind}_left", u, gun, true);
+                }
+                n++;
             }
             foreach (PlayableGraph g in graphs) if (g.IsValid()) g.Destroy();
             Object.DestroyImmediate(stockSource);
@@ -165,13 +180,13 @@ namespace GlorifiedBody.Integration.Invector.Build
         }
 
         /// <summary>Three close-ups of the right hand on the gun, and the hand mesh against the grip in the log.</summary>
-        private static void Shoot(Camera camera, string folder, string name, Animator animator, Transform gun)
+        private static void Shoot(Camera camera, string folder, string name, Animator animator, Transform gun, bool left = false)
         {
             Transform muzzle = FindDeep(gun, "muzzle");
             Vector3 f = muzzle != null ? muzzle.forward : gun.forward;
             Vector3 r = Vector3.Cross(Vector3.up, f).normalized, u = Vector3.Cross(f, r);
             Vector3 g = gun.position;
-            Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
             var drawn = new List<(Mesh mesh, Material[] materials)>();
             float top = float.MinValue, bottom = float.MaxValue, back = float.MaxValue, front = float.MinValue;
             int count = 0;
@@ -218,13 +233,26 @@ namespace GlorifiedBody.Integration.Invector.Build
             Debug.Log($"[HoldBaseline] {name}: {Frames(animator, f, u, r)}");
             var target = new RenderTexture(Size, Size, 24);
             var read = new Texture2D(Size, Size, TextureFormat.RGB24, false);
-            Vector3 look = Vector3.Lerp(hand.position, g, 0.6f) + f * 0.03f; // the hand round the grip
+            // A gauntlet (the power armour, about 43 cm tall against a glove's 15) gets the same framing from further away.
+            float k = top - bottom > 0.3f ? (top - bottom) / 0.15f : 1f;
+            Vector3 look = Vector3.Lerp(hand.position, g, 0.6f) + f * 0.03f * k; // the hand round the grip
             (string view, Vector3 eye)[] views =
             {
-                ("outside", look + r * 0.65f + u * 0.12f + f * 0.10f), // his right: the back of the hand
-                ("inside", look - r * 0.65f + u * 0.12f + f * 0.16f),  // his left: the thumb and the trigger finger
-                ("arm", look + r * 0.75f + u * 0.25f - f * 0.35f),     // the forearm and the wrist
+                ("outside", look + (r * 0.65f + u * 0.12f + f * 0.10f) * k), // his right: the back of the hand
+                ("inside", look + (-r * 0.65f + u * 0.12f + f * 0.16f) * k),  // his left: the thumb and the trigger finger
+                ("arm", look + (r * 0.75f + u * 0.25f - f * 0.35f) * k),     // the forearm and the wrist
             };
+            if (left)
+            {
+                Transform middle = animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal);
+                look = middle != null ? Vector3.Lerp(hand.position, middle.position, 0.8f) : hand.position;
+                views = new[]
+                {
+                    ("outside", look + (-r * 0.6f + u * 0.05f + f * 0.10f) * k), // his left: the back of the hand
+                    ("inside", look + (r * 0.6f - u * 0.10f + f * 0.10f) * k),   // his right, under the barrel: the fingertips
+                    ("front", look + (f * 0.6f - u * 0.15f - r * 0.10f) * k),    // from the front, low
+                };
+            }
             camera.targetTexture = target;
             foreach ((string view, Vector3 eye) in views)
             {

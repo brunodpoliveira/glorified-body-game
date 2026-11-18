@@ -74,8 +74,28 @@ On the rifle, the shotgun and the grenade launcher the left hand now has its own
 - `EnemyGun.LeftOnGrip` applies the place, the turn and the fingers.
 - With the clip fingers the left hand hung under the fore-end like a claw. The first search let the fingers bend at
   most 40 degrees one way, so they bent away from the gun. The search now goes 90 degrees each way.
-- The gas launcher keeps the left turn of the vBot: its front grip stands upright, and a palm under it looked wrong.
+- The gas launcher has an upright front grip, so its left hand has a grip of its own (section 4).
 - The two-hand pistol of the lab worker keeps it too: that left hand cups the right hand, not a fore-end.
+
+## 4. The left hand on an upright front grip (HoldCalibration.UprightGrip)
+
+Bruno saw the old left hand of the gas launcher (the palm under the front grip, the fingers open) and said "Yes, do
+it" to a grip of its own.
+
+- The left hand holds the front grip as the right hand holds a pistol grip, but mirrored:
+  - The palm is on the left side of the grip.
+  - The line of the knuckles runs along the grip, with the index knuckle under the barrel.
+  - The fingers go round the front of the grip to its right side.
+  - The thumb goes round the back of the grip.
+- `HoldCalibration.FrontGrips` holds the front grip of each gun: its middle line, the index height and the hand
+  numbers. The values come from the mesh (PROPOSED).
+- `FingerPose` (upright mode): the fingers bend toward the palm only, and each tip stays at the height of its knuckle.
+- The knuckle place along the gun comes from a search (1 cm back to 3 cm forward). The place with the lowest finger
+  cost wins. With the place from the mesh alone, the knuckles sat 1.5 cm behind the front face of the grip, and the
+  fingers bent back.
+- `HoldBaseline.Render` now also shows the left hand of each two-hand gun (`_left_outside`, `_left_inside`,
+  `_left_front`). The holds bot adds two close-ups of the left hand (`_aim_left`, `_aim_left_under`).
+- The power armour gun (T57, its own session) uses the same upright grip for its fore grip.
 
 ## Proof
 
@@ -92,13 +112,18 @@ On the rifle, the shotgun and the grenade launcher the left hand now has its own
     because the scalpel has the NoAI mark.
 - The run before the reach steps: 25 of 26. `soldier_shotgun_hold` failed: the left wrist was 3.4 cm off the pump.
 - PlayMode after the support grip: 89 of 89 (`runs/20261118-042045-test-playmode-80105`).
+- The upright grip: bot `holds` PASS, 26 of 26 at 150 % (`runs/20261118-140257-play-142843`). The gas launcher: the left
+  wrist 0.000 m from its target, the left palm (1, 0, 0) and the fingers (0, -0.08, 1) in the axes of the gun.
+  The sheet: `hold_baseline_2026-11-18/gas_left_upright_grip.jpg` (shots in `bot_140257/`, `left1/`).
 - With the support grip, at the default difficulty (150 %): 24 of 26 (`runs/20261118-041804-play-79513`). Every gun
   hold passes, every left wrist 0.000 m from its target. The two fails are the shield soldier (see Open).
 
 ## Open
 
-- The left hand on the gas launcher (an upright front grip) and on the two-hand pistol of the lab worker (a cup round
-  the right hand): the turn of the vBot and the fingers of the clip.
+- The left hand on the two-hand pistol of the lab worker (a cup round the right hand): the turn of the vBot and the
+  fingers of the clip.
+- The gas launcher: the knuckle search stops at its forward limit (+3 cm). The glove is large for a grip 2.7 cm wide,
+  so the fingers go all the way round it.
 - The thumb misses its target point by 2 to 8 cm. In the close-ups it lies along the left side of the grip.
 - The wrist of the grenade launcher stays at 32 degrees. Its short grip sits 6 cm behind the trigger.
 - The wrist of the shotgun stays at 41 degrees. The left arm cannot reach the pump when the gun moves forward.

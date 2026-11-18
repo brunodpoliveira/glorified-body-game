@@ -11,19 +11,31 @@ namespace GlorifiedBody.Integration.Invector.Build
     /// </summary>
     public sealed class GunField
     {
-        private const float Cell = 0.004f, Reach = 0.03f; // metres: the grid step, and how far from a face the distance is exact
-        private static readonly Vector3 Low = new Vector3(-0.07f, -0.07f, -0.17f), High = new Vector3(0.07f, 0.19f, 0.46f); // to the support points (leftHandIK, up to 37 cm along)
+        // A glove's gun: the grid step and how far from a face the distance is exact (metres), and the box round the root
+        // (to the support points: leftHandIK, up to 37 cm along).
+        private const float GloveCell = 0.004f, GloveReach = 0.03f;
+        private static readonly Vector3 GloveLow = new Vector3(-0.07f, -0.07f, -0.17f), GloveHigh = new Vector3(0.07f, 0.19f, 0.46f);
+        // The power armour's gun (T57, a gauntlet three times a glove, HoldCalibration.HandScales): the pistol grip and the fore grip
+        // at 74.5 cm, with a coarser grid and a longer reach (its fingers are about 2.7 cm thick).
+        private static readonly Vector3 GauntletLow = new Vector3(-0.22f, -0.30f, -0.25f), GauntletHigh = new Vector3(0.22f, 0.32f, 0.90f);
+        private readonly float Cell, Reach;
+        private readonly Vector3 Low;
         private readonly int nx, ny, nz;
         private readonly float[] distance;
 
-        private GunField(int nx, int ny, int nz)
+        private GunField(float cell, float reach, Vector3 low, Vector3 high)
         {
-            this.nx = nx; this.ny = ny; this.nz = nz;
+            Cell = cell; Reach = reach; Low = low;
+            Vector3 size = high - low;
+            nx = Mathf.CeilToInt(size.x / cell) + 1; ny = Mathf.CeilToInt(size.y / cell) + 1; nz = Mathf.CeilToInt(size.z / cell) + 1;
             distance = new float[nx * ny * nz];
         }
 
-        /// <summary>The field of every mesh under the gun's root, in the root's turn (no scale) from its position.</summary>
-        public static GunField Build(Transform gun)
+        /// <summary>
+        /// The field of every mesh under the gun's root, in the root's turn (no scale) from its position. handScale over 1:
+        /// the box, the grid step and the reach of a gauntlet's gun.
+        /// </summary>
+        public static GunField Build(Transform gun, float handScale = 1f)
         {
             var triangles = new List<Vector3>();
             Quaternion toGun = Quaternion.Inverse(gun.rotation);
@@ -35,8 +47,9 @@ namespace GlorifiedBody.Integration.Invector.Build
                 for (int i = 0; i + 2 < t.Length; i += 3)
                     for (int k = 0; k < 3; k++) triangles.Add(toGun * (mf.transform.TransformPoint(v[t[i + k]]) - gun.position));
             }
-            Vector3 size = High - Low;
-            var field = new GunField(Mathf.CeilToInt(size.x / Cell) + 1, Mathf.CeilToInt(size.y / Cell) + 1, Mathf.CeilToInt(size.z / Cell) + 1);
+            GunField field = handScale > 1f ? new GunField(0.008f, 0.06f, GauntletLow, GauntletHigh) : new GunField(GloveCell, GloveReach, GloveLow, GloveHigh);
+            float Cell = field.Cell, Reach = field.Reach;
+            Vector3 Low = field.Low;
             for (int i = 0; i < field.distance.Length; i++) field.distance[i] = Reach;
             for (int i = 0; i + 2 < triangles.Count; i += 3)
             {

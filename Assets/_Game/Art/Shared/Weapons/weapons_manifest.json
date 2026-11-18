@@ -910,6 +910,319 @@
      ]
     }
    ]
+  },
+  {
+   "thing": "armour_gun",
+   "code": "T57",
+   "group": "armour_gun",
+   "bespoke": true,
+   "source": "~/MEGA/glorified/production/tests/T57_armour_gun/scripts/build_gun.py",
+   "fbx": "armour_gun/SM_Shared_armour_gun.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris": 13868,
+   "size_m": [
+    0.46,
+    1.82,
+    1.024
+   ],
+   "materials": [
+    {
+     "name": "M_armour_gun_metal",
+     "stem": "armour_gun",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.1897,
+      0.1964,
+      0.2091,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.85,
+     "smoothness": 0.58,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_armour_gun_barrel",
+     "stem": "armour_gun",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.2601,
+      0.2624,
+      0.2717,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.9,
+     "smoothness": 0.65,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_armour_gun_rubber",
+     "stem": "armour_gun",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.1121,
+      0.1121,
+      0.1177,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.15,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_armour_gun_lens",
+     "stem": "armour_gun",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.7977,
+      0.1517,
+      0.1517,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.85,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_armour_gun_bore",
+     "stem": "armour_gun",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0507,
+      0.0507,
+      0.0507,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.0,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "power_armour_guns (round 274): the stacked-barrel pod, 3 x 3 barrels, 1.8 m, black gunmetal. Built in Blender from primitives. The grip: the middle of the pistol grip. The support point: the middle of the upright fore grip.",
+   "double_sided": false,
+   "points_m": {
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "support": [
+     0.0,
+     -0.745,
+     0.03
+    ],
+    "muzzle": [
+     0.0,
+     -1.345,
+     0.39
+    ],
+    "laser": [
+     0.0,
+     -1.273,
+     0.165
+    ],
+    "trigger": [
+     0.0,
+     -0.16,
+     0.095
+    ],
+    "barrel_0": [
+     -0.104,
+     -1.345,
+     0.494
+    ],
+    "barrel_1": [
+     0.0,
+     -1.345,
+     0.494
+    ],
+    "barrel_2": [
+     0.104,
+     -1.345,
+     0.494
+    ],
+    "barrel_3": [
+     -0.104,
+     -1.345,
+     0.39
+    ],
+    "barrel_4": [
+     0.0,
+     -1.345,
+     0.39
+    ],
+    "barrel_5": [
+     0.104,
+     -1.345,
+     0.39
+    ],
+    "barrel_6": [
+     -0.104,
+     -1.345,
+     0.286
+    ],
+    "barrel_7": [
+     0.0,
+     -1.345,
+     0.286
+    ],
+    "barrel_8": [
+     0.104,
+     -1.345,
+     0.286
+    ]
+   },
+   "roll": 0,
+   "points": [
+    {
+     "name": "grip",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "support",
+     "at": [
+      0.0,
+      -0.745,
+      0.03
+     ]
+    },
+    {
+     "name": "muzzle",
+     "at": [
+      0.0,
+      -1.345,
+      0.39
+     ]
+    },
+    {
+     "name": "laser",
+     "at": [
+      0.0,
+      -1.273,
+      0.165
+     ]
+    },
+    {
+     "name": "trigger",
+     "at": [
+      0.0,
+      -0.16,
+      0.095
+     ]
+    },
+    {
+     "name": "barrel_0",
+     "at": [
+      -0.104,
+      -1.345,
+      0.494
+     ]
+    },
+    {
+     "name": "barrel_1",
+     "at": [
+      0.0,
+      -1.345,
+      0.494
+     ]
+    },
+    {
+     "name": "barrel_2",
+     "at": [
+      0.104,
+      -1.345,
+      0.494
+     ]
+    },
+    {
+     "name": "barrel_3",
+     "at": [
+      -0.104,
+      -1.345,
+      0.39
+     ]
+    },
+    {
+     "name": "barrel_4",
+     "at": [
+      0.0,
+      -1.345,
+      0.39
+     ]
+    },
+    {
+     "name": "barrel_5",
+     "at": [
+      0.104,
+      -1.345,
+      0.39
+     ]
+    },
+    {
+     "name": "barrel_6",
+     "at": [
+      -0.104,
+      -1.345,
+      0.286
+     ]
+    },
+    {
+     "name": "barrel_7",
+     "at": [
+      0.0,
+      -1.345,
+      0.286
+     ]
+    },
+    {
+     "name": "barrel_8",
+     "at": [
+      0.104,
+      -1.345,
+      0.286
+     ]
+    }
+   ]
   }
  ]
 }

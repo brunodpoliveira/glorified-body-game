@@ -232,6 +232,14 @@ namespace GlorifiedBody.Automation
                 Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
                 float scale = Scale(animator);
                 yield return Shot($"{kind}_aim_hands", hand.position + body.transform.right * 0.7f * scale + body.transform.forward * 0.15f * scale + Vector3.up * 0.1f * scale, hand.position);
+                if (gun.HasLeftGrip)
+                {
+                    // The left hand on the gun, close (2026-11-18, the support grips): from his left, and from the front under it.
+                    Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                    Vector3 r = body.transform.right, f = body.transform.forward;
+                    yield return Shot($"{kind}_aim_left", leftHand.position + (-r * 0.45f + f * 0.12f + Vector3.up * 0.05f) * scale, leftHand.position);
+                    yield return Shot($"{kind}_aim_left_under", leftHand.position + (f * 0.4f + r * 0.15f - Vector3.up * 0.2f) * scale, leftHand.position);
+                }
                 yield return Views(kind, "aim", animator);
                 if (moves) Clear(kind, "aim", animator, gun);
                 Record($"{kind}_hold", ok, detail);

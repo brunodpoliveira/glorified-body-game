@@ -82,6 +82,8 @@ namespace GlorifiedBody.Enemy
         public Transform Muzzle => muzzle;
         public Transform Model => gun;
         public bool TwoHanded => twoHanded;
+        /// <summary>True when the left hand holds the gun (its leftHandIK): the long guns and the two-hand pistol.</summary>
+        public bool HasLeftGrip => leftGrip != null;
         /// <summary>The escort (round 160): the left hand leaves the gun for this point (the civilian's shoulder). Null: the hand on the gun.</summary>
         public Vector3? FreeHandTo { get; set; }
         public float ShakeDegrees => shakeDegrees;
@@ -149,6 +151,7 @@ namespace GlorifiedBody.Enemy
                 }
             }
             if (muzzle != null) shooter.MuzzleOverride = muzzle;
+            if (gun != null) barrels = FindBarrels(gun);
             if (flashLight != null) flashLight.enabled = false;
             // One flash for each shot: the vendor rifle's first flash loops (its own script stopped it), so it
             // stayed on after the first burst (Bruno, 2026-10-24).
@@ -767,13 +770,19 @@ namespace GlorifiedBody.Enemy
         {
             Vector3 from = muzzle.forward, want = target - muzzle.position;
             if (want.sqrMagnitude < 0.01f) return;
+            // The muzzle swings with the chest: a turn of the chest also moves the muzzle toward the target. A full step to the
+            // angle seen from the muzzle overshoots by (distance + lever) / distance (T57: the armour's pod gun, 2.3 m ahead of the
+            // chest, stayed 38 deg off after two steps). So each step takes the lever into account, before the limits.
+            float lever = Mathf.Max(0f, Vector3.Dot(muzzle.position - aimSpine.position, from));
+            float distance = want.magnitude;
+            float gain = distance / (distance + lever);
             want.Normalize();
             Vector3 fromFlat = Vector3.ProjectOnPlane(from, Vector3.up), wantFlat = Vector3.ProjectOnPlane(want, Vector3.up);
             if (wantFlat.sqrMagnitude < 1e-4f) wantFlat = transform.forward;
-            float yaw = fromFlat.sqrMagnitude > 1e-4f ? Mathf.Clamp(Vector3.SignedAngle(fromFlat, wantFlat, Vector3.up), -MaxAimYaw, MaxAimYaw) : 0f;
+            float yaw = fromFlat.sqrMagnitude > 1e-4f ? Mathf.Clamp(Vector3.SignedAngle(fromFlat, wantFlat, Vector3.up) * gain, -MaxAimYaw, MaxAimYaw) : 0f;
             Vector3 turned = Quaternion.AngleAxis(yaw, Vector3.up) * from;
             Vector3 side = Vector3.Cross(Vector3.up, wantFlat.normalized);
-            float pitch = Mathf.Clamp(Vector3.SignedAngle(turned, want, side), -MaxAimPitch, MaxAimPitch);
+            float pitch = Mathf.Clamp(Vector3.SignedAngle(turned, want, side) * gain, -MaxAimPitch, MaxAimPitch);
             Quaternion turn = Quaternion.AngleAxis(pitch * weight, side) * Quaternion.AngleAxis(yaw * weight, Vector3.up);
             AimTurn += Quaternion.Angle(Quaternion.identity, turn);
             // Two joints share the bend (the chest, then the upper chest), so the back curves and does not fold at one place.
@@ -1071,13 +1080,35 @@ namespace GlorifiedBody.Enemy
             if (hasCanAim) animator.SetBool(CanAimId, on);
         }
 
+        private Transform[] barrels;
+
+        /// <summary>The gun's bores in their firing order (barrel_0, barrel_1, ...), or none: one muzzle.</summary>
+        private static Transform[] FindBarrels(Transform gun)
+        {
+            var found = new System.Collections.Generic.List<Transform>();
+            for (int i = 0; ; i++)
+            {
+                Transform t = FindDeep(gun, "barrel_" + i);
+                if (t == null) break;
+                found.Add(t);
+            }
+            return found.ToArray();
+        }
+
         private void OnFired(Vector3 origin, Vector3 direction)
         {
             Shots++;
             LastFireTime = Time.time;
             if (flashes != null)
             {
-                foreach (ParticleSystem flash in flashes) if (flash != null) flash.Play(true);
+                // A gun with several bores (the T57 pod: barrel_0 to barrel_8) fires them in turn (round 274: "Barrels in turn").
+                Transform bore = barrels != null && barrels.Length > 0 ? barrels[(Shots - 1) % barrels.Length] : null;
+                foreach (ParticleSystem flash in flashes)
+                    if (flash != null)
+                    {
+                        if (bore != null) flash.transform.position = bore.position;
+                        flash.Play(true);
+                    }
             }
             if (smoke != null) smoke.Play(true);
             if (flashLight != null)

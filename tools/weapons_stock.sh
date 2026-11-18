@@ -37,6 +37,9 @@ for p in manifest["props"]:
     mode = weapons[p["thing"]].get("alpha_mode")
     for m in p["materials"]:
         if mode: m["alpha_mode"] = mode
+# The bespoke weapons (tools/armour_gun.sh, "bespoke": true) are not T51 picks: they stay in the manifest.
+if os.path.exists(out):
+    manifest["props"] += [p for p in json.load(open(out))["props"] if p.get("bespoke")]
 json.dump(manifest, open(out, "w"), indent=1)
 os.remove(src)
 print(f"[weapons_stock] {len(manifest['props'])} weapons in {out}")
