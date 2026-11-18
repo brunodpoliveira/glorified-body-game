@@ -3,6 +3,14 @@
   {
    "node": "labworker_t49",
    "stem": "labworker"
+  },
+  {
+   "node": "glove_L",
+   "stem": "labworker_glove"
+  },
+  {
+   "node": "glove_R",
+   "stem": "labworker_glove"
   }
  ]
 }

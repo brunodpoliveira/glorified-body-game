@@ -3,6 +3,14 @@
   {
    "node": "toll_guard_t49",
    "stem": "toll_guard"
+  },
+  {
+   "node": "glove_L",
+   "stem": "toll_guard_glove"
+  },
+  {
+   "node": "glove_R",
+   "stem": "toll_guard_glove"
   }
  ]
 }

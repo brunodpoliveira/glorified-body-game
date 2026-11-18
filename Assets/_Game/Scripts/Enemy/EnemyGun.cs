@@ -766,6 +766,9 @@ namespace GlorifiedBody.Enemy
             Vector3 target = leftUpper.position - Vector3.up * (arm * 0.92f) - right * 0.06f + flatForward * 0.04f;
             leftIK.SetIKHintPosition(leftLower.position - right * 0.2f - flatForward * 0.1f);
             leftIK.SetIKPosition(target);
+            // The hand down at his side: the fingers along the forearm, the palm to his thigh (T55, 2026-11-18). With
+            // finger bones the clip's hand turn no longer fits the gloves: Bruno saw the guard's free hand palm-forward.
+            if (handFrames) Turn(leftHand, leftHandFrame, leftHand.position - leftLower.position, right);
         }
 
         private EnemyShield shield;
@@ -869,14 +872,37 @@ namespace GlorifiedBody.Enemy
         }
 
         /// <summary>
-        /// The hand's own frame from the skinned mesh's bind pose: forward the fingers (the forearm's line through the
-        /// wrist), up the palm's side (a T or an A pose: the right palm faces down and in, the left too). A rig with no
-        /// finger bones has no other way to know how its hand is turned. False with no skin or bones.
+        /// The hand's own frame: forward the fingers, up the palm's side. With finger bones it comes from them (the
+        /// middle knuckle, and the index and little knuckles). Else from the skinned mesh's bind pose (the forearm's
+        /// line through the wrist; a T or an A pose: the right palm faces down and in, the left too). False with no
+        /// skin or bones.
         /// </summary>
         private bool FindHandFrame(Transform handBone, Transform forearm, bool rightSide, out Quaternion frame)
         {
             frame = Quaternion.identity;
             if (handBone == null || forearm == null) return false;
+            // A hand with finger bones (T55, 2026-11-18): its frame comes from the fingers. The fingers point from the wrist
+            // to the middle knuckle, and the palm side follows from the line of the index and little knuckles. The
+            // bind-pose guess below turned the soldier's left glove palm-out on the shield handle (Bruno: "it is inverted
+            // when holding onto the shield"): the old fist gloves hid that.
+            if (animator != null && animator.isHuman)
+            {
+                Transform middle = animator.GetBoneTransform(rightSide ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+                Transform index = animator.GetBoneTransform(rightSide ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal);
+                Transform little = animator.GetBoneTransform(rightSide ? HumanBodyBones.RightLittleProximal : HumanBodyBones.LeftLittleProximal);
+                if (middle != null && index != null && little != null)
+                {
+                    Vector3 along = (middle.position - handBone.position).normalized;
+                    Vector3 across = index.position - little.position; // toward the thumb side
+                    Vector3 palmSide = rightSide ? Vector3.Cross(along, across) : Vector3.Cross(across, along);
+                    if (along.sqrMagnitude > 1e-6f && palmSide.sqrMagnitude > 1e-8f)
+                    {
+                        Quaternion toLocal = Quaternion.Inverse(handBone.rotation);
+                        frame = Quaternion.LookRotation(toLocal * along, toLocal * palmSide.normalized);
+                        return true;
+                    }
+                }
+            }
             foreach (SkinnedMeshRenderer skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (skin.sharedMesh == null) continue;

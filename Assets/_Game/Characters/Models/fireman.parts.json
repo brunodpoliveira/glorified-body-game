@@ -3,6 +3,14 @@
   {
    "node": "fireman_t49",
    "stem": "fireman"
+  },
+  {
+   "node": "glove_L",
+   "stem": "fireman_glove"
+  },
+  {
+   "node": "glove_R",
+   "stem": "fireman_glove"
   }
  ]
 }

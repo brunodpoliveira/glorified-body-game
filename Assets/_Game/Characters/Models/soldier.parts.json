@@ -5,6 +5,14 @@
    "stem": "soldier"
   },
   {
+   "node": "glove_L",
+   "stem": "soldier_glove"
+  },
+  {
+   "node": "glove_R",
+   "stem": "soldier_glove"
+  },
+  {
    "node": "mask_valve",
    "stem": "soldier_mask_fittings"
   },

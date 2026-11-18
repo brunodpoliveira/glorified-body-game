@@ -3,6 +3,14 @@
   {
    "node": "guard_t49",
    "stem": "guard"
+  },
+  {
+   "node": "glove_L",
+   "stem": "guard_glove"
+  },
+  {
+   "node": "glove_R",
+   "stem": "guard_glove"
   }
  ]
 }

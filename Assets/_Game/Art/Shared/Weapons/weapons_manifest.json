@@ -558,14 +558,14 @@
    "fbx": "pistol/SM_Shared_pistol.fbx",
    "mount": "floor",
    "turn": 90,
-   "scale": 0.079139,
+   "scale": 0.111211,
    "tris_source": 4707,
    "tris": 4707,
    "budget": 8000,
    "size_m": [
-    0.026,
-    0.19,
-    0.125
+    0.037,
+    0.267,
+    0.176
    ],
    "materials": [
     {
@@ -623,18 +623,18 @@
      "bump_scale": 1.0
     }
    ],
-   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Low on the grip: 8.5 cm. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end.",
+   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Bruno, 2026-11-18: \"scale the pistol up\": the vendor pistol's size (0.267 m, the T49 gloves are about 15 cm tall), and the vendor's proportion of the grip: the bore 0.39 of the length (10.4 cm) over the palm point, in the middle of the grip. The low point of 2026-11-17 was for the fists with no fingers (T55 gloves close round the grip).",
    "double_sided": false,
    "points_m": {
     "grip": [
      0.0002,
-     0.0705,
-     0.0063
+     0.0902,
+     0.0478
     ],
     "muzzle": [
      0.0002,
-     -0.0949,
-     0.1076
+     -0.1334,
+     0.1512
     ]
    },
    "roll": 0,
@@ -643,16 +643,16 @@
      "name": "grip",
      "at": [
       0.0002,
-      0.0705,
-      0.0063
+      0.0902,
+      0.0478
      ]
     },
     {
      "name": "muzzle",
      "at": [
       0.0002,
-      -0.0949,
-      0.1076
+      -0.1334,
+      0.1512
      ]
     }
    ]

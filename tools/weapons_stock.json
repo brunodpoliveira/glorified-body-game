@@ -71,13 +71,13 @@
    "turn": 90,
    "scale": [
     "x",
-    0.19
+    0.267
    ],
    "points": {
     "grip": [
-     0.88,
+     0.8,
      0.0,
-     -0.68
+     -0.33
     ],
     "muzzle": [
      -1.21,
@@ -85,7 +85,7 @@
      0.6
     ]
    },
-   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Low on the grip: 8.5 cm. Bruno, 2026-11-17: \"both hands need to go lower\". The bot measured the T49 gloves: about 15 cm tall, the soldier's right glove 2.6 cm under to 13.1 cm over the grip point, the left 0.7 cm under to 13.0 cm over the support point. So each point sits under the middle of what the hand holds by half a glove: the glove's middle on the grip (the pistol grip, the stock's wrist) and on the fore-end."
+   "note": "Every pistol (guard, toll guard, lab worker, soldier, the shield kinds). The muzzle to -X in the file. Bruno, 2026-11-18: \"scale the pistol up\": the vendor pistol's size (0.267 m, the T49 gloves are about 15 cm tall), and the vendor's proportion of the grip: the bore 0.39 of the length (10.4 cm) over the palm point, in the middle of the grip. The low point of 2026-11-17 was for the fists with no fingers (T55 gloves close round the grip)."
   },
   {
    "thing": "assault_rifle",

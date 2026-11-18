@@ -24,18 +24,22 @@ T53="$HOME/MEGA/glorified/renders/T53_texture_refine"
 # Round 215 (Bruno: "import all 11"): the T53 texture pass of the T49 models. The same rig, bones, clips and body mesh;
 # new 2048 maps and UVs. New parts: the soldier's S10 gas mask (7 meshes on the head, 3 materials), the nurse's
 # chest_patch and the armour's waist_gear (alpha decals). Lucy keeps the T27 Crown (crown_t27, the same mesh and maps).
+# T55 (Bruno, 2026-11-17: "New hands first", "Yes, rig them"): the armed classes and the fireman take the T53 file with
+# new gloves and 15 finger bones a hand (tools/characters_hands.py --from Bruno's hand fit in
+# ~/MEGA/glorified/renders/T55_hands/manual/; ~/MEGA/glorified/production/tests/T55_hands/README.md).
+T55="$HOME/MEGA/glorified/renders/T55_hands/classes"
 declare -A ONE_FILE=(
   [lucy_bare]="$T53/lucy_bare/lucy_bare_t53_game.glb"       # the body and the T27 Crown
   [lucy_guard]="$T53/lucy_guard/lucy_guard_t53_game.glb"    # the body and the T27 Crown
-  [guard]="$T53/guard/guard_t53_game.glb"
+  [guard]="$T55/guard_t55_game.glb"
   [patient]="$T53/patient/patient_t53_game.glb"
   [nurse]="$T53/nurse/nurse_t53_game.glb"                   # + chest_patch (alpha decal)
-  [labworker]="$T53/labworker/labworker_t53_game.glb"       # the suit keeps its baked gloss
-  [soldier]="$T53/soldier/soldier_t53_game.glb"             # + the S10 gas mask: eyepieces, filter, valve, speech disc
-  [fireman]="$T53/fireman/fireman_t53_game.glb"
-  [power_armour]="$T53/power_armour/power_armour_t53_game.glb" # + waist_gear (alpha decal); the white plates keep their gloss
+  [labworker]="$T55/labworker_t55_game.glb"       # the suit keeps its baked gloss
+  [soldier]="$T55/soldier_t55_game.glb"             # + the S10 gas mask: eyepieces, filter, valve, speech disc
+  [fireman]="$T55/fireman_t55_game.glb"
+  [power_armour]="$T55/power_armour_t55_game.glb" # + waist_gear (alpha decal); the white plates keep their gloss
   [lodge_staff]="$T53/lodge_staff/lodge_staff_t53_game.glb" # the night manager of G19
-  [toll_guard]="$T53/toll_guard/toll_guard_t53_game.glb"    # the navy guard of R3, no vest
+  [toll_guard]="$T55/toll_guard_t55_game.glb"    # the navy guard of R3, no vest
 )
 classes=("$@")
 [ ${#classes[@]} -eq 0 ] && classes=(lucy_bare lucy_guard patient nurse labworker guard soldier fireman power_armour lodge_staff toll_guard)

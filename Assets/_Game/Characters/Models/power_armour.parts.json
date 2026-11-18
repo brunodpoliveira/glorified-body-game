@@ -5,6 +5,14 @@
    "stem": "power_armour"
   },
   {
+   "node": "glove_L",
+   "stem": "power_armour_glove"
+  },
+  {
+   "node": "glove_R",
+   "stem": "power_armour_glove"
+  },
+  {
    "node": "waist_gear",
    "stem": "power_armour_waist_gear"
   }

@@ -385,6 +385,15 @@ namespace GlorifiedBody.Automation
                 float strap = Vector3.Distance(shield.Forearm, ll.position + along * t);
                 held = grip < 0.03f * s && strap < 0.08f * s;
                 armNote = $"; left wrist {grip:0.000} m from the handle, forearm {strap:0.000} m from the strap";
+                // With finger bones: the palm against the shield (the palm side from the index and little knuckles).
+                Transform mid = B(HumanBodyBones.LeftMiddleProximal), idx = B(HumanBodyBones.LeftIndexProximal), lit = B(HumanBodyBones.LeftLittleProximal);
+                if (mid != null && idx != null && lit != null)
+                {
+                    Vector3 fingerLine = (mid.position - lh.position).normalized;
+                    Vector3 palm = Vector3.Cross(idx.position - lit.position, fingerLine).normalized;
+                    armNote += string.Format(System.Globalization.CultureInfo.InvariantCulture, ", palm {0:0} deg off the shield",
+                        Vector3.Angle(palm, shield.Frame * Vector3.forward));
+                }
             }
             detail = (cuts.Count == 0 ? "nothing through the body or across the face" : string.Join(", ", cuts)) + armNote;
             return cuts.Count == 0 && held;
