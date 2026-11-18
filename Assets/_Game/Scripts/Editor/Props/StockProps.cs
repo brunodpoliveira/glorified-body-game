@@ -322,9 +322,11 @@ namespace GlorifiedBody.Editor.Props
                     bad.Add($"{t.name} turned {t.localEulerAngles}");
             var want = new Vector3(p.size_m[0], p.size_m[2], p.size_m[1]);
             if ((b.size - want).magnitude > Tolerance) bad.Add($"size {V(b.size)}, the Blender step gave {V(want)}");
-            if (Mathf.Abs(b.center.x) > Tolerance) bad.Add($"centre x {b.center.x:0.000}");
+            if (p.mount != "source" && Mathf.Abs(b.center.x) > Tolerance) bad.Add($"centre x {b.center.x:0.000}");
             switch (p.mount)
             {
+                case "source": // the source origin stays on purpose (the key board and its DUTY KEY share it)
+                    break;
                 case "ceiling":
                     if (Mathf.Abs(b.max.y) > Tolerance) bad.Add($"top {b.max.y:0.000}, not 0");
                     if (Mathf.Abs(b.center.z) > Tolerance) bad.Add($"centre z {b.center.z:0.000}");

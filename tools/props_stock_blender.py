@@ -382,6 +382,8 @@ def build(prop):
         pivot = Vector((centre.x, mx.y, mn.z))
     elif mount == "ceiling":
         pivot = Vector((centre.x, centre.y, mx.z))
+    elif mount == "source":  # the source origin stays (the T54 key board and its DUTY KEY share one origin)
+        pivot = Vector((0.0, 0.0, 0.0))
     else:
         pivot = Vector((centre.x, centre.y, mn.z))
     obj.data.transform(Matrix.Translation(-pivot))

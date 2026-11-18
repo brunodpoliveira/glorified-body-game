@@ -15,6 +15,8 @@ rules of tools/props_stock.json and changes <work>/<thing>/maps.json and its pic
       mirror in the texture).
 
   {"stem": ..., "base_value": [r, g, b, a], "alpha_value": 0.3}    a see-through glass (a transparent material).
+  {"stem": ..., "recolour": [{"hue": [h0, h1], "sat_min": s, "light_max": l, "to": [r, g, b]}, ...]}
+      colour groups of the base picture take new colours and keep their shading (the GALLOP pump).
   {"stem": ..., "fill_clear": {"below": 0.5, "color": [r, g, b], "alpha": 0.8}}
       the near-clear areas of the base picture get a colour and an alpha (a glass that is almost invisible).
   {"stem": ..., "unity_shader": "GlorifiedBody/RackLed", "extra": {"_MaskMap": "<path>"}, "keep_uv2": true}
@@ -70,6 +72,46 @@ def plate(folder, m, rule):
     a[y0:y1, x0:x1] = np.array(p)
     out = f"painted_{m['stem']}.png"
     Image.fromarray(a, "RGBA").save(os.path.join(folder, out))
+    base["image"] = out
+    alpha = m.get("alpha") or {}
+    if alpha.get("image"):
+        alpha.setdefault("source_image", alpha["image"])
+        alpha["image"] = out
+
+
+def recolour(folder, m, groups):
+    """Repaints colour groups of the base picture and keeps their light and shade: each group picks its pixels by hue
+    (degrees, a range that can wrap), saturation and lightness, and maps them to a new colour scaled by each pixel's
+    lightness against the group's mean (the red 1950s pump P73a to the GALLOP cream and green of round 212)."""
+    import colorsys
+    base = m["base"]
+    im = source(folder, base)
+    a = np.asarray(im).astype(np.float32) / 255.0
+    rgb = a[..., :3]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    light = (mx + mn) / 2
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    d = np.maximum(mx - mn, 1e-6)
+    hue = np.where(mx == r, (g - b) / d % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    taken = np.zeros(light.shape, bool)
+    for grp in groups:
+        sel = ~taken
+        if "hue" in grp:
+            h0, h1 = grp["hue"]
+            sel &= ((hue >= h0) & (hue <= h1)) if h0 <= h1 else ((hue >= h0) | (hue <= h1))
+        sel &= (sat >= grp.get("sat_min", 0)) & (sat <= grp.get("sat_max", 1))
+        sel &= (light >= grp.get("light_min", 0)) & (light <= grp.get("light_max", 1))
+        if not sel.any():
+            continue
+        ref = float(light[sel].mean())
+        k = np.clip(light / max(ref, 1e-3), 0.25, 1.6)[..., None]
+        to = np.array(grp["to"][:3], np.float32) / 255.0
+        rgb[sel] = np.clip(to * k, 0, 1)[sel]
+        taken |= sel
+    a[..., :3] = rgb
+    out = f"painted_{m['stem']}.png"
+    Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(folder, out))
     base["image"] = out
     alpha = m.get("alpha") or {}
     if alpha.get("image"):
@@ -139,7 +181,13 @@ def main():
             continue
         with open(path) as f:
             rec = json.load(f)
-        for rule in paint:
+        expanded = []
+        for rule in paint:  # "*": the rule for every material with a base picture
+            if rule["stem"] == "*":
+                expanded += [dict(rule, stem=x["stem"]) for x in rec["materials"] if (x.get("base") or {}).get("image")]
+            else:
+                expanded.append(rule)
+        for rule in expanded:
             m = next((x for x in rec["materials"] if x["stem"] == rule["stem"]), None)
             if m is None:
                 print(f"[props_paint] {thing}: no material {rule['stem']}")
@@ -149,6 +197,8 @@ def main():
                 if "alpha_value" in rule:  # a see-through glass: the maps step makes it transparent
                     m["alpha"] = {"value": rule["alpha_value"]}
                     m["transmission"] = 0.0
+            elif "recolour" in rule:
+                recolour(folder, m, rule["recolour"])
             elif "fill_clear" in rule:
                 fill_clear(folder, m, rule["fill_clear"])
             elif "unity_shader" in rule:
