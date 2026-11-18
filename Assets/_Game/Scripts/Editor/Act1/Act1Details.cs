@@ -207,8 +207,10 @@ namespace GlorifiedBody.Editor.Act1
             // Three lamps in its crown, shown with it (no bounce baked: it comes and goes).
             for (int k = 0; k < 3; k++)
             {
-                Light l = LookTestSetup.Spot(shell, $"Tube_Lamp_{k}", new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 3f), y + radius - 0.15f, cz), Quaternion.Euler(90f, 0f, 0f), new Color(0.95f, 0.97f, 1f), 6f, 120f, 5f);
-                l.lightmapBakeType = LightmapBakeType.Realtime;
+                // A breakable lamp in the tube's crown (round 282), shown with the tube.
+                GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(shell, $"Tube_Lamp_{k}", new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 3f), y + radius - 0.05f, cz),
+                    new Color(0.95f, 0.97f, 1f), 6f, 120f, 5f, null, new Vector3(0.5f, 0.025f, 0.25f), Glow("tube_lamp", new Color(0.95f, 0.97f, 1f), 2.2f), null);
+                Medium(lamp.Lamp);
             }
             foreach (Transform c in shell.GetComponentsInChildren<Transform>(true)) c.gameObject.isStatic = false;
             // The collar on the landing, facing the box, and the tube folded in it until EXTEND.
@@ -433,7 +435,7 @@ namespace GlorifiedBody.Editor.Act1
         private static void WardTint(DemoRoom r, RoomSpec s)
         {
             GameObject root = MenuLoopSetup.EnsureChild(r.Root, "[Lights]");
-            if (root.transform.Find("Wash_N_0") != null) return;
+            if (root.transform.Find($"Wash_{s.Id}_N_0") != null) return;
             Color purple = new Color(0.62f, 0.22f, 1f), blue = new Color(0.12f, 0.45f, 1f);
             float strength = s.Id == "W9" || s.Id == "W4" ? 9f : 7f;
             foreach (char side in new[] { 'N', 'S', 'E', 'W' })
@@ -449,10 +451,41 @@ namespace GlorifiedBody.Editor.Act1
                     Vector3 at = wall + inward * 1.1f + Vector3.up * (s.Height - 0.15f);
                     Vector3 aim = wall + Vector3.up * 0.6f - at;
                     Color c = ((side == 'N' || side == 'E') ^ (k % 2 == 1)) ? purple : blue;
-                    Light l = LookTestSetup.Spot(root, $"Wash_{side}_{k}", at, Quaternion.LookRotation(aim), c, strength, 125f, s.Height + Mathf.Min(s.Width, s.Depth));
-                    Medium(l);
+                    Washer(root, $"Wash_{s.Id}_{side}_{k}", at + Vector3.up * 0.15f, Quaternion.LookRotation(aim), c, strength, s.Height + Mathf.Min(s.Width, s.Depth));
                 }
             }
+        }
+
+        /// <summary>
+        /// A blue or purple wall washer (rounds 278, 282): a breakable lamp (BreakableAssets.Lamp) under the ceiling, aimed at its
+        /// wall, its panel glowing in its own colour in a dark housing; a break puts the light, its bounce and the glow out.
+        /// </summary>
+        public static GlorifiedBody.Destruction.BreakableLight Washer(GameObject parent, string name, Vector3 ceiling, Quaternion aim, Color c, float strength, float range)
+        {
+            GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(parent, name, ceiling, c, strength, 125f, range, aim,
+                new Vector3(0.5f, 0.025f, 0.18f), Glow("washer_" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant(), c, 2.5f), Lit("fixture_housing", new Color(0.08f, 0.08f, 0.09f), 0.6f, 0.6f));
+            Vector3 flat = Vector3.ProjectOnPlane(aim * Vector3.forward, Vector3.up);
+            if (flat.sqrMagnitude > 0.01f) lamp.transform.rotation = Quaternion.LookRotation(flat); // the housing faces its wall
+            lamp.Lamp.transform.rotation = aim;
+            Medium(lamp.Lamp);
+            return lamp;
+        }
+
+        /// <summary>
+        /// The fixture a light comes from (round 281: "light fixtures that show off light"): a dark steel housing behind it and a
+        /// lens that glows in the light's own colour (the blue and purple washers too), as a child of the light. No collider.
+        /// </summary>
+        public static void Fixture(Light l, float size)
+        {
+            Material housing = Lit("fixture_housing", new Color(0.08f, 0.08f, 0.09f), 0.6f, 0.6f);
+            Material lens = Glow("fixture_lens_" + ColorUtility.ToHtmlStringRGB(l.color).ToLowerInvariant(), l.color, 2.5f);
+            GameObject body = Piece(l.gameObject, "Fixture_Housing", PrimitiveType.Cube, l.transform.position - l.transform.forward * 0.08f, new Vector3(size, size * 0.4f, 0.14f), l.transform.rotation, housing);
+            body.transform.rotation = l.transform.rotation * Quaternion.identity;
+            body.transform.localScale = new Vector3(size, size * 0.4f, 0.14f);
+            GameObject face = Piece(l.gameObject, "Fixture_Lens", PrimitiveType.Quad, l.transform.position + l.transform.forward * 0.005f, Vector3.one, l.transform.rotation * Quaternion.Euler(0f, 180f, 0f), lens);
+            face.transform.localScale = new Vector3(size * 0.9f, size * 0.32f, 1f);
+            body.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; // the housing does not cut its own light
+            face.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
         private static void Medium(Light l)

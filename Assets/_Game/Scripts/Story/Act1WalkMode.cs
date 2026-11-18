@@ -65,6 +65,9 @@ namespace GlorifiedBody.Story
             foreach (GlorifiedBody.Interaction.GlassDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.GlassDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); Doors++; }
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             if (lucy != null) lucy.GetComponentInChildren<GlorifiedBody.Core.Health>()?.SetInvulnerable(true);
+            var review = new GameObject("[Act1WalkReview]");
+            SceneManager.MoveGameObjectToScene(review, scene);
+            review.AddComponent<Act1WalkReview>(); // the room and camera label, the Insert key (round 281)
             Debug.Log($"[Act1Walk] the walk mode: {Figures} figures off, {Scripts} scripts off, {Doors} doors open, the tube out");
         }
     }

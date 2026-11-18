@@ -527,24 +527,31 @@ namespace GlorifiedBody.Editor.Destruction
         /// hard shadows, and its fake bounce (a weak point light near the floor, no shadows). Realtime: the bake
         /// leaves it out, so a broken lamp leaves no glow on the walls.
         /// </summary>
-        public static BreakableLight Lamp(GameObject parent, string id, Vector3 ceiling, Color colour, float intensity, float angle, float range = 9f)
+        /// <param name="aim">The light's turn (default: straight down). A wall washer of the real level aims at its wall (round 282).</param>
+        /// <param name="panelSize">The glowing panel (default LampPanel): a square ceiling panel, a strip of W14's light slots.</param>
+        /// <param name="glowOn">The panel's glow (default LampOn, white): a blue or purple lamp glows in its own colour.</param>
+        /// <param name="housing">The housing's material (default Steel).</param>
+        public static BreakableLight Lamp(GameObject parent, string id, Vector3 ceiling, Color colour, float intensity, float angle, float range = 9f,
+            Quaternion? aim = null, Vector3? panelSize = null, Material glowOn = null, Material housing = null)
         {
             GameObject root = Root(parent, id, ceiling, 0f);
             GameObject intact = Child(root.transform, "Intact");
             GameObject debris = Child(root.transform, "Debris");
             GameObject broken = Child(root.transform, "Dark");
             int room = LayerMask.NameToLayer("Default");
-            Block(root.transform, "Housing", new Vector3(0f, -0.04f, 0f), new Vector3(0.7f, 0.08f, 0.3f), Steel, room);
-            Vector3 panel = new Vector3(0f, -0.08f - LampPanel.y * 0.5f, 0f);
-            GameObject glow = Block(intact.transform, "Panel", panel, LampPanel, LampOn, room);
+            Vector3 size = panelSize ?? LampPanel;
+            Vector3 housingSize = panelSize == null ? new Vector3(0.7f, 0.08f, 0.3f) : new Vector3(size.x + 0.1f, 0.08f, size.z + 0.06f);
+            Block(root.transform, "Housing", new Vector3(0f, -0.04f, 0f), housingSize, housing != null ? housing : Steel, room);
+            Vector3 panel = new Vector3(0f, -0.08f - size.y * 0.5f, 0f);
+            GameObject glow = Block(intact.transform, "Panel", panel, size, glowOn != null ? glowOn : LampOn, room);
             glow.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            GameObject off = Block(broken.transform, "Frame", panel + Vector3.up * 0.008f, new Vector3(LampPanel.x, 0.01f, LampPanel.z), LampOff, room);
+            GameObject off = Block(broken.transform, "Frame", panel + Vector3.up * 0.008f, new Vector3(size.x, 0.01f, size.z), LampOff, room);
             Object.DestroyImmediate(off.GetComponent<Collider>());
             AddPieces(debris.transform, Fragments("lamp_panel", LampPanel, 6, 37), panel, Quaternion.identity, Glass, Glass, GlassDensity);
 
             GameObject spotObj = Child(root.transform, "Light");
             spotObj.transform.localPosition = panel + Vector3.down * 0.03f;
-            spotObj.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            spotObj.transform.localRotation = aim ?? Quaternion.Euler(90f, 0f, 0f);
             Light spot = spotObj.AddComponent<Light>();
             spot.type = LightType.Spot;
             spot.color = colour;

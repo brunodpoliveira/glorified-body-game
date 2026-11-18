@@ -784,7 +784,11 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   (round 278). The walk mode (round 280): TEST ROOMS > ACT 1: WALK (`Story/Act1WalkMode.cs`; bot `act1walk`). Tests:
   `Act1Tests` (the 180 rule fails: 13 pairs, open for Bruno), bots `act1`, `act1walk`. Shots:
   `~/MEGA/glorified/renders/game/act1_slice/` (early3: each camera beside its greybox shot). The layout JSON for the map:
-  `Resources/Map/act1_layout.json`; the plan: `tools/act1_plan.py`. Demo.unity is not changed.
+  `Resources/Map/act1_layout.json`; the plan: `tools/act1_plan.py`. Demo.unity is not changed. Rounds 281 and 282: every
+  box with a stock model shows it (out-of-proportion ones stretch), every greybox colour is a tinted T52 texture, every
+  light is a breakable lamp (`BreakableAssets.Lamp`, new optional aim, panel size, glow and housing; defaults unchanged),
+  only the H5 lockdown light is not. The walk mode shows the room and camera and saves a review frame with INSERT to
+  `renders/game/act1_slice/review/` (`Story/Act1WalkReview.cs`).
 
 ## Rules
 

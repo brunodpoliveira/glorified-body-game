@@ -86,10 +86,10 @@ namespace GlorifiedBody.Editor.Act1
             switch (id)
             {
                 case "H1": case "H2": case "H2b": case "H3": case "H3b": case "H5":
-                    return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 15f, Spacing = 3f, ClearOutside = true, GlassBox = true,
+                    return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 20f, Spacing = 2.6f, ClearOutside = true, GlassBox = true,
                         FloorTint = new Color(0.86f, 0.87f, 0.88f) };
                 case "H4":
-                    return new Look { Wall = "white_panel", Floor = "tile_white", Ceiling = "white_panel", Light = HoldWhite, Intensity = 15f, Spacing = 3f, ClearOutside = true, GlassBox = true };
+                    return new Look { Wall = "white_panel", Floor = "tile_white", Ceiling = "white_panel", Light = HoldWhite, Intensity = 20f, Spacing = 2.6f, ClearOutside = true, GlassBox = true };
                 case "H8":
                     return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 9f, Spacing = 3.6f, FloorTint = new Color(0.86f, 0.87f, 0.88f) };
                 case "H6":
@@ -161,6 +161,10 @@ namespace GlorifiedBody.Editor.Act1
             foreach (KeyValuePair<string, List<string>> m in missing.OrderBy(p => p.Key, System.StringComparer.Ordinal))
                 Debug.Log($"[Act1Art] {m.Key}: boxes with no model: {string.Join(", ", m.Value.Distinct())}");
             Debug.Log($"[Act1Art] dressed: {faces} faces, {models} prop models, {lights} lights, {lit} greybox materials lit");
+            // Round 282: every visible fixture is a breakable lamp. The lights that are not, and where they are.
+            var plain = world.GetComponentsInChildren<Light>(true).Where(l => l.GetComponentInParent<GlorifiedBody.Destruction.BreakableLight>(true) == null).ToList();
+            int breakable = world.GetComponentsInChildren<GlorifiedBody.Destruction.BreakableLight>(true).Length;
+            Debug.Log($"[Act1Art] breakable lamps: {breakable}; lights that are not: {plain.Count}: {string.Join(", ", plain.Select(l => l.GetComponentInParent<Room>(true)?.id + "/" + l.name))}");
         }
 
         // ── Materials ────────────────────────────────────────────────
@@ -306,7 +310,7 @@ namespace GlorifiedBody.Editor.Act1
             if (look.GlassBox) GlassFloor(surfaces, s, Surface("painted_steel", "Shared", new Color(0.93f, 0.94f, 0.95f), null, "white"));
             else Face(surfaces, "Face_Floor", new Vector3((s.X0 + s.X1) * 0.5f, lift, (s.Z0 + s.Z1) * 0.5f), Quaternion.LookRotation(Vector3.down, Vector3.forward), s.Width - DemoRoom.Wall, s.Depth - DemoRoom.Wall,
                 Surface(look.Floor, id, look.FloorTint == Color.white ? (Color?)null : look.FloorTint), look.Floor, shadows: false);
-            Material ceiling = look.GlassBox ? Glowing("white_panel", "Hold", 0.45f) : look.Ceiling == "ceiling_grid" ? Glowing("ceiling_grid", "Ward", 0.5f)
+            Material ceiling = look.GlassBox ? Glowing("white_panel", "Hold", 0.85f) : look.Ceiling == "ceiling_grid" ? Glowing("ceiling_grid", "Ward", 0.5f)
                 : Surface(look.Ceiling, id, look.CeilingTint == Color.white ? (Color?)null : look.CeilingTint);
             Face(surfaces, "Face_Ceiling", new Vector3((s.X0 + s.X1) * 0.5f, s.Height - lift, (s.Z0 + s.Z1) * 0.5f), Quaternion.LookRotation(Vector3.up, Vector3.forward), s.Width - DemoRoom.Wall, s.Depth - DemoRoom.Wall,
                 ceiling, look.Ceiling, shadows: false);
@@ -456,8 +460,8 @@ namespace GlorifiedBody.Editor.Act1
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Glass()); AssetDatabase.CreateAsset(m, path); }
             m.CopyPropertiesFromMaterial(Glass());
-            m.SetColor("_BaseColor", new Color(0.07f, 0.08f, 0.09f, 0.22f)); // dark and see-through: the black hall below shows
-            m.SetFloat("_Smoothness", 0.96f);
+            m.SetColor("_BaseColor", new Color(0.82f, 0.86f, 0.88f, 0.55f)); // milky glass: it catches the white light, the hall shows dimly through (H00 v3b "glows like a lantern")
+            m.SetFloat("_Smoothness", 0.8f);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -524,13 +528,30 @@ namespace GlorifiedBody.Editor.Act1
                     if (!name.StartsWith("demo_") || shine.Any(k => name.Contains(k))) continue;
                     if (m.GetFloat("_Surface") > 0.5f) continue; // a see-through pane
                     Color c = m.GetColor("_BaseColor");
-                    mats[i] = LitColour(name.Substring(5), c, name.Contains("steel") || name.Contains("chrome") ? 0.6f : 0.25f, name.Contains("chrome") ? 0.8f : 0f);
+                    mats[i] = Textured(name.Substring(5), c);
                     changed = true;
                     count++;
                 }
                 if (changed) r.sharedMaterials = mats;
             }
             return count;
+        }
+
+        /// <summary>
+        /// Round 281 ("apply all of the props and textures"): no flat colour is left on a greybox thing. Each greybox colour
+        /// becomes a T52 texture with that colour as its tint: steel and chrome things the brushed chrome, wood the walnut, the
+        /// planters the cast concrete, the toys and the rest the painted steel (it reads as paint on any shape). One material for
+        /// each colour, `Art/Rooms/Shared/M_Shared_<thing>_<colour>.mat`.
+        /// </summary>
+        private static Material Textured(string name, Color c)
+        {
+            string thing = name.Contains("chrome") || name.Contains("steel") || name.Contains("cable") || name.Contains("rib") ? "chrome"
+                : name.Contains("wood") || name.Contains("desk") || name.Contains("pinboard") ? "wood_veneer"
+                : name.Contains("planter") ? "panel_concrete"
+                : name.Contains("mat") ? "foam_mats"
+                : "painted_steel";
+            Color tint = thing == "chrome" ? Color.Lerp(Color.white, c, 0.3f) : new Color(Mathf.Clamp01(c.r * 1.15f), Mathf.Clamp01(c.g * 1.15f), Mathf.Clamp01(c.b * 1.15f), 1f);
+            return Surface(thing, "Shared", tint, null, ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant());
         }
 
         // ── Props ────────────────────────────────────────────────────
@@ -547,6 +568,13 @@ namespace GlorifiedBody.Editor.Act1
             { "Drug_Cabinet", "drug_cabinet" }, { "Privacy_Screen", "privacy_screen" }, { "Camera_Tripod", "camera_tripod" }, { "Padded_Dummy", "padded_dummy" },
             { "Radio", "radio" }, { "Wall_Phone", "wall_phone" }, { "Printer", "floor_copier" }, { "Surgery_Table", "exam_table" },
             { "Gown_Rack", "clothes_rack" }, { "Scrub_Sink", "sink" }, { "Shower", "shower_head" }, { "Box_C", "archive_boxes" },
+            // Round 281: every box that has a model takes it (the shape out of proportion stretches to the box: Bruno annotates).
+            { "Desk", "office_desk" }, { "Desk_A", "office_desk" }, { "Desk_B", "office_desk" }, { "Terminal_Desk", "office_desk" },
+            { "Locker", "lockers" }, { "Sink", "sink" }, { "Cot", "mattress" }, { "Monitor_Wall", "monitor" }, { "Counter_Monitors", "monitor" },
+            { "Booth_Monitors", "monitor" }, { "Table", "restaurant_table" }, { "Low_Table", "restaurant_table" }, { "TV_Table", "restaurant_table" },
+            { "Pinboard", "corkboard" }, { "Box", "archive_boxes" }, { "Box_A", "plastic_crate" }, { "Box_B", "plastic_crate" }, { "Key_Cabinet", "drug_cabinet" },
+            { "Dummy_Rack", "steel_shelves" }, { "Kettle_Shelf", "steel_shelves" }, { "Booth_Console", "prep_table" }, { "Tube_Console", "server_rack" },
+            { "Console_Row", "prep_table" }, { "Counter", "prep_table" }, { "Drain_Cart", "iv_stand" }, { "Supply", "medical_cart" },
         };
 
         /// <summary>A bench by its height: a seat (waiting seats) or a work bench (a prep table).</summary>
@@ -573,7 +601,7 @@ namespace GlorifiedBody.Editor.Act1
                 if (box == null || filter == null || filter.sharedMesh == null || filter.sharedMesh.name != "Cube") continue;
                 Vector3 size = body.lossyScale;
                 if (Quaternion.Angle(body.rotation, Quaternion.identity) > 0.5f) continue;
-                string thing = ModelFor(t.name, size);
+                string thing = id == "W9" && t.name == "Counter" ? null : ModelFor(t.name, size); // the W9 counter is clad in tile (Act1Details)
                 if (thing == null)
                 {
                     if (size.y > 0.3f && size.x * size.z > 0.04f) Add(missing, id, Type(t.name));
@@ -632,17 +660,28 @@ namespace GlorifiedBody.Editor.Act1
             // A long box of shelves or seats takes a row of models.
             int copies = 1;
             float longBox = Mathf.Max(box.size.x, box.size.z), longModel = boxLongX ? msize.x : msize.z;
-            if ((thing == "steel_shelves" || thing == "waiting_seats") && longBox / longModel > 1.5f) copies = Mathf.RoundToInt(longBox / longModel);
+            if ((thing == "steel_shelves" || thing == "waiting_seats" || thing == "monitor" || thing == "lockers") && longBox / longModel > 1.5f) copies = Mathf.RoundToInt(longBox / longModel);
             // One scale that fits the box; a thin box (a screen, a board on a wall) fits by its height and its long side only.
             var ratios = new List<float> { box.size.y / msize.y };
             if (box.size.x >= 0.15f) ratios.Add(box.size.x / (msize.x * (boxLongX ? copies : 1)));
             if (box.size.z >= 0.15f) ratios.Add(box.size.z / (msize.z * (boxLongX ? 1 : copies)));
             float scale = ratios.Min(), largest = ratios.Max(), sy = ratios[0];
-            if (largest / scale > 2.2f) { Object.DestroyImmediate(model); return null; } // out of proportion: it would look tiny
+            bool stretch = largest / scale > 2.2f; // out of proportion: one scale would look tiny, so it stretches to the box (round 281)
             scale = Mathf.Min(scale * 1.08f, sy * 1.05f); // a little over the box in plan reads better than a gap; never over its height
             model.transform.SetParent(parent, true);
             model.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             model.transform.localScale = Vector3.one * scale / Mathf.Max(0.0001f, parent.lossyScale.x);
+            if (stretch)
+            {
+                // Each axis to the box (in the model's own axes after its turn).
+                bool swapped = Mathf.Abs(Mathf.Abs(yaw) - 90f) < 1f;
+                float kx = box.size.x / Mathf.Max(0.01f, msize.x), ky = box.size.y / Mathf.Max(0.01f, msize.y), kz = box.size.z / Mathf.Max(0.01f, msize.z);
+                if (box.size.x < 0.15f) kx = Mathf.Min(ky, kz);
+                if (box.size.z < 0.15f) kz = Mathf.Min(ky, kx);
+                Vector3 local = swapped ? new Vector3(kz, ky, kx) : new Vector3(kx, ky, kz);
+                if (copies > 1) local = Vector3.one * Mathf.Min(ky, swapped ? kz : kx);
+                model.transform.localScale = local / Mathf.Max(0.0001f, parent.lossyScale.x);
+            }
             // The foot on the box's foot, the middle on the box's middle.
             rends = model.GetComponentsInChildren<Renderer>(true);
             Bounds nb = rends[0].bounds;
@@ -684,9 +723,11 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     float x = s.X0 + s.Width * (i + 0.5f) / nx, z = s.Z0 + s.Depth * (j + 0.5f) / nz;
                     if (s.Id == "W14") continue; // the slots of the day room light it (DayRoom)
-                    Light l = LookTestSetup.Spot(root, $"Spot_{i}_{j}", new Vector3(x, s.Height - 0.05f, z), Quaternion.Euler(90f, 0f, 0f), look.Light, look.Intensity, 112f, s.Height + 4f);
-                    Medium(l);
-                    Face(root, $"Panel_{i}_{j}", new Vector3(x, s.Height - 0.006f, z), Quaternion.LookRotation(Vector3.up, Vector3.forward), 1.0f, 1.0f, panel, null, shadows: false); // square panels in the grid (W02, W09, P01)
+                    // A breakable lamp (round 282, BreakableAssets.Lamp): a square panel in the grid (W02, W09, P01), the hard spot under
+                    // it and its fake bounce; a break puts all three out.
+                    GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, $"Lamp_{s.Id}_{i}_{j}", new Vector3(x, s.Height, z),
+                        look.Light, look.Intensity, 112f, s.Height + 4f, null, new Vector3(0.9f, 0.025f, 0.9f), panel, null);
+                    Medium(lamp.Lamp);
                     count++;
                 }
             return count;
@@ -748,12 +789,16 @@ namespace GlorifiedBody.Editor.Act1
                 if (i + 1 < beams)
                 {
                     float sx = s.X0 + s.Width * (i + 1f) / beams, syaw = Mathf.Lerp(-fan, fan, (i + 1f) / beams);
-                    GameObject light = Trim(root, $"Slot_{i}", new Vector3(sx, s.Height - 0.01f, (s.Z0 + s.Z1) * 0.5f), new Vector3(0.3f, 0.02f, s.Depth - 1.2f), slot);
-                    light.transform.rotation = Quaternion.Euler(0f, syaw, 0f);
+                    // The light slot between two beams: two breakable strip lamps (round 282), turned with the fan.
+                    float half = (s.Depth - 1.2f) * 0.5f;
                     foreach (float f in new[] { 0.3f, 0.7f })
                     {
-                        Light l = LookTestSetup.Spot(lights, $"Slot_Spot_{i}_{f:0.0}", new Vector3(sx, s.Height - 0.05f, Mathf.Lerp(s.Z0, s.Z1, f)), Quaternion.Euler(90f, 0f, 0f), Warm, 16f, 100f, s.Height + 4f);
-                        Medium(l);
+                        float dz = Mathf.Lerp(s.Z0, s.Z1, f) - (s.Z0 + s.Z1) * 0.5f;
+                        Vector3 at = new Vector3(sx + Mathf.Tan(syaw * Mathf.Deg2Rad) * dz, s.Height, (s.Z0 + s.Z1) * 0.5f + dz);
+                        GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(lights, $"Slot_Lamp_{i}_{f:0.0}", at, Warm, 16f, 100f, s.Height + 4f,
+                            null, new Vector3(0.3f, 0.025f, half - 0.1f), slot, null);
+                        lamp.transform.rotation = Quaternion.Euler(0f, syaw, 0f);
+                        Medium(lamp.Lamp);
                     }
                 }
             }
@@ -794,11 +839,12 @@ namespace GlorifiedBody.Editor.Act1
             GameObject root = MenuLoopSetup.EnsureChild(stair.gameObject, "[Lights]");
             Vector4 rc = stair.rect;
             float x = (rc.x + rc.z) * 0.5f;
-            LookTestSetup.Spot(root, "Spot_Top", new Vector3(x, 2.9f, rc.w - 1.5f), Quaternion.Euler(90f, 0f, 0f), new Color(0.9f, 0.95f, 1f), 8f, 110f, 8f);
-            LookTestSetup.Spot(root, "Spot_Foot", new Vector3(x, -1.2f, rc.y + 1.5f), Quaternion.Euler(90f, 0f, 0f), new Color(0.9f, 0.95f, 1f), 8f, 110f, 8f);
+            Material white = Emissive("light_panel_stair", new Color(0.9f, 0.95f, 1f), 2.2f);
+            GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, "Lamp_S1_Top", new Vector3(x, 3f, rc.w - 1.5f), new Color(0.9f, 0.95f, 1f), 8f, 110f, 8f, null, new Vector3(0.9f, 0.025f, 0.9f), white, null);
+            GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, "Lamp_S1_Foot", new Vector3(x, -1.0f, rc.y + 1.5f), new Color(0.9f, 0.95f, 1f), 8f, 110f, 8f, null, new Vector3(0.9f, 0.025f, 0.9f), white, null);
             // The ward's electric purple and blue (round 278) wash the two long walls.
-            LookTestSetup.Spot(root, "Wash_W", new Vector3(x + 1f, 2.6f, (rc.y + rc.w) * 0.5f), Quaternion.LookRotation(new Vector3(-1f, -1.2f, 0f)), new Color(0.62f, 0.22f, 1f), 7f, 125f, 12f);
-            LookTestSetup.Spot(root, "Wash_E", new Vector3(x - 1f, 0.2f, rc.y + 3f), Quaternion.LookRotation(new Vector3(1f, -0.6f, 0f)), new Color(0.12f, 0.45f, 1f), 7f, 125f, 12f);
+            Act1Details.Washer(root, "Wash_S1_W", new Vector3(x + 1f, 2.75f, (rc.y + rc.w) * 0.5f), Quaternion.LookRotation(new Vector3(-1f, -1.2f, 0f)), new Color(0.62f, 0.22f, 1f), 7f, 12f);
+            Act1Details.Washer(root, "Wash_S1_E", new Vector3(x - 1f, 0.35f, rc.y + 3f), Quaternion.LookRotation(new Vector3(1f, -0.6f, 0f)), new Color(0.12f, 0.45f, 1f), 7f, 12f);
             return 4;
         }
 

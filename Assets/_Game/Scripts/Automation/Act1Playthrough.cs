@@ -221,6 +221,11 @@ namespace GlorifiedBody.Automation
             {
                 pad.ReleaseAll();
                 GameInput.SetBotSource(null);
+                // The review aids (round 281): the label and the Insert key's save, called as the key does.
+                var review = FindFirstObjectByType<GlorifiedBody.Story.Act1WalkReview>();
+                string saved = review != null ? review.Save() : null;
+                yield return new WaitForSecondsRealtime(1f);
+                Record("review_shot", saved != null && File.Exists(saved), saved ?? "no review object");
                 Finish();
                 yield break;
             }
