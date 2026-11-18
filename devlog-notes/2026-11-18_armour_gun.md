@@ -64,7 +64,13 @@ in the writing folder.
 - Holds bot `play AiTest Main_Menu holds 600`: PASS, 26 of 26 (`runs/20261118-140240-play-142491`). The armour:
   barrel 1.4 degrees, both hands 0.000 m from their grips. The bot before the aim fix: 25 of 26
   (`runs/20261118-135654-play-139671`).
-- PlayMode: see the hand-over note.
+- PlayMode: 89 of 89 with the usual filter (`runs/20261118-150028-test-playmode-164137`). With DiningHallTests
+  added: 92 of 92 (`runs/20261118-152758-test-playmode-174645`).
+- One earlier run with DiningHallTests failed `RagdollTests.TheKnees_BendOnlyLikeKnees_InEveryDeath`: two left knees
+  bent back (Gasser_D.L 42 degrees, Soldier_A.L 29 degrees), `runs/20261118-143737-test-playmode-155845`. It is NOT
+  REPRODUCED: one fail in 24 test logs. The five later runs on the same code pass, with the exact same filter too.
+  It is not an order effect of DiningHallTests (DiningHallTests with RagdollTests: 21 of 21). The commit message of
+  730ff47 calls it an order effect: that is wrong.
 - The close-ups: `HoldBaseline.Render -gbOut ~/MEGA/glorified/renders/game/armour_gun_2026-11-18`. The camera now
   moves back for a gauntlet (a hand over 30 cm tall). The sheet: `armour_gun_hold_sheet.jpg` in that folder.
 
