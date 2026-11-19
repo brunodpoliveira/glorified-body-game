@@ -41,3 +41,22 @@ next to them". Also: the gap of the Hold was pitch black, and many objects were 
 Act1Tests 6 of 6 (coverage 0 of 6,067 floor points out of frame, the 180 rule 0 pairs flip, 0 sight gaps), the act1walk
 bot 62 of 62 legs on foot. Shots: `~/MEGA/glorified/renders/game/act1_slice/true_size/` (one per camera, Lucy beside the
 main prop; `review_pairs/` holds Bruno's 11 frames beside the same camera now; `act1_sizes.tsv` is the size table).
+
+## Round 287 and 288: resized, never replaced
+
+Bruno, on the shapes of round 286: "these objects were meant to be resized, not replaced. the dummy should go back to
+what it was, and the large desk makes sense for the room with the printer". The error was in the brief, not a ruling.
+
+- Every prop is its stock model again, at ONE EVEN SCALE (the same on x, y and z) to a real size. The built shapes of round
+  286 are gone, except the W14 child's low table (Bruno kept it).
+- Scale 1 (the true import size) for almost all. Other even scales: the child's chairs (the school chair at 0.59, 0.6 m
+  high), the round tables of W14 and W15 (0.95, the top at 0.75 m), the H4 floor drug cabinet (1.36, 0.9 m high, as before
+  round 286, the pill on its top) and the H6 tube console (the rack block at 0.56, 1.0 m high).
+- The long boxes take rows: the H7 console and the W15 counter are rows of the steel work table at scale 1.
+- The W7 dummies are the boxing dummy again, 1.8 m (its true size).
+- The cubicle desk (2.7 x 1.8 x 2.6 m) at true size in H3, H4, H9, W10 and W13. A cubicle moves only to a place that is
+  fully clear: the way between the doorways open, no prop under it, no doorway apron, no floor hidden from its camera. No
+  room had such a place, so each stands at its greybox box with the old desk box as its collider: the way and the
+  cameras did not change. These are the questions for Bruno.
+- The W9 counter lamp is the stock P98e desk lamp (0.5 m). The P98b banker lamp (green glass shade) is imported for the
+  G12 conference table and not placed (round 288).

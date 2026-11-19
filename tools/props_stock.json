@@ -1811,6 +1811,28 @@
    "turn": 0,
    "scale": 1,
    "note": "T54 chapel altar of G4 (round 221): floor 1, a prefab only for now"
+  },
+  {
+   "thing": "banker_lamp",
+   "code": "P98b",
+   "src": "P98b_b9458e04d30e4b6284d46d35880a9b95.glb",
+   "scale": [
+    "z",
+    0.45
+   ],
+   "mount": "floor",
+   "note": "T51 round 10 (round 288, Bruno: \"p98b is the one for the conference room's table\"): a banker lamp, green glass shade, brass; the G12 conference table (not in the Act1 slice: imported, not placed)"
+  },
+  {
+   "thing": "desk_lamp",
+   "code": "P98e",
+   "src": "P98e_0dded6b36c464294a0ab966b18109f6d.glb",
+   "scale": [
+    "z",
+    0.5
+   ],
+   "mount": "floor",
+   "note": "T51 round 10 (round 288, Bruno: \"p98e for the others\"): a grey arm lamp, the bulb emissive; the W9 counter lamp"
   }
  ]
 }

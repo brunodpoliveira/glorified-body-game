@@ -10989,6 +10989,198 @@
    ],
    "note": "T54 chapel altar of G4 (round 221): floor 1, a prefab only for now",
    "double_sided": false
+  },
+  {
+   "thing": "banker_lamp",
+   "code": "P98b",
+   "group": "banker_lamp",
+   "source": "P98b/P98b_b9458e04d30e4b6284d46d35880a9b95.glb",
+   "fbx": "banker_lamp/SM_Shared_banker_lamp.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.229222,
+   "tris_source": 7570,
+   "tris": 7570,
+   "budget": 8000,
+   "size_m": [
+    0.358,
+    0.265,
+    0.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_banker_lamp",
+     "stem": "banker_lamp",
+     "maps": {
+      "BaseColor": "T_Shared_banker_lamp_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_banker_lamp_MetallicSmoothness.png",
+      "Normal": "T_Shared_banker_lamp_Normal.png",
+      "Occlusion": "T_Shared_banker_lamp_Occlusion.png",
+      "Emission": "T_Shared_banker_lamp_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.52,
+     "smoothness_mean": 0.71,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "note": "T51 round 10 (round 288, Bruno: \"p98b is the one for the conference room's table\"): a banker lamp, green glass shade, brass; the G12 conference table (not in the Act1 slice: imported, not placed)",
+   "double_sided": false
+  },
+  {
+   "thing": "desk_lamp",
+   "code": "P98e",
+   "group": "desk_lamp",
+   "source": "P98e/P98e_0dded6b36c464294a0ab966b18109f6d.glb",
+   "fbx": "desk_lamp/SM_Shared_desk_lamp.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.011425,
+   "tris_source": 5365,
+   "tris": 5365,
+   "budget": 8000,
+   "size_m": [
+    0.146,
+    0.357,
+    0.5
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_desk_lamp_lamp_base",
+     "stem": "desk_lamp_lamp_base",
+     "maps": {
+      "BaseColor": "T_Shared_desk_lamp_lamp_base_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_desk_lamp_lamp_base_MetallicSmoothness.png",
+      "Normal": "T_Shared_desk_lamp_lamp_base_Normal.png",
+      "Occlusion": "T_Shared_desk_lamp_lamp_base_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.008,
+     "smoothness_mean": 0.468,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_desk_lamp_base",
+     "stem": "desk_lamp_base",
+     "maps": {
+      "BaseColor": "T_Shared_desk_lamp_base_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_desk_lamp_base_MetallicSmoothness.png",
+      "Normal": "T_Shared_desk_lamp_base_Normal.png",
+      "Occlusion": "T_Shared_desk_lamp_base_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.412,
+     "smoothness_mean": 0.776,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_desk_lamp_plastik",
+     "stem": "desk_lamp_plastik",
+     "maps": {
+      "BaseColor": "T_Shared_desk_lamp_plastik_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_desk_lamp_plastik_MetallicSmoothness.png",
+      "Normal": "T_Shared_desk_lamp_plastik_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.864,
+     "smoothness_mean": 0.666,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_desk_lamp_lamp",
+     "stem": "desk_lamp_lamp",
+     "maps": {
+      "BaseColor": "T_Shared_desk_lamp_lamp_BaseColor.png",
+      "Normal": "T_Shared_desk_lamp_lamp_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5999999344348907,
+     "bump_scale": 1.0,
+     "emission": [
+      2.4566624093163654,
+      1.8892124493811764,
+      0.8227764128889063,
+      1.0
+     ]
+    }
+   ],
+   "note": "T51 round 10 (round 288, Bruno: \"p98e for the others\"): a grey arm lamp, the bulb emissive; the W9 counter lamp",
+   "double_sided": false
   }
  ]
 }

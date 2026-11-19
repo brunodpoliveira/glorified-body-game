@@ -793,18 +793,21 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   greybox size and pose (one added camera, Cam_H7_add0); Act1Tests 6 of 6, the 180 rule passes. The T54 unique props are
   in (`tools/props_stock.json` "T54" entries; `tools/restraint_split.py` cuts the H1 frame into frame, cage, drain line,
   straps; `Act1Unique` wires them to the break-free beat in Act1 only; the save machine, the collar computer, the card,
-  the sign plates; the planter and the altar as prefabs). ROUND 286 (Bruno: "you gotta size them realistically"; notes
-  `devlog-notes/2026-11-19_act1_true_sizes.md`): every stock model stands at scale 1 at its greybox box (`Act1Art.Place`, no
-  fit, no stretch; a long box takes a row of true-size models); a box with no fitting model gets a thing built at its true size
-  (`Editor/Act1/Act1Primitives.cs`: desks, tables, cabinets, the W15 counter, the H7 console, the H6 pedestal, benches,
-  child's chairs, basins, the cot frame, the radio, the W9 desk lamp, the W7 padded dummy). The box's collider takes the size
-  of what shows (`Fit`, `Solid`); the NavMesh is baked again after the art. `Act1Art.RealSizes` is the size table; each build
-  writes act1_sizes.tsv, act1_moves.tsv and act1_changes.tsv to its run folder. The reflection probes are Custom, rendered
-  alone (`Act1World.BakeProbes`, `Scenes/Act1/Act1_Probes/RP_<room>.exr`; no lightmap bake). The walk mode sets the ambient
-  to (0.13, 0.121, 0.195) (`Act1WalkMode.Ambient`); the game keeps 0.03. No lamp hangs within 1.1 m of a lens
+  the sign plates; the planter and the altar as prefabs). ROUNDS 286 TO 288 (notes `devlog-notes/2026-11-19_act1_true_sizes.md`):
+  every prop keeps its stock model at ONE EVEN SCALE to a real size (`Act1Art.Place`, `EvenScale`; never a new model, never a
+  stretch on one axis; Bruno, round 287: "these objects were meant to be resized, not replaced"); a long box takes a row of
+  models (shelves, seats, lockers, monitors, prep tables). Only the W14 child's low table is built (`Act1Primitives`, Bruno
+  kept it). The W9 counter lamp is the stock P98e `desk_lamp`; P98b `banker_lamp` is imported for G12, not placed (round 288).
+  The cubicle desks (`office_desk`, 2.7 x 1.8 x 2.6 m) take the best clear place along a wall (`Act1Art.BestSpot`: the way
+  between the doorways open on a floor grid, no prop, no doorway apron, no floor hidden from its zone's camera); with no clear
+  place one stands at its box with the greybox desk box as its collider, and the move list names it for Bruno. The box's
+  collider takes the size of what shows (`Fit`, `Solid`); the NavMesh is baked again after the art. `Act1Art.RealSizes` is the
+  size table; each build writes act1_sizes.tsv, act1_moves.tsv and act1_changes.tsv to its run folder. The reflection probes
+  are Custom, rendered alone (`Act1World.BakeProbes`, `Scenes/Act1/Act1_Probes/`; no lightmap bake). The walk mode sets the
+  ambient to (0.13, 0.121, 0.195) (`Act1WalkMode.Ambient`); the game keeps 0.03. No lamp hangs within 1.1 m of a lens
   (`Act1Art.ClearOfLens`). The gap: three breakable work lamps on rods from the hall roof (`Act1Details.GapLamps`). The walk
   label is at the top right. The `act1walk` bot also shoots every camera with her beside the main prop and Bruno's 11 review
-  frames again; `python3 -I tools/act1_true_size_sheets.py <run>` copies them to `renders/game/act1_slice/true_size/`.
+  frames again; `python3 -I tools/act1_true_size_sheets.py <run> resized` copies them to `renders/game/act1_slice/resized/`.
 
 ## Rules
 

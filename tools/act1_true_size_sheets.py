@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Round 286 shots: the walk bot's true-size tour and Bruno's review frames again, to the renders folder.
 
-Usage: python3 -I tools/act1_true_size_sheets.py <run-dir>
+Usage: python3 -I tools/act1_true_size_sheets.py <run-dir> [folder name under act1_slice/, default true_size]
   <run-dir>/shots/true_size/*.png    one shot per camera, Lucy beside the main prop (copied as they are)
   <run-dir>/shots/review_now/*.png   Bruno's 11 review frames again (same camera, her place)
 Writes ~/MEGA/glorified/renders/game/act1_slice/true_size/: the camera shots, review_pairs/<file> (his frame | now),
@@ -49,7 +49,7 @@ def pairs(run):
         la = Image.new("RGB", (1920, 52))
         label(la, f"BEFORE (Bruno's walk, 2026-11-19): {cam}")
         lb = Image.new("RGB", (1920, 52))
-        label(lb, f"NOW (round 286, true sizes): {cam}")
+        label(lb, f"NOW ({os.path.basename(OUT)}): {cam}")
         out.paste(la.crop((0, 0, 1920, 52)), (0, 1028))
         out.paste(lb.crop((0, 0, 1920, 52)), (1920, 1028))
         out.save(os.path.join(dst, name.replace(".png", "_pair.jpg")), quality=88)
@@ -79,11 +79,13 @@ def tour(run):
             x, y = (i % cols) * w, (i // cols) * (h + 30)
             sheet.paste(im, (x, y + 30))
             d.text((x + 8, y + 4), name[:-4], fill=(240, 240, 240), font=f)
-        sheet.save(os.path.join(OUT, f"true_size_{part}_sheet.jpg"), quality=85)
+        sheet.save(os.path.join(OUT, f"{os.path.basename(OUT)}_{part}_sheet.jpg"), quality=85)
     print(f"tour: {len(shots)} shots to {OUT}")
 
 
 if __name__ == "__main__":
     run = sys.argv[1]
+    if len(sys.argv) > 2:
+        OUT = os.path.expanduser("~/MEGA/glorified/renders/game/act1_slice/" + sys.argv[2])
     tour(run)
     pairs(run)

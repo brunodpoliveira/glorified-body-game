@@ -407,18 +407,21 @@ namespace GlorifiedBody.Editor.Act1
             Transform mirror = r.Props.transform.Find("Mirror");
             if (mirror != null)
             {
-                // Round 286: wash basins at their true size (the rim at 0.85 m), their backs on the mirror wall, 0.75 m apart at least.
+                // Round 287: the dressing basins are the sink model at scale 1 (a 1.82 m sink counter), where one fits beside the
+                // sink of the game under the mirror; else it is left out and listed (no built shape).
                 float len = mirror.lossyScale.z;
-                Transform sink = r.Props.transform.Find("Sink"); // the sink of the game stands under the mirror too: no basin on it
+                Transform sink = r.Props.transform.Find("Sink");
                 int basins = 0;
                 for (int i = 0; i < 3; i++)
                 {
                     float z = mirror.position.z + (i - 1) * len / 3f;
-                    if (sink != null && Mathf.Abs(sink.position.z - z) < 0.7f) continue;
-                    Act1Primitives.Basin(r.Props.transform, $"Look_Basin_{i}", new Vector3(mirror.position.x + 0.26f, 0f, z), 90f);
+                    bool clear = sink == null || Mathf.Abs(sink.position.z - z) >= 1.9f;
+                    bool onWall = Mathf.Abs(z - mirror.position.z) + 0.91f <= len * 0.5f + 0.2f;
+                    if (!clear || !onWall) continue;
+                    Stock(r.Props, "sink", $"Look_Basin_{i}", new Vector3(mirror.position.x + 0.43f, 0f, z), Quaternion.Euler(0f, 90f, 0f), 0f);
                     basins++;
                 }
-                Act1Art.Changes.Add($"W4\tLook_Basin (3)\tthe 1.8 m sink counter at 0.61 (one on the sink of the game) -> {basins} wash basins built at 0.55 x 1.0 x 0.45 m (rim 0.85 m) beside the sink");
+                Act1Art.Changes.Add($"W4\tLook_Basin (3)\tthe sink counter at scale 0.61 -> {basins} at scale 1 (1.82 m long): " + (basins == 0 ? "LEFT OUT, the 3.6 m mirror wall holds only the sink of the game at true size (for Bruno)" : "beside the sink of the game"));
             }
             Piece(r.Props, "Floor_Drain", PrimitiveType.Cylinder, new Vector3((s.X0 + s.X1) * 0.5f + 1f, 0.004f, (s.Z0 + s.Z1) * 0.5f), new Vector3(0.25f, 0.002f, 0.25f), Quaternion.identity, Chrome);
             // One curtain drawn across the first stall.
@@ -434,7 +437,7 @@ namespace GlorifiedBody.Editor.Act1
             Transform dummy = r.Props.transform.Find("Padded_Dummy");
             if (dummy != null)
                 for (int i = 0; i < 2; i++)
-                    Act1Primitives.PaddedDummy(r.Props.transform, $"Look_Dummy_{i}", new Vector3(dummy.position.x - 1.4f * (i + 1), 0f, dummy.position.z + 0.4f * i), 180f + i * 15f); // round 286: the boxing dummy was 0.73 m wide
+                    Stock(r.Props, "padded_dummy", $"Look_Dummy_{i}", dummy.position + new Vector3(-1.4f * (i + 1), 0f, 0.4f * i), Quaternion.Euler(0f, 180f + i * 15f, 0f), 0f); // round 287: the boxing dummy, scale 1 (1.8 m)
             Transform tripod = r.Props.transform.Find("Camera_Tripod");
             if (tripod != null && tripod.GetComponent<Renderer>() != null && tripod.GetComponent<Renderer>().enabled)
             {
