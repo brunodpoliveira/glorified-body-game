@@ -19,6 +19,14 @@ namespace GlorifiedBody.Story
         public static bool Active { get; private set; }
         public static int Figures, Doors, Scripts;
 
+        /// <summary>
+        /// The ambient light of the walk (round 286, Bruno: "multiple objects that are hard to see due to them being fully black"):
+        /// the game's near-black violet (0.03, 0.028, 0.045) is for the baked bounce that is not there yet (round 280), so in the
+        /// walk it is 4.3 times stronger, the same violet tint: a prop outside a lamp's cone shows its colour and shape. The game
+        /// mode keeps 0.03.
+        /// </summary>
+        public static readonly Color Ambient = new Color(0.13f, 0.121f, 0.195f);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
@@ -59,6 +67,11 @@ namespace GlorifiedBody.Story
                 foreach (UnityEngine.AI.NavMeshAgent agent in root.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true))
                     if (!agent.CompareTag("Player") && agent.GetComponentInParent<GlorifiedBody.Player.TankController>() == null) { agent.gameObject.SetActive(false); Figures++; }
             }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Ambient;
+            var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            sh.AddAmbientLight(Ambient);
+            RenderSettings.ambientProbe = sh; // no lighting data: the renderers read the ambient probe, not the colour
             GlorifiedBody.Saving.StoryFlags.Raise("hold_tube_out"); // the tube out: she walks over the gap (DemoHold.TubeOut)
             foreach (GlorifiedBody.Interaction.FireDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open("walk", true); Doors++; }
             foreach (GlorifiedBody.Interaction.LockedDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.LockedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); Doors++; }
@@ -68,7 +81,7 @@ namespace GlorifiedBody.Story
             var review = new GameObject("[Act1WalkReview]");
             SceneManager.MoveGameObjectToScene(review, scene);
             review.AddComponent<Act1WalkReview>(); // the room and camera label, the Insert key (round 281)
-            Debug.Log($"[Act1Walk] the walk mode: {Figures} figures off, {Scripts} scripts off, {Doors} doors open, the tube out");
+            Debug.Log($"[Act1Walk] the walk mode: {Figures} figures off, {Scripts} scripts off, {Doors} doors open, the tube out, the ambient {Ambient}");
         }
     }
 }

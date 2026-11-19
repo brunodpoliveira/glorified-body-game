@@ -266,7 +266,13 @@ namespace GlorifiedBody.Player
                 }
             }
 
-            for (int i = 0; i < 3; i++) Spark(origin + UnityEngine.Random.insideUnitSphere * (shockRadius * 0.5f) + Vector3.up);
+            // Round 286: the sparks stay round her body (0.3 to 1.9 m over the floor): one at 2.7 m sat in a ceiling camera's lens.
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 offset = UnityEngine.Random.insideUnitSphere * (shockRadius * 0.5f);
+                offset.y = Mathf.Clamp(offset.y + 1f, 0.3f, 1.9f);
+                Spark(origin + offset);
+            }
             if (other != null) Spark(other.transform.position + Vector3.up * 1.2f); // the spark on the victim shows who it hits
             RunTelemetry.Event("short_shock", $"{ShocksFired} hp={health.CurrentHealth:0} hit={(other != null ? other.name : "none")}");
         }

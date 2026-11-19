@@ -6,7 +6,7 @@ namespace GlorifiedBody.Story
 {
     /// <summary>
     /// The review aids of the walk mode (Bruno, round 281: he walks the slice and writes his notes room by room): a label at
-    /// the top left with the room and the camera ("W9  Cam_W9_01"), and the Insert key, which saves the frame to
+    /// the top right (round 286) with the room and the camera ("W9  Cam_W9_01"), and the Insert key, which saves the frame to
     /// ~/MEGA/glorified/renders/game/act1_slice/review/&lt;Id&gt;_&lt;camera&gt;_&lt;time&gt;.png and writes the room, the camera and her
     /// place to review/notes.log there. Act1WalkMode adds it; nothing else uses it.
     /// </summary>
@@ -71,18 +71,19 @@ namespace GlorifiedBody.Story
         {
             if (style == null)
             {
-                style = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
+                style = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight };
                 style.normal.textColor = Color.white;
                 shadow = new GUIStyle(style);
                 shadow.normal.textColor = Color.black;
             }
-            // Round 285: the room and the camera at the top left; the prompt at the bottom left, smaller (it sat on the label).
+            // Round 286: the room and the camera at the top RIGHT (at the top left they covered the dev line "CAM ... LOCK ... IDLE",
+            // and the map opens under that); the prompt at the bottom left, smaller.
             string text = $"{RoomId}  {CameraId}";
-            GUI.Label(new Rect(14, 12, 1200, 30), text, shadow);
-            GUI.Label(new Rect(12, 10, 1200, 30), text, style);
+            GUI.Label(new Rect(Screen.width - 1214, 12, 1200, 30), text, shadow);
+            GUI.Label(new Rect(Screen.width - 1216, 10, 1200, 30), text, style);
             if (small == null)
             {
-                small = new GUIStyle(style) { fontSize = 13, fontStyle = FontStyle.Normal };
+                small = new GUIStyle(style) { fontSize = 13, fontStyle = FontStyle.Normal, alignment = TextAnchor.UpperLeft };
                 smallShadow = new GUIStyle(small);
                 smallShadow.normal.textColor = Color.black;
             }

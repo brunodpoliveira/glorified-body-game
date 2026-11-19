@@ -135,6 +135,7 @@ namespace GlorifiedBody.Editor.Act1
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;
 
+            SizeLog.Clear(); Moves.Clear(); Changes.Clear();
             var casings = new HashSet<string>();
             int faces = 0, models = 0, lights = 0, lit = 0;
             var missing = new Dictionary<string, List<string>>();
@@ -149,6 +150,7 @@ namespace GlorifiedBody.Editor.Act1
                 else faces += Shell(r, s, look, surfaces, stretched, casings);
                 lit += Relight(r.Root);
                 models += Props(r, id, missing);
+                Pills(r, id);
                 lights += Lights(r, s, look);
                 Probes(r, s);
                 Reflection(r, s);
@@ -162,10 +164,40 @@ namespace GlorifiedBody.Editor.Act1
             foreach (KeyValuePair<string, List<string>> m in missing.OrderBy(p => p.Key, System.StringComparer.Ordinal))
                 Debug.Log($"[Act1Art] {m.Key}: boxes with no model: {string.Join(", ", m.Value.Distinct())}");
             Debug.Log($"[Act1Art] dressed: {faces} faces, {models} prop models, {lights} lights, {lit} greybox materials lit");
+            WriteSizeReport(rooms);
             // Round 282: every visible fixture is a breakable lamp. The lights that are not, and where they are.
             var plain = world.GetComponentsInChildren<Light>(true).Where(l => l.GetComponentInParent<GlorifiedBody.Destruction.BreakableLight>(true) == null).ToList();
             int breakable = world.GetComponentsInChildren<GlorifiedBody.Destruction.BreakableLight>(true).Length;
             Debug.Log($"[Act1Art] breakable lamps: {breakable}; lights that are not: {plain.Count}: {string.Join(", ", plain.Select(l => l.GetComponentInParent<Room>(true)?.id + "/" + l.name))}");
+        }
+
+        /// <summary>
+        /// The size report of the build (round 286): act1_sizes.tsv (each prop against the real size table and Lucy's 1.70 m),
+        /// act1_moves.tsv (what a true size moved) and act1_changes.tsv (what was replaced or removed), in the run folder.
+        /// </summary>
+        private static void WriteSizeReport(Dictionary<string, DemoRoom> rooms)
+        {
+            // The dressing props (Look_, the T54 props) are checked too: every stock model under a room's props.
+            foreach (KeyValuePair<string, DemoRoom> pair in rooms)
+                foreach (Transform t in pair.Value.Props.transform.Cast<Transform>())
+                {
+                    GameObject src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject);
+                    if (!t.name.StartsWith("Look_") || src == null) continue;
+                    Check(pair.Key, t.name, Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(src)).Replace("PF_Shared_", ""), Act1Audit.Bounds(t.gameObject));
+                }
+            foreach (KeyValuePair<string, DemoRoom> pair in rooms)
+                foreach (Transform t in pair.Value.Root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!(t.name == "Save_Machine_Model" || t.name == "Restraint_Frame_Model")) continue;
+                    Check(pair.Key, t.name, t.name == "Save_Machine_Model" ? "save_machine" : "restraint_frame", Act1Audit.Bounds(t.gameObject));
+                }
+            string dir = Act1Audit.RunDir();
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "act1_sizes.tsv"), "room\tobject\tthing\tsize (x y z, m)\treal size\theight / Lucy 1.70\tverdict\n" + string.Join("\n", SizeLog.OrderBy(l => l, System.StringComparer.Ordinal)) + "\n");
+            File.WriteAllText(Path.Combine(dir, "act1_moves.tsv"), "room\tobject\tthing\tmove\n" + string.Join("\n", Moves) + "\n");
+            File.WriteAllText(Path.Combine(dir, "act1_changes.tsv"), "room\tobject\tchange\n" + string.Join("\n", Changes.Distinct()) + "\n");
+            Debug.Log($"[Act1Art] true sizes: {SizeLog.Count} props checked, {SizeLog.Count(l => l.EndsWith("\tOK"))} OK, {SizeLog.Count(l => !l.EndsWith("\tOK"))} to check; {Moves.Count} moves; {Changes.Distinct().Count()} changes (act1_sizes.tsv, act1_moves.tsv, act1_changes.tsv in {dir})");
+            foreach (string l in SizeLog.Where(l => !l.EndsWith("\tOK"))) Debug.Log("[Act1Art] size to check: " + l);
         }
 
         // ── Materials ────────────────────────────────────────────────
@@ -199,7 +231,7 @@ namespace GlorifiedBody.Editor.Act1
             return m;
         }
 
-        private static Material LitColour(string name, Color c, float smoothness = 0.25f, float metallic = 0f)
+        public static Material LitColour(string name, Color c, float smoothness = 0.25f, float metallic = 0f)
         {
             string path = $"{LitFolder}/M_Act1_{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -212,7 +244,7 @@ namespace GlorifiedBody.Editor.Act1
             return m;
         }
 
-        private static Material Emissive(string name, Color c, float strength)
+        public static Material Emissive(string name, Color c, float strength)
         {
             string path = $"{LitFolder}/M_Act1_{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -557,31 +589,108 @@ namespace GlorifiedBody.Editor.Act1
 
         // ── Props ────────────────────────────────────────────────────
 
-        /// <summary>The greybox prop types (the name before its last tags) that have a stock model, and the model.</summary>
+        /// <summary>The greybox prop types (the name before its last tags) that have a fitting stock model, and the model.</summary>
         private static readonly Dictionary<string, string> Models = new Dictionary<string, string>
         {
             { "Bed", "hospital_bed" }, { "Treatment_Bed", "hospital_bed" }, { "Gurney", "gurney" },
-            { "Small_Chair", "school_chair" }, { "Spare_Small_Chair", "school_chair" }, { "Chair", "office_chair" }, { "Empty_Chair", "office_chair" },
+            { "Chair", "office_chair" }, { "Empty_Chair", "office_chair" },
             { "Filing", "file_cabinet" }, { "Kettle", "kettle" }, { "Fridge", "fridge" }, { "Bin", "office_bin" },
-            { "Shelf", "steel_shelves" }, { "Shelves", "steel_shelves" }, { "Linen_Shelf", "steel_shelves" }, { "Rack", "steel_shelves" },
+            { "Shelves", "steel_shelves" }, { "Linen_Shelf", "steel_shelves" }, { "Rack", "steel_shelves" },
             { "Whiteboard", "whiteboard" }, { "Monitor_Cart", "medical_cart" }, { "Dressing_Cart", "medical_cart" }, { "Cart", "medical_cart" },
             { "Supply_Cart", "medical_cart" }, { "Laundry_Cart", "medical_cart" }, { "Steel_Tray", "medical_cart" },
-            { "Drug_Cabinet", "drug_cabinet" }, { "Privacy_Screen", "privacy_screen" }, { "Camera_Tripod", "camera_tripod" }, { "Padded_Dummy", "padded_dummy" },
-            { "Radio", "radio" }, { "Wall_Phone", "wall_phone" }, { "Printer", "floor_copier" }, { "Surgery_Table", "exam_table" },
+            { "Drug_Cabinet", "drug_cabinet" }, { "Privacy_Screen", "privacy_screen" }, { "Camera_Tripod", "camera_tripod" },
+            { "Wall_Phone", "wall_phone" }, { "Printer", "floor_copier" }, { "Surgery_Table", "exam_table" },
             { "Gown_Rack", "clothes_rack" }, { "Scrub_Sink", "sink" }, { "Shower", "shower_head" }, { "Box_C", "archive_boxes" },
-            // Round 281: every box that has a model takes it (the shape out of proportion stretches to the box: Bruno annotates).
-            { "Desk", "office_desk" }, { "Desk_A", "office_desk" }, { "Desk_B", "office_desk" }, { "Terminal_Desk", "office_desk" },
-            { "Locker", "lockers" }, { "Sink", "sink" }, { "Cot", "mattress" }, { "Monitor_Wall", "monitor" }, { "Counter_Monitors", "monitor" },
-            { "Booth_Monitors", "monitor" }, { "Table", "restaurant_table" }, { "Low_Table", "restaurant_table" }, { "TV_Table", "restaurant_table" },
-            { "Pinboard", "corkboard" }, { "Box", "archive_boxes" }, { "Box_A", "plastic_crate" }, { "Box_B", "plastic_crate" }, { "Key_Cabinet", "drug_cabinet" },
-            { "Dummy_Rack", "steel_shelves" }, { "Kettle_Shelf", "steel_shelves" }, { "Booth_Console", "prep_table" }, { "Tube_Console", "server_rack" },
-            { "Console_Row", "prep_table" }, { "Counter", "prep_table" }, { "Drain_Cart", "iv_stand" }, { "Supply", "medical_cart" },
+            { "Locker", "lockers" }, { "Monitor_Wall", "monitor" }, { "Counter_Monitors", "monitor" },
+            { "Booth_Monitors", "monitor" }, { "Pinboard", "corkboard" }, { "Box", "archive_boxes" }, { "Box_A", "plastic_crate" }, { "Box_B", "plastic_crate" }, { "Key_Cabinet", "drug_cabinet" },
+            { "Dummy_Rack", "steel_shelves" }, { "Drain_Cart", "iv_stand" }, { "Supply", "medical_cart" }, { "Desk_Phone", "desk_phone" },
+            // Round 286: no stock model of the right kind or size class: built at the true size (Act1Primitives).
+            { "Desk", Prim + "desk" }, { "Desk_A", Prim + "desk" }, { "Desk_B", Prim + "desk" }, { "Terminal_Desk", Prim + "desk" }, { "Booth_Console", Prim + "desk" },
+            { "Table", Prim + "break_table" }, { "Low_Table", Prim + "low_table" }, { "TV_Table", Prim + "tv_cabinet" },
+            { "Counter", Prim + "counter" }, { "Console_Row", Prim + "console" }, { "Tube_Console", Prim + "pedestal" },
+            { "Small_Chair", Prim + "child_chair" }, { "Spare_Small_Chair", Prim + "child_chair" }, { "Sink", Prim + "basin" }, { "Cot", Prim + "cot" },
+            { "Radio", Prim + "radio" }, { "Radio_Antenna", null }, { "Desk_Lamp_Base", Prim + "desk_lamp" }, { "Padded_Dummy", Prim + "dummy" },
+            { "Kettle_Shelf", Prim + "cabinet" },
         };
 
-        /// <summary>A bench by its height: a seat (waiting seats) or a work bench (a prep table).</summary>
-        private static string ModelFor(string name, Vector3 size)
+        /// <summary>The mark of a thing built from primitives (Act1Primitives), not a stock model.</summary>
+        public const string Prim = "prim:";
+
+        /// <summary>
+        /// The true sizes (round 286): for each stock model and each built thing, what it is in the real world and the height it
+        /// must have (metres), checked against Lucy (1.70 m). Act1Art logs each placed prop against this table (act1_sizes.tsv).
+        /// </summary>
+        public static readonly Dictionary<string, (string what, float min, float max)> RealSizes = new Dictionary<string, (string, float, float)>
         {
-            if (name == "Bench" || name.StartsWith("Bench_")) return size.y > 0.7f ? "prep_table" : "waiting_seats";
+            { Prim + "desk", ("office desk: the top at 0.75 m", 0.72f, 0.78f) },
+            { Prim + "break_table", ("break room table: the top at 0.75 m", 0.72f, 0.78f) },
+            { Prim + "low_table", ("child's low table: 0.45 to 0.55 m", 0.4f, 0.6f) },
+            { Prim + "tv_cabinet", ("TV cabinet: 0.6 to 0.8 m", 0.55f, 0.85f) },
+            { Prim + "cabinet", ("low cabinet or sideboard: 0.7 to 0.9 m", 0.65f, 0.95f) },
+            { Prim + "counter", ("kitchen counter: the worktop at 0.9 m", 0.88f, 1.02f) },
+            { Prim + "console", ("control console: the desk at 0.75 m, the panel to 1.05 m", 0.95f, 1.15f) },
+            { Prim + "pedestal", ("control pedestal: 0.9 to 1.1 m", 0.9f, 1.1f) },
+            { Prim + "bench", ("locker room bench: the seat at 0.45 m", 0.42f, 0.48f) },
+            { Prim + "child_chair", ("child's chair: the seat at 0.31 m, 0.6 m high", 0.5f, 0.7f) },
+            { Prim + "basin", ("wash basin: the rim at 0.85 m (the tap to 1.0 m)", 0.82f, 1.05f) },
+            { Prim + "med_cabinet", ("floor medicine cabinet: 0.8 to 1.0 m", 0.8f, 1.0f) },
+            { "monitor_wall", ("a wall of monitors, 2 rows of 0.45 m", 0.85f, 1.0f) },
+            { "beanbag_a", ("beanbag: 0.7 to 0.9 m", 0.7f, 0.9f) }, { "beanbag_b", ("beanbag: 0.7 to 0.9 m", 0.7f, 0.9f) },
+            { "fern_a", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) }, { "fern_b", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) }, { "fern_c", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) },
+            { Prim + "cot", ("cot: the mattress top at 0.45 m", 0.4f, 0.5f) },
+            { Prim + "radio", ("table radio: 0.15 to 0.25 m", 0.12f, 0.25f) },
+            { Prim + "desk_lamp", ("desk lamp: about 0.45 m", 0.35f, 0.55f) },
+            { Prim + "dummy", ("padded dummy: 1.75 m, the shoulders 0.48 m", 1.65f, 1.85f) },
+            { "hospital_bed", ("hospital bed: the deck at 0.55 m, the rails to 0.9 m", 0.75f, 0.95f) },
+            { "gurney", ("transfer gurney: the deck at 0.8 m", 0.8f, 1.3f) },
+            { "office_chair", ("office chair: the seat at 0.46 m, 0.95 m high", 0.85f, 1.1f) },
+            { "school_chair", ("stacking chair: the seat at 0.46 m", 0.8f, 1.05f) },
+            { "file_cabinet", ("filing cabinet: 1.0 to 1.4 m", 1.0f, 1.4f) },
+            { "kettle", ("kettle: 0.2 to 0.3 m", 0.18f, 0.3f) },
+            { "fridge", ("fridge: 1.6 to 1.9 m", 1.6f, 1.9f) },
+            { "office_bin", ("waste bin: 0.3 to 0.5 m", 0.3f, 0.5f) },
+            { "steel_shelves", ("steel shelving: 1.8 to 2.2 m", 1.8f, 2.2f) },
+            { "whiteboard", ("whiteboard: the board 0.6 to 1.2 m high", 0.6f, 1.2f) },
+            { "medical_cart", ("medical cart: 0.85 to 1.0 m", 0.85f, 1.0f) },
+            { "drug_cabinet", ("wall drug cabinet: 0.5 to 0.8 m", 0.5f, 0.8f) },
+            { "privacy_screen", ("folding privacy screen: 1.6 to 1.9 m", 1.6f, 1.9f) },
+            { "camera_tripod", ("camera on a tripod: 1.4 to 1.8 m", 1.4f, 1.8f) },
+            { "wall_phone", ("wall phone: 0.2 to 0.4 m", 0.2f, 0.4f) },
+            { "floor_copier", ("floor copier: 0.9 to 1.25 m", 0.9f, 1.25f) },
+            { "exam_table", ("exam table: the deck at 0.8 m, the back rest up", 0.75f, 1.4f) },
+            { "clothes_rack", ("clothes rack: 1.5 to 1.8 m", 1.5f, 1.8f) },
+            { "sink", ("scrub sink counter: the rim at 0.88 m, the taps to 1.3 m", 1.2f, 1.35f) },
+            { "shower_head", ("shower rail: 1.9 to 2.2 m", 1.9f, 2.2f) },
+            { "archive_boxes", ("a pile of archive boxes: under 1.0 m", 0.3f, 1.0f) },
+            { "lockers", ("a bank of staff lockers: 1.8 m", 1.75f, 1.95f) },
+            { "monitor", ("computer monitor: 0.35 to 0.5 m", 0.35f, 0.5f) },
+            { "corkboard", ("cork board: 0.6 to 1.0 m", 0.6f, 1.0f) },
+            { "plastic_crate", ("plastic crate: 0.2 to 0.35 m", 0.2f, 0.35f) },
+            { "prep_table", ("steel work bench: 0.85 to 0.95 m", 0.85f, 0.95f) },
+            { "iv_stand", ("IV stand: 1.8 to 2.1 m", 1.8f, 2.1f) },
+            { "waiting_seats", ("waiting seats: the seat at 0.45 m, the back to 0.85 m", 0.75f, 0.9f) },
+            { "desk_phone", ("desk phone: 0.04 to 0.12 m", 0.03f, 0.12f) },
+            { "mattress", ("cot mattress: 0.12 to 0.2 m", 0.12f, 0.2f) },
+            { "padded_dummy", ("boxing dummy (not used: 0.73 m wide)", 1.6f, 1.9f) },
+            { "shower_chair", ("shower chair with a back: 0.85 to 1.1 m", 0.8f, 1.15f) },
+            { "hand_shower", ("hand shower on a hose: about 1 m", 0.8f, 1.1f) },
+            { "cctv_camera", ("CCTV camera: 0.2 to 0.3 m", 0.15f, 0.35f) },
+            { "save_machine", ("save machine (T54): 1.1 m", 1.0f, 1.3f) },
+            { "restraint_frame", ("restraint frame (T54): 1.8 m, Lucy 1.70 m in it", 1.75f, 2.0f) },
+        };
+
+        /// <summary>One line for each placed prop (room, object, thing, size, the real size, the verdict): act1_sizes.tsv in the run folder.</summary>
+        public static readonly List<string> SizeLog = new List<string>();
+        /// <summary>The props that a true size made move inside their room (clear of a doorway or a wall), and the props replaced or removed.</summary>
+        public static readonly List<string> Moves = new List<string>(), Changes = new List<string>();
+
+        private static string ModelFor(string id, string name, Vector3 size)
+        {
+            if (name == "Bench" || name.StartsWith("Bench_")) return id == "W6" ? Prim + "bench" : size.y > 0.7f ? "prep_table" : "waiting_seats";
+            if (id == "W15" && name.StartsWith("Chair_")) return "school_chair"; // the break room: stacking chairs at the table, not office chairs
+            if (name == "Shelf") return size.y < 1.2f ? Prim + "cabinet" : "steel_shelves"; // a low shelf (the W13 radio stands on it) is a sideboard
+            if (name == "Drug_Cabinet" && size.y >= 0.7f) return Prim + "med_cabinet"; // a floor box (H4: the pill on top): a floor medicine cabinet, not the wall one
+            if (id == "W9" && (name == "Desk_Lamp_Arm" || name == "Desk_Lamp_Shade")) return null; // the lamp is built whole at its base
             for (string type = name; ; type = type.Substring(0, type.LastIndexOf('_')))
             {
                 if (Models.TryGetValue(type, out string thing)) return thing;
@@ -589,12 +698,22 @@ namespace GlorifiedBody.Editor.Act1
             }
         }
 
+        private sealed class Support { public Rect Area; public float OldTop, NewTop; public Transform Self; public GameObject Built; }
+
         private static int Props(DemoRoom r, string id, Dictionary<string, List<string>> missing)
         {
             int count = 0;
-            foreach (Transform t in r.Props.transform.Cast<Transform>().ToList())
+            var supports = new List<Support>();
+            var done = new HashSet<Transform>();
+            List<Transform> children = r.Props.transform.Cast<Transform>().ToList();
+            foreach (Transform t in children)
             {
-                if (t.name.EndsWith("_Model")) continue;
+                if (t.name.EndsWith("_Model") || done.Contains(t)) continue;
+                if (id == "W9" && (t.name == "Desk_Lamp_Arm" || t.name == "Desk_Lamp_Shade"))
+                {
+                    t.GetComponent<Renderer>().enabled = false; // the greybox lamp parts: the lamp is built whole (Act1Primitives.DeskLamp)
+                    continue;
+                }
                 GlorifiedBody.Destruction.Breakable breakable = t.GetComponent<GlorifiedBody.Destruction.Breakable>();
                 Transform body = breakable != null ? t.Find("Intact/Body") : t;
                 Renderer box = body != null ? body.GetComponent<Renderer>() : null;
@@ -602,18 +721,256 @@ namespace GlorifiedBody.Editor.Act1
                 if (box == null || filter == null || filter.sharedMesh == null || filter.sharedMesh.name != "Cube") continue;
                 Vector3 size = body.lossyScale;
                 if (Quaternion.Angle(body.rotation, Quaternion.identity) > 0.5f) continue;
-                string thing = id == "W9" && t.name == "Counter" ? null : ModelFor(t.name, size); // the W9 counter is clad in tile (Act1Details)
+                string thing = id == "W9" && t.name == "Counter" ? null : ModelFor(id, t.name, size); // the W9 counter is clad in tile (Act1Details)
                 if (thing == null)
                 {
                     if (size.y > 0.3f && size.x * size.z > 0.04f) Add(missing, id, Type(t.name));
                     continue;
                 }
-                GameObject model = Place(thing, body, box.bounds, r, breakable != null ? t.Find("Intact") : r.Props.transform, t.name + "_Model");
-                if (model == null) { Add(missing, id, Type(t.name) + " (" + thing + " does not fit)"); continue; }
-                box.enabled = false; // the box keeps its collider and its part: the model shows
+                Transform parent = breakable != null ? t.Find("Intact") : r.Props.transform;
+                // A row of lockers (the boxes side by side): one run, filled with true-size banks.
+                var members = new List<Transform> { t };
+                Bounds area = box.bounds;
+                if (thing == "lockers")
+                    foreach (Transform o in children)
+                    {
+                        if (o == t || done.Contains(o) || ModelFor(id, o.name, o.lossyScale) != "lockers" || o.GetComponent<Renderer>() == null) continue;
+                        Bounds ob = o.GetComponent<Renderer>().bounds;
+                        bool sameRow = Mathf.Abs(ob.center.z - area.center.z) < 0.1f && ob.min.x < area.max.x + 0.15f && ob.max.x > area.min.x - 0.15f
+                                    || Mathf.Abs(ob.center.x - area.center.x) < 0.1f && ob.min.z < area.max.z + 0.15f && ob.max.z > area.min.z - 0.15f;
+                        if (!sameRow) continue;
+                        members.Add(o);
+                        area.Encapsulate(ob);
+                    }
+                foreach (Transform m in members) done.Add(m);
+                GameObject model = thing.StartsWith(Prim) ? Build(thing.Substring(Prim.Length), id, t.name, area, r, parent) : Place(thing, area, r, parent, t.name + "_Model");
+                if (model == null) { Add(missing, id, Type(t.name) + " (" + thing + " not built)"); continue; }
+                Bounds nb = RowBounds(model);
+                Vector3 shift = Settle(r.Spec, area, nb, t.name, thing);
+                if (shift != Vector3.zero)
+                {
+                    MoveAll(model, shift);
+                    nb.center += shift;
+                }
+                foreach (Transform m in members)
+                {
+                    Transform mb = m == t ? body : m;
+                    mb.GetComponent<Renderer>().enabled = false; // the box keeps its collider and its part: the model shows
+                    Bounds own = members.Count > 1 ? Clip(nb, mb.GetComponent<Renderer>().bounds) : Solid(thing, nb, area, r.Spec);
+                    Fit(mb, own);
+                }
+                if (thing == Prim + "cot") Changes.Add($"{id}\t{t.name}\tmattress (stretched 2.8 on y) -> a steel cot frame (built) with the mattress at scale 1");
+                Check(id, t.name, thing, nb);
+                float top = TopOf(thing, nb, area);
+                if (!float.IsNaN(top) && (Mathf.Abs(top - area.max.y) > 0.02f || shift != Vector3.zero))
+                    supports.Add(new Support { Area = new Rect(area.min.x - 0.05f, area.min.z - 0.05f, area.size.x + 0.1f, area.size.z + 0.1f), OldTop = area.max.y, NewTop = top, Self = t, Built = model });
                 count++;
             }
+            Rest(r, id, supports);
             return count;
+        }
+
+        /// <summary>
+        /// The height of the flat top that things stand on, or NaN for a thing with no flat top (a bed's deck lies under its rails,
+        /// the exam table's back rest stands up, a chair, a screen): only a flat top carries a chart, a radio or a recorder.
+        /// </summary>
+        private static float TopOf(string thing, Bounds b, Bounds box)
+        {
+            switch (thing)
+            {
+                case Prim + "desk": case Prim + "break_table": return b.min.y + 0.75f;
+                case Prim + "counter": return b.min.y + 0.9f;
+                case Prim + "low_table": case Prim + "cabinet": case Prim + "med_cabinet": case Prim + "tv_cabinet": case Prim + "pedestal": case Prim + "radio": return b.max.y;
+                case Prim + "console": return b.min.y + 0.78f;
+                case "prep_table": case "floor_copier": case "medical_cart": case "plastic_crate": case "archive_boxes": case "file_cabinet": case "fridge": return b.max.y;
+                default: return float.NaN;
+            }
+        }
+
+        /// <summary>
+        /// The solid part of a thing, where it is less than what shows: a shower rail and a whiteboard are solid only on their wall
+        /// (0.12 m: she walks under the shower head and the board's tray), and the padded dummy is solid in its torso and base (the
+        /// greybox box, 0.5 x 1.7 x 0.4 m: its head and arms are soft foam). Else all of it.
+        /// </summary>
+        private static Bounds Solid(string thing, Bounds shown, Bounds box, RoomSpec s)
+        {
+            if (thing == Prim + "dummy") return box; // the padded core: the greybox box (0.5 x 1.7 x 0.4 m), the foam head and arms are soft
+            if (thing != "shower_head" && thing != "whiteboard") return shown;
+            const float w = DemoRoom.Wall * 0.5f, deep = 0.12f;
+            Vector3 min = shown.min, max = shown.max;
+            float dN = s.Z1 - shown.max.z, dS = shown.min.z - s.Z0, dE = s.X1 - shown.max.x, dW = shown.min.x - s.X0, near = Mathf.Min(dN, dS, dE, dW);
+            if (near == dN) min.z = Mathf.Max(min.z, s.Z1 - w - deep);
+            else if (near == dS) max.z = Mathf.Min(max.z, s.Z0 + w + deep);
+            else if (near == dE) min.x = Mathf.Max(min.x, s.X1 - w - deep);
+            else max.x = Mathf.Min(max.x, s.X0 + w + deep);
+            var b = new Bounds();
+            b.SetMinMax(min, Vector3.Max(max, min + Vector3.one * 0.02f));
+            return b;
+        }
+
+        /// <summary>
+        /// The drug capsules of the slice (round 286: the white capsule over the H1 tray was the WARSPITE dose, a greybox pickup 0.6 m
+        /// long): a third of the greybox size, 0.2 x 0.1 m, still a readable pickup from a fixed camera (a real capsule is 2 cm and
+        /// does not read). Its foot stays where it was. The pickup reaches her by distance (ItemPickup.range), not by its collider.
+        /// </summary>
+        private static void Pills(DemoRoom r, string id)
+        {
+            foreach (GlorifiedBody.Interaction.ItemPickup pick in r.Props.GetComponentsInChildren<GlorifiedBody.Interaction.ItemPickup>(true))
+            {
+                if (!pick.name.StartsWith("Capsule_")) continue;
+                Renderer rr = pick.GetComponent<Renderer>();
+                float foot = rr != null ? rr.bounds.min.y : pick.transform.position.y;
+                pick.transform.localScale *= 1f / 3f;
+                if (rr != null) pick.transform.position += Vector3.up * (foot - rr.bounds.min.y);
+                Changes.Add($"{id}\t{pick.name}\tthe drug capsule pickup 0.3 x 0.6 m -> 0.1 x 0.2 m, its foot kept");
+            }
+        }
+
+        /// <summary>The part of a run's bounds that is over one member box (along the run), the run's height and depth.</summary>
+        private static Bounds Clip(Bounds run, Bounds member)
+        {
+            bool alongX = run.size.x >= run.size.z;
+            Vector3 min = run.min, max = run.max;
+            if (alongX) { min.x = Mathf.Max(min.x, member.min.x); max.x = Mathf.Min(max.x, member.max.x); }
+            else { min.z = Mathf.Max(min.z, member.min.z); max.z = Mathf.Min(max.z, member.max.z); }
+            var b = new Bounds();
+            b.SetMinMax(min, Vector3.Max(min + Vector3.one * 0.01f, max));
+            return b;
+        }
+
+        /// <summary>The collider of the greybox box takes the true size of what shows (round 286: "the collider follows the true-size model").</summary>
+        private static void Fit(Transform body, Bounds world)
+        {
+            BoxCollider col = body.GetComponent<BoxCollider>();
+            if (col == null) return;
+            Vector3 s = body.lossyScale;
+            Vector3 inv = new Vector3(1f / Mathf.Max(0.0001f, s.x), 1f / Mathf.Max(0.0001f, s.y), 1f / Mathf.Max(0.0001f, s.z));
+            col.center = Vector3.Scale(world.center - body.position, inv);
+            col.size = Vector3.Scale(world.size, inv);
+        }
+
+        private static void MoveAll(GameObject model, Vector3 shift)
+        {
+            model.transform.position += shift;
+            foreach (GameObject copy in Copies(model)) copy.transform.position += shift;
+        }
+
+        /// <summary>The copies of a row placed beside a model (name_1, name_2...).</summary>
+        private static IEnumerable<GameObject> Copies(GameObject model)
+        {
+            Transform p = model.transform.parent;
+            if (p == null) yield break;
+            for (int k = 1; ; k++)
+            {
+                Transform c = p.Find(model.name + "_" + k);
+                if (c == null) yield break;
+                yield return c.gameObject;
+            }
+        }
+
+        /// <summary>
+        /// A true-size thing inside its room: its back stays on the wall the box stood against, it stays inside the walls, and it
+        /// keeps a doorway clear (1 m into the room, 0.15 m each side of the opening). The shift it needs, in metres.
+        /// </summary>
+        private static Vector3 Settle(RoomSpec s, Bounds box, Bounds b, string name, string thing)
+        {
+            const float w = DemoRoom.Wall * 0.5f + 0.01f;
+            Vector3 shift = Vector3.zero;
+            // The back to the wall: a box within 0.35 m of a wall keeps its face on that side.
+            float dN = s.Z1 - w - box.max.z, dS = box.min.z - (s.Z0 + w), dE = s.X1 - w - box.max.x, dW = box.min.x - (s.X0 + w);
+            float near = Mathf.Min(dN, dS, dE, dW);
+            if (near < 0.35f)
+            {
+                if (near == dN) shift.z = box.max.z - b.max.z;
+                else if (near == dS) shift.z = box.min.z - b.min.z;
+                else if (near == dE) shift.x = box.max.x - b.max.x;
+                else shift.x = box.min.x - b.min.x;
+            }
+            // Inside the walls.
+            Bounds cur = Shifted(b, shift);
+            if (cur.min.x < s.X0 + w) shift.x += s.X0 + w - cur.min.x; else if (cur.max.x > s.X1 - w) shift.x += s.X1 - w - cur.max.x;
+            if (cur.min.z < s.Z0 + w) shift.z += s.Z0 + w - cur.min.z; else if (cur.max.z > s.Z1 - w) shift.z += s.Z1 - w - cur.max.z;
+            cur = Shifted(b, shift);
+            bool logged = false;
+            // Doorways: a model that covers more of a doorway's apron than its box did moves along the wall, or into the room.
+            foreach (Door d in s.Doors)
+            {
+                if (string.IsNullOrEmpty(d.To) && string.IsNullOrEmpty(d.Flag) && !d.Fire) continue; // a window
+                Rect apron = Apron(s, d);
+                if (Overlap(apron, cur) <= Overlap(apron, box) + 0.01f) continue;
+                bool alongX = d.Side == 'N' || d.Side == 'S';
+                Rect f = Flat(cur);
+                float alongShift = alongX ? (f.center.x < apron.center.x ? apron.xMin - f.xMax : apron.xMax - f.xMin) : (f.center.y < apron.center.y ? apron.yMin - f.yMax : apron.yMax - f.yMin);
+                float inShift = d.Side == 'N' ? apron.yMin - f.yMax : d.Side == 'S' ? apron.yMax - f.yMin : d.Side == 'E' ? apron.xMin - f.xMax : apron.xMax - f.xMin;
+                Vector3 a = alongX ? new Vector3(alongShift, 0f, 0f) : new Vector3(0f, 0f, alongShift);
+                Vector3 i = alongX ? new Vector3(0f, 0f, inShift) : new Vector3(inShift, 0f, 0f);
+                bool aInside = Inside(s, Shifted(cur, a), w), iInside = Inside(s, Shifted(cur, i), w);
+                Vector3 pick = aInside && (!iInside || a.magnitude <= i.magnitude) ? a : iInside ? i : Vector3.zero;
+                logged = true;
+                if (pick == Vector3.zero) { Moves.Add($"{s.Id}\t{name}\t{thing}\tcovers the doorway to {d.To} and has no room to move"); continue; }
+                shift += pick;
+                cur = Shifted(b, shift);
+                Moves.Add($"{s.Id}\t{name}\t{thing}\tmoved {pick.magnitude:0.00} m {(pick == a ? "along the wall" : "into the room")}, clear of the doorway to {d.To}");
+            }
+            Vector3 off = cur.center - box.center;
+            if (!logged && (Mathf.Abs(shift.x) > 0.05f || Mathf.Abs(shift.z) > 0.05f) && (Mathf.Abs(off.x) > 0.05f || Mathf.Abs(off.z) > 0.05f))
+                Moves.Add($"{s.Id}\t{name}\t{thing}\tits middle {new Vector2(off.x, off.z).magnitude:0.00} m from the box's middle: its back on the wall, inside the room");
+            return shift;
+        }
+
+        private static Bounds Shifted(Bounds b, Vector3 by) => new Bounds(b.center + by, b.size);
+        private static Rect Flat(Bounds b) => new Rect(b.min.x, b.min.z, b.size.x, b.size.z);
+        private static bool Inside(RoomSpec s, Bounds b, float w) => b.min.x >= s.X0 + w - 0.001f && b.max.x <= s.X1 - w + 0.001f && b.min.z >= s.Z0 + w - 0.001f && b.max.z <= s.Z1 - w + 0.001f;
+
+        private static Rect Apron(RoomSpec s, Door d)
+        {
+            float half = d.Width * 0.5f + 0.15f, deep = 1.0f;
+            switch (d.Side)
+            {
+                case 'N': return new Rect(d.At - half, s.Z1 - deep, half * 2f, deep);
+                case 'S': return new Rect(d.At - half, s.Z0, half * 2f, deep);
+                case 'E': return new Rect(s.X1 - deep, d.At - half, deep, half * 2f);
+                default: return new Rect(s.X0, d.At - half, deep, half * 2f);
+            }
+        }
+
+        private static float Overlap(Rect a, Bounds b)
+        {
+            Rect f = Flat(b);
+            float x = Mathf.Min(a.xMax, f.xMax) - Mathf.Max(a.xMin, f.xMin), z = Mathf.Min(a.yMax, f.yMax) - Mathf.Max(a.yMin, f.yMin);
+            return x > 0f && z > 0f ? x * z : 0f;
+        }
+
+        /// <summary>The things that stood on a prop (a chart on a desk, the radio on its shelf) follow its new top.</summary>
+        private static void Rest(DemoRoom r, string id, List<Support> supports)
+        {
+            if (supports.Count == 0) return;
+            foreach (Transform item in r.Props.transform.Cast<Transform>().ToList())
+            {
+                Bounds b = Act1Audit.Bounds(item.gameObject);
+                if (b.size.y > 0.7f || b.size == Vector3.zero) continue;
+                if (item.GetComponentsInChildren<Renderer>().All(x => !x.enabled) && item.GetComponentInChildren<Collider>() == null) continue; // a hidden greybox part
+                foreach (Support s in supports)
+                {
+                    if (item == s.Self || item.gameObject == s.Built || item.name.StartsWith(s.Self.name + "_Model") || item.name == s.Built.name || item.IsChildOf(s.Built.transform)) continue;
+                    if (b.min.y < s.OldTop - 0.06f || b.min.y > s.OldTop + 0.12f || !s.Area.Contains(new Vector2(b.center.x, b.center.z))) continue;
+                    float dy = s.NewTop - s.OldTop;
+                    if (Mathf.Abs(dy) < 0.01f) break;
+                    item.position += Vector3.up * dy;
+                    Moves.Add($"{id}\t{item.name}\t-\tdown or up {dy:+0.00;-0.00} m onto the new top of {s.Self.name}");
+                    break;
+                }
+            }
+        }
+
+        private static void Check(string id, string name, string thing, Bounds b)
+        {
+            string key = name == "Monitor_Wall" ? "monitor_wall" : thing;
+            float h = b.size.y;
+            string verdict, what;
+            if (RealSizes.TryGetValue(key, out var real)) { what = real.what; verdict = h >= real.min - 0.005f && h <= real.max + 0.005f ? "OK" : "CHECK"; }
+            else { what = "-"; verdict = "NO ROW"; }
+            SizeLog.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3:0.00} x {4:0.00} x {5:0.00}\t{6}\t{7:0.00}\t{8}", id, name, thing.Replace(Prim, "built "), b.size.x, b.size.y, b.size.z, what, h / 1.70f, verdict));
         }
 
         private static string Type(string name)
@@ -629,10 +986,47 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>
-        /// The stock model at a box: its long side along the box's long side, its front (+z) away from the nearest wall, one scale
-        /// that fits the box (the model's proportions stay). A model much out of the box's proportions is refused (null).
+        /// The turn of a thing at a box: its long side along the box's long side; of the two turns that do it, the one whose front
+        /// (+z) looks away from the nearest wall (or to the room's middle). A chair faces the table, desk or bench nearest to it.
         /// </summary>
-        private static GameObject Place(string thing, Transform body, Bounds box, DemoRoom r, Transform parent, string name)
+        private static float Yaw(DemoRoom r, Bounds box, Vector3 native, string name, bool chair)
+        {
+            RoomSpec s = r.Spec;
+            Vector3 c = box.center;
+            float dN = s.Z1 - c.z, dS = c.z - s.Z0, dE = s.X1 - c.x, dW = c.x - s.X0;
+            float nearest = Mathf.Min(dN, dS, dE, dW);
+            Vector3 away = nearest == dN ? Vector3.back : nearest == dS ? Vector3.forward : nearest == dE ? Vector3.left : Vector3.right;
+            Vector3 toMiddle = new Vector3((s.X0 + s.X1) * 0.5f - c.x, 0f, (s.Z0 + s.Z1) * 0.5f - c.z).normalized;
+            if (chair)
+            {
+                Transform table = r.Props.transform.Cast<Transform>()
+                    .Where(t => t.name.Contains("Table") || t.name.Contains("Desk") || t.name.Contains("Bench") || t.name.Contains("Console"))
+                    .Where(t => t.GetComponentInChildren<Renderer>(true) != null)
+                    .OrderBy(t => Vector3.Distance(t.GetComponentInChildren<Renderer>(true).bounds.center, c)).FirstOrDefault();
+                if (table != null)
+                {
+                    Bounds tb = table.GetComponentInChildren<Renderer>(true).bounds;
+                    Vector3 d = tb.ClosestPoint(c) - c; d.y = 0f;
+                    if (d.magnitude < 1.5f && d.sqrMagnitude > 0.0001f)
+                        return Mathf.Abs(d.x) > Mathf.Abs(d.z) ? (d.x > 0f ? 90f : -90f) : (d.z > 0f ? 0f : 180f);
+                }
+            }
+            bool boxLongX = box.size.x >= box.size.z, modelLongX = native.x >= native.z;
+            float[] turns = boxLongX == modelLongX ? new[] { 0f, 180f } : new[] { 90f, -90f };
+            float Score(float y) { Vector3 f = Quaternion.Euler(0f, y, 0f) * Vector3.forward; return Vector3.Dot(f, away) * 2f + Vector3.Dot(f, toMiddle); }
+            return Score(turns[0]) >= Score(turns[1]) ? turns[0] : turns[1];
+        }
+
+        /// <summary>The wall things: their middle stays at the box's height (a board, a phone, a cabinet, a shower rail).</summary>
+        private static readonly HashSet<string> WallThings = new HashSet<string> { "whiteboard", "corkboard", "wall_phone", "drug_cabinet", "shower_head" };
+
+        /// <summary>
+        /// The stock model at a box, at scale 1 (round 286: "you gotta size them realistically"): its true import size, at the box's
+        /// place and turn. A long box of shelves, seats, lockers or monitors takes a row of models (a tall box of monitors, a grid).
+        /// The foot on the box's foot; a wall thing keeps the box's middle height (a drug cabinet low on the floor goes on the wall,
+        /// its foot at 1.1 m).
+        /// </summary>
+        private static GameObject Place(string thing, Bounds box, DemoRoom r, Transform parent, string name)
         {
             string path = $"{PropsFolder}/{thing}/PF_Shared_{thing}.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -643,70 +1037,156 @@ namespace GlorifiedBody.Editor.Act1
             model.transform.localScale = Vector3.one;
             Renderer[] rends = model.GetComponentsInChildren<Renderer>(true);
             if (rends.Length == 0) { Object.DestroyImmediate(model); return null; }
-            Bounds mb = rends[0].bounds;
-            foreach (Renderer rr in rends) mb.Encapsulate(rr.bounds);
-            // The turn: the model's long side along the box's long side; of the two turns that do it, the one whose front (+z) looks
-            // away from the nearest wall (or to the room's middle).
-            RoomSpec s = r.Spec;
-            Vector3 c = box.center;
-            float dN = s.Z1 - c.z, dS = c.z - s.Z0, dE = s.X1 - c.x, dW = c.x - s.X0;
-            float nearest = Mathf.Min(dN, dS, dE, dW);
-            Vector3 away = nearest == dN ? Vector3.back : nearest == dS ? Vector3.forward : nearest == dE ? Vector3.left : Vector3.right;
-            Vector3 toMiddle = new Vector3((s.X0 + s.X1) * 0.5f - c.x, 0f, (s.Z0 + s.Z1) * 0.5f - c.z).normalized;
-            bool boxLongX = box.size.x >= box.size.z, modelLongX = mb.size.x >= mb.size.z;
-            float[] turns = boxLongX == modelLongX ? new[] { 0f, 180f } : new[] { 90f, -90f };
-            float Score(float y) { Vector3 f = Quaternion.Euler(0f, y, 0f) * Vector3.forward; return Vector3.Dot(f, away) * 2f + Vector3.Dot(f, toMiddle); }
-            float yaw = Score(turns[0]) >= Score(turns[1]) ? turns[0] : turns[1];
+            Bounds mb = Act1Audit.Bounds(model);
+            bool chair = thing == "office_chair" || thing == "school_chair";
+            float yaw = Yaw(r, box, mb.size, name, chair);
             Vector3 msize = Mathf.Abs(Mathf.Abs(yaw) - 90f) < 1f ? new Vector3(mb.size.z, mb.size.y, mb.size.x) : mb.size;
-            // A long box of shelves or seats takes a row of models.
-            int copies = 1;
+            bool boxLongX = box.size.x >= box.size.z;
+            // A row (and for a tall box of monitors, rows): as many true-size models as the box holds.
+            int copies = 1, rows = 1;
             float longBox = Mathf.Max(box.size.x, box.size.z), longModel = boxLongX ? msize.x : msize.z;
-            if ((thing == "steel_shelves" || thing == "waiting_seats" || thing == "monitor" || thing == "lockers") && longBox / longModel > 1.5f) copies = Mathf.RoundToInt(longBox / longModel);
-            // One scale that fits the box; a thin box (a screen, a board on a wall) fits by its height and its long side only.
-            var ratios = new List<float> { box.size.y / msize.y };
-            if (box.size.x >= 0.15f) ratios.Add(box.size.x / (msize.x * (boxLongX ? copies : 1)));
-            if (box.size.z >= 0.15f) ratios.Add(box.size.z / (msize.z * (boxLongX ? 1 : copies)));
-            float scale = ratios.Min(), largest = ratios.Max(), sy = ratios[0];
-            bool stretch = largest / scale > 2.2f; // out of proportion: one scale would look tiny, so it stretches to the box (round 281)
-            scale = Mathf.Min(scale * 1.08f, sy * 1.05f); // a little over the box in plan reads better than a gap; never over its height
+            if (thing == "steel_shelves" || thing == "waiting_seats" || thing == "monitor" || thing == "lockers") copies = Mathf.Max(1, Mathf.FloorToInt(longBox / longModel + 0.15f));
+            if (thing == "monitor" && box.size.y >= 0.9f) rows = Mathf.Max(1, Mathf.FloorToInt(box.size.y / (msize.y + 0.04f) + 0.1f));
             model.transform.SetParent(parent, true);
             model.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            model.transform.localScale = Vector3.one * scale / Mathf.Max(0.0001f, parent.lossyScale.x);
-            if (stretch)
-            {
-                // Each axis to the box (in the model's own axes after its turn).
-                bool swapped = Mathf.Abs(Mathf.Abs(yaw) - 90f) < 1f;
-                float kx = box.size.x / Mathf.Max(0.01f, msize.x), ky = box.size.y / Mathf.Max(0.01f, msize.y), kz = box.size.z / Mathf.Max(0.01f, msize.z);
-                if (box.size.x < 0.15f) kx = Mathf.Min(ky, kz);
-                if (box.size.z < 0.15f) kz = Mathf.Min(ky, kx);
-                Vector3 local = swapped ? new Vector3(kz, ky, kx) : new Vector3(kx, ky, kz);
-                if (copies > 1) local = Vector3.one * Mathf.Min(ky, swapped ? kz : kx);
-                model.transform.localScale = local / Mathf.Max(0.0001f, parent.lossyScale.x);
-            }
-            // The foot on the box's foot, the middle on the box's middle.
-            rends = model.GetComponentsInChildren<Renderer>(true);
-            Bounds nb = rends[0].bounds;
-            foreach (Renderer rr in rends) nb.Encapsulate(rr.bounds);
-            model.transform.position += new Vector3(box.center.x - nb.center.x, box.min.y - nb.min.y, box.center.z - nb.center.z);
+            Vector3 ps = parent.lossyScale;
+            model.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, ps.x), 1f / Mathf.Max(0.0001f, ps.y), 1f / Mathf.Max(0.0001f, ps.z));
+            Bounds nb = Act1Audit.Bounds(model);
+            float foot = box.min.y;
+            if (WallThings.Contains(thing)) foot = thing == "drug_cabinet" && box.center.y < 1f ? 1.1f : box.center.y - nb.size.y * 0.5f;
+            if (rows > 1) foot = box.center.y - (rows * (msize.y + 0.04f) - 0.04f) * 0.5f;
+            model.transform.position += new Vector3(box.center.x - nb.center.x, foot - nb.min.y, box.center.z - nb.center.z);
             foreach (Collider col in model.GetComponentsInChildren<Collider>(true)) col.enabled = false; // the box stays the thing of the game
             foreach (Renderer rr in rends) rr.shadowCastingMode = ShadowCastingMode.On;
-            if (copies > 1)
+            if (copies > 1 || rows > 1)
             {
                 Vector3 along = boxLongX ? Vector3.right : Vector3.forward;
-                float step = longBox / copies;
+                float step = longModel + (thing == "monitor" ? 0.04f : 0f);
                 Vector3 first = model.transform.position - along * step * (copies - 1) * 0.5f;
                 model.transform.position = first;
-                for (int k = 1; k < copies; k++)
-                {
-                    var copy = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-                    copy.name = name + "_" + k;
-                    copy.transform.SetParent(parent, false);
-                    copy.transform.SetPositionAndRotation(first + along * step * k, model.transform.rotation);
-                    copy.transform.localScale = model.transform.localScale;
-                    foreach (Collider col in copy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
-                }
+                int k = 0;
+                for (int row = 0; row < rows; row++)
+                    for (int i = 0; i < copies; i++)
+                    {
+                        if (row == 0 && i == 0) continue;
+                        var copy = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                        copy.name = name + "_" + ++k;
+                        copy.transform.SetParent(parent, false);
+                        copy.transform.SetPositionAndRotation(first + along * step * i + Vector3.up * (msize.y + 0.04f) * row, model.transform.rotation);
+                        copy.transform.localScale = model.transform.localScale;
+                        foreach (Collider col in copy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
+                    }
             }
             return model;
+        }
+
+        /// <summary>The bounds of a model and its row copies.</summary>
+        private static Bounds RowBounds(GameObject model)
+        {
+            Bounds b = Act1Audit.Bounds(model);
+            foreach (GameObject c in Copies(model)) b.Encapsulate(Act1Audit.Bounds(c));
+            return b;
+        }
+
+        /// <summary>A thing built at its true size (Act1Primitives) at a box: the size from the box where the box is a real size for it.</summary>
+        private static GameObject Build(string kind, string id, string name, Bounds box, DemoRoom r, Transform parent)
+        {
+            float longSide = Mathf.Max(box.size.x, box.size.z), shortSide = Mathf.Min(box.size.x, box.size.z);
+            string n = name + "_Model";
+            Vector3 foot = new Vector3(box.center.x, box.min.y, box.center.z);
+            float Turn(float w, float d) => Yaw(r, box, new Vector3(w, 1f, d), name, kind == "child_chair");
+            Material screen = Emissive("console_screen", new Color(0.35f, 0.75f, 1f), 1.4f);
+            switch (kind)
+            {
+                case "desk":
+                {
+                    float w = Mathf.Clamp(longSide, 1.2f, 1.8f), d = Mathf.Clamp(shortSide, 0.6f, 0.8f);
+                    if (longSide != w || shortSide != d) Changes.Add($"{id}\t{name}\tthe cubicle desk (office_desk, 2.7 x 1.8 x 2.6 m, scaled 0.29 to 0.37) -> an office desk built at {w:0.00} x 0.75 x {d:0.00} m");
+                    else Changes.Add($"{id}\t{name}\tthe cubicle desk (office_desk, scaled to the box) -> an office desk built at {w:0.00} x 0.75 x {d:0.00} m");
+                    return Act1Primitives.Desk(parent, n, foot, Turn(w, d), w, d, id == "H9");
+                }
+                case "break_table":
+                {
+                    float w = Mathf.Clamp(longSide, 1.2f, 2.0f), d = Mathf.Clamp(shortSide, 0.7f, 1.0f);
+                    Changes.Add($"{id}\t{name}\tthe round restaurant table with a cloth (scaled 0.74) -> a break room table built at {w:0.00} x 0.75 x {d:0.00} m");
+                    return Act1Primitives.BreakTable(parent, n, foot, Turn(w, d), w, d);
+                }
+                case "low_table":
+                {
+                    float w = Mathf.Clamp(longSide, 0.6f, 1.2f), d = Mathf.Clamp(shortSide, 0.5f, 0.8f), h = Mathf.Clamp(box.size.y, 0.45f, 0.55f);
+                    Changes.Add($"{id}\t{name}\tthe round restaurant table with a cloth (scaled 0.66) -> a child's low table built at {w:0.00} x {h:0.00} x {d:0.00} m");
+                    return Act1Primitives.LowTable(parent, n, foot, Turn(w, d), w, d, h);
+                }
+                case "tv_cabinet":
+                    Changes.Add($"{id}\t{name}\tthe round restaurant table with a cloth (scaled 0.49) -> a TV cabinet built at the box's size {longSide:0.00} x {box.size.y:0.00} x {shortSide:0.00} m");
+                    return Act1Primitives.Cabinet(parent, n, foot, Turn(longSide, shortSide), longSide, box.size.y, shortSide, true);
+                case "cabinet":
+                    Changes.Add($"{id}\t{name}\tsteel shelving squashed to {box.size.y:0.00} m -> a low cabinet built at the box's size {longSide:0.00} x {box.size.y:0.00} x {shortSide:0.00} m");
+                    return Act1Primitives.Cabinet(parent, n, foot, Turn(longSide, shortSide), longSide, box.size.y, shortSide, false);
+                case "med_cabinet":
+                    Changes.Add($"{id}\t{name}\tthe wall drug cabinet (0.48 x 0.66 x 0.25 m) scaled 1.34 on the floor -> a floor medicine cabinet built at the box's size {longSide:0.00} x {box.size.y:0.00} x {shortSide:0.00} m");
+                    return Act1Primitives.Cabinet(parent, n, foot, Turn(longSide, shortSide), longSide, box.size.y, shortSide, false, white: true);
+                case "counter":
+                {
+                    float d = Mathf.Clamp(shortSide, 0.55f, 0.65f);
+                    Changes.Add($"{id}\t{name}\tthe steel prep table stretched 3.0 on x -> a kitchen counter run built at {longSide:0.00} x 0.9 x {d:0.00} m");
+                    return Act1Primitives.Counter(parent, n, foot, Turn(longSide, d), longSide, d);
+                }
+                case "console":
+                {
+                    float d = Mathf.Clamp(shortSide, 0.6f, 0.8f);
+                    Changes.Add($"{id}\t{name}\tthe steel prep table stretched 5.0 on x -> a control console built at {longSide:0.00} x 1.05 x {d:0.00} m");
+                    return Act1Primitives.Console(parent, n, foot, Turn(longSide, d), longSide, d, screen);
+                }
+                case "pedestal":
+                    Changes.Add($"{id}\t{name}\tthe server rack block (1.6 x 1.8 x 1.6 m, scaled 0.57 x 0.56 x 0.22) -> a control pedestal built at the box's size {longSide:0.00} x {box.size.y:0.00} x {shortSide:0.00} m");
+                    return Act1Primitives.Pedestal(parent, n, foot, Turn(longSide, shortSide), longSide, box.size.y, shortSide, screen);
+                case "bench":
+                {
+                    float d = Mathf.Clamp(shortSide, 0.3f, 0.4f);
+                    Changes.Add($"{id}\t{name}\tthe waiting seats (scaled 0.56) -> a locker room bench built at {longSide:0.00} x 0.45 x {d:0.00} m");
+                    return Act1Primitives.Bench(parent, n, foot, Turn(longSide, d), longSide, d);
+                }
+                case "child_chair":
+                {
+                    Color[] colours = { new Color(0.86f, 0.36f, 0.3f), new Color(0.3f, 0.55f, 0.82f), new Color(0.93f, 0.74f, 0.2f), new Color(0.3f, 0.66f, 0.32f) };
+                    Color colour = colours[Mathf.Abs(name.GetHashCode()) % colours.Length];
+                    Changes.Add($"{id}\t{name}\tthe adult school chair shrunk to {box.size.y:0.00} m -> a child's chair built at 0.34 x 0.6 x 0.32 m (seat 0.31 m)");
+                    return Act1Primitives.ChildChair(parent, n, foot, Turn(0.34f, 0.32f), colour);
+                }
+                case "basin":
+                    Changes.Add($"{id}\t{name}\tthe 1.8 m sink counter shrunk to 0.28 to 0.36 -> a wash basin built at 0.55 x 1.0 x 0.45 m (rim 0.85 m)");
+                    return Act1Primitives.Basin(parent, n, foot, Turn(0.55f, 0.45f), tap: false);
+                case "cot":
+                {
+                    float yaw = Turn(0.9f, 2.0f);
+                    GameObject frame = Act1Primitives.CotFrame(parent, n, foot, yaw, 0.9f, 2.0f, 0.29f);
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropsFolder}/mattress/PF_Shared_mattress.prefab");
+                    if (prefab != null)
+                    {
+                        var mat = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                        mat.name = "Mattress";
+                        mat.transform.SetParent(frame.transform, false);
+                        mat.transform.localPosition = new Vector3(0f, 0.29f, 0f);
+                        mat.transform.localRotation = Quaternion.identity;
+                        mat.transform.localScale = Vector3.one;
+                        Bounds mb = Act1Audit.Bounds(mat);
+                        mat.transform.position += new Vector3(frame.transform.position.x - mb.center.x, 0.29f + foot.y - mb.min.y, frame.transform.position.z - mb.center.z);
+                        foreach (Collider c in mat.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                    }
+                    return frame;
+                }
+                case "radio":
+                    Changes.Add($"{id}\t{name}\tthe 0.6 m handheld radio stretched 3.6 on x -> a table radio built at the box's size {longSide:0.00} x {box.size.y:0.00} x {shortSide:0.00} m");
+                    return Act1Primitives.Radio(parent, n, foot, Turn(longSide, shortSide), longSide, box.size.y, shortSide);
+                case "desk_lamp":
+                    Changes.Add($"{id}\t{name}\tthe greybox desk lamp (0.6 m, a 0.22 m shade) and the cubicle desk at 0.06 on its base -> a desk lamp built at 0.45 m");
+                    return Act1Primitives.DeskLamp(parent, n, foot, 0f, LitColour("lamp_shade_red", new Color(0.55f, 0.18f, 0.12f), 0.4f));
+                case "dummy":
+                    Changes.Add($"{id}\t{name}\tthe boxing dummy (0.73 m wide, scaled 0.74) -> a padded training dummy built at 1.75 m, the shoulders 0.48 m");
+                    return Act1Primitives.PaddedDummy(parent, n, foot, Turn(0.48f, 0.3f));
+            }
+            return null;
         }
 
         // ── Light ────────────────────────────────────────────────────
@@ -726,12 +1206,60 @@ namespace GlorifiedBody.Editor.Act1
                     if (s.Id == "W14") continue; // the slots of the day room light it (DayRoom)
                     // A breakable lamp (round 282, BreakableAssets.Lamp): a square panel in the grid (W02, W09, P01), the hard spot under
                     // it and its fake bounce; a break puts all three out.
-                    GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, $"Lamp_{s.Id}_{i}_{j}", new Vector3(x, s.Height, z),
+                    Vector3 at = ClearOfLens(r, s, new Vector3(x, s.Height, z), $"Lamp_{s.Id}_{i}_{j}", null);
+                    GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, $"Lamp_{s.Id}_{i}_{j}", at,
                         look.Light, look.Intensity, 112f, s.Height + 4f, null, new Vector3(0.9f, 0.025f, 0.9f), panel, null);
                     Medium(lamp.Lamp);
                     count++;
                 }
             return count;
+        }
+
+        /// <summary>
+        /// A lamp never hangs at a camera's lens (round 286: in H1 a ceiling lamp was 0.15 m from Cam_H1_00, so the short's
+        /// spark and arc at that lamp drew a yellow disc and a white capsule over the frame). A lamp within 1.1 m of a camera moves
+        /// away from it to 1.2 m, along its wall for a wall lamp (alongX: its wall runs along x), and stays 0.5 m inside the room.
+        /// </summary>
+        public static Vector3 ClearOfLens(DemoRoom r, RoomSpec s, Vector3 at, string name, bool? alongX)
+        {
+            const float clear = 1.1f;
+            var cams = r.Cameras.Where(c => c != null && Mathf.Abs(c.transform.position.y - at.y) <= 1.2f).ToList();
+            float Gap(Vector3 p) => cams.Count == 0 ? 99f : cams.Min(c => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(c.transform.position.x, c.transform.position.z)));
+            float before = Gap(at);
+            if (before >= clear) return at;
+            // The nearest place (along its wall for a wall lamp) at least 1.1 m from every lens, 0.5 m inside the room.
+            Vector3 best = at;
+            for (float d = 0.1f; d <= 2.5f && Gap(best) < clear; d += 0.1f)
+                for (int k = 0; k < 16; k++)
+                {
+                    float a = k * Mathf.PI / 8f;
+                    Vector3 dir = alongX == true ? new Vector3(k % 2 == 0 ? 1f : -1f, 0f, 0f) : alongX == false ? new Vector3(0f, 0f, k % 2 == 0 ? 1f : -1f) : new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    Vector3 p = at + dir * d;
+                    if (p.x < s.X0 + 0.5f || p.x > s.X1 - 0.5f || p.z < s.Z0 + 0.5f || p.z > s.Z1 - 0.5f) continue;
+                    if (Gap(p) >= clear && !InSight(r, s, p)) { best = p; break; }
+                }
+            if (Gap(best) < clear) { Moves.Add($"{s.Id}\t{name}\tlamp\tstays {before:0.00} m from a lens: no place 1.1 m clear inside the room"); return at; }
+            string lens = cams.OrderBy(c => Vector3.Distance(c.transform.position, at)).First().cameraName;
+            Moves.Add($"{s.Id}\t{name}\tlamp\tmoved {Vector3.Distance(at, best):0.00} m: {before:0.00} m from the lens of {lens} before, {Gap(best):0.00} m from every lens now");
+            return best;
+        }
+
+        /// <summary>A lamp housing (it has a collider) at p would cut a camera's sight line to her head somewhere on the floor (0.5 m grid).</summary>
+        private static bool InSight(DemoRoom r, RoomSpec s, Vector3 p)
+        {
+            foreach (GlorifiedBody.Cameras.FixedCamera cam in r.Cameras)
+            {
+                if (cam == null) continue;
+                Vector3 c = cam.transform.position;
+                for (float x = s.X0 + 0.45f; x < s.X1 - 0.3f; x += 0.5f)
+                    for (float z = s.Z0 + 0.45f; z < s.Z1 - 0.3f; z += 0.5f)
+                    {
+                        Vector3 head = new Vector3(x, 1.6f, z), d = head - c;
+                        float t = Mathf.Clamp01(Vector3.Dot(p - c, d) / d.sqrMagnitude);
+                        if (Vector3.Distance(c + d * t, p) < 0.45f && t > 0.05f) return true;
+                    }
+            }
+            return false;
         }
 
         /// <summary>The 4096 atlas holds 64 spots at the medium tier (512): a room of 18 spots fits (round 276).</summary>
@@ -864,13 +1392,17 @@ namespace GlorifiedBody.Editor.Act1
             group.probePositions = points.ToArray();
         }
 
-        /// <summary>A baked reflection probe over the room, box projected: the glossy tile and the glass reflect the room's own light panels.</summary>
+        /// <summary>
+        /// A reflection probe over the room, box projected: the glossy tile and the glass reflect the room's own light panels. Round
+        /// 286: a Custom probe whose cubemap Act1World.BakeProbes renders alone (no lightmap bake, round 280): a Baked probe with
+        /// no lighting data reflected black.
+        /// </summary>
         private static void Reflection(DemoRoom r, RoomSpec s)
         {
             GameObject obj = MenuLoopSetup.EnsureChild(r.Root, "[Reflection]");
             obj.transform.position = new Vector3((s.X0 + s.X1) * 0.5f, s.Height * 0.5f, (s.Z0 + s.Z1) * 0.5f);
             ReflectionProbe probe = MenuLoopSetup.EnsureComponent<ReflectionProbe>(obj);
-            probe.mode = ReflectionProbeMode.Baked;
+            probe.mode = ReflectionProbeMode.Custom; // round 286: baked alone (Act1World.BakeProbes), no lightmap bake
             probe.boxProjection = true;
             probe.size = new Vector3(s.Width, s.Height + 0.2f, Mathf.Max(s.Depth, 2.4f));
             probe.resolution = 128;

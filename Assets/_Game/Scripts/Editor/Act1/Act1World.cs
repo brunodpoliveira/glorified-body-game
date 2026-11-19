@@ -114,12 +114,19 @@ namespace GlorifiedBody.Editor.Act1
             Room h1 = world.transform.Find("[H1]").GetComponent<Room>();
             MenuLoopSetup.EnsureCamera(h1.Centre + new Vector3(0f, 3f, -4f), h1.Centre, 60f);
             RoomKit.BakeNavMesh(world, NavPath);
-            if (art) Act1Art.Dress(world, rooms, stretched);
+            if (art)
+            {
+                Act1Art.Dress(world, rooms, stretched);
+                // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
+                Physics.SyncTransforms();
+                RoomKit.BakeNavMesh(world, NavPath);
+            }
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
             EditorSceneManager.SaveScene(scene, ScenePath);
             Resight();
+            if (art) BakeProbes();
             MenuLoopSetup.CleanBuildSettings();
             ExportLayout(layout, stretched);
             AssetDatabase.SaveAssets();
@@ -151,6 +158,51 @@ namespace GlorifiedBody.Editor.Act1
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             LookTestSetup.Bake(ScenePath, settings);
+        }
+
+        public const string ProbeFolder = Folder + "/Act1_Probes";
+
+        /// <summary>
+        /// The reflection probes alone (round 286, Bruno: "Yes, start it"; round 280 still holds: no lightmap bake). The scene has no
+        /// lighting data, so a Baked probe had no cubemap and every glossy or metal surface reflected black. Each room's probe is
+        /// rendered once from the live light (Lightmapping.BakeReflectionProbe) to Scenes/Act1/Act1_Probes/RP_&lt;room&gt;.exr and set
+        /// as the Custom cubemap of that probe. Lucy is hidden for it. Seconds, not the minutes of a bake.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.BakeProbes
+        /// </summary>
+        [MenuItem("GlorifiedBody/Act 1/Bake the reflection probes", priority = 4)]
+        public static void BakeProbes()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath);
+            Directory.CreateDirectory(ProbeFolder);
+            var hidden = new List<Renderer>();
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))
+                foreach (Renderer r in p.GetComponentsInChildren<Renderer>())
+                    if (r.enabled) { r.enabled = false; hidden.Add(r); }
+            int baked = 0;
+            var failed = new List<string>();
+            foreach (ReflectionProbe probe in Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(p => p.name))
+            {
+                Room room = probe.GetComponentInParent<Room>(true);
+                string id = room != null ? room.id : probe.gameObject.name;
+                string path = $"{ProbeFolder}/RP_{id}.exr";
+                probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+                if (!Lightmapping.BakeReflectionProbe(probe, path)) { failed.Add(id); continue; }
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                if (AssetImporter.GetAtPath(path) is TextureImporter imp && imp.textureShape != TextureImporterShape.TextureCube)
+                {
+                    imp.textureShape = TextureImporterShape.TextureCube;
+                    imp.SaveAndReimport();
+                }
+                probe.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                if (probe.customBakedTexture == null) { failed.Add(id + " (no cubemap)"); continue; }
+                EditorUtility.SetDirty(probe);
+                baked++;
+            }
+            foreach (Renderer r in hidden) r.enabled = true;
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {ProbeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
+            if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
         }
 
         /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight).</summary>

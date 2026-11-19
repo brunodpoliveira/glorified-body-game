@@ -201,17 +201,19 @@ namespace GlorifiedBody.Editor.Act1
             Mesh tube = TubeMesh(), ring = TorusMesh(0.018f), collar = TorusMesh(0.12f);
             var shell = new GameObject("Tube_Round");
             shell.transform.SetParent(gate, false);
-            MeshPiece(shell, "Tube_Skin", tube, new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, len), plastic);
+            MeshPiece(shell, "Tube_Skin", tube, new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, len), plastic)
+                .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; // clear plastic: the gap lamps light her through it (round 286)
             for (float x = t.X0 + 0.5f; x < t.X1; x += 0.5f)
                 MeshPiece(shell, $"Rib_Ring_{x:0.00}", ring, new Vector3(x, y, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * radius, rib);
-            // Three lamps in its crown, shown with it (no bounce baked: it comes and goes).
-            for (int k = 0; k < 3; k++)
+            // Four lamps in its crown, shown with it (no bounce baked: it comes and goes). Round 286: stronger, she shows in the tube.
+            for (int k = 0; k < 4; k++)
             {
                 // A breakable lamp in the tube's crown (round 282), shown with the tube.
-                GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(shell, $"Tube_Lamp_{k}", new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 3f), y + radius - 0.05f, cz),
-                    new Color(0.95f, 0.97f, 1f), 6f, 120f, 5f, null, new Vector3(0.5f, 0.025f, 0.25f), Glow("tube_lamp", new Color(0.95f, 0.97f, 1f), 2.2f), null);
+                GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(shell, $"Tube_Lamp_{k}", new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 4f), y + radius - 0.05f, cz),
+                    new Color(0.95f, 0.97f, 1f), 10f, 130f, 6.5f, null, new Vector3(0.5f, 0.025f, 0.25f), Glow("tube_lamp", new Color(0.95f, 0.97f, 1f), 2.2f), null);
                 Medium(lamp.Lamp);
             }
+            GapLamps(ht, t, cz);
             foreach (Transform c in shell.GetComponentsInChildren<Transform>(true)) c.gameObject.isStatic = false;
             // The collar on the landing, facing the box, and the tube folded in it until EXTEND.
             GameObject collarRoot = MenuLoopSetup.EnsureChild(h6.Room, "[Collar]");
@@ -229,6 +231,30 @@ namespace GlorifiedBody.Editor.Act1
             GameObject door = MenuLoopSetup.EnsureChild(h5.Room, "[Round_Door]");
             MeshPiece(door, "Round_Door_Ring", collar, new Vector3(a.X0 + 0.02f, y + 0.1f, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * 1.55f, steel);
             MeshPiece(door, "Round_Door_Ring_Out", collar, new Vector3(a.X0 - 0.18f, y + 0.1f, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * 1.55f, steel);
+        }
+
+        /// <summary>
+        /// The light of the gap (round 286, Bruno: "the gap is pitch black"): three work lamps hung from the roof of the black hall
+        /// on steel rods, over the tube's line, 3.3 m over its deck. They are there with the tube in or out, so the gurney ride over
+        /// the gap and the walk through the tube are lit, and the black air under her stays black. The landing's lamp and the
+        /// lantern of the box are the concept's light (H00 v3b); these are the gameplay light, each a breakable lamp (round 282)
+        /// in a dark housing on its rod.
+        /// </summary>
+        private static void GapLamps(DemoRoom ht, RoomSpec t, float cz)
+        {
+            GameObject root = MenuLoopSetup.EnsureChild(ht.Root, "[Lights]");
+            const float hang = 4.6f, roof = 12f;
+            Material housing = Lit("fixture_housing", new Color(0.08f, 0.08f, 0.09f), 0.6f, 0.6f);
+            Material rod = Lit("hall_rod", new Color(0.12f, 0.12f, 0.13f), 0.5f, 0.8f);
+            for (int k = 0; k < 3; k++)
+            {
+                Vector3 at = new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 3f), hang, cz);
+                GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, $"Gap_Lamp_{k}", at, new Color(0.92f, 0.95f, 1f), 16f, 85f, 9f,
+                    null, new Vector3(0.55f, 0.025f, 0.55f), Glow("gap_lamp", new Color(0.92f, 0.95f, 1f), 2.4f), housing);
+                Medium(lamp.Lamp);
+                GameObject r = Rod(root, $"Gap_Lamp_{k}_Rod", at + Vector3.up * 0.02f, new Vector3(at.x, roof, at.z), 0.04f, rod);
+                r.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
         /// <summary>
@@ -372,18 +398,27 @@ namespace GlorifiedBody.Editor.Act1
         private static void Showers(DemoRoom r, RoomSpec s)
         {
             int n = 0;
-            foreach (Transform shower in r.Props.transform.Cast<Transform>().Where(t => t.name.StartsWith("Shower_")).ToList())
+            foreach (Transform shower in r.Props.transform.Cast<Transform>().Where(t => t.name.StartsWith("Shower_") && !t.name.Contains("_Model")).ToList()) // not the stock models beside the boxes (round 286: each chair stood twice)
             {
                 Vector3 at = shower.position;
-                Stock(r.Props, "shower_chair", $"Look_Shower_Chair_{n}", new Vector3(at.x - 0.6f, 0f, at.z), Quaternion.Euler(0f, -90f, 0f), 0.75f);
+                Stock(r.Props, "shower_chair", $"Look_Shower_Chair_{n}", new Vector3(at.x - 0.6f, 0f, at.z), Quaternion.Euler(0f, -90f, 0f), 0f);
                 Stock(r.Props, "hand_shower", $"Look_Hose_{n++}", new Vector3(at.x - 0.05f, 1.0f, at.z + 0.3f), Quaternion.Euler(0f, -90f, 0f), 0f);
             }
             Transform mirror = r.Props.transform.Find("Mirror");
             if (mirror != null)
             {
+                // Round 286: wash basins at their true size (the rim at 0.85 m), their backs on the mirror wall, 0.75 m apart at least.
                 float len = mirror.lossyScale.z;
+                Transform sink = r.Props.transform.Find("Sink"); // the sink of the game stands under the mirror too: no basin on it
+                int basins = 0;
                 for (int i = 0; i < 3; i++)
-                    Stock(r.Props, "sink", $"Look_Basin_{i}", new Vector3(mirror.position.x + 0.45f, 0f, mirror.position.z + (i - 1) * len / 3f), Quaternion.Euler(0f, 90f, 0f), 0.95f, width: Mathf.Min(1.2f, len / 3f - 0.1f));
+                {
+                    float z = mirror.position.z + (i - 1) * len / 3f;
+                    if (sink != null && Mathf.Abs(sink.position.z - z) < 0.7f) continue;
+                    Act1Primitives.Basin(r.Props.transform, $"Look_Basin_{i}", new Vector3(mirror.position.x + 0.26f, 0f, z), 90f);
+                    basins++;
+                }
+                Act1Art.Changes.Add($"W4\tLook_Basin (3)\tthe 1.8 m sink counter at 0.61 (one on the sink of the game) -> {basins} wash basins built at 0.55 x 1.0 x 0.45 m (rim 0.85 m) beside the sink");
             }
             Piece(r.Props, "Floor_Drain", PrimitiveType.Cylinder, new Vector3((s.X0 + s.X1) * 0.5f + 1f, 0.004f, (s.Z0 + s.Z1) * 0.5f), new Vector3(0.25f, 0.002f, 0.25f), Quaternion.identity, Chrome);
             // One curtain drawn across the first stall.
@@ -399,12 +434,12 @@ namespace GlorifiedBody.Editor.Act1
             Transform dummy = r.Props.transform.Find("Padded_Dummy");
             if (dummy != null)
                 for (int i = 0; i < 2; i++)
-                    Stock(r.Props, "padded_dummy", $"Look_Dummy_{i}", dummy.position + new Vector3(-1.4f * (i + 1), 0f, 0.4f * i), Quaternion.Euler(0f, 180f + i * 15f, 0f), 1.7f);
+                    Act1Primitives.PaddedDummy(r.Props.transform, $"Look_Dummy_{i}", new Vector3(dummy.position.x - 1.4f * (i + 1), 0f, dummy.position.z + 0.4f * i), 180f + i * 15f); // round 286: the boxing dummy was 0.73 m wide
             Transform tripod = r.Props.transform.Find("Camera_Tripod");
             if (tripod != null && tripod.GetComponent<Renderer>() != null && tripod.GetComponent<Renderer>().enabled)
             {
                 tripod.GetComponent<Renderer>().enabled = false;
-                Stock(r.Props, "camera_tripod", "Camera_Tripod_Model", new Vector3(tripod.position.x, 0f, tripod.position.z), Quaternion.Euler(0f, 45f, 0f), 1.5f);
+                Stock(r.Props, "camera_tripod", "Camera_Tripod_Model", new Vector3(tripod.position.x, 0f, tripod.position.z), Quaternion.Euler(0f, 45f, 0f), 0f);
             }
         }
 
@@ -422,7 +457,9 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>W3 (W01, the closest look for a patient room): the cabinet by the bed, the camera in the corner.</summary>
         private static void PatientRoom(DemoRoom r, RoomSpec s)
         {
-            Stock(r.Props, "drug_cabinet", "Look_Cabinet", new Vector3(s.X1 - 2.2f, 0f, s.Z1 - 0.35f), Quaternion.Euler(0f, 180f, 0f), 1.6f);
+            // Round 286: the wall cabinet at its true size (0.48 x 0.66 x 0.25 m) on the wall, its foot at 1.1 m (it stood 1.6 m tall on the floor).
+            Stock(r.Props, "drug_cabinet", "Look_Cabinet", new Vector3(s.X1 - 2.2f, 1.1f, s.Z1 - DemoRoom.Wall * 0.5f - 0.135f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Act1Art.Changes.Add("W3\tLook_Cabinet\tthe wall drug cabinet scaled 2.42 to stand 1.6 m on the floor -> scale 1 (0.66 m) on the wall, its foot at 1.1 m");
             Stock(r.Props, "cctv_camera", "Look_Camera", new Vector3(s.X0 + 0.3f, s.Height - 0.35f, s.Z1 - 0.3f), Quaternion.Euler(0f, 135f, 0f), 0f);
         }
 
@@ -449,8 +486,8 @@ namespace GlorifiedBody.Editor.Act1
                     float along = a0 + len * (k + 0.5f) / n;
                     Vector3 inward = side == 'N' ? Vector3.back : side == 'S' ? Vector3.forward : side == 'E' ? Vector3.left : Vector3.right;
                     Vector3 wall = alongX ? new Vector3(along, 0f, side == 'N' ? s.Z1 : s.Z0) : new Vector3(side == 'E' ? s.X1 : s.X0, 0f, along);
-                    Vector3 at = wall + inward * 1.1f + Vector3.up * (s.Height - 0.15f);
-                    Vector3 aim = wall + Vector3.up * 0.6f - at;
+                    Vector3 at = Act1Art.ClearOfLens(r, s, wall + inward * 1.1f + Vector3.up * (s.Height - 0.15f), $"Wash_{s.Id}_{side}_{k}", alongX);
+                    Vector3 aim = (alongX ? new Vector3(at.x, 0f, wall.z) : new Vector3(wall.x, 0f, at.z)) + Vector3.up * 0.6f - at;
                     Color c = ((side == 'N' || side == 'E') ^ (k % 2 == 1)) ? purple : blue;
                     Washer(root, $"Wash_{s.Id}_{side}_{k}", at + Vector3.up * 0.15f, Quaternion.LookRotation(aim), c, strength, s.Height + Mathf.Min(s.Width, s.Depth));
                 }
@@ -497,7 +534,7 @@ namespace GlorifiedBody.Editor.Act1
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>A stock prop (Assets/_Game/Art/Shared/Props) at a place, scaled to a height (0: its own size), its colliders off.</summary>
+        /// <summary>A stock prop (Assets/_Game/Art/Shared/Props) at a place, at scale 1 (round 286), its colliders off. The height and width are not used.</summary>
         private static GameObject Stock(GameObject parent, string thing, string name, Vector3 foot, Quaternion turn, float height, float width = 0f)
         {
             string path = $"{Act1Art.PropsFolder}/{thing}/PF_Shared_{thing}.prefab";
@@ -511,10 +548,8 @@ namespace GlorifiedBody.Editor.Act1
             if (rends.Length == 0) return model;
             Bounds b = rends[0].bounds;
             foreach (Renderer x in rends) b.Encapsulate(x.bounds);
-            float k = 1f;
-            if (height > 0f) k = height / Mathf.Max(0.01f, b.size.y);
-            if (width > 0f) k = Mathf.Min(k, width / Mathf.Max(0.01f, Mathf.Max(b.size.x, b.size.z)));
-            model.transform.localScale = Vector3.one * k;
+            // Round 286: every stock model at scale 1, its true import size (the height and width of the old fit are not used).
+            model.transform.localScale = new Vector3(1f / parent.transform.lossyScale.x, 1f / parent.transform.lossyScale.y, 1f / parent.transform.lossyScale.z);
             b = rends[0].bounds;
             foreach (Renderer x in rends) b.Encapsulate(x.bounds);
             model.transform.position = new Vector3(foot.x - b.center.x, foot.y - b.min.y, foot.z - b.center.z);

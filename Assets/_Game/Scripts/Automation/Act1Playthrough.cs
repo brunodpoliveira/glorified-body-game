@@ -228,6 +228,10 @@ namespace GlorifiedBody.Automation
                 string saved = review != null ? review.Save() : null;
                 yield return new WaitForSecondsRealtime(1f);
                 Record("review_shot", saved != null && File.Exists(saved), saved ?? "no review object");
+                // Round 286: every camera with her beside the main prop it frames (the true sizes against her 1.70 m), then
+                // Bruno's 11 review frames of 2026-11-19 again, at his place and camera.
+                yield return TrueSizeTour(Path.Combine(shots, "true_size"));
+                yield return ReviewAgain(Path.Combine(shots, "review_now"));
                 Finish();
                 yield break;
             }
@@ -258,6 +262,154 @@ namespace GlorifiedBody.Automation
             director.Override(null);
             Record("camera_tour", shotCount > 0, $"{shotCount} shots");
             Finish();
+        }
+
+        /// <summary>Bruno's walk frames of round 286 (review/notes.log, 2026-11-19): the file, the camera, her place and her facing.</summary>
+        private static readonly (string file, string cam, float x, float y, float z, float yaw)[] Review286 =
+        {
+            ("H1_Cam_H1_00_20261119-014614.png", "Cam_H1_00", 27.00f, 0.08f, 35.22f, 24f),
+            ("H6_Cam_H6_00_20261119-014641.png", "Cam_H6_00", -9.81f, 0.08f, 33.68f, 167f),
+            ("H7_Cam_H7_00_20261119-014647.png", "Cam_H7_00", -6.32f, 0.08f, 25.95f, 127f),
+            ("H9_Cam_H9_01_20261119-014656.png", "Cam_H9_01", 5.37f, 0.08f, 17.40f, 163f),
+            ("W14_Cam_W14_00_20261119-014705.png", "Cam_W14_00", -5.60f, 0.08f, 12.62f, 271f),
+            ("W6_Cam_W6_00_20261119-014714.png", "Cam_W6_00", -4.64f, 0.08f, 6.71f, 23f),
+            ("W15_Cam_W15_01_20261119-014750.png", "Cam_W15_01", 29.96f, 0.08f, 12.53f, 96f),
+            ("W7_Cam_W7_01_20261119-014826.png", "Cam_W7_01", 9.94f, 0.08f, 2.66f, 132f),
+            ("W9_Cam_W9_lamp_20261119-014841.png", "Cam_W9_lamp", 7.23f, 0.08f, -6.74f, 95f),
+            ("W9_Cam_W9_02_20261119-014848.png", "Cam_W9_02", 15.66f, 0.08f, -2.50f, 344f),
+            ("S1_Cam_S1_01_20261119-015009.png", "Cam_S1_01", 14.82f, -3.92f, -25.38f, 185f),
+        };
+
+        /// <summary>Bruno's review frames again (round 286): her at his place and facing, his camera, the frame now.</summary>
+        private IEnumerator ReviewAgain(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            FixedCameraDirector director = FixedCameraDirector.Instance;
+            var cams = FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).ToDictionary(c => c.cameraName, c => c);
+            int saved = 0;
+            var missing = new List<string>();
+            foreach (var pose in Review286)
+            {
+                if (!cams.TryGetValue(pose.cam, out FixedCamera cam)) { missing.Add(pose.cam); continue; }
+                tank.Teleport(new Vector3(pose.x, pose.y, pose.z), pose.yaw);
+                yield return null;
+                director.Override(cam);
+                yield return null;
+                yield return new WaitForSecondsRealtime(0.25f);
+                if (ShotRenderer.Render(Camera.main, Path.Combine(dir, pose.file), ShotWidth, ShotHeight, useTargetTexture: true)) saved++;
+            }
+            director.Override(null);
+            Record("review_again", saved == Review286.Length, $"{saved} of {Review286.Length} of Bruno's review frames again" + (missing.Count > 0 ? ", no camera " + string.Join(" ", missing) : ""));
+        }
+
+        /// <summary>
+        /// The true-size tour (round 286, Bruno: "put lucy or a npc next to them"): for every camera of every room, the largest prop it
+        /// frames, and her on the floor beside it on the camera's side, facing the camera; a 1080p shot. index.tsv lists the props.
+        /// </summary>
+        private IEnumerator TrueSizeTour(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            FixedCameraDirector director = FixedCameraDirector.Instance;
+            var index = new StringBuilder("camera\troom\tprop\tprop size (m)\ther place\n");
+            int shotCount = 0, beside = 0;
+            foreach (Room room in Room.All.OrderBy(r => r.id, StringComparer.Ordinal))
+            {
+                foreach (FixedCamera cam in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.cameraName, StringComparer.Ordinal))
+                {
+                    Camera view = Camera.main;
+                    (Transform prop, Bounds b) = MainProp(room, cam, view);
+                    Vector3 at = prop != null ? Beside(room, cam, view, b) : Vector3.positiveInfinity;
+                    if (float.IsInfinity(at.x))
+                    {
+                        CameraZone zone = room.GetComponentsInChildren<CameraZone>(true).FirstOrDefault(z => z.fixedCamera == cam);
+                        at = zone != null ? FreePointIn(room, zone.GetComponent<BoxCollider>().bounds) : FreePointIn(room, new Bounds(room.Centre, new Vector3(100f, 10f, 100f)));
+                    }
+                    else beside++;
+                    tank.Teleport(at, YawToward(at, cam.transform.position));
+                    yield return null;
+                    director.Override(cam);
+                    yield return null;
+                    yield return new WaitForSecondsRealtime(0.15f);
+                    string tag = cam.cameraName.StartsWith("Cam_" + room.id + "_") ? cam.cameraName.Substring(("Cam_" + room.id + "_").Length) : cam.cameraName;
+                    if (ShotRenderer.Render(Camera.main, Path.Combine(dir, $"{room.id}_{tag}.png"), ShotWidth, ShotHeight, useTargetTexture: true)) shotCount++;
+                    index.Append($"{cam.cameraName}\t{room.id}\t{(prop != null ? prop.name : "-")}\t{(prop != null ? $"{b.size.x:0.00} x {b.size.y:0.00} x {b.size.z:0.00}" : "-")}\t{at.x:0.00} {at.y:0.00} {at.z:0.00}\n");
+                }
+            }
+            director.Override(null);
+            File.WriteAllText(Path.Combine(dir, "index.tsv"), index.ToString());
+            Record("true_size_tour", shotCount > 0, $"{shotCount} shots, {beside} with her beside a prop");
+        }
+
+        /// <summary>The bounds of what shows of a prop (its enabled, active renderers).</summary>
+        private static Bounds Shown(Transform t, out bool any)
+        {
+            any = false;
+            var b = new Bounds();
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            return b;
+        }
+
+        /// <summary>The largest prop of the room that the camera frames (a model, a built thing, a dressing prop; no sign).</summary>
+        private static (Transform, Bounds) MainProp(Room room, FixedCamera cam, Camera view)
+        {
+            Transform props = room.transform.Find("[Props]");
+            if (props == null || view == null) return (null, default);
+            Transform best = null;
+            Bounds bestB = default;
+            float bestV = 0f;
+            foreach (Transform t in props)
+            {
+                if (t.name.StartsWith("Sign") || t.name.StartsWith("Tread") || t.name.Contains("Window") || t.name.Contains("Mat")) continue;
+                Bounds b = Shown(t, out bool any);
+                if (!any || b.size.y < 0.3f || b.size.y > 3f || b.size.x * b.size.z > 12f) continue;
+                Vector3 v = WorldToViewport(cam, view, b.center);
+                if (v.z < 0.5f || v.z > 14f || v.x < 0.08f || v.x > 0.92f || v.y < 0.08f || v.y > 0.92f) continue;
+                float vol = b.size.x * b.size.y * b.size.z;
+                if (vol > bestV) { bestV = vol; best = t; bestB = b; }
+            }
+            return (best, bestB);
+        }
+
+        private static Vector3 WorldToViewport(FixedCamera cam, Camera view, Vector3 p)
+        {
+            // The camera's own pose (the director moves the main camera there on a cut): project from it.
+            Transform c = cam.transform;
+            Vector3 local = c.InverseTransformPoint(p);
+            if (local.z <= 0.01f) return new Vector3(-1f, -1f, local.z);
+            float fov = cam.fieldOfView, aspect = (float)ShotWidth / ShotHeight;
+            float h = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            return new Vector3(0.5f + local.x / (local.z * h * aspect) * 0.5f, 0.5f + local.y / (local.z * h) * 0.5f, local.z);
+        }
+
+        /// <summary>A free floor point beside the prop, 0.45 m off one of its sides, in frame and seen by the camera; the camera's side first.</summary>
+        private Vector3 Beside(Room room, FixedCamera cam, Camera view, Bounds b)
+        {
+            Vector3 c = b.center;
+            var points = new List<Vector3>
+            {
+                new Vector3(b.max.x + 0.45f, room.BaseY, c.z), new Vector3(b.min.x - 0.45f, room.BaseY, c.z),
+                new Vector3(c.x, room.BaseY, b.max.z + 0.45f), new Vector3(c.x, room.BaseY, b.min.z - 0.45f),
+                new Vector3(b.max.x + 0.45f, room.BaseY, b.max.z + 0.45f), new Vector3(b.min.x - 0.45f, room.BaseY, b.min.z - 0.45f),
+                new Vector3(b.max.x + 0.45f, room.BaseY, b.min.z - 0.45f), new Vector3(b.min.x - 0.45f, room.BaseY, b.max.z + 0.45f),
+            };
+            Vector3 eye = cam.transform.position;
+            foreach (Vector3 p in points.OrderBy(p => Vector3.Distance(new Vector3(p.x, eye.y, p.z), eye)))
+            {
+                if (!room.Contains(p, -0.35f)) continue;
+                Vector3 f = Floor(p);
+                if (Mathf.Abs(f.y - room.BaseY) > 0.3f && room.id != "S1") continue;
+                if (!Free(f)) continue;
+                Vector3 chest = f + Vector3.up * 1.0f, head = f + Vector3.up * 1.6f, feet = f + Vector3.up * 0.1f;
+                Vector3 vc = WorldToViewport(cam, view, chest), vh = WorldToViewport(cam, view, head), vf = WorldToViewport(cam, view, feet);
+                if (vc.z < 0.5f || vc.x < 0.06f || vc.x > 0.94f || vh.y > 0.97f || vf.y < 0.03f || vc.y < 0.05f) continue;
+                if (Physics.Linecast(eye, chest, out RaycastHit hit, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(lucy)) continue;
+                return f;
+            }
+            return Vector3.positiveInfinity;
         }
 
         /// <summary>
@@ -325,6 +477,7 @@ namespace GlorifiedBody.Automation
             {
                 Vector3 p = mouth + outward * d;
                 if (room.id == "S1") p = room.transform.position + new Vector3((room.rect.x + room.rect.z) * 0.5f, 0f, room.rect.y + 1.2f) + Vector3.up * -4f;
+                if (room.id != "S1" && Mathf.Abs(Floor(p).y - room.BaseY) > 0.3f) continue; // on a prop (round 286: the H4 exam table, 1.39 m with its back rest), not the floor
                 if (Free(p)) return Floor(p);
             }
             return Floor(mouth + outward * 1.2f);
