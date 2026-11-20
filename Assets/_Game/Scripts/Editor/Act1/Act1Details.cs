@@ -166,16 +166,58 @@ namespace GlorifiedBody.Editor.Act1
             return mesh;
         }
 
+        /// <summary>
+        /// A bellows along +z from 0 to length (radius 1): bays of the given length, each one swells out by swell between its two
+        /// ends (the rings), with fine creases round it, as the clear plastic tube of X-Men 2 (round 290). Its faces draw both sides.
+        /// </summary>
+        private static Mesh Bellows(float length, float bay, float swell)
+        {
+            string path = $"{MeshFolder}/SM_Act1_bellows_{Mathf.RoundToInt(length * 100)}_{Mathf.RoundToInt(bay * 100)}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            mesh = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(path) };
+            const int around = 48;
+            int bays = Mathf.Max(1, Mathf.RoundToInt(length / bay)), per = 8, rows = bays * per;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            for (int j = 0; j <= rows; j++)
+            {
+                float z = length * j / rows, f = (j % per) / (float)per;
+                float r = 1f + swell * Mathf.Sin(Mathf.PI * f);
+                for (int i = 0; i <= around; i++)
+                {
+                    float a = i * Mathf.PI * 2f / around;
+                    float crease = 1f + 0.012f * Mathf.Sin(a * 9f + j * 1.7f) * Mathf.Sin(Mathf.PI * f); // the film creases between the rings
+                    v.Add(new Vector3(Mathf.Cos(a) * r * crease, Mathf.Sin(a) * r * crease, z));
+                    uv.Add(new Vector2(i / (float)around * 4f, z / 1.5f));
+                }
+            }
+            for (int j = 0; j < rows; j++)
+                for (int i = 0; i < around; i++)
+                {
+                    int k = j * (around + 1) + i, k2 = k + around + 1;
+                    t.AddRange(new[] { k, k2, k + 1, k + 1, k2, k2 + 1 });
+                }
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
         private static Material Plastic()
         {
             string path = $"{Act1Art.LitFolder}/M_Act1_tube_plastic.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
-            m.SetColor("_BaseColor", new Color(0.55f, 0.62f, 0.66f, 0.1f)); // thin clear plastic: see-through, its gloss carries it
-            m.SetFloat("_Smoothness", 0.95f);
+            // Round 290 ("a true plastic material"): clear film with a cold blue cast, premultiplied (the highlights stay at a low alpha),
+            // the creases of the T52 plastic sheet as its normal map, both sides drawn.
+            m.SetColor("_BaseColor", new Color(0.7f, 0.85f, 0.95f, 0.1f));
+            m.SetFloat("_Smoothness", 0.92f);
+            var creases = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Shared/Surfaces/T_Shared_plastic_sheeting_Normal.png");
+            if (creases != null) { m.SetTexture("_BumpMap", creases); m.SetFloat("_BumpScale", 0.35f); m.EnableKeyword("_NORMALMAP"); }
             m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", 0f);
-            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_Blend", 1f);
+            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.SetFloat("_SrcBlend", (float)BlendMode.One);
             m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             m.SetFloat("_ZWrite", 0f);
             m.SetFloat("_Cull", (float)CullMode.Off);
@@ -202,20 +244,27 @@ namespace GlorifiedBody.Editor.Act1
             if (old != null) Object.DestroyImmediate(old.gameObject); // the flat shell of the first pass
             Hide(gate.gameObject, "Rib_");
             float cz = (t.Z0 + t.Z1) * 0.5f, radius = 1.4f, y = 1.3f, len = t.X1 - t.X0;
-            Material plastic = Plastic(), rib = Glow("tube_rib", new Color(0.85f, 0.9f, 0.95f), 0.6f), steel = Chrome; // the ribs read lit in the dark hall
-            Mesh tube = TubeMesh(), ring = TorusMesh(0.018f), collar = TorusMesh(0.12f);
+            Material plastic = Plastic(), rib = Glow("tube_rib", new Color(0.8f, 0.9f, 1f), 0.6f), steel = Chrome; // the ribs read lit in the dark hall
+            Mesh tube = TubeMesh(), ring = TorusMesh(0.03f), collar = TorusMesh(0.12f);
             var shell = new GameObject("Tube_Round");
             shell.transform.SetParent(gate, false);
-            MeshPiece(shell, "Tube_Skin", tube, new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, len), plastic)
+            // Round 290 (Bruno: "the tube gets a true plastic material and a true model"; hold_xmen2_cell_over_void, hold_suspended_glass_cell_tube):
+            // a bellows of clear plastic, each 0.9 m bay swelling out between two white rings, with fine creases.
+            const float bay = 0.9f;
+            MeshPiece(shell, "Tube_Skin", Bellows(len, bay, 0.07f), new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, 1f), plastic)
                 .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; // clear plastic: the gap lamps light her through it (round 286)
-            for (float x = t.X0 + 0.5f; x < t.X1; x += 0.5f)
+            int bays = Mathf.Max(1, Mathf.RoundToInt(len / bay));
+            for (int k = 0; k <= bays; k++)
+            {
+                float x = t.X0 + len * k / bays;
                 MeshPiece(shell, $"Rib_Ring_{x:0.00}", ring, new Vector3(x, y, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * radius, rib);
+            }
             // Four lamps in its crown, shown with it (no bounce baked: it comes and goes). Round 286: stronger, she shows in the tube.
             for (int k = 0; k < 4; k++)
             {
                 // A breakable lamp in the tube's crown (round 282), shown with the tube.
                 GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(shell, $"Tube_Lamp_{k}", new Vector3(Mathf.Lerp(t.X0, t.X1, (k + 0.5f) / 4f), y + radius - 0.05f, cz),
-                    new Color(0.95f, 0.97f, 1f), 10f, 130f, 6.5f, null, new Vector3(0.5f, 0.025f, 0.25f), Glow("tube_lamp", new Color(0.95f, 0.97f, 1f), 2.2f), null);
+                    new Color(0.84f, 0.92f, 1f), 10f, 130f, 6.5f, null, new Vector3(0.5f, 0.025f, 0.25f), Glow("tube_lamp", new Color(0.84f, 0.92f, 1f), 2.2f), null);
                 Medium(lamp.Lamp);
             }
             GapLamps(ht, t, cz);
@@ -228,7 +277,7 @@ namespace GlorifiedBody.Editor.Act1
             var fold = MenuLoopSetup.EnsureComponent<GlorifiedBody.Story.FlagGate>(folded);
             fold.flag = DemoHold.TubeOut;
             fold.showWhenRaised = false;
-            MeshPiece(folded, "Folded_Skin", tube, new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, 1.1f), plastic);
+            MeshPiece(folded, "Folded_Skin", Bellows(1.1f, 0.08f, 0.1f), new Vector3(t.X0, y, cz), Quaternion.LookRotation(Vector3.right), new Vector3(radius, radius, 1f), plastic);
             for (float x = t.X0 + 0.08f; x < t.X0 + 1.1f; x += 0.08f)
                 MeshPiece(folded, $"Folded_Rib_{x:0.00}", ring, new Vector3(x, y, cz), Quaternion.LookRotation(Vector3.right), Vector3.one * radius, rib);
             // The round steel door: a ring round the airlock's doorway to the tube, in the end wall of the box.
