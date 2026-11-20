@@ -736,7 +736,7 @@ namespace GlorifiedBody.Editor.Act1
             if (id == "W15" && name.StartsWith("Chair_")) return "school_chair"; // the break room: stacking chairs at the table, not office chairs
             if (id == "W15" && name == "Table") return "staff_table"; // round 293: the staff table P102a (a spartan staff kitchen), not the tablecloth table
             if (name == "Shelf") return "steel_shelves";
-            if (id == "H9" && name == "Desk") return "office_desk";
+            if (id == "H9" && name == "Desk") return "office_desk"; // round 289: H9 keeps the cubicle at its true size (round 287)
             if (id == "W16" && name.StartsWith("Rack_")) return "sample_shelf_steel"; // round 293: the steel rack P106c in the cold room
             if (id == "H7" && name == "Console_Row") return "control_console"; // round 293: the console P108b under the viewing window // round 289: H9 keeps the cubicle at its true size (round 287)
             if (id == "W9" && (name == "Desk_Lamp_Arm" || name == "Desk_Lamp_Shade")) return null; // the lamp is built whole at its base
@@ -876,6 +876,7 @@ namespace GlorifiedBody.Editor.Act1
             {
                 case "office_desk": return b.min.y + 0.75f; // the cubicle's desk top (T51 P6c note)
                 case "plain_desk": return b.max.y;
+                case "staff_table": return b.max.y;
                 case "restaurant_table": return b.max.y;
                 case "drug_cabinet": return b.max.y < 1.05f ? b.max.y : float.NaN; // a floor cabinet (H4): the pill on its top
                 case Prim + "low_table": return b.max.y;
