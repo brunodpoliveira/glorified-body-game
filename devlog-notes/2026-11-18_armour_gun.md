@@ -78,6 +78,9 @@ in the writing folder.
 
 - The right thumb misses its target by about 20 cm. It lies across the left side of the grip, low.
 - The left-hand shots of the bot (`aim_left`, `aim_left_under`) are too close for the gauntlet.
-- The sound of the pod (Bruno: a high electric buzz) is not made. The pod uses the rifle shots.
+- The sound of the pod (Bruno: a high electric buzz): MADE on 2026-11-20, PROPOSED (Bruno has not heard it). RFab sound
+  effects, 4 takes, 1,200 tokens (T50 README section 13). `PodBuzz` plays the loop `pod_buzz_rfab_1.wav` from the first
+  round of the burst to 0.12 s after the last round. Still open: EnemyGun also plays the rifle shots on each round. One
+  line in `EnemyGun.OnFired` stops them (`: shooter.WeaponKind == DummyShooter.Weapon.ArmourGuns ? null` before the rifle set).
 - The heat vents do not glow (PROPOSED in round 274).
 - The laser of the telegraph starts at the muzzle, not at the laser box (`laser` point).

@@ -74,10 +74,12 @@ namespace GlorifiedBody.Audio
             foreach (Health health in FindObjectsByType<Health>(FindObjectsSortMode.None)) Equip(health);
         }
 
-        /// <summary>Steps (and her power sounds) on a body with an animator: at a room load, and for a figure that spawns later (EnemySpawn).</summary>
+        /// <summary>Steps (and her power sounds, the pod gun's buzz) on a body with an animator: at a room load, and for a figure that spawns later (EnemySpawn).</summary>
         public static void Equip(Health health)
         {
-            if (health == null || health.GetComponent<Footsteps>() != null || health.GetComponentInChildren<Animator>() == null) return;
+            if (health == null) return;
+            PodBuzz.Equip(health.gameObject); // the armour pod gun: its high electric buzz in the burst (round 274 item 7)
+            if (health.GetComponent<Footsteps>() != null || health.GetComponentInChildren<Animator>() == null) return;
             bool lucy = health.CompareTag("Player");
             if (lucy && health.GetComponent<PowerSounds>() == null) health.gameObject.AddComponent<PowerSounds>();
             if (!lucy && !health.CompareTag("Enemy")) return;
