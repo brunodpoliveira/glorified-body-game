@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l12_till_sheet
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l12_till_sheet
+  displayName: A SHEET ON THE TILL
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a sheet on the till.
+  logText: 'MSG 1231-0547-A   0552 31 DEC FROM: STATE COMMUNICATIONS CENTER TO: ALL
+    UNITS. ALL GUARD CHECKPOINTS, CITY AND COUNTY. SUBJECT: ARMED AND DANGEROUS.
+    SOUGHT IN CONNECTION WITH [N] DEATHS AT WINWOOD READE MEMORIAL, NIGHT OF 30-31
+    DEC. NAME: DE HOMEM-CRISTO, L. AGE 20. DESCRIPTION: FEMALE. APPROX 5 FT 7 IN.
+    SLIM BUILD. VERY PALE SKIN. LONG CURLY LIGHT BLONDE HAIR. TATTOO: GOLD COLORED,
+    THIN BRANCHING LINES. ON NECK, ELBOWS, WRISTS, KNEES. CLOTHING: EARLIER IN THE
+    NIGHT IN HOSPITAL SECURITY UNIFORM, GRAY-BLUE, GRAY VEST WITH WHITE REFLECTIVE
+    BANDS. LAST SEEN IN WHITE ONE-PIECE BODYSUIT. LAST KNOWN DIRECTION: OUT OF WINWOOD
+    READE MEMORIAL BY THE PARKING LOT, TOWARD THE RIVER ROAD. NOTE: HAS LIKELY CHANGED
+    CLOTHING AND COVERED FACE. CAUTION: DO NOT APPROACH. REPORT ANY SIGHTING TO CENTER.'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []

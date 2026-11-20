@@ -184,7 +184,7 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>The soldiers after the fireteam of G2 (TeamReinforcement): it needs both rooms, so it comes after them.</summary>
-        private static void Reinforcement(Dictionary<string, DemoRoom> rooms)
+        internal static void Reinforcement(Dictionary<string, DemoRoom> rooms)
         {
             GameObject watcher = MenuLoopSetup.EnsureChild(rooms["G2"].Story, "Team_Reinforcement");
             TeamReinforcement reinforcement = MenuLoopSetup.EnsureComponent<TeamReinforcement>(watcher);

@@ -30,7 +30,10 @@ namespace GlorifiedBody.Tests.PlayMode
     {
         private const string World = "Act1";
         private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9",
-            "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1" };
+            "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
+            // Round 295 (CANON: "act1 dot unity to point towards the whole level"): floor 1, sector C, the brain, the car park, the coda.
+            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16",
+            "G17", "G17b", "G18", "G19", "U1", "B1", "B2", "X1", "R1", "R2", "R3" };
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -55,7 +58,7 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TheSlice_LoadsOnce_EveryRoom_ItsCamerasFrameItsFloor_AndItsNeighboursExist()
         {
             yield return LoadWorld();
-            Assert.AreEqual(Rooms.Length, GlorifiedBody.Rooms.Room.All.Count, "the rooms of floor 2 and the stair");
+            Assert.AreEqual(Rooms.Length, GlorifiedBody.Rooms.Room.All.Count, "every room of the whole level (round 295)");
             Assert.AreEqual(1, GameObject.FindGameObjectsWithTag("Player").Length, "one Lucy");
             Assert.AreEqual(0, GlorifiedBody.Enemy.EnemySpawn.Missing, "every figure's prefab is there");
             var failures = new List<string>();
@@ -85,7 +88,7 @@ namespace GlorifiedBody.Tests.PlayMode
             int solid = 1 << LayerMask.NameToLayer("Default");
             var failures = new List<string>();
             foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None))
-                if (cam.followPlayerYaw && cam.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null)
+                if (cam.followPlayerYaw && cam.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null && cam.name != "Cam_B1_eye") // the brain's eye turns (CANON, as DemoTests)
                     failures.Add($"{cam.name} turns to follow her: no camera moves in play");
             List<CameraZone> zones = UnityEngine.Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None)
                 .Where(z => z.isActiveAndEnabled && z.fixedCamera != null && z.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null).ToList();
@@ -146,6 +149,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 Vector3 p = cam.transform.position;
                 if (p.y <= TallThing) continue;
                 Collider[] under = Physics.OverlapBox(new Vector3(p.x, (p.y + TallThing) * 0.5f, p.z), new Vector3(0.15f, (p.y - TallThing) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+                under = under.Where(c => c.GetComponentInParent<GlassDoor>() == null && c.GetComponentInParent<FireDoor>() == null).ToArray(); // a door leaf moves (round 295: the booth door slid open under H4's lens)
                 if (under.Length > 0) failures.Add($"{cam.name} at {p}: over {string.Join(", ", under.Select(c => c.name))}");
             }
             Assert.IsEmpty(failures, "a cell camera over a tall thing hides what stands next to it");
@@ -159,6 +163,7 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (FireDoor d in UnityEngine.Object.FindObjectsByType<FireDoor>(FindObjectsSortMode.None)) d.Open("test", true);
             foreach (LockedDoor d in UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None)) d.Open(true);
             foreach (GlassDoor d in UnityEngine.Object.FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) d.Open(true);
+            StoryFlags.Raise("sector_c_released"); // the sheeted door G5 to U1 (DemoPublic.Released, round 295)
             for (int i = 0; i < 10; i++) yield return null; // the carving follows the leaves
             var failures = new List<string>();
             float total = 0f;
@@ -172,6 +177,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 Vector3 mouth = a.transform.position + door.mouth;
                 Vector3 p = mouth - door.outward * 1.2f, q = mouth + door.outward * 1.2f;
                 if (to == "S1") q = b.transform.position + new Vector3((b.rect.x + b.rect.z) * 0.5f, -4f, b.rect.y + 1.2f);
+                if (from == "S1") p = a.transform.position + new Vector3((a.rect.x + a.rect.z) * 0.5f, -4f, a.rect.y + 1.2f); // the foot of the stair (round 295)
                 if (!NavMesh.SamplePosition(p, out NavMeshHit hp, 1.5f, NavMesh.AllAreas) || !NavMesh.SamplePosition(q, out NavMeshHit hq, 1.5f, NavMesh.AllAreas))
                 { failures.Add($"{from} to {to}: no NavMesh at the doorway {mouth}"); continue; }
                 var path = new NavMeshPath();

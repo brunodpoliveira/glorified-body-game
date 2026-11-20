@@ -31,7 +31,8 @@ namespace GlorifiedBody.Automation
     [DefaultExecutionOrder(-1000)]
     public class Act1Playthrough : MonoBehaviour
     {
-        public const string Scene = "Act1";
+        /// <summary>The scene it walks: the level of the run (round 295: Act1 the whole level, Act1_Ward the ward slice), else Act1.</summary>
+        public static string Scene => !string.IsNullOrEmpty(BotArgs.Level) && BotArgs.Level.StartsWith("Act1") ? BotArgs.Level : "Act1";
         public const int ShotWidth = 1920, ShotHeight = 1080;
 
         /// <summary>The main way of the slice, then the code loop, then down (DEMO_PLAN §5.0, §5.1; map v3 LOOPS).</summary>
@@ -39,6 +40,7 @@ namespace GlorifiedBody.Automation
         {
             "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12",
             "W13", "W10", "W9", "W5", "W2", "W14", "W2", "W5", "W9", "W12", "S1",
+            "G1", "G2", "G5", "G9", "G5", "U1", // round 295: the whole level goes on down the stair (DemoTests.MainWay)
         };
 
         [Serializable]
@@ -126,6 +128,16 @@ namespace GlorifiedBody.Automation
                     && FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None).All(a => a.transform == lucy || a.transform.IsChildOf(lucy)),
                     $"active={GlorifiedBody.Story.Act1WalkMode.Active} figures off={GlorifiedBody.Story.Act1WalkMode.Figures} scripts off={GlorifiedBody.Story.Act1WalkMode.Scripts} doors open={GlorifiedBody.Story.Act1WalkMode.Doors} cutscene={GlorifiedBody.Story.CutscenePlayer.IsPlaying} held={held} room={RoomTracker.CurrentId}");
                 way = DoorTour("H1");
+                // Round 295: the rooms no doorway reaches from H1 (the brain sector, the car park, the coda: the game travels there by a
+                // card or a cutscene) are islands: the bot jumps into each ("@id", a teleport) and tours its doorways from there.
+                var reached = new HashSet<string>(way);
+                foreach (Room island in Room.All.OrderBy(r => r.id, StringComparer.Ordinal))
+                {
+                    if (reached.Contains(island.id) || island.id == "HT") continue;
+                    string[] more = DoorTour(island.id);
+                    way = way.Concat(new[] { "@" + island.id }).Concat(more.Skip(1)).ToArray();
+                    foreach (string id in more) reached.Add(id);
+                }
                 Record("walk_route", true, $"{way.Length - 1} legs: {string.Join(" ", way)}");
             }
             else
@@ -155,7 +167,19 @@ namespace GlorifiedBody.Automation
             int legsOk = 0;
             for (int i = 1; i < way.Length; i++)
             {
-                string from = way[i - 1], to = way[i];
+                string from = way[i - 1].TrimStart('@'), to = way[i];
+                if (to.StartsWith("@"))
+                {
+                    // An island (round 295): a jump into it, not a walk.
+                    Room island = Room.Of(to.Substring(1));
+                    Vector3 at = island != null ? FreePointIn(island, new Bounds(island.Centre, new Vector3(100f, 10f, 100f))) : lucy.position;
+                    if (island != null) tank.Teleport(at, lucy.eulerAngles.y);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    bool jumped = island != null && RoomTracker.CurrentId == island.id;
+                    if (jumped) legsOk++;
+                    Record($"leg_{i:00}_jump_{to.Substring(1)}", jumped, $"a jump to the island {to.Substring(1)}, room {RoomTracker.CurrentId}");
+                    continue;
+                }
                 Room a = Room.Of(from), b = Room.Of(to);
                 if (a == null || b == null) { Record($"leg_{i:00}_{from}_{to}", false, "no such room"); continue; }
                 if (a.exits.All(e => e.to != to)) { Record($"leg_{i:00}_{from}_{to}", false, "no doorway"); continue; }
@@ -169,6 +193,12 @@ namespace GlorifiedBody.Automation
                 List<Vector3> route = straight
                     ? new List<Vector3> { a.transform.position + door.mouth - door.outward * 0.6f, mouth + door.outward * 0.6f, goal }
                     : Route(start, mouth, door.outward, goal);
+                if (route == null && !straight)
+                {
+                    // A loose thing stands in the way of the goal (the riser crates of G16, round 295): a goal just past the doorway.
+                    goal = Floor(mouth + door.outward * 0.8f);
+                    route = Route(start, mouth, door.outward, goal);
+                }
                 if (route == null) { Record($"leg_{i:00}_{from}_{to}", false, $"no NavMesh path from {start} to {goal}"); continue; }
                 foreach (Vector3 corner in route)
                 {
@@ -218,7 +248,7 @@ namespace GlorifiedBody.Automation
                     yield return new WaitForSecondsRealtime(0.3f);
                 }
             }
-            Record("the_walk", legsOk == way.Length - 1, $"{legsOk} of {way.Length - 1} legs on foot, {metres:0} m, {seconds:0} s, {way.Distinct().Count()} rooms");
+            Record("the_walk", legsOk == way.Length - 1, $"{legsOk} of {way.Length - 1} legs on foot, {metres:0} m, {seconds:0} s, {way.Select(w => w.TrimStart('@')).Distinct().Count()} rooms");
             if (IsWalk)
             {
                 pad.ReleaseAll();

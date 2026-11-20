@@ -60,6 +60,15 @@ namespace GlorifiedBody.Editor.Act1
             { "frost_panel", 2.4f },   // 4 panels of 60 cm (round 294)
             { "frost_floor", 3.0f },   // the clear patches repeat less at 3 m
             { "frost_steel", 1.6f },   // 2 x 2 plates of 80 cm
+            { "granite_black", 2.0f },
+            { "granite_studs", 2.4f },
+            { "stone_block", 1.6f },
+            { "raised_floor", 1.2f },
+            { "brain_flesh", 3.0f },
+            { "asphalt", 3.0f },
+            { "snow_frost", 3.0f },
+            { "concrete_floor", 2.4f },
+            { "plastic_sheeting", 2.0f }, // round 295: the rooms below the stair
         };
 
         /// <summary>The surfaces of a room: wall, floor, ceiling (texture things), their tints, the light.</summary>
@@ -143,6 +152,67 @@ namespace GlorifiedBody.Editor.Act1
                     return new Look { Wall = "painted_plaster", Floor = "foam_mats", Ceiling = "board_concrete", Light = Warm, Intensity = 14f, CeilingTint = new Color(0.75f, 0.75f, 0.75f) };
                 case "W16":
                     return new Look { Wall = "frost_panel", Floor = "frost_floor", Ceiling = "white_panel", WallTint = new Color(0.9f, 0.96f, 1f), FloorTint = new Color(0.86f, 0.92f, 1f), Light = new Color(0.78f, 0.88f, 1f), Intensity = 12f }; // round 294: the frost of N25 to N27
+                // Round 295: the rooms below the stair, from the level manifest (T52 picks, production/level_manifest.tsv). A surface with no T52
+                // pick takes a STAND-IN (marked so here and in the manifest) until Bruno picks one (sweep item 28). The light: clean and bright
+                // (round 290, item 11), warm in the public rooms (G5, CANON round 83), cool in the staff and service rooms.
+                case "G1": // the stair landing: black granite (R3); the ceiling STAND-IN black panel
+                    return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 12f, Spacing = 3.5f };
+                case "G2": // the concourse: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel
+                    return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
+                case "G3": // the donor wall: black granite (R3); the ceiling STAND-IN black panel
+                    return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = new Color(0.94f, 0.9f, 1f), Intensity = 12f, Spacing = 3.5f };
+                case "G4": // the chapel: dark stone blocks (N14), granite floor (R3); the ceiling STAND-IN black panel
+                    return new Look { Wall = "stone_block", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 11f, Spacing = 4f };
+                case "G5": // the reception hall: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel; warm (CANON round 83)
+                    return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
+                case "G13b": // the main entrance: no T52 pick, STAND-INS from the public rooms (granite, stud panels, black panel)
+                    return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 14f, Spacing = 4f };
+                case "G7": // the family rooms: painted plaster (N8); the floor STAND-IN felt, the ceiling STAND-IN ceiling tile
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(1f, 0.95f, 0.86f), FloorTint = new Color(0.72f, 0.66f, 0.6f), Light = Warm, Intensity = 11f };
+                case "G13": // the admissions office: felt, warm (N1), plaster (N8), the black grid (R2)
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_grid", WallTint = new Color(0.94f, 0.94f, 0.9f), FloorTint = new Color(0.78f, 0.68f, 0.58f), Intensity = 12f };
+                case "G6": // the public bathrooms: black glazed tile (R1); the ceiling STAND-IN ceiling tile
+                    return new Look { Wall = "tile_black", Floor = "tile_black", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.96f, 1f), Intensity = 12f };
+                case "G8": // offices and records: felt, warm (N1), plaster (N8); the ceiling STAND-IN ceiling tile
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(0.9f, 0.92f, 0.86f), FloorTint = new Color(0.78f, 0.68f, 0.58f), Intensity = 12f };
+                case "G11": // the staff break room: plaster (N8), the black grid (R2); the floor STAND-IN vinyl
+                    return new Look { Wall = "painted_plaster", Floor = "vinyl_speckle", Ceiling = "ceiling_grid", WallTint = new Color(0.86f, 0.9f, 0.84f), FloorTint = new Color(0.8f, 0.82f, 0.86f), Intensity = 12f };
+                case "G15": // the staff toilets: black glazed tile (R1); the ceiling STAND-IN ceiling tile
+                    return new Look { Wall = "tile_black", Floor = "tile_black", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.96f, 1f), Intensity = 12f };
+                case "G9": // the security office: felt, warm (N1), plaster (N8); the ceiling STAND-IN ceiling tile. The dark room (DemoDark): its lamps light LitLayer only (Act1Lower)
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(0.78f, 0.8f, 0.86f), FloorTint = new Color(0.62f, 0.6f, 0.62f), Intensity = 11f };
+                case "G9b": // the comms closet: the server floor tiles (N16), plaster (N8); the ceiling STAND-IN ceiling tile. The dark room, as G9
+                    return new Look { Wall = "painted_plaster", Floor = "raised_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.7f, 0.72f, 0.82f), Light = new Color(0.86f, 0.9f, 1f), Intensity = 11f };
+                case "G10": // the staff cafeteria: terrazzo, tinted (N2), plaster (N8), the black grid (R2)
+                    return new Look { Wall = "painted_plaster", Floor = "terrazzo", Ceiling = "ceiling_grid", WallTint = new Color(0.8f, 0.82f, 0.92f), FloorTint = new Color(0.82f, 0.82f, 0.86f), Intensity = 13f };
+                case "G12": // the conference room: felt, warm (N1), plaster (N8); the ceiling STAND-IN black panel; warm (the banker's lamps)
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "black_panel", WallTint = new Color(0.62f, 0.56f, 0.5f), FloorTint = new Color(0.7f, 0.6f, 0.5f), Light = Warm, Intensity = 10f };
+                case "G18": // the Dining Hall: terrazzo (N2), matte black panels (N6), the hexagon skylights in cast concrete (R7)
+                    return new Look { Wall = "black_panel", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.9f, 0.9f, 0.92f), Light = new Color(0.96f, 0.94f, 1f), Intensity = 16f, Spacing = 4.5f };
+                case "G19": // the kitchen: white glazed tile (N12), red-brown quarry tile (N13); the ceiling STAND-IN ceiling tile
+                    return new Look { Wall = "tile_white", Floor = "quarry_tile", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.97f, 1f), Intensity = 14f };
+                case "G17b": // facilities: painted block (N3), raw screed (N4); the ceiling STAND-IN cast concrete
+                    return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.86f, 0.88f, 0.86f), Intensity = 11f };
+                case "G17": // the server room: the server floor tiles (N16), painted block (N3); the ceiling STAND-IN cast concrete
+                    return new Look { Wall = "concrete_block", Floor = "raised_floor", Ceiling = "panel_concrete", WallTint = new Color(0.82f, 0.84f, 0.88f), Light = new Color(0.9f, 0.94f, 1f), Intensity = 12f };
+                case "G14": // the builders' storage: bare block (N3), raw screed (N4); the ceiling STAND-IN cast concrete
+                    return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.62f, 0.62f, 0.62f), Light = new Color(1f, 0.94f, 0.82f), Intensity = 10f };
+                case "G16": // the riser room: grating (N15), bare block (N3); the ceiling STAND-IN cast concrete
+                    return new Look { Wall = "concrete_block", Floor = "steel_grating", Ceiling = "panel_concrete", WallTint = new Color(0.66f, 0.66f, 0.66f), Intensity = 10f };
+                case "U1": // sector C: bare dark block (N3), raw screed (N4), cast concrete panels (R7); the work lights warm
+                    return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Light = new Color(1f, 0.93f, 0.8f), Intensity = 10f, Spacing = 4.5f };
+                case "B1": // the brain sector: brain flesh (N18, 3 m to a tile); the floor and ceiling STAND-INS brain flesh too
+                    return new Look { Wall = "brain_flesh", Floor = "brain_flesh", Ceiling = "brain_flesh", FloorTint = new Color(0.7f, 0.62f, 0.62f), CeilingTint = new Color(0.6f, 0.52f, 0.52f), Light = new Color(1f, 0.9f, 0.86f), Intensity = 10f, Spacing = 5f };
+                case "B2": // the builders' door: bare block (N3, PROPOSED); the floor STAND-IN screed, the ceiling STAND-IN cast concrete
+                    return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Intensity = 10f };
+                case "X1": // the car park: asphalt (R8); the walls STAND-IN cast concrete, the open roof STAND-IN black panel (the night)
+                    return new Look { Wall = "panel_concrete", Floor = "asphalt", Ceiling = "black_panel", CeilingTint = new Color(0.08f, 0.09f, 0.11f), Light = new Color(1f, 0.82f, 0.56f), Intensity = 12f, Spacing = 6f };
+                case "R1": // the GALLOP shop (T52 §3.10): white glazed tile, cream plaster, the white steel soffit
+                    return new Look { Wall = "painted_plaster", Floor = "tile_white", Ceiling = "white_panel", WallTint = new Color(0.98f, 0.95f, 0.84f), Light = new Color(0.96f, 0.98f, 1f), Intensity = 15f };
+                case "R2": // the service bay (T52 §3.10): raw screed, concrete block
+                    return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.86f, 0.86f, 0.84f), Intensity = 13f };
+                case "R3": // the toll yard (T52 §3.10): asphalt, the snow and frost (N19); the walls STAND-IN cast concrete, the open roof STAND-IN the night
+                    return new Look { Wall = "panel_concrete", Floor = "snow_frost", Ceiling = "black_panel", CeilingTint = new Color(0.08f, 0.09f, 0.11f), Light = new Color(1f, 0.84f, 0.6f), Intensity = 12f, Spacing = 5f };
                 default:
                     return new Look { Spacing = 4.5f }; // the ward: square panels in the grid (W02, P01); round 285: fewer for the greybox sizes
             }
@@ -157,7 +227,51 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The base light of the level (round 290): neutral, a little cool. The walk mode uses the same.</summary>
         public static readonly Color Act1Ambient = new Color(0.2f, 0.2f, 0.215f);
 
-        public static void Dress(GameObject world, Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> stretched)
+        /// <summary>The logs of a build (the size report, the moves, the changes): cleared once at the start (round 295: two dress passes).</summary>
+        /// <summary>The name start of the report files of this build ("" the whole level, "ward_" the ward slice: round 295, one run builds both).</summary>
+        public static string ReportTag = "";
+
+        public static void Begin()
+        {
+            SizeLog.Clear(); Moves.Clear(); Changes.Clear();
+            casings.Clear();
+            missingAll.Clear();
+        }
+
+        private static readonly HashSet<string> casings = new HashSet<string>();
+        private static readonly Dictionary<string, List<string>> missingAll = new Dictionary<string, List<string>>();
+
+        /// <summary>
+        /// The surfaces, the props, the lamps and the probes of each room, then the colliders of their props. Round 295: the rooms below
+        /// the stair run this at their plan place, before they move down (every piece is placed in world metres from the room's rect).
+        /// </summary>
+        public static void DressRooms(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> stretched)
+        {
+            Directory.CreateDirectory(LitFolder);
+            int faces = 0, models = 0, lights = 0, lit = 0;
+            foreach (KeyValuePair<string, DemoRoom> pair in rooms.OrderBy(p => p.Key, System.StringComparer.Ordinal))
+            {
+                string id = pair.Key;
+                DemoRoom r = pair.Value;
+                RoomSpec s = stretched[id];
+                Look look = LookOf(id);
+                GameObject surfaces = MenuLoopSetup.EnsureChild(r.Room, "[Surfaces]");
+                if (id == "HT") faces += Tube(r, s, surfaces);
+                else faces += Shell(r, s, look, surfaces, stretched, casings);
+                lit += Relight(r.Root);
+                models += Props(r, id, missingAll);
+                Pills(r, id);
+                lights += Lights(r, s, look);
+                Probes(r, s);
+                Reflection(r, s);
+            }
+            Debug.Log($"[Act1Art] dressed {rooms.Count} rooms ({string.Join(" ", rooms.Keys.OrderBy(k => k, System.StringComparer.Ordinal))}): {faces} faces, {models} prop models, {lights} lights, {lit} greybox materials lit");
+        }
+
+        /// <summary>The colliders of the props of these rooms (round 290), at their place now.</summary>
+        public static int SolidProps(Dictionary<string, DemoRoom> rooms) => Colliders(rooms);
+
+        public static void Dress(GameObject world, Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> stretched, Dictionary<string, DemoRoom> lower = null)
         {
             Directory.CreateDirectory(LitFolder);
             // The light of the level: no sun indoors, the ambient near black (the standing pick).
@@ -173,28 +287,11 @@ namespace GlorifiedBody.Editor.Act1
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;
 
-            SizeLog.Clear(); Moves.Clear(); Changes.Clear();
-            var casings = new HashSet<string>();
             int faces = 0, models = 0, lights = 0, lit = 0;
-            var missing = new Dictionary<string, List<string>>();
-            foreach (KeyValuePair<string, DemoRoom> pair in rooms.OrderBy(p => p.Key, System.StringComparer.Ordinal))
-            {
-                string id = pair.Key;
-                DemoRoom r = pair.Value;
-                RoomSpec s = stretched[id];
-                Look look = LookOf(id);
-                GameObject surfaces = MenuLoopSetup.EnsureChild(r.Room, "[Surfaces]");
-                if (id == "HT") faces += Tube(r, s, surfaces);
-                else faces += Shell(r, s, look, surfaces, stretched, casings);
-                lit += Relight(r.Root);
-                models += Props(r, id, missing);
-                Pills(r, id);
-                lights += Lights(r, s, look);
-                Probes(r, s);
-                Reflection(r, s);
-            }
+            var missing = missingAll;
+            DressRooms(rooms, stretched);
             Act1Details.Build(rooms, stretched); // the concepts and their notes (round 277)
-            Act1Unique.Build(rooms); // the T54 unique props (round 283)
+            Act1Unique.Build(lower == null ? rooms : rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // the T54 unique props (round 283); round 295: the save machines and sign plates below the stair too
             Act1Details.FramePlate(rooms); // round 290, phase 2: the words on the frame Act1Unique just made
             if (rooms.TryGetValue("W14", out DemoRoom w14)) DayRoom(w14, stretched["W14"]);
             if (rooms.TryGetValue("W4", out DemoRoom w4)) Mirror(w4, stretched["W4"]);
@@ -205,7 +302,7 @@ namespace GlorifiedBody.Editor.Act1
             foreach (KeyValuePair<string, List<string>> m in missing.OrderBy(p => p.Key, System.StringComparer.Ordinal))
                 Debug.Log($"[Act1Art] {m.Key}: boxes with no model: {string.Join(", ", m.Value.Distinct())}");
             Debug.Log($"[Act1Art] dressed: {faces} faces, {models} prop models, {lights} lights, {lit} greybox materials lit, {solid} props made solid");
-            WriteSizeReport(rooms);
+            WriteSizeReport(lower == null ? rooms : rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value));
             // Round 282: every visible fixture is a breakable lamp. The lights that are not, and where they are.
             var plain = world.GetComponentsInChildren<Light>(true).Where(l => l.GetComponentInParent<GlorifiedBody.Destruction.BreakableLight>(true) == null).ToList();
             int breakable = world.GetComponentsInChildren<GlorifiedBody.Destruction.BreakableLight>(true).Length;
@@ -234,9 +331,9 @@ namespace GlorifiedBody.Editor.Act1
                 }
             string dir = Act1Audit.RunDir();
             Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "act1_sizes.tsv"), "room\tobject\tmodel\teven scale\tsize (x y z, m)\treal size\theight / Lucy 1.70\tverdict\n" + string.Join("\n", SizeLog.OrderBy(l => l, System.StringComparer.Ordinal)) + "\n");
-            File.WriteAllText(Path.Combine(dir, "act1_moves.tsv"), "room\tobject\tthing\tmove\n" + string.Join("\n", Moves) + "\n");
-            File.WriteAllText(Path.Combine(dir, "act1_changes.tsv"), "room\tobject\tchange\n" + string.Join("\n", Changes.Distinct()) + "\n");
+            File.WriteAllText(Path.Combine(dir, ReportTag + "act1_sizes.tsv"), "room\tobject\tmodel\teven scale\tsize (x y z, m)\treal size\theight / Lucy 1.70\tverdict\n" + string.Join("\n", SizeLog.OrderBy(l => l, System.StringComparer.Ordinal)) + "\n");
+            File.WriteAllText(Path.Combine(dir, ReportTag + "act1_moves.tsv"), "room\tobject\tthing\tmove\n" + string.Join("\n", Moves) + "\n");
+            File.WriteAllText(Path.Combine(dir, ReportTag + "act1_changes.tsv"), "room\tobject\tchange\n" + string.Join("\n", Changes.Distinct()) + "\n");
             Debug.Log($"[Act1Art] true sizes: {SizeLog.Count} props checked, {SizeLog.Count(l => l.EndsWith("\tOK"))} OK, {SizeLog.Count(l => !l.EndsWith("\tOK"))} to check; {Moves.Count} moves; {Changes.Distinct().Count()} changes (act1_sizes.tsv, act1_moves.tsv, act1_changes.tsv in {dir})");
             foreach (string l in SizeLog.Where(l => !l.EndsWith("\tOK"))) Debug.Log("[Act1Art] size to check: " + l);
         }
@@ -658,6 +755,16 @@ namespace GlorifiedBody.Editor.Act1
             { "Small_Chair", "school_chair" }, { "Spare_Small_Chair", "school_chair" }, { "Sink", "sink" }, { "Cot", "mattress" },
             { "Radio", "radio" }, { "Radio_Antenna", null }, { "Desk_Lamp_Base", "desk_lamp" }, { "Padded_Dummy", "padded_dummy" },
             { "Kettle_Shelf", "steel_shelves" },
+            // Round 295: the rooms below the stair (the level manifest: "box; model ready"). Each stock model at its true size (round 286).
+            { "Planter", "planter" }, { "Altar", "chapel_altar" }, { "Waiting_Chairs", "waiting_seats" }, { "Corkboard", "corkboard" }, { "Lockers", "lockers" },
+            { "Monitor", "monitor" }, { "Clerk_Monitor", "monitor" }, { "Copier", "floor_copier" }, { "Security_Chair", "office_chair" },
+            { "Server_Rack", "server_rack" }, { "Halon_Cylinder", "gas_cylinder" }, { "Archive_Boxes", "archive_boxes" },
+            { "Banquette", "banquette" }, { "Dining_Table", "restaurant_table" }, { "Table_Side", "restaurant_table" }, { "Host_Stand", "host_stand" },
+            { "Range", "range" }, { "Pass", "prep_table" }, { "Office_Desk", "plain_desk" }, { "Hot_Counter", "prep_table" }, { "Side_Counter", "prep_table" },
+            { "Desktop_Tree", "desktop_tree" }, { "Foil_Tray", "foil_tray" }, { "Pizza_Boxes", "pizza_box" }, { "Flip_Chart", "flip_chart" },
+            { "Cement_Mixer", "cement_mixer" }, { "Ladder", "step_ladder" }, { "Work_Light", "work_light" }, { "Pallet", "pallet" }, { "Bucket", "mop_bucket" },
+            { "Booth", "toll_booth" }, { "Till", "till" }, { "Lamp_Base", "banker_lamp" }, { "Trolley", "medical_cart" }, { "Car_On_Lift", "car_hatchback" },
+            { "Car_Human", "gt_coupe" },
         };
 
         /// <summary>The mark of a thing built from primitives (Act1Primitives), not a stock model.</summary>
@@ -726,6 +833,26 @@ namespace GlorifiedBody.Editor.Act1
             { "control_console", ("control console desk: 0.85 to 1.0 m", 0.85f, 1.0f) },
             { "guard_station", ("guard station with its monitor: 1.4 to 1.5 m", 1.4f, 1.5f) },
             { "save_machine", ("save machine (T54): 1.1 m", 1.0f, 1.3f) },
+            // Round 295: the rooms below the stair.
+            { "planter", ("planter with a trimmed tree (T54): 1.2 to 2.2 m", 1.2f, 2.2f) },
+            { "chapel_altar", ("altar block on its round steps (T54): 0.9 to 1.3 m", 0.9f, 1.3f) },
+            { "banquette", ("restaurant banquette: the back 0.9 to 1.2 m", 0.85f, 1.25f) },
+            { "host_stand", ("host stand: 1.1 to 1.3 m", 1.05f, 1.3f) },
+            { "range", ("kitchen range: 0.85 to 1.6 m with its hood rail", 0.85f, 1.6f) },
+            { "conference_table", ("conference table: the top at 0.75 m", 0.72f, 0.8f) },
+            { "cafeteria_table", ("cafeteria table: the top at 0.75 m", 0.72f, 0.8f) },
+            { "step_ladder", ("step ladder: 1.5 to 2.2 m", 1.4f, 2.2f) },
+            { "work_light", ("work light on a stand: 1.2 to 2.0 m", 1.0f, 2.1f) },
+            { "cement_mixer", ("cement mixer: 1.2 to 1.6 m", 1.1f, 1.6f) },
+            { "toll_booth", ("toll booth: 2.4 to 3.0 m", 2.3f, 3.1f) },
+            { "gt_coupe", ("sports coupe: 1.2 to 1.4 m", 1.15f, 1.45f) },
+            { "car_sedan", ("sedan: 1.4 to 1.5 m", 1.35f, 1.55f) }, { "car_wagon", ("estate car: 1.4 to 1.6 m", 1.35f, 1.6f) },
+            { "car_hatchback", ("hatchback: 1.4 to 1.55 m", 1.35f, 1.6f) }, { "car_compact", ("compact car: 1.4 to 1.6 m", 1.35f, 1.65f) },
+            { "car_suv", ("SUV: 1.6 to 1.9 m", 1.55f, 1.95f) },
+            { "shop_shelf", ("shop shelf: 1.4 to 2.0 m", 1.3f, 2.0f) },
+            { "till", ("till on a counter: 0.2 to 0.45 m", 0.15f, 0.5f) },
+            { "gas_cylinder", ("gas cylinder: 1.2 to 1.7 m", 1.1f, 1.7f) },
+            { "server_rack", ("server rack: 1.8 to 2.2 m", 1.7f, 2.2f) },
             { "restraint_frame", ("restraint frame (T54): 1.8 m, Lucy 1.70 m in it", 1.75f, 2.0f) },
         };
 
@@ -744,6 +871,26 @@ namespace GlorifiedBody.Editor.Act1
             if (id == "W16" && name.StartsWith("Rack_")) return "sample_shelf_steel"; // round 293: the steel rack P106c in the cold room
             if (id == "H7" && name == "Console_Row") return "control_console"; // round 293: the console P108b under the viewing window // round 289: H9 keeps the cubicle at its true size (round 287)
             if (id == "W9" && (name == "Desk_Lamp_Arm" || name == "Desk_Lamp_Shade")) return null; // the lamp is built whole at its base
+            // Round 295: the rooms below the stair.
+            if (id == "G12" && (name.StartsWith("Lamp_Post") || name.StartsWith("Lamp_Shade"))) return null; // the banker's lamp P98b is whole at its base
+            if ((id == "G10" || id == "G11") && name.StartsWith("Chair")) return "school_chair"; // the staff rooms: stacking chairs
+            if (id == "G10" && name.StartsWith("Table")) return "cafeteria_table";
+            if (id == "G11" && name == "Table") return "cafeteria_table";
+            if (id == "G12" && name == "Table") return "conference_table";
+            if (id == "G7" && name == "Screen_Program_Table") return "plain_desk";
+            if (id == "G7" && name == "Table") return "cafeteria_table";
+            if (id == "G9b" && name.StartsWith("Rack_") && !name.StartsWith("Rack_Led")) return "server_rack";
+            if (id == "R1" && name.StartsWith("Shelf")) return "shop_shelf";
+            if ((id == "G6" || id == "G15" || id == "G11") && name.StartsWith("Sink")) return null; // the scrub sink P28a (1.2 m) blocks the way between the stalls at its true size: a question for Bruno (round 287, rule 4)
+            if (id == "G13" && name == "Counter") return null; // the admissions counter: a built shape (no stock model fits, the manifest)
+            if (id == "R1" && name == "Counter") return null; // the shop counter carries the till: a built shape
+            if (id == "X1" && (name.StartsWith("Car_North") || name.StartsWith("Car_West")))
+            {
+                string[] cars = { "car_sedan", "car_wagon", "car_hatchback", "car_compact", "car_suv" };
+                int k = 0;
+                foreach (char ch in name) k = (k * 31 + ch) & 0x7fffffff;
+                return cars[k % cars.Length]; // the rows of parked cars: the five stock cars, mixed
+            }
             for (string type = name; ; type = type.Substring(0, type.LastIndexOf('_')))
             {
                 if (Models.TryGetValue(type, out string thing)) return thing;

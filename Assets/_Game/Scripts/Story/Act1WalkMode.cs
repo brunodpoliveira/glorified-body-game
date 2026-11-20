@@ -38,7 +38,7 @@ namespace GlorifiedBody.Story
 
         private static void OnLoaded(Scene scene, LoadSceneMode mode)
         {
-            Active = Requested && scene.name == Scene;
+            Active = Requested && scene.name.StartsWith(Scene); // round 295: the whole level (Act1) and the ward slice (Act1_Ward)
             if (!Active) return;
             Requested = false;
             Apply(scene);
@@ -76,6 +76,10 @@ namespace GlorifiedBody.Story
             foreach (GlorifiedBody.Interaction.FireDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open("walk", true); Doors++; }
             foreach (GlorifiedBody.Interaction.LockedDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.LockedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); Doors++; }
             foreach (GlorifiedBody.Interaction.GlassDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.GlassDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); Doors++; }
+            // Round 295: the gates of the puzzles below the stair stand open in the walk (the sheet of sector C, the shutter of the service
+            // bay, the wall of the brain sector that tears open at its death).
+            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if ((t.name == "Gate_Sheeting" || t.name == "Gate_Shutter" || t.name == "Exit_Leaf") && t.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null) { t.gameObject.SetActive(false); Doors++; }
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             if (lucy != null) lucy.GetComponentInChildren<GlorifiedBody.Core.Health>()?.SetInvulnerable(true);
             var review = new GameObject("[Act1WalkReview]");

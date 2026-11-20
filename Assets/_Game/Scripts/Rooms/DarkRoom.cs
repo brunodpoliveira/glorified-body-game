@@ -36,6 +36,8 @@ namespace GlorifiedBody.Rooms
 
         private Room room;
         private readonly List<Renderer> shell = new List<Renderer>();
+        /// <summary>The ceiling lamps of the real level (Act1, round 295: BreakableLight under "[Lights]") that go out with the room.</summary>
+        private readonly List<GameObject> lamps = new List<GameObject>();
         private readonly HashSet<GameObject> figuresInside = new HashSet<GameObject>();
         private float nextCheck;
 
@@ -80,6 +82,14 @@ namespace GlorifiedBody.Rooms
                 foreach (Renderer w in t.GetComponentsInChildren<Renderer>(true))
                     if ((w.name.StartsWith("Wall_") || w.name.StartsWith("Lintel_")) && rooms.Exists(r => r.Contains(w.bounds.center, 0.25f))) shell.Add(w);
             }
+            // The real level's ceiling lamps (Act1): they go out with the room (the greybox lights the room with the sun alone).
+            foreach (Room r in rooms)
+            {
+                Transform t = r.transform.Find("[Lights]");
+                if (t == null) continue;
+                foreach (Transform lamp in t)
+                    if (lamp.gameObject.activeSelf && lamp.GetComponentInChildren<GlorifiedBody.Destruction.BreakableLight>(true) != null) { lamp.gameObject.SetActive(false); lamps.Add(lamp.gameObject); }
+            }
             Darkness.RefreshGlow(); // also puts the monitors of an older scene on the dark's light layer
             foreach (Renderer r in shell) Darkness.Set(r, true);
             if (!string.IsNullOrEmpty(darkFlag)) StoryFlags.Raise(darkFlag);
@@ -95,6 +105,8 @@ namespace GlorifiedBody.Rooms
             IsDark = false;
             foreach (Renderer r in shell) Darkness.Set(r, false);
             shell.Clear();
+            foreach (GameObject lamp in lamps) if (lamp != null) lamp.SetActive(true);
+            lamps.Clear();
             foreach (GameObject f in figuresInside) if (f != null) Darkness.Set(f, false);
             figuresInside.Clear();
             RunTelemetry.Event("room_lit", room.id);

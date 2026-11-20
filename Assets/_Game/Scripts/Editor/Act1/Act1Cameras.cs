@@ -311,7 +311,12 @@ namespace GlorifiedBody.Editor.Act1
                 var byRoom = new Dictionary<DemoRoom, List<(Vector3 p, FixedCamera owner)>>();
                 foreach (var m in missed)
                 {
-                    DemoRoom r = rooms.Values.FirstOrDefault(x => x.Spec.Id != "HT" && m.p.x >= x.Spec.X0 && m.p.x <= x.Spec.X1 && m.p.z >= x.Spec.Z0 && m.p.z <= x.Spec.Z1);
+                    // The room in its own frame (round 295: the rooms below the stair moved down; their rect stays in plan metres) and at its height.
+                    DemoRoom r = rooms.Values.FirstOrDefault(x =>
+                    {
+                        Vector3 q = m.p - x.Root.transform.position;
+                        return x.Spec.Id != "HT" && Mathf.Abs(q.y) < 1.5f && q.x >= x.Spec.X0 && q.x <= x.Spec.X1 && q.z >= x.Spec.Z0 && q.z <= x.Spec.Z1;
+                    });
                     if (r == null) continue;
                     if (!byRoom.TryGetValue(r, out var list)) byRoom[r] = list = new List<(Vector3, FixedCamera)>();
                     list.Add(m);
@@ -373,7 +378,7 @@ namespace GlorifiedBody.Editor.Act1
                 for (float dx = -w * 0.5f + 0.45f; dx <= w * 0.5f - 0.45f; dx += 0.5f)
                     for (float dz = -d * 0.5f + 0.45f; dz <= d * 0.5f - 0.45f; dz += 0.5f)
                     {
-                        Vector3 p = new Vector3(c.x + dx, fb != null ? c.y : 0f, c.z + dz);
+                        Vector3 p = new Vector3(c.x + dx, fb != null ? c.y : c.y - 0.002f, c.z + dz); // a face floor at its own height (round 295: two floors)
                         if (fb != null)
                         {
                             if (!fb.Raycast(new Ray(p + Vector3.up * 0.5f, Vector3.down), out RaycastHit top, 20f)) continue;

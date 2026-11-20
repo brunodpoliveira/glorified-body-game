@@ -61,7 +61,8 @@ namespace GlorifiedBody.Automation
                 {
                     for (float dz = -depth * 0.5f + 0.45f; dz <= depth * 0.5f - 0.45f; dz += 0.5f)
                     {
-                        Vector3 p = new Vector3(c.x + dx, floorBox != null ? c.y : 0f, c.z + dz);
+                        // A face floor stands at its own height (round 295: the real level has floor faces on two floors; it was 0).
+                        Vector3 p = new Vector3(c.x + dx, floorBox != null ? c.y : c.y - 0.002f, c.z + dz);
                         if (floorBox != null)
                         {
                             if (!floorBox.Raycast(new Ray(p + Vector3.up * 0.5f, Vector3.down), out RaycastHit top, 20f)) continue;

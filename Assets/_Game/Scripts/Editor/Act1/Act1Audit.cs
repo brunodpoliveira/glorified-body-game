@@ -144,6 +144,27 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Renderer r in rends) b.Encapsulate(r.bounds);
             return b;
         }
+
+        /// <summary>The NavMesh at the doorways the whole-level walk failed (round 295): each point sampled, each pair pathed.</summary>
+        public static void NavProbe()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            var pts = new (string name, Vector3 a, Vector3 b)[]
+            {
+                ("G2-G16", new Vector3(30.5f, -4f, -27f), new Vector3(30.5f, -4f, -22.5f)),
+                ("G5-G6", new Vector3(38.5f, -4f, -38f), new Vector3(43f, -4f, -38f)),
+                ("G11-G15", new Vector3(14.5f, -4f, -51.5f), new Vector3(14.5f, -4f, -55.5f)),
+                ("G2-G4", new Vector3(40.5f, -4f, -27f), new Vector3(40.5f, -4f, -22.5f)),
+            };
+            foreach (var p in pts)
+            {
+                bool sa = UnityEngine.AI.NavMesh.SamplePosition(p.a, out UnityEngine.AI.NavMeshHit ha, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
+                bool sb = UnityEngine.AI.NavMesh.SamplePosition(p.b, out UnityEngine.AI.NavMeshHit hb, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
+                var path = new UnityEngine.AI.NavMeshPath();
+                bool ok = sa && sb && UnityEngine.AI.NavMesh.CalculatePath(ha.position, hb.position, UnityEngine.AI.NavMesh.AllAreas, path);
+                Debug.Log($"[NavProbe] {p.name}: a {sa} {(sa ? ha.position.ToString() : "")}, b {sb} {(sb ? hb.position.ToString() : "")}, path {ok} {path.status} corners {string.Join(" ", path.corners.Select(c => c.ToString("F2")))}");
+            }
+        }
     }
 }
 #endif

@@ -314,7 +314,8 @@ namespace GlorifiedBody.Editor
             if (Directory.Exists(Demo.DemoRoom.Folder))
                 foreach (string demo in Directory.GetFiles(Demo.DemoRoom.Folder, "Demo*.unity"))
                     EnsureBuildScene(scenes, demo.Replace('\\', '/'));
-            if (File.Exists(Act1.Act1World.ScenePath)) EnsureBuildScene(scenes, Act1.Act1World.ScenePath); // the real level (round 276)
+            if (File.Exists(Act1.Act1World.ScenePath)) EnsureBuildScene(scenes, Act1.Act1World.ScenePath); // the real level (round 276), the whole level (round 295)
+            if (File.Exists(Act1.Act1World.WardScenePath)) EnsureBuildScene(scenes, Act1.Act1World.WardScenePath); // the ward slice for the tests (round 295)
             if (File.Exists(TutorialSetup.ScenePath)) EnsureBuildScene(scenes, TutorialSetup.ScenePath);
             if (File.Exists(AiTestSetup.ScenePath)) EnsureBuildScene(scenes, AiTestSetup.ScenePath);
             if (File.Exists(Destruction.CoverTestSetup.ScenePath)) EnsureBuildScene(scenes, Destruction.CoverTestSetup.ScenePath);

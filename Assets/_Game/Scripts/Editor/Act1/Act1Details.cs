@@ -25,7 +25,9 @@ namespace GlorifiedBody.Editor.Act1
     /// </summary>
     public static partial class Act1Details
     {
-        public const string MeshFolder = "Assets/_Game/Art/Rooms/Act1_Greybox";
+        public const string MeshRoot = "Assets/_Game/Art/Rooms/Act1_Greybox";
+        /// <summary>The meshes the build makes (round 295: the ward slice has its own folder, so a build of one scene never breaks the meshes of the other).</summary>
+        public static string MeshFolder = MeshRoot;
 
         public static void Build(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> s)
         {
@@ -485,12 +487,12 @@ namespace GlorifiedBody.Editor.Act1
         /// working: the microwave's lit window and the coffee cup are the greybox parts that show while they run. Bruno may still swap
         /// the two models from the round 12 picks.
         /// </summary>
-        private static void Kitchen(DemoRoom r)
+        internal static void Kitchen(DemoRoom r)
         {
             foreach ((string holder, string thing, string[] hide) in new[] { ("Microwave", "microwave", new[] { "Body", "Window", "Panel" }), ("Coffee_Machine", "coffee_maker", new[] { "Body", "Spout", "Tray", "Button" }) })
             {
                 Transform h = r.Props.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == holder);
-                if (h == null) { Debug.LogWarning("[Act1Details] W15: no " + holder); continue; }
+                if (h == null) { Debug.LogWarning($"[Act1Details] {r.Spec.Id}: no " + holder); continue; }
                 Transform body = h.Find("Body");
                 Vector3 foot = body != null ? new Vector3(body.position.x, body.GetComponent<Renderer>().bounds.min.y, body.position.z) : h.position;
                 foreach (string n in hide)
@@ -499,7 +501,7 @@ namespace GlorifiedBody.Editor.Act1
                     if (p != null && p.GetComponent<Renderer>() != null) p.GetComponent<Renderer>().enabled = false;
                 }
                 GameObject model = Stock(h.gameObject, thing, thing + "_Model", foot, h.rotation, 0f);
-                if (model != null) Act1Art.Changes.Add($"W15\t{holder}\tthe greybox body -> the stock {thing} at scale 1 (round 290)");
+                if (model != null) Act1Art.Changes.Add($"{r.Spec.Id}\t{holder}\tthe greybox body -> the stock {thing} at scale 1 (round 290)");
             }
         }
 
@@ -930,7 +932,7 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>A stock prop (Assets/_Game/Art/Shared/Props) at a place, at scale 1 (round 286), its colliders off. The height and width are not used.</summary>
-        private static GameObject Stock(GameObject parent, string thing, string name, Vector3 foot, Quaternion turn, float height, float width = 0f)
+        internal static GameObject Stock(GameObject parent, string thing, string name, Vector3 foot, Quaternion turn, float height, float width = 0f)
         {
             string path = $"{Act1Art.PropsFolder}/{thing}/PF_Shared_{thing}.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

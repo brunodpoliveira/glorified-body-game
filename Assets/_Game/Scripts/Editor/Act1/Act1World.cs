@@ -29,27 +29,53 @@ namespace GlorifiedBody.Editor.Act1
     {
         public const string SceneName = "Act1";
         public const string Folder = MenuLoopSetup.ScenesFolder + "/Act1";
+        /// <summary>The whole level (round 295, CANON: "act1 dot unity to point towards the whole level"): floor 2, the stair, floor 1, sector C, the brain, the car park, the coda.</summary>
         public const string ScenePath = Folder + "/" + SceneName + ".unity";
         public const string NavPath = Folder + "/" + SceneName + "_NavMesh.asset";
+        /// <summary>The ward slice for the tests and the quick walk (round 295: "we can have sliced rooms for testing"): floor 2 and the stair, a wall at its foot.</summary>
+        public const string WardSceneName = "Act1_Ward";
+        public const string WardScenePath = Folder + "/" + WardSceneName + ".unity";
+        public const string WardNavPath = Folder + "/" + WardSceneName + "_NavMesh.asset";
         /// <summary>The stretched rooms for the map script (game/act1_map_v3.py), next to the map atlas.</summary>
         public const string LayoutJsonPath = MapAtlasSetup.AtlasFolder + "/act1_layout.json";
 
-        /// <summary>The layout and the art (the default build).</summary>
-        [MenuItem("GlorifiedBody/Act 1/Build the slice (layout and art)", priority = 1)]
-        public static void BuildAll() => Build(art: true);
+        /// <summary>The whole level: the layout and the art (the default build), then the ward slice.</summary>
+        [MenuItem("GlorifiedBody/Act 1/Build the whole level and the ward slice (layout and art)", priority = 1)]
+        public static void BuildAll()
+        {
+            skipProbes = true;
+            try { Build(art: true, whole: true); Build(art: true, whole: false); }
+            finally { skipProbes = false; }
+            Debug.Log("[Act1World] the reflection probes are not baked in this run: run tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.BakeAllProbes next " +
+                      "(a probe bake in the same session as the build breaks URP's light clusters, \"sub array range\"; a fresh session is clean)");
+        }
 
-        /// <summary>The layout only, greybox look (milestone A of round 276).</summary>
-        [MenuItem("GlorifiedBody/Act 1/Build the slice (layout only)", priority = 2)]
-        public static void BuildLayout() => Build(art: false);
+        /// <summary>BuildAll leaves the probes to a fresh session (BakeAllProbes).</summary>
+        private static bool skipProbes;
+
+        /// <summary>The whole level only (Act1.unity), no slice.</summary>
+        public static void BuildWhole() => Build(art: true, whole: true);
+
+        /// <summary>The ward slice only (Act1_Ward.unity).</summary>
+        public static void BuildWard() => Build(art: true, whole: false);
+
+        /// <summary>The layout only, greybox look (milestone A of round 276), the whole level.</summary>
+        [MenuItem("GlorifiedBody/Act 1/Build the whole level (layout only)", priority = 2)]
+        public static void BuildLayout() => Build(art: false, whole: true);
 
         /// <summary>The cameras the coverage rule added in the last build (round 279: report every one).</summary>
         public static List<string> AddedCameras = new List<string>();
 
         public static Act1Layout Layout() => new Act1Layout(DemoItems.Floor2, DemoWard.Rooms());
 
-        private static void Build(bool art)
+        /// <summary>The rooms below the stair (round 295): floor 1, sector C, the brain, the car park and the coda, as DemoWorld builds them.</summary>
+        public static List<RoomSpec> LowerRooms() => DemoPublic.Rooms();
+
+        private static void Build(bool art, bool whole)
         {
+            string scenePath = whole ? ScenePath : WardScenePath, navPath = whole ? NavPath : WardNavPath;
             Directory.CreateDirectory(Folder);
+            List<RoomSpec> lowerSpecs = whole ? LowerRooms() : new List<RoomSpec>();
             // The cameras of the greybox, first (round 279: "use them"): Demo.unity opens alone, then the new scene.
             var ids = new HashSet<string>(DemoWard.Rooms().Select(r => r.Id)) { DemoWorld.Stair };
             List<Act1Cameras.Cam> greyCams = Act1Cameras.ReadGreybox(ids);
@@ -70,13 +96,50 @@ namespace GlorifiedBody.Editor.Act1
             var world = new GameObject("[World]");
             world.AddComponent<RoomTracker>();
             DemoRoom.Lucy = MenuLoopSetup.EnsureLucy(catalog, Vector3.zero, 0f);
+            Act1Art.Begin();
+            Act1Art.ReportTag = whole ? "" : "ward_";
+            Act1Details.MeshFolder = whole ? Act1Details.MeshRoot : Act1Details.MeshRoot + "/Ward"; // each scene its own generated meshes (round 295)
+            Directory.CreateDirectory(Act1Details.MeshFolder);
 
             List<RoomSpec> greybox = DemoWard.Rooms();
             Act1Layout layout = new Act1Layout(DemoItems.Floor2, greybox);
             Debug.Log(layout.Describe());
             var stretched = greybox.ToDictionary(g => g.Id, g => layout.Stretch(g));
             foreach (RoomSpec st in stretched.Values) st.AuthoredCameras = true; // no cell search: the greybox cameras come back (Act1Cameras)
-            var ledger = new WallLedger(stretched.Values.ToList());
+            var ledger = new WallLedger(stretched.Values.Concat(lowerSpecs).ToList());
+
+            // Round 295: the rooms below the stair FIRST, at their plan place (the greybox code places by plan metres), as DemoWorld builds
+            // them: the same room code, the same cell cameras and the 180 pass (DemoWorld.ScreenDirections), then the art at the plan place
+            // (Act1Art places by world metres), the coverage cameras, then the move down under the stair (DemoWorld.Floor1Offset).
+            var lower = new Dictionary<string, DemoRoom>();
+            List<string> lowerAdded = new List<string>();
+            if (whole)
+            {
+                DemoRoom.Warp = null;
+                DemoRoom.CameraInset = 0.35f; // the greybox inset: the same cell cameras as Demo.unity
+                foreach (RoomSpec spec in lowerSpecs) lower[spec.Id] = DemoWorld.BuildOne(scene, world, spec, catalog, ledger);
+                foreach (DemoRoom r in lower.Values) r.Root.SetActive(true);
+                Physics.SyncTransforms();
+                DemoWorld.ScreenDirections(world, lower);
+                if (art)
+                {
+                    Act1Art.DressRooms(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
+                    Act1Lower.Build(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
+                    Act1Words.Build(lower); // sweep items 9 and 10: the signs and logs with no code, the Machina cabinet in R1
+                    Physics.SyncTransforms();
+                    Act1Art.SolidProps(lower); // the colliders at the plan place (Act1Art.Colliders reads the room's rect)
+                    Physics.SyncTransforms();
+                }
+                lowerAdded = Act1Cameras.AddForCoverage(lower);
+                // A camera the coverage added can flip her screen direction at a cut with a cell camera: the 180 pass again (it moves only cell
+                // cameras), then the coverage again for what that move left.
+                Physics.SyncTransforms();
+                DemoWorld.ScreenDirections(world, lower);
+                lowerAdded.AddRange(Act1Cameras.AddForCoverage(lower));
+                foreach (DemoRoom r in lower.Values) r.Root.transform.position += DemoWorld.Floor1Offset;
+                Physics.SyncTransforms();
+            }
+
             var rooms = new Dictionary<string, DemoRoom>();
             var warp = new Act1Warp(layout, stretched);
             DemoRoom.Warp = warp;
@@ -87,20 +150,28 @@ namespace GlorifiedBody.Editor.Act1
             }
             finally { DemoRoom.Warp = null; }
             foreach (string note in warp.Notes) Debug.Log("[Act1Warp] " + note);
-            foreach (DemoRoom r in rooms.Values) r.Root.SetActive(true);
+            foreach (DemoRoom r in rooms.Values.Concat(lower.Values)) r.Root.SetActive(true);
             Physics.SyncTransforms();
 
-            // The stair down from W12: the greybox stair at the stretched door, a wall at its foot (the slice ends).
+            // The stair down from W12: the greybox stair at the stretched door. The ward slice ends there (a wall at its foot); the whole
+            // level goes on down to G1 (round 295).
             RoomSpec w12 = stretched["W12"];
             Door down = w12.Doors.First(d => d.To == DemoWorld.Stair);
             var place = new DemoWorld.StairPlace
             {
                 X0 = down.At - 1.5f, X1 = down.At + 1.5f, Top = w12.Z0, RampTop = w12.Z0 - 2f, RampBottom = w12.Z0 - 10f, Bottom = w12.Z0 - 12f, // the greybox width (round 285)
-                Drop = -DemoWorld.Floor1Offset.y, BlindFoot = true,
+                Drop = -DemoWorld.Floor1Offset.y, BlindFoot = !whole,
             };
             DemoWorld.StairRoom(world, place);
-            DemoWorld.Neighbours(rooms);
+            var all = rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value);
+            DemoWorld.Neighbours(all);
             DemoHold.Wire(rooms, hall: false);
+            if (whole)
+            {
+                DemoWorld.Reinforcement(all); // the second fireteam of G2 (TeamReinforcement)
+                DemoBrain.Wire(all);          // the brain fight of B1
+                DemoDark.Wire(all);           // the dark room of G9 and G9b
+            }
             Hall(rooms["HT"], stretched);
             DemoRoom.CameraInset = 0.35f;
             // The greybox cameras at their stretched corners (round 279), then a camera only where the coverage rule needs one.
@@ -123,13 +194,13 @@ namespace GlorifiedBody.Editor.Act1
             MenuLoopSetup.EnsureComponent<FixedCameraDirector>(director).SetDefaultCamera(rooms["H1"].Cameras[0]);
             Room h1 = world.transform.Find("[H1]").GetComponent<Room>();
             MenuLoopSetup.EnsureCamera(h1.Centre + new Vector3(0f, 3f, -4f), h1.Centre, 60f);
-            RoomKit.BakeNavMesh(world, NavPath);
+            RoomKit.BakeNavMesh(world, navPath);
             if (art)
             {
-                Act1Art.Dress(world, rooms, stretched);
+                Act1Art.Dress(world, rooms, stretched, lower);
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
-                RoomKit.BakeNavMesh(world, NavPath);
+                RoomKit.BakeNavMesh(world, navPath);
             }
             // Round 290: a room that grew (Act1Layout.Grow) takes a grid of cameras that all look one way (the 180 rule), after the art, so
             // no grid camera hangs over a pod or a freezer.
@@ -137,16 +208,17 @@ namespace GlorifiedBody.Editor.Act1
             if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Round(w16g); // round 294: the round room, eight cameras round the ring
             Physics.SyncTransforms();
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
+            AddedCameras.AddRange(lowerAdded);
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            Resight();
-            if (art) BakeProbes();
+            EditorSceneManager.SaveScene(scene, scenePath);
+            Resight(scenePath);
+            if (art && !skipProbes) BakeProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
             MenuLoopSetup.CleanBuildSettings();
-            ExportLayout(layout, stretched);
+            if (whole) ExportLayout(layout, stretched, lower);
             AssetDatabase.SaveAssets();
             int cameras = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
-            Debug.Log($"[Act1World] built {ScenePath}: {rooms.Count + 1} rooms, {cameras} cameras, art {(art ? "on" : "off")}");
+            Debug.Log($"[Act1World] built {scenePath}: {rooms.Count + lower.Count + 1} rooms, {cameras} cameras, art {(art ? "on" : "off")}");
         }
 
         public const string LightingPath = "Assets/_Game/Rendering/GB_Act1Bake.lighting";
@@ -176,6 +248,7 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         public const string ProbeFolder = Folder + "/Act1_Probes";
+        public const string WardProbeFolder = Folder + "/Act1_Ward_Probes";
 
         /// <summary>
         /// The reflection probes alone (round 286, Bruno: "Yes, start it"; round 280 still holds: no lightmap bake). The scene has no
@@ -185,10 +258,19 @@ namespace GlorifiedBody.Editor.Act1
         /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.BakeProbes
         /// </summary>
         [MenuItem("GlorifiedBody/Act 1/Bake the reflection probes", priority = 4)]
-        public static void BakeProbes()
+        public static void BakeProbes() => BakeProbes(ScenePath, ProbeFolder);
+
+        /// <summary>The probes of both scenes again, with no build (tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.BakeAllProbes).</summary>
+        public static void BakeAllProbes()
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath);
-            Directory.CreateDirectory(ProbeFolder);
+            BakeProbes(ScenePath, ProbeFolder);
+            BakeProbes(WardScenePath, WardProbeFolder);
+        }
+
+        public static void BakeProbes(string scenePath, string probeFolder)
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath);
+            Directory.CreateDirectory(probeFolder);
             var hidden = new List<Renderer>();
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))
                 foreach (Renderer r in p.GetComponentsInChildren<Renderer>())
@@ -199,9 +281,25 @@ namespace GlorifiedBody.Editor.Act1
             {
                 Room room = probe.GetComponentInParent<Room>(true);
                 string id = room != null ? room.id : probe.gameObject.name;
-                string path = $"{ProbeFolder}/RP_{id}.exr";
+                string path = $"{probeFolder}/RP_{id}.exr";
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
-                if (!Lightmapping.BakeReflectionProbe(probe, path)) { failed.Add(id); continue; }
+                // Round 295: only the lights of its room and the rooms next to it (the whole level has about 270 lamps; a cubemap face that
+                // saw the lamps of both floors broke URP's light clusters, "sub array range 0-31"). The room reflects its own light.
+                var near = new HashSet<string> { id };
+                if (room != null && room.neighbours != null) near.UnionWith(room.neighbours);
+                var off = new List<Light>();
+                foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                {
+                    Room lr = l.GetComponentInParent<Room>(true);
+                    if (l.enabled && lr != null && !near.Contains(lr.id)) { l.enabled = false; off.Add(l); }
+                }
+                // The other probes off too: URP's Forward+ bins the probes with the lights (the same cluster error with many probes in view).
+                var otherProbes = Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None).Where(p => p != probe && p.enabled).ToList();
+                foreach (ReflectionProbe p in otherProbes) p.enabled = false;
+                bool ok = Lightmapping.BakeReflectionProbe(probe, path);
+                foreach (ReflectionProbe p in otherProbes) p.enabled = true;
+                foreach (Light l in off) l.enabled = true;
+                if (!ok) { failed.Add(id); continue; }
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                 if (AssetImporter.GetAtPath(path) is TextureImporter imp && imp.textureShape != TextureImporterShape.TextureCube)
                 {
@@ -216,14 +314,16 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Renderer r in hidden) r.enabled = true;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {ProbeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
+            Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {probeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
             if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
         }
 
         /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight).</summary>
-        public static void Resight()
+        public static void Resight() => Resight(ScenePath);
+
+        public static void Resight(string scenePath)
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath);
+            Scene scene = EditorSceneManager.OpenScene(scenePath);
             GameObject world = scene.GetRootGameObjects().First(g => g.GetComponentInChildren<Room>(true) != null);
             DemoWorld.Sight(world);
             // The box of the Hold has clear walls (§5.0): its cameras draw the tube and the landing across the hall too. The wall
@@ -308,7 +408,7 @@ namespace GlorifiedBody.Editor.Act1
         /// The stretched rooms for the map script: id, title, x0, z0, x1, z1 (metres, x east, z north, the ward's frame), the
         /// greybox rect, and the doors (side, at, to, width). Next to the map atlas: Resources/Map/act1_layout.json.
         /// </summary>
-        public static void ExportLayout(Act1Layout layout, Dictionary<string, RoomSpec> stretched)
+        public static void ExportLayout(Act1Layout layout, Dictionary<string, RoomSpec> stretched, Dictionary<string, DemoRoom> lower = null)
         {
             string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
             var sb = new StringBuilder();
@@ -330,6 +430,15 @@ namespace GlorifiedBody.Editor.Act1
                          $"\"greybox\": [{F(g.X0)}, {F(g.Z0)}, {F(g.X1)}, {F(g.Z1)}], \"doors\": [{doors}]" +
                          (s.Id == "W16" ? $", \"round\": {{\"x\": {F(Act1Details.ColdCentre.x)}, \"z\": {F(Act1Details.ColdCentre.y)}, \"r\": {F(Act1Details.ColdRadius)}, \"machine\": 2.3}}" : "") + "}");
             }
+            // Round 295: the rooms below the stair, at their plan place (the frame of the map atlas, floor 1 metres), with their map floor.
+            if (lower != null)
+                foreach (DemoRoom dr in lower.Values.OrderBy(r => r.Spec.Id, System.StringComparer.Ordinal))
+                {
+                    RoomSpec s = dr.Spec;
+                    string doors = string.Join(", ", s.Doors.Select(d => $"{{\"side\": \"{d.Side}\", \"at\": {F(d.At)}, \"to\": \"{d.To}\", \"width\": {F(d.Width)}, \"fire\": {(d.Fire ? "true" : "false")}}}"));
+                    rows.Add($"    {{\"id\": \"{s.Id}\", \"title\": \"{s.Title.Replace("\"", "'")}\", \"map_floor\": \"{s.Floor}\", \"x0\": {F(s.X0)}, \"z0\": {F(s.Z0)}, \"x1\": {F(s.X1)}, \"z1\": {F(s.Z1)}, " +
+                             $"\"width\": {F(s.Width)}, \"depth\": {F(s.Depth)}, \"height\": {F(s.Height)}, \"greybox\": [{F(s.X0)}, {F(s.Z0)}, {F(s.X1)}, {F(s.Z1)}], \"doors\": [{doors}]}}");
+                }
             Room stair = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == DemoWorld.Stair);
             if (stair != null)
                 rows.Add($"    {{\"id\": \"S1\", \"title\": \"STAIRS\", \"x0\": {F(stair.rect.x)}, \"z0\": {F(stair.rect.y)}, \"x1\": {F(stair.rect.z)}, \"z1\": {F(stair.rect.w)}, " +

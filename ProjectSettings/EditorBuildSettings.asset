@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/TrainingRoom.unity
     guid: 7ea10558d54fcbf168e1f261856fe570
   - enabled: 1
+    path: Assets/_Game/Scenes/CodeTest.unity
+    guid: 28a04ab5e94ffb96f9a151a0c9e8d86d
+  - enabled: 1
     path: Assets/_Game/Scenes/EdgarTest.unity
     guid: 5855cef7427c99292b8eeacfe8525172
   - enabled: 1
@@ -66,10 +69,10 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/BrainTest.unity
     guid: 08f8937c6fd7ef22a8b36e7deb73074d
   - enabled: 1
-    path: Assets/_Game/Scenes/CodeTest.unity
-    guid: 28a04ab5e94ffb96f9a151a0c9e8d86d
-  - enabled: 1
     path: Assets/_Game/Scenes/Act1/Act1.unity
     guid: a454d0fe45aba06a2b9efd4b6a857c98
+  - enabled: 1
+    path: Assets/_Game/Scenes/Act1/Act1_Ward.unity
+    guid: 7077bade7798e060eba05619e0442d23
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -160,11 +160,48 @@ namespace GlorifiedBody.Editor.Act1
                 obj.transform.localRotation = Quaternion.identity; // the greybox screen faces +z, as the model's front
                 foreach (Transform child in save.transform)
                     if (child.name == "Cabinet" || child.name == "Screen") HideRenderers(child);
-                GlowSlot(obj, "led", Glow("save_led", new Color(1f, 0.08f, 0.05f), 3f)); // the LED face (round 228: the game draws the time on it later)
+                GlowSlot(obj, "led", Glow("save_led", new Color(0.25f, 0.02f, 0.01f), 1.2f)); // the LED face, dim: the digits glow on it
+                LedClock(obj); // sweep item 17: the time on the LED face
                 Rooms.Add(r.Spec.Id);
                 n++;
             }
             return n;
+        }
+
+        /// <summary>The clock digits (SaveMachineClock) on the LED face: the face is a material slot of the model, so its sub-mesh bounds place them.</summary>
+        private static void LedClock(GameObject machine)
+        {
+            foreach (MeshRenderer r in machine.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                Material[] mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length && i < mf.sharedMesh.subMeshCount; i++)
+                {
+                    if (mats[i] == null || !mats[i].name.ToLowerInvariant().Contains("led")) continue;
+                    Bounds lb = mf.sharedMesh.GetSubMesh(i).bounds;
+                    Vector3 c = r.transform.TransformPoint(lb.center);
+                    Vector3 size = Vector3.Scale(lb.size, r.transform.lossyScale);
+                    Vector3 front = machine.transform.forward; // the screen faces +z (Act1Unique.SaveMachines)
+                    var go = new GameObject("Led_Clock");
+                    go.transform.SetParent(machine.transform, false);
+                    go.transform.position = c + front * (Mathf.Abs(Vector3.Dot(size, new Vector3(Mathf.Abs(front.x), Mathf.Abs(front.y), Mathf.Abs(front.z)))) * 0.5f + 0.004f);
+                    go.transform.rotation = Quaternion.LookRotation(-front, Vector3.up);
+                    TextMesh tm = go.AddComponent<TextMesh>();
+                    tm.text = "00:00";
+                    tm.anchor = TextAnchor.MiddleCenter;
+                    tm.alignment = TextAlignment.Center;
+                    tm.fontSize = 64;
+                    tm.color = new Color(1f, 0.12f, 0.06f);
+                    tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    if (tm.font != null) go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+                    float width = Mathf.Max(size.x * Mathf.Abs(front.z) + size.z * Mathf.Abs(front.x), 0.05f);
+                    tm.characterSize = width / 5f / 6.4f; // five characters across the face (a TextMesh character is about 0.64 of fontSize/10 per unit)
+                    go.AddComponent<GlorifiedBody.Saving.SaveMachineClock>();
+                    return;
+                }
+            }
+            Debug.LogWarning("[Act1Unique] a save machine with no LED face: no clock");
         }
 
         // ── The signs ────────────────────────────────────────────────
