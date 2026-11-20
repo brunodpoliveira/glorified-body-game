@@ -148,7 +148,7 @@ namespace GlorifiedBody.Editor.Act1
                     // Under the ceiling at the north edge of the cell; if a wall, a door frame or a tall thing is there, a little further in,
                     // then along the edge (the nearest free place).
                     float edge = north ? z0 : z1; // the camera stands at the edge of its cell behind its view
-                    Vector3 pos = new Vector3(x0 + cw * 0.5f, y, edge - side * 0.45f); // 0.45 m: a wall shared with the next room is two walls thick
+                    Vector3 pos = new Vector3(x0 + cw * 0.5f, y, edge + side * 0.45f); // inside the room: in from the edge the way it looks // 0.45 m: a wall shared with the next room is two walls thick
                     // Free: no wall at the lens and no tall thing under it. The leaf of an open fire door does not count: in play it stands in
                     // its pocket in the wall (FireDoor.Awake), as the 180 pass of the greybox treats it (DemoWorld.ScreenDirections).
                     bool Free(Vector3 p)
@@ -160,12 +160,12 @@ namespace GlorifiedBody.Editor.Act1
                     if (!Free(pos))
                     {
                         bool found = false;
-                        foreach (float inset in new[] { 0.6f, 0.9f, 0.45f })
+                        foreach (float inset in new[] { 0.6f, 0.9f, 1.2f, 1.5f, 0.45f })
                         {
                             for (float dx = 0f; dx < cw * 0.5f && !found; dx += 0.25f)
                                 foreach (float sgn in new[] { 1f, -1f })
                                 {
-                                    Vector3 p = new Vector3(x0 + cw * 0.5f + sgn * dx, y, edge - side * inset);
+                                    Vector3 p = new Vector3(x0 + cw * 0.5f + sgn * dx, y, edge + side * inset);
                                     if (Free(p)) { pos = p; found = true; break; }
                                 }
                             if (found) break;

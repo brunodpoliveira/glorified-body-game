@@ -44,6 +44,7 @@ namespace GlorifiedBody.Editor.Act1
             if (rooms.ContainsKey("W16")) ColdRoom(rooms["W16"], s["W16"], rooms.TryGetValue("W11", out DemoRoom w11) ? w11 : null);
             ReadyModels(rooms);
             Signs(rooms, s);
+            Logs(rooms, s);
             if (rooms.ContainsKey("W8")) Induction(rooms["W8"]);
             if (rooms.ContainsKey("W11")) Halos(rooms["W11"]);
             if (rooms.ContainsKey("W9")) TiledCounter(rooms["W9"]);
@@ -583,7 +584,7 @@ namespace GlorifiedBody.Editor.Act1
             float aisle = (s.X0 + s.X1) * 0.5f;
             int made = 0;
             foreach ((string side, float x, float yaw) in new[] { ("W", s.X0 + w + 0.7f, 90f), ("E", s.X1 - w - 0.7f, -90f) })
-                foreach ((int k, float z) in new[] { (0, s.Z1 - 2.4f), (2, s.Z0 + w + 0.52f) }) // one by the door, one in the far corner: no floor hidden behind them (the coverage rule)
+                foreach ((int k, float z) in new[] { (0, s.Z1 - w - 0.52f), (2, s.Z0 + w + 0.52f) }) // in the four corners: no floor hidden behind them (the coverage rule)
                     if (Stock(r.Props, "cryo_pod", $"Look_Cryo_Pod_{side}_{k}", new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f), 0f) != null) made++;
             // The hybrid's pod on the south wall, facing the door, at one even scale of 1.12 (the largest), a red status lamp over it.
             GameObject big = Stock(r.Props, "cryo_pod", "Look_Cryo_Pod_Hybrid", new Vector3(aisle + 2.6f, 0f, s.Z0 + w + 0.8f), Quaternion.identity, 0f); // on the south wall, east of the steel rack of v1
@@ -613,6 +614,14 @@ namespace GlorifiedBody.Editor.Act1
             Piece(root, "Statue_Copy_Body", PrimitiveType.Capsule, cart + Vector3.up * 1.05f, new Vector3(0.3f, 0.4f, 0.24f), Quaternion.identity, marble);
             Piece(root, "Statue_Copy_Head", PrimitiveType.Sphere, cart + Vector3.up * 1.55f, new Vector3(0.16f, 0.19f, 0.17f), Quaternion.identity, marble);
             // The freezers and the sample racks (round 293: P105a with a solid door, P106b), at their true size, on the west wall.
+            // The work in the middle of the room (round 290 check: the floor was bare): two benches with sample racks back to back and a
+            // medical cart, all under 1.4 m, so the cameras over the aisle see past them (stock P106b, the bench P20 row, the cart).
+            float mid = (s.Z0 + s.Z1) * 0.5f;
+            Stock(r.Props, "sample_shelf_blue", "Look_Middle_Rack_A", new Vector3(aisle - 2.2f, 0f, mid + 0.33f), Quaternion.identity, 0f);
+            Stock(r.Props, "sample_shelf_blue", "Look_Middle_Rack_B", new Vector3(aisle - 2.2f, 0f, mid - 0.33f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "prep_table", "Look_Middle_Bench", new Vector3(aisle + 2.0f, 0f, mid), Quaternion.identity, 0f);
+            Stock(r.Props, "medical_cart", "Look_Middle_Cart", new Vector3(aisle + 2.0f, 0f, mid - 1.6f), Quaternion.identity, 0f);
+            Stock(r.Props, "prep_table", "Look_Middle_Bench_B", new Vector3(aisle - 2.2f, 0f, mid - 4.0f), Quaternion.identity, 0f);
             // The freezers and the sample racks (round 293: P105a with a solid door, P106b) on the south wall, west of the hybrid's pod.
             Stock(r.Props, "blood_freezer", "Look_Freezer_A", new Vector3(aisle - 2.4f, 0f, s.Z0 + w + 0.42f), Quaternion.identity, 0f);
             Stock(r.Props, "blood_freezer", "Look_Freezer_B", new Vector3(aisle - 3.3f, 0f, s.Z0 + w + 0.42f), Quaternion.identity, 0f);
@@ -673,9 +682,35 @@ namespace GlorifiedBody.Editor.Act1
         {
             const float w = DemoRoom.Wall * 0.5f;
             int n = 0;
+            if (rooms.TryGetValue("H5", out DemoRoom h5))
+            {
+                Transform gate = h5.Story.transform.Find("Gate_Lockdown");
+                RoomSpec a = s["H5"];
+                if (gate != null)
+                {
+                    GameObject sign = GlorifiedBody.Editor.RoomKit.Sign(gate.gameObject, "Sign_Sealed", "SEALED. LOCKDOWN IN EFFECT.", new Vector3(a.X0 + w + 0.02f, 1.7f, a.Z1 - w - 0.5f), Vector3.right, new Vector2(0.75f, 0.2f), 32); // beside the door to the tube
+                    n++;
+                }
+            }
+            if (rooms.TryGetValue("W9", out DemoRoom w9) && s.TryGetValue("W11", out RoomSpec lab))
+            {
+                Door d = lab.Doors.FirstOrDefault(x => x.To == "W9");
+                if (d != null)
+                {
+                    GlorifiedBody.Editor.RoomKit.Sign(w9.Props, "Sign_Mapping_Lab", "PEDIATRIC NEURAL MAPPING. AUTHORIZED STAFF ONLY.", new Vector3(d.At, d.Height + 0.25f, lab.Z1 + w + 0.02f), Vector3.forward, new Vector2(1.6f, 0.2f), 30);
+                    n++;
+                }
+            }
+            Debug.Log($"[Act1Details] signs (round 290, phase 2): {n} of 2 signs of §7 placed (the H1 plate: FramePlate)");
+        }
+
+        /// <summary>The plate on the H1 frame (CANON words, round 138), on the sign_steel part of the T54 frame. After Act1Unique, which makes the frame.</summary>
+        public static void FramePlate(Dictionary<string, DemoRoom> rooms)
+        {
+            int n = 0;
             if (rooms.TryGetValue("H1", out DemoRoom h1))
             {
-                Transform frame = h1.Props.transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Restraint_Frame_Model");
+                Transform frame = h1.Root.transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Restraint_Frame_Model");
                 // The plate is the sign_steel part of the frame's one mesh: its sub-mesh bounds, in the world.
                 Bounds b = default;
                 bool found = false;
@@ -708,26 +743,52 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 else Debug.LogWarning("[Act1Details] H1: no sign_steel part on the restraint frame");
             }
-            if (rooms.TryGetValue("H5", out DemoRoom h5))
+            Debug.Log($"[Act1Details] the H1 frame plate (round 290, phase 2): {(n > 0 ? "placed" : "NOT placed")}");
+        }
+
+        /// <summary>
+        /// The logs of floor 2 that were in no scene (the level manifest, phase 2 of round 290), with the words of DEMO_PLAN §8
+        /// (DemoPlan.Log reads them): L11, the memo on the pinboard of W10; L22, the evaluation in a binder on a new steel shelf of
+        /// W10 (P3a, and the folder P71a as the binder); L21, the facilities notice pinned over the microwave of W15 (CANON words,
+        /// round 138). Act1 only: the greybox scene does not change.
+        /// </summary>
+        private static void Logs(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> s)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            int n = 0;
+            if (rooms.TryGetValue("W10", out DemoRoom w10))
             {
-                Transform gate = h5.Story.transform.Find("Gate_Lockdown");
-                RoomSpec a = s["H5"];
-                if (gate != null)
+                RoomSpec a = s["W10"];
+                Transform board = w10.Props.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("Pinboard") && t.GetComponentsInChildren<Renderer>().Any(x => x.enabled));
+                if (board != null)
                 {
-                    GameObject sign = GlorifiedBody.Editor.RoomKit.Sign(gate.gameObject, "Sign_Sealed", "SEALED. LOCKDOWN IN EFFECT.", new Vector3(a.X0 + w + 0.02f, 1.7f, a.Z1 - w - 0.5f), Vector3.right, new Vector2(0.75f, 0.2f), 32); // beside the door to the tube
+                    Bounds b = Act1Audit.Bounds(board.gameObject);
+                    Vector3 face = b.size.x < b.size.z ? (b.center.x < (a.X0 + a.X1) * 0.5f ? Vector3.right : Vector3.left) : (b.center.z < (a.Z0 + a.Z1) * 0.5f ? Vector3.forward : Vector3.back);
+                    Vector3 at = new Vector3(b.center.x, b.center.y, b.center.z) + face * (Mathf.Abs(Vector3.Dot(b.extents, face)) + 0.01f);
+                    w10.Item("L11_Memo", DemoItems.Log("l11_memo", "A MEMO", DemoPlan.Log("L11", "V3: SURFACE TRACING (GOLD).")), at, new Vector3(0.21f, 0.28f, 0.02f));
+                    n++;
+                }
+                // The shelf with the binder on the free west wall, south of the doorway to W9.
+                Vector3 shelf = new Vector3(a.X0 + w + 0.25f, 0f, a.Z0 + 1.0f);
+                if (Stock(w10.Props, "steel_shelves", "Look_Binder_Shelf", shelf, Quaternion.Euler(0f, 90f, 0f), 0f) != null)
+                {
+                    Stock(w10.Props, "folder", "Look_Binder", new Vector3(shelf.x + 0.05f, 1.02f, shelf.z + 0.2f), Quaternion.Euler(0f, 90f, 0f), 0f);
+                    w10.Item("L22_Evaluation", DemoItems.Log("l22_evaluation", "AN EVALUATION", DemoPlan.Log("L22", "ROUTE COMPUTE SERIES.")), new Vector3(shelf.x + 0.05f, 1.06f, shelf.z - 0.2f), new Vector3(0.22f, 0.03f, 0.3f));
                     n++;
                 }
             }
-            if (rooms.TryGetValue("W9", out DemoRoom w9) && s.TryGetValue("W11", out RoomSpec lab))
+            if (rooms.TryGetValue("W15", out DemoRoom w15))
             {
-                Door d = lab.Doors.FirstOrDefault(x => x.To == "W9");
-                if (d != null)
+                Transform micro = w15.Props.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Microwave");
+                if (micro != null)
                 {
-                    GlorifiedBody.Editor.RoomKit.Sign(w9.Props, "Sign_Mapping_Lab", "PEDIATRIC NEURAL MAPPING. AUTHORIZED STAFF ONLY.", new Vector3(d.At, d.Height + 0.25f, lab.Z1 + w + 0.02f), Vector3.forward, new Vector2(1.6f, 0.2f), 30);
+                    RoomSpec a = s["W15"];
+                    Vector3 at = new Vector3(micro.position.x, 1.55f, a.Z1 - w - 0.01f);
+                    w15.Item("L21_Notice", DemoItems.Log("l21_facilities_notice", "A FACILITIES NOTICE", DemoPlan.Log("L21", "FACILITIES OFFICE - NOTICE TO FLOOR 2 STAFF")), at, new Vector3(0.21f, 0.3f, 0.02f));
                     n++;
                 }
             }
-            Debug.Log($"[Act1Details] signs (round 290, phase 2): {n} of 3 signs of §7 placed");
+            Debug.Log($"[Act1Details] logs (round 290, phase 2): {n} of 3 logs of §8 placed (L11, L22, L21)");
         }
 
         // ── The ward ─────────────────────────────────────────────────

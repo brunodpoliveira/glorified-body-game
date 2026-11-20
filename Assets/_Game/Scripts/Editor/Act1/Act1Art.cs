@@ -192,6 +192,7 @@ namespace GlorifiedBody.Editor.Act1
             }
             Act1Details.Build(rooms, stretched); // the concepts and their notes (round 277)
             Act1Unique.Build(rooms); // the T54 unique props (round 283)
+            Act1Details.FramePlate(rooms); // round 290, phase 2: the words on the frame Act1Unique just made
             if (rooms.TryGetValue("W14", out DemoRoom w14)) DayRoom(w14, stretched["W14"]);
             if (rooms.TryGetValue("W4", out DemoRoom w4)) Mirror(w4, stretched["W4"]);
             Room stair = world.GetComponentsInChildren<Room>(true).FirstOrDefault(x => x.id == DemoWorld.Stair);
@@ -1648,7 +1649,8 @@ namespace GlorifiedBody.Editor.Act1
         {
             GameObject root = MenuLoopSetup.EnsureChild(r.Room, "[Beams]");
             GameObject lights = MenuLoopSetup.EnsureChild(r.Root, "[Lights]");
-            Material concrete = Surface("board_concrete");
+            // Plain cast concrete in one colour (the board texture on a stretched box showed a ripple, round 290 check).
+            Material concrete = LitColour("w14_frame_concrete", new Color(0.58f, 0.57f, 0.55f), 0.18f);
             Material strip = Emissive("light_slot", new Color(1f, 0.97f, 0.9f), 3f);
             const float lean = 1.4f, ribW = 0.4f, ribD = 0.35f, beamH = 0.45f;
             float h = s.Height, cz = (s.Z0 + s.Z1) * 0.5f;

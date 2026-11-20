@@ -114,6 +114,15 @@ namespace GlorifiedBody.Editor.Act1
                 Transform leaf = w16.Props.transform.Find("Freezer_Leaf");
                 RoomSpec cs = stretched["W16"];
                 if (leaf != null) leaf.SetPositionAndRotation(new Vector3((cs.X0 + cs.X1) * 0.5f - 2.0f, leaf.position.y, cs.Z0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f), Quaternion.Euler(0f, 90f, 0f));
+                // The east steel rack of v1 stood in the middle of the east wall and hid the floor behind it from the cameras: it goes
+                // along the north wall, west of the door (its box turned by swapping its scale: a turned box takes no model).
+                Transform rackE = w16.Props.transform.Find("Rack_E");
+                if (rackE != null)
+                {
+                    Vector3 sc = rackE.localScale;
+                    rackE.localScale = new Vector3(sc.z, sc.y, sc.x);
+                    rackE.position = new Vector3((cs.X0 + cs.X1) * 0.5f - 2.2f, rackE.position.y, cs.Z1 - DemoRoom.Wall * 0.5f - sc.x * 0.5f);
+                }
                 Physics.SyncTransforms();
             }
             // The two shots from the hall (round 277) are gone (round 285: only greybox cameras, and the ones the coverage needs).
@@ -133,8 +142,8 @@ namespace GlorifiedBody.Editor.Act1
             // Round 290: a room that grew (Act1Layout.Grow) takes a grid of cameras that all look one way (the 180 rule), after the art, so
             // no grid camera hangs over a pod or a freezer.
             Act1Cameras.GridFacing.Clear();
-            if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 2, 1);
-            if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Grid(w16g, 7, 3); // 7 columns: the door to W11 (x 5.25) in the middle of a column, not on a zone edge
+            if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 5, 1);
+            if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Grid(w16g, 7, 3, north: true); // north: as the W11 camera at the door looks; 7 columns: the door (x 5.25) in the middle of one
             Physics.SyncTransforms();
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
             MenuLoopSetup.EnsureGameplaySystems();
