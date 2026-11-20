@@ -56,6 +56,21 @@ namespace GlorifiedBody.Editor.Act1
         /// </summary>
         public static readonly Dictionary<string, float> Heights = new Dictionary<string, float> { { "W14", 6f } };
 
+        /// <summary>
+        /// Rooms that grow into free floor with no band (a band would move every room on its line): the new rect (x0, z0, x1, z1,
+        /// metres) of one room only. Its doors stay where they are; its things move with the room (Act1Warp keeps a thing near a
+        /// wall at its distance from that wall). The neighbours do not move.
+        ///   H9 (round 290, Bruno: "the hidden office (H9) is larger"): 6 x 5 m -> 11.5 x 5 m, west over the free floor north of W14
+        ///   and east to 0.5 m from W3. The hidden door to H8 and the door to W2 stay at x 4.
+        /// </summary>
+        public static readonly Dictionary<string, Vector4> Grow = new Dictionary<string, Vector4>
+        {
+            { "H9", new Vector4(-3f, 14f, 8.5f, 19f) },
+            // W16, the cold room v2 (DEMO_PLAN §10.5c, §13; CANON rounds 186 to 189: "W16 is large: it grows to hold the pods"): 5 x 5 m ->
+            // 14 x 13 m, west and south over free floor. Its door to W11 stays at x 5.25.
+            { "W16", new Vector4(-6f, -31f, 8f, -18f) },
+        };
+
         public readonly string Floor;
         public readonly float[] Xs, Zs;      // the breakpoints (greybox metres), sorted
         private readonly float[] xScale, zScale;
@@ -131,10 +146,14 @@ namespace GlorifiedBody.Editor.Act1
                 Id = g.Id, Title = g.Title, Floor = g.Floor, Music = g.Music, Height = Heights.TryGetValue(g.Id, out float h) ? h : g.Height, AuthoredCameras = g.AuthoredCameras, Dress = g.Dress,
                 X0 = X(g.X0), Z0 = Z(g.Z0), X1 = X(g.X1), Z1 = Z(g.Z1),
             };
+            if (Grow.TryGetValue(g.Id, out Vector4 grown)) { s.X0 = grown.x; s.Z0 = grown.y; s.X1 = grown.z; s.Z1 = grown.w; }
             foreach (Door d in g.Doors)
             {
                 float at = d.Side == 'N' || d.Side == 'S' ? X(d.At) : Z(d.At);
-                s.Doors.Add(new Door(d.Side, at, d.To, d.Width, d.Flag, d.Fire, d.Height, d.Pocket, d.Jammed, d.LeverFlag, d.JamFlag, d.LeverRoom, d.Unbreakable, d.ExitShot));
+                // The door of the cold room is a fire door with its lever on the W11 face (§10.5c: she locks it behind her as she leaves, and
+                // the hybrid cannot break it). Act1 only: the greybox door stays.
+                bool cold = (g.Id == "W16" && d.To == "W11") || (g.Id == "W11" && d.To == "W16");
+                s.Doors.Add(new Door(d.Side, at, d.To, d.Width, d.Flag, d.Fire || cold, d.Height, d.Pocket, d.Jammed, d.LeverFlag, d.JamFlag, cold ? "W11" : d.LeverRoom, d.Unbreakable || cold, d.ExitShot));
             }
             return s;
         }

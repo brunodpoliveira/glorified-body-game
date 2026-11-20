@@ -117,6 +117,73 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Cameras] placed {placed} greybox cameras at their stretched corners (turn, height and lens kept)");
         }
 
+        /// <summary>
+        /// The cameras of a room that grew into free floor (Act1Layout.Grow, round 290: H9 and W16): the greybox cameras stood at
+        /// the corners of a small room and could not frame the large one. The room takes a grid of cells instead, cols x rows, one
+        /// camera for each cell at the north edge of its cell under the ceiling, and EVERY camera looks the same way (south, at
+        /// the far edge of its cell). A cut between two cameras that look the same way never flips her screen direction (the
+        /// 180 rule). A camera never hangs over a tall thing: it moves along its cell's edge to a free place.
+        /// </summary>
+        /// <summary>The way the grid cameras of a grown room look (Grid): south (-z) or north (+z). BestPose keeps an added camera to it.</summary>
+        public static readonly Dictionary<string, Vector3> GridFacing = new Dictionary<string, Vector3>();
+
+        public static void Grid(DemoRoom r, int cols, int rows, bool north = false)
+        {
+            GridFacing[r.Spec.Id] = north ? Vector3.forward : Vector3.back;
+            float side = north ? 1f : -1f; // the way the cameras look along z
+            GameObject root = r.Root;
+            foreach (FixedCamera fc in root.GetComponentsInChildren<FixedCamera>(true).ToList()) Object.DestroyImmediate(fc.gameObject);
+            foreach (CameraZone z in root.GetComponentsInChildren<CameraZone>(true).ToList()) if (z != null) Object.DestroyImmediate(z.gameObject);
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true).Where(t => t != null && t.name.StartsWith("ShotPoint_")).ToList()) Object.DestroyImmediate(t.gameObject);
+            r.Cameras.Clear();
+            RoomSpec s = r.Spec;
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            GameObject camRoot = MenuLoopSetup.EnsureChild(root, "[Cameras]");
+            float y = Mathf.Min(s.Height - 0.25f, 2.75f), cw = s.Width / cols, cd = s.Depth / rows;
+            int n = 0;
+            for (int j = rows - 1; j >= 0; j--)
+                for (int i = 0; i < cols; i++)
+                {
+                    float x0 = s.X0 + cw * i, z0 = s.Z0 + cd * j, z1 = z0 + cd;
+                    // Under the ceiling at the north edge of the cell; if a wall, a door frame or a tall thing is there, a little further in,
+                    // then along the edge (the nearest free place).
+                    float edge = north ? z0 : z1; // the camera stands at the edge of its cell behind its view
+                    Vector3 pos = new Vector3(x0 + cw * 0.5f, y, edge - side * 0.45f); // 0.45 m: a wall shared with the next room is two walls thick
+                    // Free: no wall at the lens and no tall thing under it. The leaf of an open fire door does not count: in play it stands in
+                    // its pocket in the wall (FireDoor.Awake), as the 180 pass of the greybox treats it (DemoWorld.ScreenDirections).
+                    bool Free(Vector3 p)
+                    {
+                        bool Leaf(Collider c) => c.GetComponentInParent<GlorifiedBody.Interaction.FireDoor>() != null;
+                        if (Physics.OverlapSphere(p, 0.1f, solid, QueryTriggerInteraction.Ignore).Any(c => !Leaf(c))) return false;
+                        return !Physics.OverlapBox(new Vector3(p.x, (p.y + 1.4f) * 0.5f, p.z), new Vector3(0.15f, (p.y - 1.4f) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore).Any(c => !Leaf(c));
+                    }
+                    if (!Free(pos))
+                    {
+                        bool found = false;
+                        foreach (float inset in new[] { 0.6f, 0.9f, 0.45f })
+                        {
+                            for (float dx = 0f; dx < cw * 0.5f && !found; dx += 0.25f)
+                                foreach (float sgn in new[] { 1f, -1f })
+                                {
+                                    Vector3 p = new Vector3(x0 + cw * 0.5f + sgn * dx, y, edge - side * inset);
+                                    if (Free(p)) { pos = p; found = true; break; }
+                                }
+                            if (found) break;
+                        }
+                    }
+                    // 50 degrees down, a wide lens (84): the frame reaches from under the lens to the far edge of a 6.5 m cell.
+                    Vector3 look = pos + new Vector3(0f, -Mathf.Sin(50f * Mathf.Deg2Rad), side * Mathf.Cos(50f * Mathf.Deg2Rad));
+                    string name = $"Cam_{s.Id}_{n:00}";
+                    FixedCamera fc = MenuLoopSetup.EnsureFixedCamera(camRoot, name, pos, look, 84f);
+                    fc.cameraName = name;
+                    r.Cameras.Add(fc);
+                    MenuLoopSetup.EnsureCameraZone(camRoot, "Zone_" + name.Replace("Cam_", ""), new Vector3(x0 + cw * 0.5f, 1.5f, (z0 + z1) * 0.5f), new Vector3(cw, 3f, cd), fc, 1);
+                    ShotPointFor(fc, root);
+                    n++;
+                }
+            Debug.Log($"[Act1Cameras] {s.Id}: a grid of {n} cameras, all looking {(north ? "north" : "south")} (round 290: the room grew)");
+        }
+
         private static void ShotPointFor(FixedCamera fc, GameObject owner)
         {
             var shot = new GameObject("ShotPoint_" + fc.cameraName);
@@ -249,6 +316,9 @@ namespace GlorifiedBody.Editor.Act1
             var places = new List<Vector3>();
             for (float x = s.X0 + inset; x <= s.X1 - inset + 0.01f; x += 1.5f) { places.Add(new Vector3(x, y, s.Z0 + inset)); places.Add(new Vector3(x, y, s.Z1 - inset)); }
             for (float z = s.Z0 + inset; z <= s.Z1 - inset + 0.01f; z += 1.5f) { places.Add(new Vector3(s.X0 + inset, y, z)); places.Add(new Vector3(s.X1 - inset, y, z)); }
+            if (Act1Layout.Grow.ContainsKey(s.Id)) // a grown room: also under the ceiling inside it (between the pods of W16), every 1 m
+                for (float x = s.X0 + 1f; x < s.X1 - 0.5f; x += 1f)
+                    for (float z = s.Z0 + 1f; z < s.Z1 - 0.5f; z += 1f) places.Add(new Vector3(x, Mathf.Min(y, 2.75f), z));
             Vector3 want = owner != null ? Vector3.ProjectOnPlane(owner.transform.forward, Vector3.up).normalized : Vector3.zero;
             float bestTurn = float.MaxValue;
             bool found = false;
@@ -256,6 +326,8 @@ namespace GlorifiedBody.Editor.Act1
             {
                 if (Physics.CheckSphere(cam, 0.2f, solid, QueryTriggerInteraction.Ignore) || DemoRoom.OverATallThing(cam, solid)) continue;
                 Quaternion q = Quaternion.LookRotation(new Vector3(centre.x, 0.7f, centre.z) - cam);
+                // A room with a one-way grid (Grid, round 290): an added camera looks the same way, within 25 degrees (the 180 rule).
+                if (GridFacing.TryGetValue(s.Id, out Vector3 facing) && Vector3.Angle(Vector3.ProjectOnPlane(q * Vector3.forward, Vector3.up), facing) > 25f) continue;
                 foreach (float f in new[] { 62f, 72f, 84f })
                 {
                     if (!pts.All(p => CameraCoverage.Sees(cam, q, f, p, CameraCoverage.GameRoomNear, solid))) continue;

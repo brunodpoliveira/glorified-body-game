@@ -107,6 +107,15 @@ namespace GlorifiedBody.Editor.Act1
             // The 180 pass does not run: it moves cameras (DemoWorld.ScreenDirections); the test reports the cuts.
             Room stairRoom = world.GetComponentsInChildren<Room>(true).First(x => x.id == DemoWorld.Stair);
             Act1Cameras.Apply(rooms, stairRoom, warp, greyCams, new Vector3(down.At - (DemoWorld.StairX0 + DemoWorld.StairX1) * 0.5f, 0f, w12.Z0 - DemoWorld.StairTop));
+            // Round 290: the open leaf of the freezer of v1 (2.2 m) stood by the W16 door: it goes to the freezers of v2, open beside the
+            // first one on the south wall (Act1Details.ColdRoom).
+            if (rooms.TryGetValue("W16", out DemoRoom w16))
+            {
+                Transform leaf = w16.Props.transform.Find("Freezer_Leaf");
+                RoomSpec cs = stretched["W16"];
+                if (leaf != null) leaf.SetPositionAndRotation(new Vector3((cs.X0 + cs.X1) * 0.5f - 2.0f, leaf.position.y, cs.Z0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f), Quaternion.Euler(0f, 90f, 0f));
+                Physics.SyncTransforms();
+            }
             // The two shots from the hall (round 277) are gone (round 285: only greybox cameras, and the ones the coverage needs).
 
             GameObject director = MenuLoopSetup.EnsureChild(world, "[CameraDirector]");
@@ -121,6 +130,12 @@ namespace GlorifiedBody.Editor.Act1
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, NavPath);
             }
+            // Round 290: a room that grew (Act1Layout.Grow) takes a grid of cameras that all look one way (the 180 rule), after the art, so
+            // no grid camera hangs over a pod or a freezer.
+            Act1Cameras.GridFacing.Clear();
+            if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 2, 1);
+            if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Grid(w16g, 7, 3); // 7 columns: the door to W11 (x 5.25) in the middle of a column, not on a zone edge
+            Physics.SyncTransforms();
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();

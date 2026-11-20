@@ -212,7 +212,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Size("W2", 24f, 3f);
             Size("W5", 3f, 20f);
             Size("W9", 14f, 8f);
-            Size("W16", 5f, 5f);
+            Size("W16", 14f, 13f);    // round 290: the cold room v2 grew (Act1Layout.Grow)
+            Size("H9", 11.5f, 5f);    // round 290: the office is larger
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
