@@ -77,6 +77,7 @@ namespace GlorifiedBody.Audio
         /// <summary>The building's speakers: a chime, then the line in every room ("PA: ..." under it).</summary>
         public static void PA(string id, string text)
         {
+            Sfx.Ui(Sfx.PaClick, 0.8f); // the speaker clicks on (T50 §3g, sweep item 4)
             Sfx.Ui(Sfx.PaChime, 0.9f);
             AudioHost host = AudioHost.Instance;
             if (host == null) { SayPa(id, text); return; }

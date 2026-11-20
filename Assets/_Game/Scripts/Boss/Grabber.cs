@@ -110,7 +110,7 @@ namespace GlorifiedBody.Boss
                         reachFrom = transform.position;
                         reachTo = HerChest; // her place now: the lunge does not follow her
                         transform.localScale = baseScale;
-                        GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.Dodge, transform.position, 0.9f);
+                        GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.GrabberLunge, transform.position, 0.9f);
                         RunTelemetry.Event("grabber_lunges", "");
                     }
                     break;

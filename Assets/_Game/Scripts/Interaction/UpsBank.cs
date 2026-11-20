@@ -58,7 +58,7 @@ namespace GlorifiedBody.Interaction
         {
             alarm = gameObject.AddComponent<AudioSource>();
             GlorifiedBody.Audio.GameAudio.Bind(alarm, GlorifiedBody.Audio.SoundChannel.Sfx, 0.45f, spatial: true);
-            alarm.clip = AlarmClip();
+            alarm.clip = GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.UpsAlarm) ?? AlarmClip(); // the T50 pick (sweep item 4), else the code tone
             alarm.loop = true;
             alarm.playOnAwake = false;
             ready = gameObject.AddComponent<AudioSource>(); // its own source: the alarm's sound has stopped when it plays
@@ -152,7 +152,7 @@ namespace GlorifiedBody.Interaction
             if (Current != State.Alarm) return;
             if (Time.time < alarmUntil) { RefreshUnits(); return; } // the countdown on the displays, the red blink
             alarm.Stop();
-            ready.PlayOneShot(ReadyClip()); // the units restart by themselves: two short beeps, then their own beeps
+            ready.PlayOneShot(GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.UpsReady) ?? ReadyClip()); // the units restart by themselves: two short beeps, then their own beeps
             ReadyBeeps++;
             Current = State.Beeping;
             RunTelemetry.Event("ups_beeping", "after the alarm");

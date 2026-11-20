@@ -55,7 +55,7 @@ namespace GlorifiedBody.Interaction
         {
             horn = gameObject.AddComponent<AudioSource>();
             GameAudio.Bind(horn, SoundChannel.Sfx, 0.5f, spatial: true);
-            horn.clip = UpsBank.Alarm;
+            horn.clip = Sfx.First(Sfx.HalonHorn) ?? UpsBank.Alarm; // its own horn (T50 §3d, sweep item 4), else the UPS alarm
             horn.loop = true;
             horn.playOnAwake = false;
         }

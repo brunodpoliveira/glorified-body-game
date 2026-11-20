@@ -129,7 +129,7 @@ namespace GlorifiedBody.Player
             Animator animator = target.GetComponentInChildren<Animator>();
             Transform chest = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Chest) : null;
             Vector3 at = chest != null ? chest.position : target.Point;
-            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.FleshHit, at, 0.6f);
+            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.FeedBite, at, 0.7f); // each bite (T50 §3f, sweep item 4)
             var driver = GlorifiedBody.Gore.ThatIndividual.ThatIndividualGoreDriver.Instance;
             if (driver == null) return;
             var weight = driver.PlayForCheck(new HitInfo

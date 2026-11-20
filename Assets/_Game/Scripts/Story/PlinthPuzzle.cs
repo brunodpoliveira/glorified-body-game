@@ -47,6 +47,7 @@ namespace GlorifiedBody.Story
             int placed = 0;
             for (int i = 0; i < bases.Length; i++)
                 if (OnBase(i)) placed++;
+            if (placed > Placed) Sfx.Play(Sfx.PlinthSet, transform.position + Vector3.up, 0.9f); // a copy set on a plinth (T50 §3f, sweep item 4)
             Placed = placed;
             if (placed < bases.Length) return;
             StoryFlags.Raise(flag);

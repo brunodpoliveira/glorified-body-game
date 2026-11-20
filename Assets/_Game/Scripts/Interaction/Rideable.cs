@@ -60,6 +60,7 @@ namespace GlorifiedBody.Interaction
         {
             body = GetComponent<Collider>();
             rb = GetComponent<Rigidbody>();
+            if (rb != null && GetComponent<GlorifiedBody.Audio.RollSound>() == null) gameObject.AddComponent<GlorifiedBody.Audio.RollSound>(); // the wheels (T50 gurney_roll, sweep item 4)
             mask = (Physics.DefaultRaycastLayers | (1 << 2)) & ~LayerMask.GetMask("Player", "Debris");
         }
 

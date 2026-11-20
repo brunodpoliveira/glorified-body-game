@@ -23,6 +23,7 @@ MonoBehaviour:
     voiceText: 
     moreLines: []
     linePersonalities: []
+    lineWhens: []
   entries:
   - killerId: dummy_shooter
     picture: {fileID: 0}
@@ -42,6 +43,9 @@ MonoBehaviour:
     linePersonalities:
     - 
     - 
+    lineWhens:
+    - any
+    - any
   - killerId: guard
     picture: {fileID: 0}
     pictureNote: the guard lowering the pistol, the goggles and the respirator filling
@@ -99,6 +103,22 @@ MonoBehaviour:
     - broken
     - broken
     - broken
+    lineWhens:
+    - any
+    - any
+    - any
+    - after a short
+    - any
+    - any
+    - any
+    - after a short
+    - any
+    - any
+    - after a short
+    - any
+    - any
+    - any
+    - after a short
   - killerId: scientist
     picture: {fileID: 0}
     pictureNote: the blue hood from below, the knife, the collar piece with its green
@@ -110,6 +130,7 @@ MonoBehaviour:
     voiceText: 'COMPUTER: Subject contained. Return the tray to the dispensary.'
     moreLines: []
     linePersonalities: []
+    lineWhens: []
   - killerId: scientist_group
     picture: {fileID: 0}
     pictureNote: four blue suits around her on the tiles, the ampoules on the floor
@@ -120,6 +141,7 @@ MonoBehaviour:
     voiceText: 'COMPUTER: Subject contained. Four personnel to the infirmary.'
     moreLines: []
     linePersonalities: []
+    lineWhens: []
   - killerId: soldier
     picture: {fileID: 0}
     pictureNote: the shield from the floor, the gas mask above it, the SMG resting
@@ -154,6 +176,15 @@ MonoBehaviour:
     - professional
     - callous
     - sadistic
+    lineWhens:
+    - any
+    - any
+    - fireteam
+    - fireteam
+    - fireteam
+    - after a short
+    - after a short
+    - after a short
   - killerId: soldier_pair
     picture: {fileID: 0}
     pictureNote: two shields, two masks, the lobby, the gear on the wall behind them
@@ -165,6 +196,7 @@ MonoBehaviour:
     voiceText: 'SOLDIER: Target down. Both of you, check Miller.'
     moreLines: []
     linePersonalities: []
+    lineWhens: []
   - killerId: fire
     picture: {fileID: 0}
     pictureNote: the records room burning, her own hand in the flame
@@ -182,6 +214,9 @@ MonoBehaviour:
     linePersonalities:
     - 
     - 
+    lineWhens:
+    - any
+    - any
   - killerId: short
     picture: {fileID: 0}
     pictureNote: 'through the slit: her gold-seamed hands open on the black tile,
@@ -202,6 +237,9 @@ MonoBehaviour:
     linePersonalities:
     - 
     - 
+    lineWhens:
+    - any
+    - any
   - killerId: soldier_rifle
     picture: {fileID: 0}
     pictureNote: the rifle's muzzle from the floor, the laser line across her, the
@@ -221,6 +259,9 @@ MonoBehaviour:
     linePersonalities:
     - callous
     - sadistic
+    lineWhens:
+    - any
+    - any
   - killerId: soldier_gas
     picture: {fileID: 0}
     pictureNote: 'from the floor: a white cloud, boots in it, a gas mask with round
@@ -238,6 +279,9 @@ MonoBehaviour:
     linePersonalities:
     - callous
     - sadistic
+    lineWhens:
+    - any
+    - any
   - killerId: soldier_grenades
     picture: {fileID: 0}
     pictureNote: the red ring on the floor, her feet in it, the grenade rolling to
@@ -256,6 +300,9 @@ MonoBehaviour:
     linePersonalities:
     - callous
     - sadistic
+    lineWhens:
+    - any
+    - any
   - killerId: power_armour
     picture: {fileID: 0}
     pictureNote: the power armour from the floor, its lenses looking down, the tubes
@@ -280,6 +327,11 @@ MonoBehaviour:
     - confident
     - confident
     - cocky
+    lineWhens:
+    - any
+    - any
+    - any
+    - any
   - killerId: power_armour_launchers
     picture: {fileID: 0}
     pictureNote: the trail of the rocket from the floor, the armour behind it, the
@@ -297,6 +349,9 @@ MonoBehaviour:
     linePersonalities:
     - confident
     - cocky
+    lineWhens:
+    - any
+    - any
   - killerId: labworker_pistol
     picture: {fileID: 0}
     pictureNote: the lab worker's pistol from the floor, both hands shaking, the
@@ -315,6 +370,9 @@ MonoBehaviour:
     linePersonalities:
     - confused
     - bargaining
+    lineWhens:
+    - any
+    - any
   - killerId: labworker_knife
     picture: {fileID: 0}
     pictureNote: the knife over her, the lab coat behind it, the scalpel light
@@ -332,6 +390,9 @@ MonoBehaviour:
     linePersonalities:
     - confused
     - bargaining
+    lineWhens:
+    - any
+    - any
   - killerId: labworker
     picture: {fileID: 0}
     pictureNote: the blue hood from below, the scalpel, the collar piece with its
@@ -378,11 +439,24 @@ MonoBehaviour:
     - bargaining
     - bargaining
     - bargaining
+    lineWhens:
+    - any
+    - any
+    - group
+    - after a short
+    - any
+    - group
+    - after a short
+    - any
+    - any
+    - group
+    - after a short
   - killerId: ward_sister
     picture: {fileID: 0}
-    pictureNote: red scrubs, the white hood, the pistol held wrong, the card swinging
-      on its lanyard
-    hint: She fires wide and slowly. Come at her from the side. The card is on her.
+    pictureNote: red scrubs, the white hood, the pistol held wrong, the brass key
+      of the security post on its ring at her hip
+    hint: She fires wide and slowly. Come at her from the side. The key of the post
+      is on her.
     moreHints: []
     voiceLine: {fileID: 0}
     voiceText: "WARD SISTER: I was aiming at the floor. Lucy, I swear, the floor
@@ -401,6 +475,11 @@ MonoBehaviour:
     - 
     - 
     - 
+    lineWhens:
+    - any
+    - any
+    - any
+    - after a short
   - killerId: brain
     picture: {fileID: 0}
     pictureNote: the corridor from high above, the brain's eye, Lucy small and bare-headed
@@ -418,6 +497,9 @@ MonoBehaviour:
     linePersonalities:
     - 
     - 
+    lineWhens:
+    - any
+    - any
   - killerId: halon
     picture: {fileID: 0}
     pictureNote: 'through the slit: server racks in a thin white fog, the red strobe
@@ -440,6 +522,10 @@ MonoBehaviour:
     - 
     - 
     - 
+    lineWhens:
+    - any
+    - any
+    - any
   - killerId: fireman_gas
     picture: {fileID: 0}
     pictureNote: 'from the floor: a white cloud, a fireman''s mask over her, a gloved
@@ -458,6 +544,9 @@ MonoBehaviour:
     linePersonalities:
     - 
     - 
+    lineWhens:
+    - any
+    - any
   - killerId: power_armour_guns
     picture: {fileID: 0}
     pictureNote: the floor of the Dining Hall from low down, the white linen torn,
@@ -476,6 +565,9 @@ MonoBehaviour:
     linePersonalities:
     - confident
     - cocky
+    lineWhens:
+    - any
+    - any
   - killerId: soldier_shotgun
     picture: {fileID: 0}
     pictureNote: the tiles of the floor close up, the spent shells beside her hand,
@@ -495,6 +587,9 @@ MonoBehaviour:
     linePersonalities:
     - callous
     - sadistic
+    lineWhens:
+    - any
+    - any
   - killerId: softlock_gurney
     picture: {fileID: 0}
     pictureNote: 'PLACEHOLDER: the gurney falls into the dark under the tube, and
@@ -508,3 +603,32 @@ MonoBehaviour:
     voiceText: 
     moreLines: []
     linePersonalities: []
+    lineWhens: []
+  - killerId: cryo_hybrid
+    picture: {fileID: 0}
+    pictureNote: 'PROPOSED: her white eyes over the frost of the open pods, the vapor
+      on the floor'
+    hint: 'The cold comes from the pods venting. Get past them to the vent valve
+      at the far end and turn it. Then leave the room and pull the door control:
+      the locked door holds her.'
+    moreHints: []
+    voiceLine: {fileID: 0}
+    voiceText: 'HYBRID: I''m so excited to be with you today.'
+    moreLines:
+    - 'HYBRID: May I take your coat?'
+    - 'HYBRID: They found honey in those old tombs, thousands of years down there,
+      and it was still perfectly good, which is the thing about honey, it never turns
+      as long as the lid stays, so the trick is really the lid, and I have never
+      kept a lid on anything in my life.'
+    - 'HYBRID: That''ll be all, thank you.'
+    - 'HYBRID: How''s your mother?'
+    linePersonalities:
+    - 
+    - 
+    - 
+    - 
+    lineWhens:
+    - any
+    - any
+    - any
+    - any

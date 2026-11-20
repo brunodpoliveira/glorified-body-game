@@ -99,6 +99,36 @@ namespace GlorifiedBody.Story
             if (paLines != null && paLines.Length > 0) StartCoroutine(Call());
             else if (!string.IsNullOrEmpty(paLine)) Voice.PA(paId, paLine);
             RunTelemetry.Event("codes_rotate", $"{cardItemId} after {Opened}");
+            StartCoroutine(RadioLine());
+        }
+
+        /// <summary>The bark situation of the guard's radio line with the new code (game/barks.csv).</summary>
+        public const string RadioSituation = "radio, at his post, after code silver (the codes rotate)";
+        /// <summary>The guard who said it (the tests), or null.</summary>
+        public GameObject RadioGuard { get; private set; }
+
+        /// <summary>
+        /// A guard at his post asks Dispatch for the new site code and reads it back (sweep item 16, DEMO_PLAN §15 item 2; the words are
+        /// the writer's, barks.csv). The live guard nearest to her, within 20 m, says it once, a few seconds after the rotation.
+        /// </summary>
+        private System.Collections.IEnumerator RadioLine()
+        {
+            yield return new WaitForSeconds(4f);
+            GameObject her = GameObject.FindWithTag("Player");
+            if (her == null) yield break;
+            GameObject best = null;
+            float bestD = 20f;
+            foreach (GlorifiedBody.Core.Health hp in FindObjectsByType<GlorifiedBody.Core.Health>(FindObjectsSortMode.None))
+            {
+                if (hp.IsDead || !hp.CompareTag("Enemy")) continue;
+                GlorifiedBody.Combat.LockOnTargetable t = hp.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>();
+                if (t != null && (t.IsCivilian || t.IsProp)) continue;
+                if (hp.name.IndexOf("guard", System.StringComparison.OrdinalIgnoreCase) < 0) continue; // a guard (the figure takes its spawn's name)
+                float d = Vector3.Distance(hp.transform.position, her.transform.position);
+                if (d < bestD) { bestD = d; best = hp.gameObject; }
+            }
+            if (best == null) { RunTelemetry.Event("radio_line", "no guard near"); yield break; }
+            if (GlorifiedBody.Enemy.BarkBook.SayAs(best, "guard", RadioSituation, 6f)) { RadioGuard = best; RunTelemetry.Event("radio_line", best.name); }
         }
     }
 }

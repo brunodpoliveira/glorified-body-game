@@ -32,6 +32,8 @@ namespace GlorifiedBody.UI
             public List<string> moreLines = new List<string>();
             [Tooltip("The personality of each line of moreLines (the first word of the writer's direction, round 138), or \"\".")]
             public List<string> linePersonalities = new List<string>();
+            [Tooltip("The when of each line of moreLines (death_lines.csv: any, fireteam, group, after a short; DEMO_PLAN §3.6).")]
+            public List<string> lineWhens = new List<string>();
         }
 
         public Entry fallback = new Entry();

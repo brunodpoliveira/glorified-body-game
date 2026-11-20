@@ -76,6 +76,7 @@ namespace GlorifiedBody.Enemy
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (shader != null) trail.material = new Material(shader) { color = new Color(0.8f, 0.8f, 0.75f) };
 
+            ShowModel(obj, ModelHe); // the stock 40 mm grenade W8a (sweep item 12), the sphere hidden
             var grenade = obj.AddComponent<EnemyGrenade>();
             grenade.damage = damage;
             grenade.radius = radius;
@@ -96,8 +97,29 @@ namespace GlorifiedBody.Enemy
             grenade.gasSeconds = seconds;
             var renderer = grenade.GetComponent<Renderer>();
             if (renderer != null && renderer.material != null) renderer.material.color = new Color(0.45f, 0.55f, 0.2f);
+            Transform he = grenade.transform.Find("Model");
+            if (he != null) Destroy(he.gameObject);
+            ShowModel(grenade.gameObject, ModelGas); // the stock smoke grenade W9a (sweep item 12)
             grenade.PlaceRing(floorPoint, GasColour);
             return grenade;
+        }
+
+        /// <summary>The stock grenade models in Resources (sweep item 12: EnemyGrenade drew a sphere): GrenadeModels builds them.</summary>
+        public const string ModelHe = "Grenades/PF_grenade_40mm", ModelGas = "Grenades/PF_smoke_grenade";
+
+        /// <summary>The model at the grenade (unscaled: the sphere's scale undone), the sphere hidden. No model: the sphere stays.</summary>
+        private static void ShowModel(GameObject obj, string path)
+        {
+            GameObject prefab = Resources.Load<GameObject>(path);
+            if (prefab == null) return;
+            GameObject model = Instantiate(prefab, obj.transform);
+            model.name = "Model";
+            Vector3 s = obj.transform.lossyScale;
+            model.transform.localScale = new Vector3(1f / Mathf.Max(1e-4f, s.x), 1f / Mathf.Max(1e-4f, s.y), 1f / Mathf.Max(1e-4f, s.z));
+            model.transform.localPosition = Vector3.zero;
+            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            Renderer sphere = obj.GetComponent<Renderer>();
+            if (sphere != null) sphere.enabled = false;
         }
 
         /// <summary>A ballistic arc from the point to the target in the given time.</summary>

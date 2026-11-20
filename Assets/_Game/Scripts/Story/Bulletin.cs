@@ -26,11 +26,13 @@ namespace GlorifiedBody.Story
         /// </summary>
         public const string ResourcePath = "Writer/T11_bulletin";
         private static readonly string[] Fallback = { "BE ON THE LOOKOUT." };
-        private static string[] low, middle, high;
+        private static string[] low, middle, high, never;
 
         public static string[] Low { get { Load(); return low; } }
         public static string[] Middle { get { Load(); return middle; } }
         public static string[] High { get { Load(); return high; } }
+        /// <summary>The lines under "## Never worn" (the CLOTHING line when she never wore the uniform).</summary>
+        public static string[] NeverWorn { get { Load(); return never; } }
 
         private static void Load()
         {
@@ -38,6 +40,20 @@ namespace GlorifiedBody.Story
             TextAsset file = Resources.Load<TextAsset>(ResourcePath);
             if (file == null) Debug.LogWarning("[Bulletin] no Resources/" + ResourcePath + ": run BulletinSetup.Build");
             Parse(file != null ? file.text : "", out low, out middle, out high);
+            never = NeverBand(file != null ? file.text : "");
+        }
+
+        /// <summary>The lines under the "## Never" heading of the writer's file (sweep item 14).</summary>
+        public static string[] NeverBand(string text)
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            bool inside = false;
+            foreach (string raw in text.Replace("\r", "").Split('\n'))
+            {
+                if (raw.StartsWith("## ")) { inside = raw.Substring(3).Trim().StartsWith("Never"); continue; }
+                if (inside && raw.Trim().Length > 0) lines.Add(raw.Trim());
+            }
+            return lines.ToArray();
         }
 
         /// <summary>The three bands of the writer's file: the lines under each "## " heading, up to the next one.</summary>
@@ -85,6 +101,13 @@ namespace GlorifiedBody.Story
             band = people <= LowMax ? "low" : people <= MiddleMax ? "middle" : "high";
             var result = new string[lines.Length];
             for (int i = 0; i < lines.Length; i++) result[i] = lines[i].Replace("[N]", people.ToString());
+            // The CLOTHING line by what she wore (T11, round 164; sweep item 14): she never wore the guard uniform, so the line under
+            // "Never worn" replaces the band's.
+            if (!GlorifiedBody.Saving.StoryFlags.Has(GlorifiedBody.Interaction.OutfitChange.UniformWornFlag))
+            {
+                string never = System.Array.Find(NeverWorn, l => l.StartsWith("CLOTHING:"));
+                for (int i = 0; i < result.Length && never != null; i++) if (result[i].StartsWith("CLOTHING:")) result[i] = never;
+            }
             return result;
         }
 

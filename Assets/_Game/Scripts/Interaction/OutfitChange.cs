@@ -17,6 +17,8 @@ namespace GlorifiedBody.Interaction
     public static class OutfitChange
     {
         public const string NudeId = "nude", GuardId = "guard";
+        /// <summary>Raised the first time she wears the guard uniform (DEMO_PLAN §15, the name PROPOSED).</summary>
+        public const string UniformWornFlag = "uniform_worn";
 
         public static OutfitProfile Load(string outfitId) => Resources.Load<OutfitProfile>("Outfits/outfit_" + outfitId);
 
@@ -27,6 +29,9 @@ namespace GlorifiedBody.Interaction
             if (stats == null || to == null || stats.Outfit == to) return null;
             string from = stats.Outfit != null ? stats.Outfit.outfitId : "";
             stats.SetOutfit(to, keepDamage: true);
+            // DEMO_PLAN §15 (sweep item 14): the first time she wears the guard uniform the police later know it (the bulletin T11, the
+            // sheet L12, the TV N1b). Never lowered: the uniform tears off at U1 (round 20).
+            if (to.outfitId == GuardId) GlorifiedBody.Saving.StoryFlags.Raise(UniformWornFlag);
             List<ItemPickup> fell = DropOverLimit(lucy);
             Sfx.Play(Sfx.Pickup, lucy.transform.position + Vector3.up);
             RunTelemetry.Event("outfit_change", $"{from}>{to.outfitId}:fell={fell.Count}");

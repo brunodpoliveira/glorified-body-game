@@ -289,7 +289,7 @@ namespace GlorifiedBody.Boss
             Aiming = AimState.Staggered;
             aimTimer = staggerSeconds;
             LockProgress = 0f;
-            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.Slam, hit.HitPoint, 0.6f);
+            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.BrainHit, hit.HitPoint, 0.6f);
             if (ActiveGrabber != null) ActiveGrabber.Retract("stagger");
             RunTelemetry.Event("brain_aim", $"staggered {ChargeDamage:0}");
         }
@@ -297,7 +297,7 @@ namespace GlorifiedBody.Boss
         private void Strike(Vector3 point)
         {
             Strikes++;
-            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.Slam, point, 1f);
+            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.BrainHit, point, 1f);
             Vector3 flat = her.position - point;
             flat.y = 0f;
             if (flat.magnitude > strikeRadius || herHealth == null || herHealth.IsDead) { RunTelemetry.Event("brain_strike", "missed"); return; }
@@ -437,12 +437,14 @@ namespace GlorifiedBody.Boss
         private IEnumerator DeathLights()
         {
             for (int i = 0; i < workLights.Length; i++) SetLight(i, 2f);
+            GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.LightFlare, transform.position, 0.9f);
             LightsOn = workLights.Length;
             if (!string.IsNullOrEmpty(deathLine)) SubtitleService.Say("brain", "BRAIN", deathLine, 4f);
             yield return new WaitForSeconds(0.8f);
             for (int i = workLights.Length - 1; i >= 0; i--)
             {
                 SetLight(i, 0f);
+                if (workLights[i] != null) GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.LightOff, workLights[i].transform.position, 0.8f);
                 LightsOn = i;
                 yield return new WaitForSeconds(0.35f);
             }

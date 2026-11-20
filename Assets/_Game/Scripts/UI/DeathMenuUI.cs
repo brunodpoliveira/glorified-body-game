@@ -19,6 +19,28 @@ namespace GlorifiedBody.UI
         public static string LastKillerId { get; set; } = "";
         /// <summary>The personality of the person who dealt the lethal hit (BarkVoice), or "" (a hazard, a gas cloud).</summary>
         public static string LastKillerPersonality { get; set; } = "";
+        /// <summary>The situation of her death for the "when" column of death_lines.csv (DEMO_PLAN §3.6, sweep item 15): "after a short",
+        /// "fireteam", "group", or "any".</summary>
+        public static string LastKillWhen { get; set; } = "any";
+
+        /// <summary>The when of a death: her short running (or ended in the last 6 s), a killer in a fire team, three or more enemies
+        /// alive within 10 m of her, else any. The order is the order of that test.</summary>
+        public static string WhenOf(GameObject who)
+        {
+            GameObject her = GameObject.FindWithTag("Player");
+            GlorifiedBody.Player.ShortController sc = her != null ? her.GetComponentInChildren<GlorifiedBody.Player.ShortController>() : null;
+            if (sc != null && (sc.IsActive || Time.time - sc.EndedAt < 6f)) return "after a short";
+            GlorifiedBody.Enemy.SoldierBrain brain = who != null ? who.GetComponentInParent<GlorifiedBody.Enemy.SoldierBrain>() : null;
+            if (brain != null && brain.Team != null) return "fireteam";
+            if (her != null)
+            {
+                int near = 0;
+                foreach (GlorifiedBody.Core.Health h in FindObjectsByType<GlorifiedBody.Core.Health>(FindObjectsSortMode.None))
+                    if (!h.IsDead && h.CompareTag("Enemy") && Vector3.Distance(h.transform.position, her.transform.position) < 10f) near++;
+                if (near >= 3) return "group";
+            }
+            return "any";
+        }
 
         /// <summary>The killer id and the person who dealt the hit: the death line follows his personality (round 138).</summary>
         public static void SetKiller(string killerId, GameObject who)
@@ -26,6 +48,7 @@ namespace GlorifiedBody.UI
             LastKillerId = killerId;
             GlorifiedBody.Enemy.BarkVoice voice = who != null ? GlorifiedBody.Enemy.BarkVoice.Of(who) : null;
             LastKillerPersonality = voice != null ? voice.Personality : "";
+            LastKillWhen = WhenOf(who);
         }
         public const string SubtitleKey = "death_screen";
 
@@ -41,6 +64,7 @@ namespace GlorifiedBody.UI
         {
             LastKillerId = "";
             LastKillerPersonality = "";
+            LastKillWhen = "any";
         }
 
         /// <summary>The entry the screen shows now (for the tests).</summary>
@@ -69,20 +93,31 @@ namespace GlorifiedBody.UI
         /// The row's line, or one of the writer's death lines at random, not the line of the last screen. With a personality
         /// (round 138: the killer's, LastKillerPersonality), only the lines of that personality when the entry has some.
         /// </summary>
-        public static string PickLine(DeathScreenContent.Entry entry) => PickLine(entry, LastKillerPersonality);
+        public static string PickLine(DeathScreenContent.Entry entry) => PickLine(entry, LastKillerPersonality, LastKillWhen);
 
-        public static string PickLine(DeathScreenContent.Entry entry, string personality)
+        public static string PickLine(DeathScreenContent.Entry entry, string personality) => PickLine(entry, personality, "any");
+
+        /// <summary>A line fits the death when its when is "any" or the death's (DEMO_PLAN §3.6: "the game picks at random among the rows that fit").</summary>
+        private static bool Fits(DeathScreenContent.Entry entry, int i, string when)
+        {
+            string w = i < entry.lineWhens.Count ? entry.lineWhens[i] : "any";
+            return string.IsNullOrEmpty(w) || w == "any" || w == when;
+        }
+
+        public static string PickLine(DeathScreenContent.Entry entry, string personality, string when)
         {
             if (entry == null) return "";
+            when = string.IsNullOrEmpty(when) ? "any" : when;
             var pool = new System.Collections.Generic.List<string>();
             if (!string.IsNullOrEmpty(personality))
                 for (int i = 0; i < entry.moreLines.Count; i++)
-                    if (i < entry.linePersonalities.Count && entry.linePersonalities[i] == personality && !string.IsNullOrEmpty(entry.moreLines[i]) && !pool.Contains(entry.moreLines[i]))
+                    if (i < entry.linePersonalities.Count && entry.linePersonalities[i] == personality && Fits(entry, i, when) && !string.IsNullOrEmpty(entry.moreLines[i]) && !pool.Contains(entry.moreLines[i]))
                         pool.Add(entry.moreLines[i]);
             if (pool.Count == 0)
             {
                 if (!string.IsNullOrEmpty(entry.voiceText)) pool.Add(entry.voiceText);
-                foreach (string l in entry.moreLines) if (!string.IsNullOrEmpty(l) && !pool.Contains(l)) pool.Add(l);
+                for (int i = 0; i < entry.moreLines.Count; i++)
+                    if (Fits(entry, i, when) && !string.IsNullOrEmpty(entry.moreLines[i]) && !pool.Contains(entry.moreLines[i])) pool.Add(entry.moreLines[i]);
             }
             if (pool.Count == 0) return "";
             if (pool.Count > 1) pool.Remove(lastLine);

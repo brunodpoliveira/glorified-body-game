@@ -14087,6 +14087,116 @@
    ],
    "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the guard station of the Hold control room; the guard of H7 stands at it; its spaceship screen repainted as the plain early-2000s screen of the console",
    "double_sided": false
+  },
+  {
+   "thing": "grenade_40mm",
+   "code": "W8a",
+   "group": "grenade_40mm",
+   "source": "W8a/W8a_994df9abc9c54ad281cf44b0c7758a4f.glb",
+   "fbx": "grenade_40mm/SM_Shared_grenade_40mm.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 0.011776,
+   "tris_source": 1400,
+   "tris": 1400,
+   "budget": 2000,
+   "size_m": [
+    0.05,
+    0.112,
+    0.05
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_grenade_40mm",
+     "stem": "grenade_40mm",
+     "maps": {
+      "BaseColor": "T_Shared_grenade_40mm_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.10702866315841675
+    }
+   ],
+   "note": "sweep 2026-11-20 item 12: the launcher grenade in flight (EnemyGrenade), 40 x 112 mm",
+   "double_sided": false
+  },
+  {
+   "thing": "smoke_grenade",
+   "code": "W9a",
+   "group": "smoke_grenade",
+   "source": "W9a/W9a_6dbb48151a9147b4830aa7bf55fc8282.glb",
+   "fbx": "smoke_grenade/SM_Shared_smoke_grenade.fbx",
+   "mount": "source",
+   "turn": 0,
+   "scale": 0.000135,
+   "tris_source": 2500,
+   "tris": 1960,
+   "budget": 2000,
+   "size_m": [
+    0.067,
+    0.071,
+    0.15
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_smoke_grenade_mat1_none",
+     "stem": "smoke_grenade_mat1_none",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.5,
+      0.5,
+      0.5,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_smoke_grenade_mat1",
+     "stem": "smoke_grenade_mat1",
+     "maps": {
+      "BaseColor": "T_Shared_smoke_grenade_mat1_BaseColor.png",
+      "Normal": "T_Shared_smoke_grenade_mat1_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "sweep 2026-11-20 item 12: the gas grenade in flight (EnemyGrenade.LaunchGas), an M18 can of 15 cm",
+   "double_sided": false
   }
  ]
 }

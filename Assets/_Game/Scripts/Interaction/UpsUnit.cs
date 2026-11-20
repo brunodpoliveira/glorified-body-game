@@ -44,7 +44,7 @@ namespace GlorifiedBody.Interaction
         {
             beep = gameObject.AddComponent<AudioSource>();
             GlorifiedBody.Audio.GameAudio.Bind(beep, GlorifiedBody.Audio.SoundChannel.Sfx, 0.5f, spatial: true);
-            beep.clip = BeepClip();
+            beep.clip = GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.UpsBeep) ?? BeepClip(); // the T50 pick (sweep item 4), else the code tone
             beep.loop = true;
             beep.pitch = pitch;
             beep.playOnAwake = false;
@@ -53,6 +53,7 @@ namespace GlorifiedBody.Interaction
         /// <summary>Its PC runs: the LED turns green and the beep stops.</summary>
         public void SetUp(bool up)
         {
+            if (up && !Up) GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.PcFanStart, transform.position, 0.7f); // its PC starts: the fan (T50 §3g)
             Up = up;
             Refresh();
         }

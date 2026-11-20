@@ -82,7 +82,9 @@ namespace GlorifiedBody.Audio
             if (lucy && health.GetComponent<PowerSounds>() == null) health.gameObject.AddComponent<PowerSounds>();
             if (!lucy && !health.CompareTag("Enemy")) return;
             if (!lucy && health.GetComponent<LockOnTargetable>() is LockOnTargetable t && t.IsProp) return;
-            health.gameObject.AddComponent<Footsteps>().Key = lucy ? Sfx.StepLucy : Sfx.StepBoots;
+            bool armour = false; // the power armour: its own name or a parent's says so
+            for (Transform up = health.transform; up != null && !lucy && !armour; up = up.parent) armour = up.name.IndexOf("armour", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            health.gameObject.AddComponent<Footsteps>().Key = lucy ? Sfx.StepLucy : armour ? Sfx.StepArmour : Sfx.StepBoots; // the armour: heavy, servo (T50 §3g)
         }
 
         /// <summary>The pause, the inventory and the death screen stop the world sounds. Music and UI go on.</summary>

@@ -2088,6 +2088,30 @@
      "emission_image": "console_screen_b.png"
     }
    ]
+  },
+  {
+   "thing": "grenade_40mm",
+   "code": "W8a",
+   "src": "W8a_994df9abc9c54ad281cf44b0c7758a4f.glb",
+   "scale": [
+    "max",
+    0.112
+   ],
+   "mount": "source",
+   "budget": 2000,
+   "note": "sweep 2026-11-20 item 12: the launcher grenade in flight (EnemyGrenade), 40 x 112 mm"
+  },
+  {
+   "thing": "smoke_grenade",
+   "code": "W9a",
+   "src": "W9a_6dbb48151a9147b4830aa7bf55fc8282.glb",
+   "scale": [
+    "max",
+    0.15
+   ],
+   "mount": "source",
+   "budget": 2000,
+   "note": "sweep 2026-11-20 item 12: the gas grenade in flight (EnemyGrenade.LaunchGas), an M18 can of 15 cm"
   }
  ]
 }

@@ -41,6 +41,13 @@ namespace GlorifiedBody.Audio
         public const string RestraintCreak = "restraint_creak", CageFall = "cage_fall", GlassCrack = "glass_crack", GlassDoorOpen = "glass_door_open",
             GlassDoorClose = "glass_door_close", SwitchLever = "switch_lever", TubeExtend = "tube_extend";
         public const string GasHiss = "gas_hiss";
+        // Sweep item 4 (2026-11-20): the 25 picked T50 sounds that waited in renders/selected/game_files/sfx/ (T50 README §7).
+        public const string UpsBeep = "ups_beep", UpsReady = "ups_ready", UpsAlarm = "ups_alarm", HalonHorn = "halon_horn",
+            HudHpWarning = "hud_hp_warning", HudNalconWarning = "hud_nalcon_warning", HudShortWarning = "hud_short_warning", HudLevelUp = "hud_level_up",
+            GurneyRoll = "gurney_roll", PlinthSet = "plinth_set", BrainHit = "brain_hit", GrabberLunge = "grabber_lunge", FeedBite = "feed_bite",
+            StepArmour = "step_armour", PaClick = "pa_click", PcFanStart = "pc_fan_start", LightFlare = "light_flare", LightOff = "light_off",
+            VentSwell = "vent_swell", CoolantBlast = "coolant_blast", TempAlarm = "temp_alarm", ValveTurn = "valve_turn", DoorLockHeavy = "door_lock_heavy",
+            BreakerThrow = "breaker_throw";
         public const string UiMove = "ui_move";
         public const string UiConfirm = "ui_confirm";
         public const string UiBack = "ui_back";
@@ -78,6 +85,13 @@ namespace GlorifiedBody.Audio
         }
 
         public static bool Has(string key) => Clips(key).Length > 0;
+
+        /// <summary>The first clip of an event with no warning, or null (a looped tone that keeps a code-made fallback).</summary>
+        public static AudioClip First(string key)
+        {
+            AudioClip[] clips = Clips(key);
+            return clips.Length > 0 ? clips[0] : null;
+        }
 
         /// <summary>One clip of the event, not the one of the last play when it has more.</summary>
         public static AudioClip Pick(string key)

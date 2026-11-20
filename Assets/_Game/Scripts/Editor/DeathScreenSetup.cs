@@ -109,10 +109,12 @@ namespace GlorifiedBody.Editor
             // The writer's death lines (game/death_lines.csv: enemy, when, line, direction): every line of an id with a row. The
             // speaker is the row's (the part of voice_line before the colon). The "when" rule is not read yet (§3.6).
             string lines = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(WriterCsv), "death_lines.csv"));
-            foreach (DeathScreenContent.Entry e in content.entries) { e.moreLines.Clear(); e.linePersonalities.Clear(); }
+            foreach (DeathScreenContent.Entry e in content.entries) { e.moreLines.Clear(); e.linePersonalities.Clear(); e.lineWhens.Clear(); }
             if (File.Exists(lines))
             {
                 List<string[]> table = ReadCsv(File.ReadAllText(lines));
+                // Sweep item 15: a "personality" column wins when the writer adds it; else the first word of the direction (round 138).
+                int pcol = table.Count > 0 ? System.Array.FindIndex(table[0], h => h.Trim().ToLowerInvariant() == "personality") : -1;
                 for (int i = 1; i < table.Count; i++)
                 {
                     string[] r = table[i];
@@ -125,7 +127,9 @@ namespace GlorifiedBody.Editor
                     if (line != e.voiceText && !e.moreLines.Contains(line))
                     {
                         e.moreLines.Add(line);
-                        e.linePersonalities.Add(PersonalityOf(r.Length > 3 ? r[3] : ""));
+                        string own = pcol >= 0 && r.Length > pcol ? r[pcol].Trim().ToLowerInvariant() : "";
+                        e.linePersonalities.Add(!string.IsNullOrEmpty(own) ? own : PersonalityOf(r.Length > 3 ? r[3] : ""));
+                        e.lineWhens.Add(r[1].Trim().ToLowerInvariant()); // the when (DEMO_PLAN §3.6): any, fireteam, group, after a short
                     }
                 }
             }

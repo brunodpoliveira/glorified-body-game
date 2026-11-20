@@ -73,6 +73,8 @@ namespace GlorifiedBody.Player
         public bool WindTaken => windTaken;
 
         public bool IsActive { get; private set; }
+        /// <summary>The time the last short ended (the death lines: after a short, sweep item 15).</summary>
+        public float EndedAt { get; private set; } = -100f;
         public float Remaining { get; private set; }
         public int ShocksFired { get; private set; }
         /// <summary>The enemy the shocks hit now. Null when nobody is in the radius.</summary>
@@ -169,6 +171,7 @@ namespace GlorifiedBody.Player
         {
             if (!IsActive) return;
             IsActive = false;
+            EndedAt = Time.time;
             Remaining = 0f;
             stats.RegenPaused = false;
             if (tank != null) tank.SetSlowWalk(false);

@@ -308,9 +308,10 @@ namespace GlorifiedBody.UI
             beepSource.playOnAwake = false;
             beepSource.spatialBlend = 0f;
             beepSource.ignoreListenerPause = true;
-            hpBeep = MakeBeep("hp_warning", 880f, 0.09f);
-            nalconBeep = MakeBeep("nalcon_warning", 620f, 0.09f);
-            shortBeep = MakeBeep("short_warning", 1180f, 0.07f);
+            // The T50 picks (sweep item 4), else the code tones.
+            hpBeep = GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.HudHpWarning) ?? MakeBeep("hp_warning", 880f, 0.09f);
+            nalconBeep = GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.HudNalconWarning) ?? MakeBeep("nalcon_warning", 620f, 0.09f);
+            shortBeep = GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.HudShortWarning) ?? MakeBeep("short_warning", 1180f, 0.07f);
 
             // The second wind cue (Bruno): the first lethal hit leaves her at 1 HP, invulnerable for 2.5 s, once.
             secondWindText = Label(canvasObj.transform, "SecondWind", 44, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(800f, 54f), MenuStyle.Head);
@@ -329,8 +330,8 @@ namespace GlorifiedBody.UI
             levelUpText = Label(canvasObj.transform, "LevelUp", 44, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(800f, 54f), MenuStyle.Head);
             levelUpText.color = LineColour;
             levelUpText.gameObject.SetActive(false);
-            levelUpLow = MakeBeep("level_up_low", 660f, 0.12f);
-            levelUpHigh = MakeBeep("level_up_high", 990f, 0.18f);
+            levelUpLow = GlorifiedBody.Audio.Sfx.First(GlorifiedBody.Audio.Sfx.HudLevelUp) ?? MakeBeep("level_up_low", 660f, 0.12f);
+            levelUpHigh = GlorifiedBody.Audio.Sfx.Has(GlorifiedBody.Audio.Sfx.HudLevelUp) ? null : MakeBeep("level_up_high", 990f, 0.18f); // the T50 pick is one sound
 
             // The power list, bottom-right, under a thin green rule: one square symbol for each power (round 257), the
             // selected one large and bright, the key number under each.
