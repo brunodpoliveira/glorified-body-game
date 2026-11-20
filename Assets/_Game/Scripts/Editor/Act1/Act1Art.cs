@@ -73,7 +73,8 @@ namespace GlorifiedBody.Editor.Act1
 
         private static Look L(string wall, string floor, string ceiling) => new Look { Wall = wall, Floor = floor, Ceiling = ceiling };
 
-        private static readonly Color HoldWhite = new Color(0.95f, 0.97f, 1f), Warm = new Color(1f, 0.9f, 0.76f);
+        /// <summary>The light of the Hold: white with a touch of cold blue (round 290, the X-Men 2 references hold_xmen2_*).</summary>
+        private static readonly Color HoldWhite = new Color(0.84f, 0.92f, 1f), Warm = new Color(1f, 0.9f, 0.76f);
 
         /// <summary>
         /// The room table (T52 §1.1, §1.2; DEMO_PLAN §5.0, §5.1). The Hold box: white panel walls and floors, bright, clear
@@ -281,11 +282,14 @@ namespace GlorifiedBody.Editor.Act1
             string path = $"{LitFolder}/M_Act1_hold_glass.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
-            m.SetColor("_BaseColor", new Color(0.06f, 0.07f, 0.08f, 0.16f)); // dark and see-through: the hall shows, the gloss carries the glass (round 277 review)
-            m.SetFloat("_Smoothness", 0.97f);
+            // Round 290 (Bruno: "the room visibly see-through", a touch of cold blue): a clear pane with a cold blue cast, premultiplied so the
+            // gloss stays on it at a low alpha (it was dark grey at 0.16: it read as a dark wall).
+            m.SetColor("_BaseColor", new Color(0.62f, 0.78f, 0.9f, 0.09f));
+            m.SetFloat("_Smoothness", 0.96f);
             m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", 0f);
-            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_Blend", 1f);
+            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.SetFloat("_SrcBlend", (float)BlendMode.One);
             m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             m.SetFloat("_ZWrite", 0f);
             m.SetFloat("_Cull", (float)CullMode.Off);
@@ -495,7 +499,7 @@ namespace GlorifiedBody.Editor.Act1
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Glass()); AssetDatabase.CreateAsset(m, path); }
             m.CopyPropertiesFromMaterial(Glass());
-            m.SetColor("_BaseColor", new Color(0.82f, 0.86f, 0.88f, 0.55f)); // milky glass: it catches the white light, the hall shows dimly through (H00 v3b "glows like a lantern")
+            m.SetColor("_BaseColor", new Color(0.7f, 0.82f, 0.9f, 0.32f)); // round 290: clearer, cold blue: the hall shows through the floor (it was milky, 0.55)
             m.SetFloat("_Smoothness", 0.8f);
             EditorUtility.SetDirty(m);
             return m;
@@ -674,6 +678,15 @@ namespace GlorifiedBody.Editor.Act1
             { "shower_chair", ("shower chair with a back: 0.85 to 1.1 m", 0.8f, 1.15f) },
             { "hand_shower", ("hand shower on a hose: about 1 m", 0.8f, 1.1f) },
             { "cctv_camera", ("CCTV camera: 0.2 to 0.3 m", 0.15f, 0.35f) },
+            // The T51 round 12 picks (round 293, for the walk of round 290).
+            { "staff_table", ("staff table: the top at 0.75 m", 0.72f, 0.78f) },
+            { "cot_frame", ("cot frame (P103f at its 1.9 m length): 0.9 m high", 0.85f, 0.95f) },
+            { "cryo_pod", ("cryo pod: 2.3 to 2.6 m", 2.3f, 2.6f) },
+            { "blood_freezer", ("lab freezer: 1.9 to 2.1 m", 1.9f, 2.1f) },
+            { "sample_shelf_blue", ("sample rack: 1.1 to 1.3 m", 1.1f, 1.3f) },
+            { "sample_shelf_steel", ("steel rack: 2.0 to 2.2 m", 2.0f, 2.2f) },
+            { "control_console", ("control console desk: 0.85 to 1.0 m", 0.85f, 1.0f) },
+            { "guard_station", ("guard station with its monitor: 1.4 to 1.5 m", 1.4f, 1.5f) },
             { "save_machine", ("save machine (T54): 1.1 m", 1.0f, 1.3f) },
             { "restraint_frame", ("restraint frame (T54): 1.8 m, Lucy 1.70 m in it", 1.75f, 2.0f) },
         };
@@ -687,8 +700,11 @@ namespace GlorifiedBody.Editor.Act1
         {
             if (name == "Bench" || name.StartsWith("Bench_")) return size.y > 0.7f ? "prep_table" : "waiting_seats";
             if (id == "W15" && name.StartsWith("Chair_")) return "school_chair"; // the break room: stacking chairs at the table, not office chairs
+            if (id == "W15" && name == "Table") return "staff_table"; // round 293: the staff table P102a (a spartan staff kitchen), not the tablecloth table
             if (name == "Shelf") return "steel_shelves";
-            if (id == "H9" && name == "Desk") return "office_desk"; // round 289: H9 keeps the cubicle at its true size (round 287)
+            if (id == "H9" && name == "Desk") return "office_desk";
+            if (id == "W16" && name.StartsWith("Rack_")) return "sample_shelf_steel"; // round 293: the steel rack P106c in the cold room
+            if (id == "H7" && name == "Console_Row") return "control_console"; // round 293: the console P108b under the viewing window // round 289: H9 keeps the cubicle at its true size (round 287)
             if (id == "W9" && (name == "Desk_Lamp_Arm" || name == "Desk_Lamp_Shade")) return null; // the lamp is built whole at its base
             for (string type = name; ; type = type.Substring(0, type.LastIndexOf('_')))
             {
@@ -1316,7 +1332,7 @@ namespace GlorifiedBody.Editor.Act1
             // A row (and for a tall box of monitors, rows): as many true-size models as the box holds.
             int copies = 1, rows = 1;
             float longBox = Mathf.Max(box.size.x, box.size.z), longModel = boxLongX ? msize.x : msize.z;
-            if (thing == "steel_shelves" || thing == "waiting_seats" || thing == "monitor" || thing == "lockers" || thing == "prep_table") copies = Mathf.Max(1, Mathf.FloorToInt(longBox / longModel + 0.15f));
+            if (thing == "steel_shelves" || thing == "waiting_seats" || thing == "monitor" || thing == "lockers" || thing == "prep_table" || thing == "control_console") copies = Mathf.Max(1, Mathf.FloorToInt(longBox / longModel + 0.15f));
             if (thing == "monitor" && box.size.y >= 0.9f) rows = Mathf.Max(1, Mathf.FloorToInt(box.size.y / (msize.y + 0.04f) + 0.1f));
             model.transform.SetParent(parent, true);
             model.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -1840,7 +1856,7 @@ namespace GlorifiedBody.Editor.Act1
         {
             Transform hall = world.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "[Hall]");
             if (hall == null) return;
-            Material black = Surface("black_panel", "HT", new Color(0.18f, 0.18f, 0.2f), null, "hall");
+            Material black = Surface("black_panel", "HT", new Color(0.14f, 0.17f, 0.22f), null, "hall"); // round 290: a touch of cold blue
             foreach (Renderer r in hall.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("Hall_")) r.sharedMaterial = black;
                 else if (r.name.StartsWith("Cable_")) r.sharedMaterial = Surface("chrome");
