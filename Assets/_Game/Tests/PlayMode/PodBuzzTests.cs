@@ -49,14 +49,14 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [Test]
-        public void TheBuzzClip_IsTheRFabTake_ALoopOfAboutTwoSeconds()
+        public void TheBuzzClip_IsTheRFabBurstTake_AShotOfAboutOneSecond()
         {
             AudioClip[] clips = Sfx.Clips(PodBuzz.Key);
             Debug.Log("[PodBuzzTests] pod_buzz clips: " + string.Join(", ", clips.Select(c => $"{c.name} {c.length:0.00} s {c.channels} ch")));
             Assert.AreEqual(1, clips.Length, "one clip in Resources/Audio/Sfx/pod_buzz/");
-            Assert.AreEqual("pod_buzz_rfab_1", clips[0].name);
+            Assert.AreEqual("pod_buzz_rfab_burst_1", clips[0].name);
             Assert.AreEqual(1, clips[0].channels, "mono");
-            Assert.That(clips[0].length, Is.InRange(2.0f, 2.5f), "the loop take (2.25 s)");
+            Assert.That(clips[0].length, Is.InRange(0.9f, 1.2f), "the burst take (1.0 s, round 299)");
             ShotEffects fx = ShotEffects.Load();
             Assert.IsFalse(fx.rifleFireClips.Contains(clips[0]), "the buzz is not one of the rifle shots");
         }
@@ -99,8 +99,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(DummyShooter.State.Firing, pod.Current, "the long burst");
             Assert.IsTrue(buzz.Playing, "the buzz plays in the burst");
             AudioSource src = buzz.Source;
-            Assert.AreEqual("pod_buzz_rfab_1", src.clip.name, "the RFab buzz, not a rifle shot");
-            Assert.IsTrue(src.loop, "a loop for the whole burst");
+            Assert.AreEqual("pod_buzz_rfab_burst_1", src.clip.name, "the RFab buzz, not a rifle shot");
+            Assert.IsFalse(src.loop, "one shot for the burst, no loop (round 299)");
             Assert.AreEqual(1f, src.spatialBlend, "a 3D sound");
             Assert.AreEqual(GameAudio.LoudMinDistance, src.minDistance, 0.001f, "the full-volume radius of a gun (8 m)");
             Assert.AreEqual(PodBuzz.BaseVolume * GameAudio.Volume(SoundChannel.Sfx), src.volume, 0.001f, "the Sfx channel volume");

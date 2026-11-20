@@ -4,15 +4,16 @@ using GlorifiedBody.Enemy;
 namespace GlorifiedBody.Audio
 {
     /// <summary>
-    /// The sound of the armour pod gun (T57, round 274 item 7: "a high electric buzz"). A loop starts with the first round
-    /// of the long burst and stops a short tail after the last round. A shield, a stagger or a death that cuts the burst
-    /// stops it too. The clip is the Sfx event pod_buzz (T50 README, the pod buzz section). It plays on the Sfx channel
+    /// The sound of the armour pod gun (T57, round 274 item 7: "a high electric buzz"). Bruno picked the one-shot take
+    /// burst_1 (round 299): the loop take was "too strident and too electric", not a gun. One shot of about 1 s plays at
+    /// the first round of the long burst (12 rounds in about 0.96 s), not one a round. If the burst outlasts the clip, the
+    /// clip plays again. A shield, a stagger or a death that cuts the burst fades it out after a short tail. The clip is the Sfx event pod_buzz (T50 README, the pod buzz section). It plays on the Sfx channel
     /// with the full-volume radius of a gun (8 m). AudioHost.Equip adds it to a figure with the ArmourGuns weapon.
     /// </summary>
     public sealed class PodBuzz : MonoBehaviour
     {
         public const string Key = "pod_buzz";
-        /// <summary>The buzz holds this long after the last round (a round is 0.08 s apart), s.</summary>
+        /// <summary>A cut burst: the shot holds this long after the last round (a round is 0.08 s apart), s.</summary>
         public const float Tail = 0.12f;
         /// <summary>The fade at the stop, s (no click).</summary>
         public const float Fade = 0.06f;
@@ -90,7 +91,7 @@ namespace GlorifiedBody.Audio
             else source.volume = full * (fadeLeft / Fade);
         }
 
-        /// <summary>The loop source at the muzzle (the gun's own source keeps its shots), made at the first round.</summary>
+        /// <summary>The source at the muzzle (the gun's own source keeps its shots), made at the first round.</summary>
         private AudioSource EnsureSource()
         {
             if (source != null) return source;
@@ -104,7 +105,7 @@ namespace GlorifiedBody.Audio
             source = obj.AddComponent<AudioSource>();
             GameAudio.Configure(source, SoundChannel.Sfx, BaseVolume, true, GameAudio.LoudMinDistance);
             source.clip = clip;
-            source.loop = true;
+            source.loop = false; // one shot a burst (round 299)
             return source;
         }
     }
