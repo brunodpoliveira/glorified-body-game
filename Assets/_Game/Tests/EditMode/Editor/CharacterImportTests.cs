@@ -104,12 +104,13 @@ namespace GlorifiedBody.Tests.EditMode
 
         /// <summary>The T49 guard, patient and nurse (round 178, the T26 full mesh + the T27 bake; the guard baked again in
         /// round 184 with the round shoulder patches): about 9,000 triangles, the walk and the run travel, the 2048 map set
-        /// with the cloth capped at about 0.25 (ART_LESSONS §3 item 8).</summary>
-        [TestCase("guard", "guard_t49", 8999)]
-        [TestCase("patient", "patient_t49", 8999)]
-        public void TheRound178Classes_AreT49Models_WithTheirMaps(string id, string mesh, int triangles)
+        /// with the cloth capped at about 0.25 (ART_LESSONS §3 item 8). The guard wears the T55 gloves (8,286 with the old
+        /// gloves cut out, a glove 2,000).</summary>
+        [TestCase("guard", "guard_t49", 8286, 2000)]
+        [TestCase("patient", "patient_t49", 8999, 0)]
+        public void TheRound178Classes_AreT49Models_WithTheirMaps(string id, string mesh, int triangles, int glove)
         {
-            CheckT49Class(id, travels: true, new[] { (mesh, triangles) }, maxClothSmoothness: 0.3f, wantsMetal: false);
+            CheckT49Class(id, travels: true, WithGloves(glove, (mesh, triangles)), maxClothSmoothness: 0.3f, wantsMetal: false, fingers: glove > 0);
         }
 
         /// <summary>The nurse (round 178; the T53 maps, round 215): the body (9,000) and the gear patch decal chest_patch (128).</summary>
@@ -149,43 +150,47 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.AreEqual("mixamorig:Head", head, "the Crown rides the head bone");
         }
 
-        /// <summary>The T49 lodge staff and toll guard (round 179): 8,999 triangles, the walk and the run travel, the map set.</summary>
-        [TestCase("lodge_staff", "lodge_staff_t49", 8999)]
-        [TestCase("toll_guard", "toll_guard_t49", 8999)]
-        public void TheRound179Figures_AreT49Models_WithTheirMaps(string id, string mesh, int triangles)
+        /// <summary>The T49 lodge staff and toll guard (round 179): 8,999 triangles, the walk and the run travel, the map set.
+        /// The toll guard wears the T55 gloves (8,206 with the old gloves cut out, a glove 2,000).</summary>
+        [TestCase("lodge_staff", "lodge_staff_t49", 8999, 0)]
+        [TestCase("toll_guard", "toll_guard_t49", 8206, 2000)]
+        public void TheRound179Figures_AreT49Models_WithTheirMaps(string id, string mesh, int triangles, int glove)
         {
-            CheckT49Class(id, travels: true, new[] { (mesh, triangles) }, maxClothSmoothness: 0.3f, wantsMetal: false);
+            CheckT49Class(id, travels: true, WithGloves(glove, (mesh, triangles)), maxClothSmoothness: 0.3f, wantsMetal: false, fingers: glove > 0);
         }
 
-        /// <summary>The T49 fireman (round 181): 8,998 triangles, the walk and the run travel, the cloth matte.</summary>
-        [TestCase("fireman", "fireman_t49", 8998)]
-        public void TheRound181Classes_AreT49Models_WithTheirMaps(string id, string mesh, int triangles)
+        /// <summary>The T49 fireman (round 181): the walk and the run travel, the cloth matte. The T55 gloves: the body 8,507
+        /// with the old gloves cut out, a glove 2,000.</summary>
+        [TestCase("fireman", "fireman_t49", 8507, 2000)]
+        public void TheRound181Classes_AreT49Models_WithTheirMaps(string id, string mesh, int triangles, int glove)
         {
-            CheckT49Class(id, travels: true, new[] { (mesh, triangles) }, maxClothSmoothness: 0.3f, wantsMetal: false);
+            CheckT49Class(id, travels: true, WithGloves(glove, (mesh, triangles)), maxClothSmoothness: 0.3f, wantsMetal: false, fingers: glove > 0);
         }
 
         /// <summary>
         /// The T53 soldier (round 215): the body guard_game (8,866: Bruno's hand edit cut the faces under the mask) and
-        /// the S10 gas mask parts: the eyepiece rims and lenses, the filter, the valve and the speech disc.
+        /// the S10 gas mask parts: the eyepiece rims and lenses, the filter, the valve and the speech disc. The T55 gloves
+        /// (round of 2026-11-18): the body 8,129 with the old gloves cut out, a glove 2,000.
         /// </summary>
         [Test]
         public void TheSoldier_IsTheT53Model_WithTheGasMask()
         {
-            CheckT49Class("soldier", travels: true, new[]
-            {
-                ("guard_game", 8866), ("eyepiece_lens_left", 6), ("eyepiece_lens_right", 6), ("eyepiece_rim_left", 64),
-                ("eyepiece_rim_right", 64), ("mask_filter", 208), ("mask_speech_disc", 144), ("mask_valve", 336),
-            }, maxClothSmoothness: 0.3f, wantsMetal: false);
+            CheckT49Class("soldier", travels: true, WithGloves(2000,
+                ("guard_game", 8129), ("eyepiece_lens_left", 6), ("eyepiece_lens_right", 6), ("eyepiece_rim_left", 64),
+                ("eyepiece_rim_right", 64), ("mask_filter", 208), ("mask_speech_disc", 144), ("mask_valve", 336)),
+                maxClothSmoothness: 0.3f, wantsMetal: false, fingers: true);
         }
 
         /// <summary>
         /// The T49 lab worker (round 181): 8,999 triangles. The suit keeps its baked gloss with metal 0 (DEMO_PLAN §3.2
-        /// "glossy light blue", round 181 CANON 1): no cloth cap for this class, the gloss must stay.
+        /// "glossy light blue", round 181 CANON 1): no cloth cap for this class, the gloss must stay. The T55 gloves: the
+        /// body 8,294 with the old gloves cut out, a glove 1,880 (its base cut off). The left glove imports 1,877: the seam
+        /// snap (--snap-cuff) put the corners of 3 triangles on one point, and the import drops the 3 triangles with no area.
         /// </summary>
         [Test]
         public void TheLabWorker_IsTheT49Model_AndKeepsItsGlossySuit()
         {
-            CheckT49Class("labworker", travels: true, new[] { ("labworker_t49", 8999) }, maxClothSmoothness: 1f, wantsMetal: false, minClothSmoothness: 0.6f);
+            CheckT49Class("labworker", travels: true, WithGloves(1877, 1880, ("labworker_t49", 8294)), maxClothSmoothness: 1f, wantsMetal: false, minClothSmoothness: 0.6f, fingers: true);
         }
 
         /// <summary>
@@ -229,12 +234,13 @@ namespace GlorifiedBody.Tests.EditMode
         /// <summary>
         /// The T49 power armour (round 183, rigged again in round 185): 8,974 triangles (the voxel remesh before the bake), 2.90 m in the game, the walk
         /// and the run travel. The white plates keep their baked gloss (hard parts, metal 0), the black rubber joints are
-        /// matte: no cloth cap for this class, and the gloss must stay.
+        /// matte: no cloth cap for this class, and the gloss must stay. The T55 gloves: the body 8,774 with the old gloves cut
+        /// out, a glove 1,989 (11 faces between two fingers cut).
         /// </summary>
         [Test]
         public void ThePowerArmour_IsTheT49Model_AndKeepsItsGlossyPlates()
         {
-            CheckT49Class("power_armour", travels: true, new[] { ("power_armour_t49", 8974), ("waist_gear", 128) }, maxClothSmoothness: 1f, wantsMetal: false, minClothSmoothness: 0.6f);
+            CheckT49Class("power_armour", travels: true, WithGloves(1989, ("power_armour_t49", 8774), ("waist_gear", 128)), maxClothSmoothness: 1f, wantsMetal: false, minClothSmoothness: 0.6f, fingers: true);
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(CreateCharacterAssets.CatalogPath);
             Assert.AreEqual(2.90f, catalog.Find("power_armour").height, 1e-3f, "DEMO_PLAN §3.2: 2.90 m");
         }
@@ -341,7 +347,34 @@ namespace GlorifiedBody.Tests.EditMode
             }
         }
 
-        private static void CheckT49Class(string id, bool travels, (string mesh, int triangles)[] meshes, float maxClothSmoothness, bool wantsMetal, float minClothSmoothness = 0f)
+        /// <summary>The 30 finger bones of a T55 hand (tools/characters_hands.py): three a finger, mixamo names.</summary>
+        private static readonly string[] FingerBones = BuildFingerBones();
+
+        private static string[] BuildFingerBones()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            foreach (string side in new[] { "Left", "Right" })
+                foreach (string finger in new[] { "Thumb", "Index", "Middle", "Ring", "Pinky" })
+                    for (int j = 1; j <= 3; j++) names.Add($"mixamorig:{side}Hand{finger}{j}");
+            return names.ToArray();
+        }
+
+        /// <summary>The mesh list of a class with the T55 gloves (Bruno, 2026-11-17: "New hands first"): glove_L and glove_R,
+        /// each with `glove` triangles. 0: no gloves, the list as given.</summary>
+        private static (string mesh, int triangles)[] WithGloves(int glove, params (string mesh, int triangles)[] meshes)
+        {
+            return WithGloves(glove, glove, meshes);
+        }
+
+        /// <summary>The mesh list with the T55 gloves, the left and the right glove with their own triangle counts.</summary>
+        private static (string mesh, int triangles)[] WithGloves(int left, int right, params (string mesh, int triangles)[] meshes)
+        {
+            if (left <= 0 && right <= 0) return meshes;
+            var all = new System.Collections.Generic.List<(string, int)>(meshes) { ("glove_L", left), ("glove_R", right) };
+            return all.ToArray();
+        }
+
+        private static void CheckT49Class(string id, bool travels, (string mesh, int triangles)[] meshes, float maxClothSmoothness, bool wantsMetal, float minClothSmoothness = 0f, bool fingers = false)
         {
             string fbx = CharacterImportSettings.Folder + id + ".fbx";
             ClipTravelFile measured = CharacterImportSettings.ReadClipTravel(fbx);
@@ -364,7 +397,16 @@ namespace GlorifiedBody.Tests.EditMode
                 int tris = skin.sharedMesh.triangles.Length / 3;
                 Debug.Log($"[CharacterImportTests] {id}/{name}: {tris} triangles, {skin.bones.Length} bones");
                 Assert.AreEqual(count, tris, $"{id}/{name}: triangles");
-                Assert.AreEqual(23, skin.bones.Length, $"{id}/{name}: 23 mixamo bones");
+                if (!fingers)
+                {
+                    Assert.AreEqual(23, skin.bones.Length, $"{id}/{name}: 23 mixamo bones");
+                    continue;
+                }
+                // The T55 rig (2026-11-18): the 23 mixamo bones and 15 finger bones a hand.
+                Assert.AreEqual(23 + FingerBones.Length, skin.bones.Length, $"{id}/{name}: 23 mixamo bones and {FingerBones.Length} finger bones");
+                var boneNames = new System.Collections.Generic.HashSet<string>();
+                foreach (Transform bone in skin.bones) boneNames.Add(bone.name);
+                foreach (string finger in FingerBones) Assert.IsTrue(boneNames.Contains(finger), $"{id}/{name}: the finger bone {finger}");
             }
             Avatar avatar = AssetDatabase.LoadAssetAtPath<Avatar>(fbx);
             Assert.IsTrue(avatar != null && avatar.isValid && avatar.isHuman, id + ": a valid Humanoid avatar");

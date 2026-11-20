@@ -46,11 +46,16 @@ Bruno: "Fix it now".
   checks fail on the mesh list, see below.
 - Shots: `~/MEGA/glorified/renders/game/t55_clips_fix_2026-11-20/`.
 
-## Open
+## The test checks of the gloves (Bruno: "Update the checks")
 
-- The mesh checks in `CharacterImportTests` (`CheckT49Class`) still have the mesh list of the T53 models. Before this
-  fix, the walk check stopped each test first, so these failures did not show. Commit 1e99433 added `glove_L` and
-  `glove_R`, cut the old gloves out of the body, and added 30 finger bones. The test is not changed here (the task did
-  not allow it). The counts of the new files: guard body 8286 + gloves 2000 + 2000; toll guard 8206 + 2000 + 2000; lab
-  worker 8294 + 1880 + 1880; soldier body `guard_game` 8129 + gloves 2000 + 2000 (the mask parts as before); fireman
-  8507 + 2000 + 2000; power armour 8774 + 1989 + 1989 (+ `waist_gear` 128).
+- Before this fix, the walk check stopped six tests first. So the mesh checks of the T53 models did not show their
+  failures: commit 1e99433 added `glove_L` and `glove_R`, cut the old gloves out of the body, and added 30 finger bones.
+- `CharacterImportTests.CheckT49Class` now takes the T55 gloves of the six classes (`WithGloves`): both gloves by name,
+  the exact triangle counts of the new files, and on each mesh 53 bones (the 23 mixamo bones and the 30 finger bones,
+  each finger bone by name). Every other check stays. The classes without gloves keep their old lists and 23 bones.
+- The counts: guard body 8286, gloves 2000 and 2000; toll guard 8206, 2000, 2000; lab worker 8294, 1877, 1880; soldier
+  `guard_game` 8129, 2000, 2000 (the mask parts as before); fireman 8507, 2000, 2000; power armour 8774, 1989, 1989
+  (`waist_gear` 128).
+- The lab worker's left glove: 1880 triangles in the file, 1877 in Unity. The seam snap (`--snap-cuff`) put the corners
+  of 3 triangles on one point, and the import drops triangles with no area. Nothing shows.
+- `CharacterImportTests` 56 of 56 (`runs/20261120-160835-test-editmode-74947`).
