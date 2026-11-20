@@ -1,0 +1,465 @@
+fileFormatVersion: 2
+guid: 2475c71319a757a67b067eca5f46148e
+ModelImporter:
+  serializedVersion: 24200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b
+    second: {fileID: 2100000, guid: 5550aa9006ebc196f9400dbe37326def, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_0
+    second: {fileID: 2100000, guid: e898999b8630ab5e2b62a7f1795a794a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_1
+    second: {fileID: 2100000, guid: fd59fa9c9df9dc042ba483011b349f15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_10
+    second: {fileID: 2100000, guid: e0051d94af7ff530db96bea2b8c7931e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_11
+    second: {fileID: 2100000, guid: a32ffe14d10a8556d8cb767fbc77667e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_12
+    second: {fileID: 2100000, guid: ba576643743d9a5a983b7b927262a8df, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_13
+    second: {fileID: 2100000, guid: 2d4566f9cb710aa6f9217bd3d4a1482a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_14
+    second: {fileID: 2100000, guid: 06099fa34894b5d6f9993e4dee1413ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_15
+    second: {fileID: 2100000, guid: b386e238372f4331185cd0197ead1c4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_16
+    second: {fileID: 2100000, guid: 83a5488c9cdba2fccaea08ec93fe8348, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_17
+    second: {fileID: 2100000, guid: 30d784121b483688d82e58c9d42b0b15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_18
+    second: {fileID: 2100000, guid: 11df2b337ea5ed246ac6eed6b117712c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_19
+    second: {fileID: 2100000, guid: 616fa782f6d6c8dd38934b5bfcc6cc89, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_2
+    second: {fileID: 2100000, guid: aca66d1e16487aaa8b4ca07497718548, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_20
+    second: {fileID: 2100000, guid: b0507a8631e913bd898d14c4abffb439, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_21
+    second: {fileID: 2100000, guid: 51d3e4c81a5418359a9c34d3c528778f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_22
+    second: {fileID: 2100000, guid: 4321706cb937595bb94d3129a69a0561, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_23
+    second: {fileID: 2100000, guid: e447d350a84148db58d8dbaa2b3155a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_24
+    second: {fileID: 2100000, guid: ad9243d65b410c78da1d7e78773be46c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_25
+    second: {fileID: 2100000, guid: 96f9b6ecf5c5afc80a2b8765b1671eb1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_26
+    second: {fileID: 2100000, guid: 3e45f790ee1460c5786cc84f81ee0e61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_27
+    second: {fileID: 2100000, guid: 8153b1aa54de7fee6a107d0f401e27bc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_28
+    second: {fileID: 2100000, guid: 539b453aa1b0ed869a93054e2fb2edb0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_29
+    second: {fileID: 2100000, guid: 358e3aa12b08b95e6bd2ca5c4e4cb688, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_3
+    second: {fileID: 2100000, guid: 68693cebbc7d3fb88b464923b0ba47c5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_30
+    second: {fileID: 2100000, guid: 5ab6550364b87b92b8ab384ca6c4d85b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_31
+    second: {fileID: 2100000, guid: 7a1daff658e4cd05886ce8c88133c990, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_32
+    second: {fileID: 2100000, guid: cc34c7b8a84fbfd9d984516f843cc1f2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_33
+    second: {fileID: 2100000, guid: 4964d12dd445f98daab9e5a7e6e13a92, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_34
+    second: {fileID: 2100000, guid: 2baa0deb2772c662e9bd7ec628a94295, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_35
+    second: {fileID: 2100000, guid: 10fe562a85bf9a9fa996914fa55d8f80, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_36
+    second: {fileID: 2100000, guid: 9c57ab5f25e892247bc2f30b31c68477, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_37
+    second: {fileID: 2100000, guid: f86890b67da1e52dfaf01c8c0d7282b1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_38
+    second: {fileID: 2100000, guid: 9f99e571e5c90650f973b9d2bdb1cea1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_39
+    second: {fileID: 2100000, guid: f5c9dd9240e8b752f86a5db53af27d38, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_4
+    second: {fileID: 2100000, guid: 0da6cdaf59563f03caca08a8d047d50d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_40
+    second: {fileID: 2100000, guid: cde4013cefb32a8d6841b2877b0c0f2e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_41
+    second: {fileID: 2100000, guid: bdbeb38e5f6b79aa6906d30ef40d5bc1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_42
+    second: {fileID: 2100000, guid: 9c6c01dc2d8f03d2894c5bd53930b96f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_43
+    second: {fileID: 2100000, guid: 753847a274ee5f2fda7eb7cb06f965ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_44
+    second: {fileID: 2100000, guid: 92946cacbf27fa4188f8a9bff6791345, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_45
+    second: {fileID: 2100000, guid: 5937b6501f6951e1bbcac6d21bd36a44, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_46
+    second: {fileID: 2100000, guid: 407bba25d134a5f5b9c0a6d104ee2bd5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_47
+    second: {fileID: 2100000, guid: 6a34655f4a0d04834918fab01b8ea934, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_48
+    second: {fileID: 2100000, guid: 03bc51351e644775f850d6b36423d3bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_49
+    second: {fileID: 2100000, guid: 58fdecb86eb48597087d051d96ea27a8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_5
+    second: {fileID: 2100000, guid: 5a87939215a41793383cb365019eb248, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_50
+    second: {fileID: 2100000, guid: 537a1bccd3a6ec0498a8775f49718566, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_51
+    second: {fileID: 2100000, guid: d61309b1404e01033ad90f615fe7718f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_52
+    second: {fileID: 2100000, guid: 3f293939d6801915faa36d04309d05fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_53
+    second: {fileID: 2100000, guid: 48d5c5dfe30fda7cb985c6c43f86a2bf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_54
+    second: {fileID: 2100000, guid: 7361a92a104045607bfb79697474bf4f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_55
+    second: {fileID: 2100000, guid: 39cbca252094492ea9bbe3b16bda1171, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_56
+    second: {fileID: 2100000, guid: f3e38f331a4e0a19eb2df907429b630c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_57
+    second: {fileID: 2100000, guid: d7568c7e8cfb650158f7c02bb591953f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_58
+    second: {fileID: 2100000, guid: 0c453f9f5b4b1a0e48ba2db00bcc62b1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_59
+    second: {fileID: 2100000, guid: a1d1133dde0bfb3dd8bc0615bd086e5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_6
+    second: {fileID: 2100000, guid: cb799a47778fd742583687413d272abb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_60
+    second: {fileID: 2100000, guid: dd6528dc7e7d74666931e66b43bf3b96, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_61
+    second: {fileID: 2100000, guid: 45bafc79ea08036f8ba626ea3f57511e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_62
+    second: {fileID: 2100000, guid: b76c3c61c9caf12709b3ee36326cb6d4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_63
+    second: {fileID: 2100000, guid: 828ab44a2b37da383933819048339622, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_64
+    second: {fileID: 2100000, guid: 8088ae4f848987e0da3381844405a075, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_65
+    second: {fileID: 2100000, guid: 28f843087a646e43a8bd6d26b60ab414, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_66
+    second: {fileID: 2100000, guid: dc911ad333d81d56d9b49801793febe2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_67
+    second: {fileID: 2100000, guid: 4f25deb0deb1925f7af97b2573c7f69f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_68
+    second: {fileID: 2100000, guid: 9ad15733f2c4ad134946b2a823f21da2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_7
+    second: {fileID: 2100000, guid: 2a3f74d7883c340b5982b7c40901d688, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_8
+    second: {fileID: 2100000, guid: 5f4d8f5412e31eb9fb3b0802b544cb87, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_3_blood_bank_b_9
+    second: {fileID: 2100000, guid: fa5b87c5b685e630d9b162ca67ee00c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shared_blood_freezer_material
+    second: {fileID: 2100000, guid: 548d7ae813fb51ad1a08ed975db279de, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 0
+    importBlendShapes: 0
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 1
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

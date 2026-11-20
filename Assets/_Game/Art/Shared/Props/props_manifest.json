@@ -11330,6 +11330,2763 @@
    ],
    "note": "T51 round 11 (round 289, Bruno: \"P99d\"): Office Desk 140x60, 1.40 x 0.60 x 0.76 m; the desk where the cubicle does not fit (H3, the H4 booth, W10, W13); the drawer unit to the front",
    "double_sided": false
+  },
+  {
+   "thing": "staff_table",
+   "code": "P102a",
+   "group": "staff_table",
+   "source": "P102a/P102a_02b1f16a578245ecaeaccf138fd91d7e.glb",
+   "fbx": "staff_table/SM_Shared_staff_table.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.000957,
+   "tris_source": 656,
+   "tris": 656,
+   "budget": 8000,
+   "size_m": [
+    0.739,
+    1.598,
+    0.75
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_staff_table_frame",
+     "stem": "staff_table_frame",
+     "maps": {
+      "BaseColor": "T_Shared_staff_table_frame_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_staff_table_frame_MetallicSmoothness.png",
+      "Normal": "T_Shared_staff_table_frame_Normal.png",
+      "Occlusion": "T_Shared_staff_table_frame_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.784,
+     "smoothness_mean": 0.644,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_staff_table_tabletop",
+     "stem": "staff_table_tabletop",
+     "maps": {
+      "BaseColor": "T_Shared_staff_table_tabletop_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_staff_table_tabletop_MetallicSmoothness.png",
+      "Normal": "T_Shared_staff_table_tabletop_Normal.png",
+      "Occlusion": "T_Shared_staff_table_tabletop_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.579,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the plain staff table of the break room W15 (a spartan staff kitchen), in place of the tablecloth table",
+   "double_sided": false
+  },
+  {
+   "thing": "cot_frame",
+   "code": "P103f",
+   "group": "cot_frame",
+   "source": "P103f/P103f_defee5e453b44331aef9a4a5bb9cabcb.glb",
+   "fbx": "cot_frame/SM_Shared_cot_frame.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.177628,
+   "tris_source": 134,
+   "tris": 134,
+   "budget": 8000,
+   "size_m": [
+    1.9,
+    0.967,
+    0.923
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_cot_frame_cube_001_0",
+     "stem": "cot_frame_cube_001_0",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_cot_frame_material_002",
+     "stem": "cot_frame_material_002",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.3126690089702606,
+      0.3126690089702606,
+      0.3126690089702606,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.07422131299972534
+    },
+    {
+     "name": "M_Shared_cot_frame_material_001",
+     "stem": "cot_frame_material_001",
+     "maps": {
+      "BaseColor": "T_Shared_cot_frame_material_001_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.1959591507911682
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the cot frame of the save room H8, under the mattress; by its length (1.9 m) it stands 0.92 m high",
+   "double_sided": false
+  },
+  {
+   "thing": "cryo_pod",
+   "code": "P104a",
+   "group": "cryo_pod",
+   "source": "P104a/P104a_b24a4d1c4d93489ba5ced1a45d5cfa12.glb",
+   "fbx": "cryo_pod/SM_Shared_cryo_pod.fbx",
+   "mount": "floor",
+   "turn": 90,
+   "scale": 0.829515,
+   "tris_source": 26564,
+   "tris": 9799,
+   "budget": 10000,
+   "size_m": [
+    0.988,
+    1.349,
+    2.501
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_cryo_pod",
+     "stem": "cryo_pod",
+     "maps": {
+      "BaseColor": "T_Shared_cryo_pod_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_cryo_pod_MetallicSmoothness.png",
+      "Normal": "T_Shared_cryo_pod_Normal.png",
+      "Occlusion": "T_Shared_cryo_pod_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.153,
+     "smoothness_mean": 0.422,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the cryo pod of the cold room W16 (CC BY NoAI: game use only, never an AI tool)",
+   "double_sided": false
+  },
+  {
+   "thing": "blood_freezer",
+   "code": "P105a",
+   "group": "blood_freezer",
+   "source": "P105a/P105a_17abbb7d3c4043c1966d526e1d2e71c9.glb",
+   "fbx": "blood_freezer/SM_Shared_blood_freezer.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.024541,
+   "tris_source": 1449,
+   "tris": 1449,
+   "budget": 8000,
+   "size_m": [
+    0.676,
+    0.828,
+    2.0
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_9",
+     "stem": "blood_freezer_3_blood_bank_b_9",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_9_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_63",
+     "stem": "blood_freezer_3_blood_bank_b_63",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_63_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_10",
+     "stem": "blood_freezer_3_blood_bank_b_10",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_10_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_64",
+     "stem": "blood_freezer_3_blood_bank_b_64",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_64_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_11",
+     "stem": "blood_freezer_3_blood_bank_b_11",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_11_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_65",
+     "stem": "blood_freezer_3_blood_bank_b_65",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_65_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_12",
+     "stem": "blood_freezer_3_blood_bank_b_12",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_12_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_66",
+     "stem": "blood_freezer_3_blood_bank_b_66",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_66_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_13",
+     "stem": "blood_freezer_3_blood_bank_b_13",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_13_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_67",
+     "stem": "blood_freezer_3_blood_bank_b_67",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_67_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_14",
+     "stem": "blood_freezer_3_blood_bank_b_14",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_14_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_68",
+     "stem": "blood_freezer_3_blood_bank_b_68",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_68_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_15",
+     "stem": "blood_freezer_3_blood_bank_b_15",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_15_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_16",
+     "stem": "blood_freezer_3_blood_bank_b_16",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_16_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_17",
+     "stem": "blood_freezer_3_blood_bank_b_17",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_17_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_18",
+     "stem": "blood_freezer_3_blood_bank_b_18",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_18_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_material",
+     "stem": "blood_freezer_material",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b",
+     "stem": "blood_freezer_3_blood_bank_b",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_51",
+     "stem": "blood_freezer_3_blood_bank_b_51",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_51_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_55",
+     "stem": "blood_freezer_3_blood_bank_b_55",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_55_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_19",
+     "stem": "blood_freezer_3_blood_bank_b_19",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_19_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_20",
+     "stem": "blood_freezer_3_blood_bank_b_20",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_20_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_21",
+     "stem": "blood_freezer_3_blood_bank_b_21",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_21_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_22",
+     "stem": "blood_freezer_3_blood_bank_b_22",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_22_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_23",
+     "stem": "blood_freezer_3_blood_bank_b_23",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_23_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_24",
+     "stem": "blood_freezer_3_blood_bank_b_24",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_24_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_25",
+     "stem": "blood_freezer_3_blood_bank_b_25",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_25_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_26",
+     "stem": "blood_freezer_3_blood_bank_b_26",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_26_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_27",
+     "stem": "blood_freezer_3_blood_bank_b_27",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_27_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_28",
+     "stem": "blood_freezer_3_blood_bank_b_28",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_28_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_0",
+     "stem": "blood_freezer_3_blood_bank_b_0",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_0_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_2",
+     "stem": "blood_freezer_3_blood_bank_b_2",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_2_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_52",
+     "stem": "blood_freezer_3_blood_bank_b_52",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_52_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_56",
+     "stem": "blood_freezer_3_blood_bank_b_56",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_56_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_29",
+     "stem": "blood_freezer_3_blood_bank_b_29",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_29_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_30",
+     "stem": "blood_freezer_3_blood_bank_b_30",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_30_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_31",
+     "stem": "blood_freezer_3_blood_bank_b_31",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_31_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_32",
+     "stem": "blood_freezer_3_blood_bank_b_32",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_32_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_33",
+     "stem": "blood_freezer_3_blood_bank_b_33",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_33_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_34",
+     "stem": "blood_freezer_3_blood_bank_b_34",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_34_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_35",
+     "stem": "blood_freezer_3_blood_bank_b_35",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_35_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_36",
+     "stem": "blood_freezer_3_blood_bank_b_36",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_36_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_37",
+     "stem": "blood_freezer_3_blood_bank_b_37",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_37_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_38",
+     "stem": "blood_freezer_3_blood_bank_b_38",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_38_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_1",
+     "stem": "blood_freezer_3_blood_bank_b_1",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_1_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_3",
+     "stem": "blood_freezer_3_blood_bank_b_3",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_3_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_53",
+     "stem": "blood_freezer_3_blood_bank_b_53",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.82,
+      0.84,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_57",
+     "stem": "blood_freezer_3_blood_bank_b_57",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_57_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_39",
+     "stem": "blood_freezer_3_blood_bank_b_39",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_39_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_40",
+     "stem": "blood_freezer_3_blood_bank_b_40",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_40_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_41",
+     "stem": "blood_freezer_3_blood_bank_b_41",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_41_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_42",
+     "stem": "blood_freezer_3_blood_bank_b_42",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_42_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_43",
+     "stem": "blood_freezer_3_blood_bank_b_43",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_43_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_44",
+     "stem": "blood_freezer_3_blood_bank_b_44",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_44_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_45",
+     "stem": "blood_freezer_3_blood_bank_b_45",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_45_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_46",
+     "stem": "blood_freezer_3_blood_bank_b_46",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_46_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_47",
+     "stem": "blood_freezer_3_blood_bank_b_47",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_47_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_48",
+     "stem": "blood_freezer_3_blood_bank_b_48",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_48_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_4",
+     "stem": "blood_freezer_3_blood_bank_b_4",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_4_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_54",
+     "stem": "blood_freezer_3_blood_bank_b_54",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_54_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_58",
+     "stem": "blood_freezer_3_blood_bank_b_58",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_58_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_49",
+     "stem": "blood_freezer_3_blood_bank_b_49",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_49_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_50",
+     "stem": "blood_freezer_3_blood_bank_b_50",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_50_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_5",
+     "stem": "blood_freezer_3_blood_bank_b_5",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_5_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_59",
+     "stem": "blood_freezer_3_blood_bank_b_59",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_59_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_6",
+     "stem": "blood_freezer_3_blood_bank_b_6",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_6_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_60",
+     "stem": "blood_freezer_3_blood_bank_b_60",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_60_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_7",
+     "stem": "blood_freezer_3_blood_bank_b_7",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_7_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_61",
+     "stem": "blood_freezer_3_blood_bank_b_61",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_61_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_8",
+     "stem": "blood_freezer_3_blood_bank_b_8",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_8_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    },
+    {
+     "name": "M_Shared_blood_freezer_3_blood_bank_b_62",
+     "stem": "blood_freezer_3_blood_bank_b_62",
+     "maps": {
+      "BaseColor": "T_Shared_blood_freezer_3_blood_bank_b_62_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.3999999761581421
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the freezer of the cold room W16; a solid door painted over the glass",
+   "double_sided": false
+  },
+  {
+   "thing": "sample_shelf_blue",
+   "code": "P106b",
+   "group": "sample_shelf_blue",
+   "source": "P106b/P106b_ef074447ede84a299e0e99141c2524ab.glb",
+   "fbx": "sample_shelf_blue/SM_Shared_sample_shelf_blue.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.025417,
+   "tris_source": 3228,
+   "tris": 3228,
+   "budget": 8000,
+   "size_m": [
+    1.23,
+    0.629,
+    1.22
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_sample_shelf_blue_steel",
+     "stem": "sample_shelf_blue_steel",
+     "maps": {
+      "BaseColor": "T_Shared_sample_shelf_blue_steel_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_sample_shelf_blue_steel_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.954,
+     "smoothness_mean": 0.858
+    },
+    {
+     "name": "M_Shared_sample_shelf_blue_cardboard02",
+     "stem": "sample_shelf_blue_cardboard02",
+     "maps": {
+      "BaseColor": "T_Shared_sample_shelf_blue_cardboard02_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.14098554849624634
+    },
+    {
+     "name": "M_Shared_sample_shelf_blue_cardboard01",
+     "stem": "sample_shelf_blue_cardboard01",
+     "maps": {
+      "BaseColor": "T_Shared_sample_shelf_blue_cardboard01_BaseColor.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.1531459093093872
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): a rack of sample boxes, W16",
+   "double_sided": false
+  },
+  {
+   "thing": "sample_shelf_steel",
+   "code": "P106c",
+   "group": "sample_shelf_steel",
+   "source": "P106c/P106c_01addf6c21304a26a9634cbf725230ef.glb",
+   "fbx": "sample_shelf_steel/SM_Shared_sample_shelf_steel.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.025357,
+   "tris_source": 4804,
+   "tris": 4804,
+   "budget": 8000,
+   "size_m": [
+    1.873,
+    0.656,
+    2.13
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_sample_shelf_steel_base",
+     "stem": "sample_shelf_steel_base",
+     "maps": {
+      "BaseColor": "T_Shared_sample_shelf_steel_base_BaseColor.png"
+     },
+     "warnings": [
+      "Alpha: nodes on the way ['MATH_SUBTRACT', 'MATH_LESS_THAN']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.8796186819672585
+    },
+    {
+     "name": "M_Shared_sample_shelf_steel_base02",
+     "stem": "sample_shelf_steel_base02",
+     "maps": {
+      "BaseColor": "T_Shared_sample_shelf_steel_base02_BaseColor.png"
+     },
+     "warnings": [
+      "Alpha: nodes on the way ['MATH_SUBTRACT', 'MATH_LESS_THAN']"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "cutout",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.7881898283958435
+    },
+    {
+     "name": "M_Shared_sample_shelf_steel_metalcolor",
+     "stem": "sample_shelf_steel_metalcolor",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.6085903644561768,
+      0.6921504139900208,
+      0.7926760911941528,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.8491424024105072
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): a steel rack, W16",
+   "double_sided": false
+  },
+  {
+   "thing": "door_keypad",
+   "code": "P107f",
+   "group": "door_keypad",
+   "source": "P107f/P107f_3ea0ea6305ad47cbb744de5a6eab2b5e.glb",
+   "fbx": "door_keypad/SM_Shared_door_keypad.fbx",
+   "mount": "wall",
+   "turn": -90,
+   "scale": 0.07951,
+   "tris_source": 2468,
+   "tris": 2468,
+   "budget": 8000,
+   "size_m": [
+    0.159,
+    0.042,
+    0.22
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_door_keypad",
+     "stem": "door_keypad",
+     "maps": {
+      "BaseColor": "T_Shared_door_keypad_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_door_keypad_MetallicSmoothness.png",
+      "Normal": "T_Shared_door_keypad_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.208,
+     "smoothness_mean": 0.754,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the fire door control panel of the cold room (W11 face)",
+   "double_sided": false
+  },
+  {
+   "thing": "control_console",
+   "code": "P108b",
+   "group": "control_console",
+   "source": "P108b/P108b_28c67457f2ef4973a0bbc8b667bb183f.glb",
+   "fbx": "control_console/SM_Shared_control_console.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.111442,
+   "tris_source": 2612,
+   "tris": 2612,
+   "budget": 8000,
+   "size_m": [
+    1.6,
+    0.983,
+    0.912
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_control_console_materialfbxasc032fbxasc0",
+     "stem": "control_console_materialfbxasc032fbxasc0",
+     "maps": {
+      "Emission": "T_Shared_control_console_materialfbxasc032fbxasc0_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.03,
+      0.04,
+      0.06,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_control_console_materialfbxasc032fbxasc0_1",
+     "stem": "control_console_materialfbxasc032fbxasc0_1",
+     "maps": {
+      "Emission": "T_Shared_control_console_materialfbxasc032fbxasc0_1_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.03,
+      0.04,
+      0.06,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_control_console_materialfbxasc032fbxasc0_2",
+     "stem": "control_console_materialfbxasc032fbxasc0_2",
+     "maps": {
+      "BaseColor": "T_Shared_control_console_materialfbxasc032fbxasc0_2_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_control_console_materialfbxasc032fbxasc0_2_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.202,
+     "smoothness_mean": 0.203
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the control console of the Hold control room (H7); its screens repainted as plain early-2000s monitor screens",
+   "double_sided": false
+  },
+  {
+   "thing": "greeble_panels",
+   "code": "P109a",
+   "group": "greeble_panels",
+   "source": "P109a/P109a_d9d4d9575fca4f8eb9fd81e0ee766b77.glb",
+   "fbx": "greeble_panels/SM_Shared_greeble_panels.fbx",
+   "mount": "wall",
+   "turn": -90,
+   "scale": 0.998195,
+   "tris_source": 2436,
+   "tris": 2436,
+   "budget": 8000,
+   "size_m": [
+    4.188,
+    1.0,
+    2.1
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_greeble_panels",
+     "stem": "greeble_panels",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_panels_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_greeble_panels_MetallicSmoothness.png",
+      "Normal": "T_Shared_greeble_panels_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.414,
+     "smoothness_mean": 0.401,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: the lower row of wall panels",
+   "double_sided": false
+  },
+  {
+   "thing": "greeble_panel",
+   "code": "P109b",
+   "group": "greeble_panel",
+   "source": "P109b/P109b_31a091cced4f498eb028e9e61aee95b4.glb",
+   "fbx": "greeble_panel/SM_Shared_greeble_panel.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.088906,
+   "tris_source": 881,
+   "tris": 881,
+   "budget": 8000,
+   "size_m": [
+    1.2,
+    0.363,
+    0.915
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_greeble_panel",
+     "stem": "greeble_panel",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_panel_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_greeble_panel_MetallicSmoothness.png",
+      "Normal": "T_Shared_greeble_panel_Normal.png",
+      "Occlusion": "T_Shared_greeble_panel_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.653,
+     "smoothness_mean": 0.534,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: a wall panel",
+   "double_sided": false
+  },
+  {
+   "thing": "greeble_wall",
+   "code": "P109c",
+   "group": "greeble_wall",
+   "source": "P109c/P109c_c49641fafe59469cb60bb32bc8dec1e6.glb",
+   "fbx": "greeble_wall/SM_Shared_greeble_wall.fbx",
+   "mount": "wall",
+   "turn": -90,
+   "scale": 0.102475,
+   "tris_source": 3356,
+   "tris": 3356,
+   "budget": 8000,
+   "size_m": [
+    2.171,
+    0.096,
+    2.4
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_greeble_wall_material_006",
+     "stem": "greeble_wall_material_006",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_wall_material_006_BaseColor.png",
+      "Normal": "T_Shared_greeble_wall_material_006_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.9093592762947083,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_greeble_wall_material_007",
+     "stem": "greeble_wall_material_007",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_wall_material_007_BaseColor.png",
+      "Normal": "T_Shared_greeble_wall_material_007_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.9093592762947083,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_greeble_wall_material_008",
+     "stem": "greeble_wall_material_008",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.1959591507911682,
+     "emission": [
+      1.0,
+      0.9700679779052734,
+      0.9700679779052734,
+      1.0
+     ]
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: one wall panel (CC BY NoAI: game use only)",
+   "double_sided": false
+  },
+  {
+   "thing": "greeble_ac",
+   "code": "P109d",
+   "group": "greeble_ac",
+   "source": "P109d/P109d_98afff30610b4476bc4c7d8e14d1b2d3.glb",
+   "fbx": "greeble_ac/SM_Shared_greeble_ac.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 1.60061,
+   "tris_source": 224,
+   "tris": 224,
+   "budget": 8000,
+   "size_m": [
+    0.8,
+    0.268,
+    0.371
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_greeble_ac",
+     "stem": "greeble_ac",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_ac_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_greeble_ac_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.647,
+     "smoothness_mean": 0.179
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: the fan unit",
+   "double_sided": false
+  },
+  {
+   "thing": "greeble_duct",
+   "code": "P109e",
+   "group": "greeble_duct",
+   "source": "P109e/P109e_d4e35aa0424a43ec9f34d7f8341236a0.glb",
+   "fbx": "greeble_duct/SM_Shared_greeble_duct.fbx",
+   "mount": "ceiling",
+   "turn": 0,
+   "scale": 0.355197,
+   "tris_source": 7240,
+   "tris": 7240,
+   "budget": 8000,
+   "size_m": [
+    0.45,
+    3.148,
+    0.658
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_greeble_duct_support",
+     "stem": "greeble_duct_support",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_duct_support_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_greeble_duct_support_MetallicSmoothness.png",
+      "Normal": "T_Shared_greeble_duct_support_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 1.0,
+     "smoothness_mean": 0.489,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_greeble_duct_ventstraight",
+     "stem": "greeble_duct_ventstraight",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_duct_ventstraight_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_greeble_duct_ventstraight_MetallicSmoothness.png",
+      "Normal": "T_Shared_greeble_duct_ventstraight_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.97,
+     "smoothness_mean": 0.612,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_greeble_duct_bend",
+     "stem": "greeble_duct_bend",
+     "maps": {
+      "BaseColor": "T_Shared_greeble_duct_bend_BaseColor.png",
+      "Normal": "T_Shared_greeble_duct_bend_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 0.6399941146373749,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: a duct run under the ceiling",
+   "double_sided": false
+  },
+  {
+   "thing": "junction_box",
+   "code": "P109f",
+   "group": "junction_box",
+   "source": "P109f/P109f_7d53b8db943049e28e56efe8773386da.glb",
+   "fbx": "junction_box/SM_Shared_junction_box.fbx",
+   "mount": "wall",
+   "turn": 0,
+   "scale": 0.19102,
+   "tris_source": 1776,
+   "tris": 1776,
+   "budget": 8000,
+   "size_m": [
+    0.536,
+    0.09,
+    0.6
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_junction_box",
+     "stem": "junction_box",
+     "maps": {
+      "BaseColor": "T_Shared_junction_box_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_junction_box_MetallicSmoothness.png",
+      "Normal": "T_Shared_junction_box_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.144,
+     "smoothness_mean": 0.413,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: a junction box",
+   "double_sided": false
+  },
+  {
+   "thing": "guard_station",
+   "code": "P110a",
+   "group": "guard_station",
+   "source": "P110a/P110a_3e45923d316e48efb7b0650ebe6c9411.glb",
+   "fbx": "guard_station/SM_Shared_guard_station.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 2080,
+   "tris": 2080,
+   "budget": 8000,
+   "size_m": [
+    0.684,
+    0.574,
+    1.45
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_guard_station_bok1_1001",
+     "stem": "guard_station_bok1_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_bok1_1001_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_guard_station_bok1_1001_MetallicSmoothness.png",
+      "Normal": "T_Shared_guard_station_bok1_1001_Normal.png",
+      "Emission": "T_Shared_guard_station_bok1_1001_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.795,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_guard_station_bok2_1001",
+     "stem": "guard_station_bok2_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_bok2_1001_BaseColor.png",
+      "Normal": "T_Shared_guard_station_bok2_1001_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7952713370323181,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_guard_station_material_005_1001",
+     "stem": "guard_station_material_005_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_material_005_1001_BaseColor.png",
+      "Normal": "T_Shared_guard_station_material_005_1001_Normal.png",
+      "Emission": "T_Shared_guard_station_material_005_1001_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7019607424736023,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_guard_station_material_006_1001",
+     "stem": "guard_station_material_006_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_material_006_1001_BaseColor.png",
+      "Normal": "T_Shared_guard_station_material_006_1001_Normal.png",
+      "Emission": "T_Shared_guard_station_material_006_1001_Emission.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7946419417858124,
+     "bump_scale": 1.0,
+     "emission": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "name": "M_Shared_guard_station_material_004_1001",
+     "stem": "guard_station_material_004_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_material_004_1001_BaseColor.png",
+      "Normal": "T_Shared_guard_station_material_004_1001_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7938545346260071,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_guard_station_material_003_1001",
+     "stem": "guard_station_material_003_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_material_003_1001_BaseColor.png",
+      "Normal": "T_Shared_guard_station_material_003_1001_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7944460511207581,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_guard_station_material_002_1001",
+     "stem": "guard_station_material_002_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_material_002_1001_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_guard_station_material_002_1001_MetallicSmoothness.png",
+      "Normal": "T_Shared_guard_station_material_002_1001_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.021,
+     "smoothness_mean": 0.799,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_guard_station_material_001_1001",
+     "stem": "guard_station_material_001_1001",
+     "maps": {
+      "BaseColor": "T_Shared_guard_station_material_001_1001_BaseColor.png",
+      "Normal": "T_Shared_guard_station_material_001_1001_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.7947246432304382,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the guard station of the Hold control room; the guard of H7 stands at it; its spaceship screen repainted as the plain early-2000s screen of the console",
+   "double_sided": false
   }
  ]
 }

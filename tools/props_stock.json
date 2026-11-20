@@ -1869,6 +1869,225 @@
    "scale": 1,
    "mount": "floor",
    "note": "T51 round 11 (round 289, Bruno: \"P99d\"): Office Desk 140x60, 1.40 x 0.60 x 0.76 m; the desk where the cubicle does not fit (H3, the H4 booth, W10, W13); the drawer unit to the front"
+  },
+  {
+   "thing": "staff_table",
+   "code": "P102a",
+   "scale": [
+    "z",
+    0.75
+   ],
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the plain staff table of the break room W15 (a spartan staff kitchen), in place of the tablecloth table",
+   "src": "P102a_02b1f16a578245ecaeaccf138fd91d7e.glb"
+  },
+  {
+   "thing": "cot_frame",
+   "code": "P103f",
+   "scale": [
+    "x",
+    1.9
+   ],
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the cot frame of the save room H8, under the mattress; by its length (1.9 m) it stands 0.92 m high",
+   "src": "P103f_defee5e453b44331aef9a4a5bb9cabcb.glb"
+  },
+  {
+   "thing": "cryo_pod",
+   "code": "P104a",
+   "scale": [
+    "z",
+    2.5
+   ],
+   "turn": 90,
+   "budget": 10000,
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the cryo pod of the cold room W16 (CC BY NoAI: game use only, never an AI tool)",
+   "src": "P104a_b24a4d1c4d93489ba5ced1a45d5cfa12.glb"
+  },
+  {
+   "thing": "blood_freezer",
+   "code": "P105a",
+   "scale": [
+    "z",
+    2.0
+   ],
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the freezer of the cold room W16; a solid door painted over the glass",
+   "src": "P105a_17abbb7d3c4043c1966d526e1d2e71c9.glb",
+   "paint": [
+    {
+     "stem": "blood_freezer_3_blood_bank_b_53",
+     "base_value": [
+      0.8,
+      0.82,
+      0.84,
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "thing": "sample_shelf_blue",
+   "code": "P106b",
+   "scale": [
+    "z",
+    1.22
+   ],
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): a rack of sample boxes, W16",
+   "src": "P106b_ef074447ede84a299e0e99141c2524ab.glb"
+  },
+  {
+   "thing": "sample_shelf_steel",
+   "code": "P106c",
+   "scale": [
+    "z",
+    2.13
+   ],
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): a steel rack, W16",
+   "src": "P106c_01addf6c21304a26a9634cbf725230ef.glb"
+  },
+  {
+   "thing": "door_keypad",
+   "code": "P107f",
+   "scale": [
+    "z",
+    0.22
+   ],
+   "turn": -90,
+   "mount": "wall",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the fire door control panel of the cold room (W11 face)",
+   "src": "P107f_3ea0ea6305ad47cbb744de5a6eab2b5e.glb"
+  },
+  {
+   "thing": "control_console",
+   "code": "P108b",
+   "scale": [
+    "x",
+    1.6
+   ],
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the control console of the Hold control room (H7); its screens repainted as plain early-2000s monitor screens",
+   "src": "P108b_28c67457f2ef4973a0bbc8b667bb183f.glb",
+   "paint": [
+    {
+     "stem": "control_console_materialfbxasc032fbxasc0",
+     "base_value": [
+      0.03,
+      0.04,
+      0.06,
+      1.0
+     ],
+     "emission_image": "console_screen_a.png"
+    },
+    {
+     "stem": "control_console_materialfbxasc032fbxasc0_1",
+     "base_value": [
+      0.03,
+      0.04,
+      0.06,
+      1.0
+     ],
+     "emission_image": "console_screen_b.png"
+    }
+   ]
+  },
+  {
+   "thing": "greeble_panels",
+   "code": "P109a",
+   "keep": [
+    "Object_6",
+    "Object_18",
+    "Object_20",
+    "Object_22"
+   ],
+   "scale": [
+    "z",
+    2.1
+   ],
+   "turn": -90,
+   "mount": "wall",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: the lower row of wall panels",
+   "src": "P109a_d9d4d9575fca4f8eb9fd81e0ee766b77.glb"
+  },
+  {
+   "thing": "greeble_panel",
+   "code": "P109b",
+   "scale": [
+    "x",
+    1.2
+   ],
+   "mount": "wall",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: a wall panel",
+   "src": "P109b_31a091cced4f498eb028e9e61aee95b4.glb"
+  },
+  {
+   "thing": "greeble_wall",
+   "code": "P109c",
+   "keep": [
+    "wallpanel01"
+   ],
+   "scale": [
+    "z",
+    2.4
+   ],
+   "turn": -90,
+   "mount": "wall",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: one wall panel (CC BY NoAI: game use only)",
+   "src": "P109c_c49641fafe59469cb60bb32bc8dec1e6.glb"
+  },
+  {
+   "thing": "greeble_ac",
+   "code": "P109d",
+   "keep": [
+    "TCom_Aircos0137"
+   ],
+   "scale": [
+    "x",
+    0.8
+   ],
+   "mount": "wall",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: the fan unit",
+   "src": "P109d_98afff30610b4476bc4c7d8e14d1b2d3.glb"
+  },
+  {
+   "thing": "greeble_duct",
+   "code": "P109e",
+   "scale": [
+    "x",
+    0.45
+   ],
+   "mount": "ceiling",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: a duct run under the ceiling",
+   "src": "P109e_d4e35aa0424a43ec9f34d7f8341236a0.glb"
+  },
+  {
+   "thing": "junction_box",
+   "code": "P109f",
+   "scale": [
+    "z",
+    0.6
+   ],
+   "mount": "wall",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): greeble kit of the Hold control room: a junction box",
+   "src": "P109f_7d53b8db943049e28e56efe8773386da.glb"
+  },
+  {
+   "thing": "guard_station",
+   "code": "P110a",
+   "scale": 1,
+   "mount": "floor",
+   "note": "T51 round 12 (round 293, Bruno picked it, the walk of round 290): the guard station of the Hold control room; the guard of H7 stands at it; its spaceship screen repainted as the plain early-2000s screen of the console",
+   "src": "P110a_3e45923d316e48efb7b0650ebe6c9411.glb",
+   "paint": [
+    {
+     "stem": "guard_station_material_005_1001",
+     "base_image": "console_screen_b.png",
+     "emission_image": "console_screen_b.png"
+    }
+   ]
   }
  ]
 }

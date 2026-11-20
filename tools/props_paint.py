@@ -23,6 +23,9 @@ rules of tools/props_stock.json and changes <work>/<thing>/maps.json and its pic
   {"stem": ..., "unity_shader": "GlorifiedBody/RackLed", "extra": {"_MaskMap": "<path>"}, "keep_uv2": true}
       the Unity material takes this shader and these textures (copied as T_Shared_<stem>_Mask.png); keep_uv2 keeps the
       model's second UV set (no lightmap UV), which the shader reads (the T54 server rack).
+  {"stem": ..., "emission_image": "<file in tools/props_paint>"}
+      the emission picture becomes this file, any size (round 290: the screens of the control console P108b, a plain
+      early-2000s screen in place of the sci-fi one). It can go with base_value in one rule.
   {"stem": ..., "alpha_image": "<path>"}
       a picture the source file does not name becomes the alpha (grey levels) of the material (the Poly Haven fern).
   {"stem": ..., "base_image": "<path>", "maps": {"normal": "<path>", "metallic": "<path>", ...}}
@@ -262,6 +265,13 @@ def main():
                 out = "painted_alpha_" + os.path.basename(src)
                 Image.open(src).convert("L").save(os.path.join(folder, out))
                 m["alpha"] = {"image": out, "channel": "Red", "factor": [1.0], "ops": []}
+            if "emission_image" in rule:  # round 290: a new screen picture (the emission slot keeps its strength)
+                src = os.path.join(TOOLS, "props_paint", rule["emission_image"])
+                out = "painted_" + os.path.basename(rule["emission_image"])
+                Image.open(src).convert("RGB").save(os.path.join(folder, out))
+                e = m.get("emission") or {}
+                e.setdefault("source_image", e.get("image"))
+                m["emission"] = dict(e, image=out, channel="RGB", factor=[1.0, 1.0, 1.0, 1.0], ops=[])
             b = m.get("base") or {}
             if str(b.get("image", "")).startswith("painted_"):  # the next rule paints on top of this one
                 b["chain"] = b["image"]
