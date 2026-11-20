@@ -420,6 +420,8 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Renderer rr in panel.GetComponentsInChildren<Renderer>(true)) rr.shadowCastingMode = ShadowCastingMode.On;
             if (button != null)
             {
+                GlorifiedBody.Story.FlagSwitch sw = button.GetComponent<GlorifiedBody.Story.FlagSwitch>();
+                if (sw != null) { sw.sound = GlorifiedBody.Audio.Sfx.TubeExtend; EditorUtility.SetDirty(sw); } // the motor of the tube and the clunk at the collar
                 // The EXTEND button: a round green push button in a light grey bezel, lit; the label over it.
                 Renderer old = button.GetComponent<Renderer>();
                 if (old != null) old.enabled = false; // the switch keeps its collider and its part in the game

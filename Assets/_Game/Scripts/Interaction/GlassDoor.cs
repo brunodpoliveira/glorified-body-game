@@ -81,7 +81,7 @@ namespace GlorifiedBody.Interaction
             else
             {
                 if (crack != null) crack.SetActive(true);
-                Sfx.Play(Sfx.DoorLocked, transform.position + Vector3.up * 1.2f, 0.9f); // the crack (placeholder)
+                Sfx.Play(Sfx.GlassCrack, transform.position + Vector3.up * 1.2f, 0.9f); // the crack
             }
         }
 
@@ -114,7 +114,7 @@ namespace GlorifiedBody.Interaction
             IsOpen = true;
             if (leaf != null) leaf.position = shut + openOffset;
             Clear();
-            if (!quiet) Sfx.Play(Sfx.DoorOpen, transform.position + Vector3.up * 1.2f, 0.9f);
+            if (!quiet) Sfx.Play(Sfx.GlassDoorOpen, transform.position + Vector3.up * 1.2f, 0.9f);
             RunTelemetry.Event("glass_open", name);
         }
 
@@ -128,7 +128,7 @@ namespace GlorifiedBody.Interaction
             if (shards != null) shards.SetActive(true);
             Clear();
             StoryFlags.Raise(brokenFlag);
-            if (!quiet) Sfx.Play(Sfx.DoorClose, transform.position + Vector3.up * 1.2f, 1f); // the glass (placeholder)
+            if (!quiet) Sfx.Play(Sfx.GlassDoorClose, transform.position + Vector3.up * 1.2f, 1f); // the glass
             RunTelemetry.Event("glass_broken", name);
         }
 

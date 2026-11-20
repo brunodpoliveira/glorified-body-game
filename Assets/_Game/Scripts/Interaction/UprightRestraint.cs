@@ -62,7 +62,7 @@ namespace GlorifiedBody.Interaction
             Presses++;
             int given = Mathf.Min(straps.Length, Presses * straps.Length / PressesNeeded);
             for (int i = 0; i < straps.Length; i++) if (straps[i] != null) straps[i].SetActive(i >= given);
-            Sfx.Play(Sfx.DoorLocked, Point + Vector3.up * 0.4f, 0.35f + 0.03f * Presses); // the frame creaks (placeholder)
+            Sfx.Play(Sfx.RestraintCreak, Point + Vector3.up * 0.4f, 0.35f + 0.03f * Presses); // the frame creaks
             RunTelemetry.Event("restraint_pull", Presses.ToString());
             if (Presses >= PressesNeeded) Break();
             return "restraint:" + Presses;
@@ -76,7 +76,7 @@ namespace GlorifiedBody.Interaction
             Broken = true;
             ShowBroken();
             tank?.LockMovement(false);
-            Sfx.Play(Sfx.DoorClose, Point + Vector3.up * 1.6f, 1f); // the cage rings on the floor (placeholder)
+            Sfx.Play(Sfx.CageFall, Point + Vector3.up * 1.6f, 1f); // the cage rings on the floor
             StoryFlags.Raise(freeFlag);
             if (!string.IsNullOrEmpty(lockdownFlag)) StoryFlags.Raise(lockdownFlag);
             RunTelemetry.Event("restraint_broken", name);

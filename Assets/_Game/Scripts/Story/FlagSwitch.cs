@@ -25,6 +25,8 @@ namespace GlorifiedBody.Story
         public string waitingText = "";
         [Tooltip("With requiredItem: the line when she does not carry it (G9: DUTY KEY REQUIRED). Empty: the switch shows nothing without the item.")]
         public string missingText = "";
+        [Tooltip("The Sfx event of the press (round 290: switch_lever; the EXTEND button of H6 plays tube_extend).")]
+        public string sound = Sfx.SwitchLever;
 
         private bool Waiting => !string.IsNullOrEmpty(requiredFlag) && !GlorifiedBody.Saving.StoryFlags.Has(requiredFlag);
 
@@ -51,7 +53,7 @@ namespace GlorifiedBody.Story
             if (Waiting) return "waiting:" + flag;
             if (!HasItem) return "missing:" + flag;
             GlorifiedBody.Saving.StoryFlags.Raise(flag);
-            Sfx.Play(Sfx.DoorOpen, transform.position, 0.8f);
+            Sfx.Play(string.IsNullOrEmpty(sound) ? Sfx.SwitchLever : sound, transform.position, 0.8f);
             if (!string.IsNullOrEmpty(doneText)) GlorifiedBody.Subtitles.SubtitleService.Say("switch", doneSpeaker, doneText, 4f);
             RunTelemetry.Event("switch", flag);
             return "switch:" + flag;
