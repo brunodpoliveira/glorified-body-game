@@ -437,7 +437,10 @@ namespace GlorifiedBody.Editor.Act1
             Transform dummy = r.Props.transform.Find("Padded_Dummy");
             if (dummy != null)
                 for (int i = 0; i < 2; i++)
-                    Stock(r.Props, "padded_dummy", $"Look_Dummy_{i}", dummy.position + new Vector3(-1.4f * (i + 1), 0f, 0.4f * i), Quaternion.Euler(0f, 180f + i * 15f, 0f), 0f); // round 287: the boxing dummy, scale 1 (1.8 m)
+                {
+                    Vector3 at = dummy.position + new Vector3(-1.4f * (i + 1), 0f, 0.4f * i);
+                    Act1Art.Dummy(r.Props.transform, $"Look_Dummy_{i}", new Vector3(at.x, 0f, at.z), 180f + i * 15f); // round 290: the bust at an adult size, the head top at 1.75 m
+                }
             Transform tripod = r.Props.transform.Find("Camera_Tripod");
             if (tripod != null && tripod.GetComponent<Renderer>() != null && tripod.GetComponent<Renderer>().enabled)
             {

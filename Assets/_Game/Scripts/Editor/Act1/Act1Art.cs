@@ -668,7 +668,7 @@ namespace GlorifiedBody.Editor.Act1
             { "waiting_seats", ("waiting seats: the seat at 0.45 m, the back to 0.85 m", 0.75f, 0.9f) },
             { "desk_phone", ("desk phone: 0.04 to 0.12 m", 0.03f, 0.12f) },
             { "mattress", ("cot mattress: 0.12 to 0.2 m", 0.12f, 0.2f) },
-            { "padded_dummy", ("free-standing boxing dummy: 1.6 to 1.9 m, the shoulders about 0.7 m", 1.6f, 1.9f) },
+            { "padded_dummy", ("free-standing boxing dummy (round 290): an adult bust, the shoulders 0.45 m, the head top at 1.75 m on its stand", 1.7f, 1.8f) },
             { "shower_chair", ("shower chair with a back: 0.85 to 1.1 m", 0.8f, 1.15f) },
             { "hand_shower", ("hand shower on a hose: about 1 m", 0.8f, 1.1f) },
             { "cctv_camera", ("CCTV camera: 0.2 to 0.3 m", 0.15f, 0.35f) },
@@ -749,7 +749,9 @@ namespace GlorifiedBody.Editor.Act1
                     }
                 foreach (Transform m in members) done.Add(m);
                 float k = thing.StartsWith(Prim) ? 1f : EvenScale(thing, t.name, area);
-                GameObject model = thing.StartsWith(Prim) ? Build(thing.Substring(Prim.Length), id, t.name, area, r, parent) : Place(thing, area, r, parent, t.name + "_Model", k);
+                GameObject model = thing.StartsWith(Prim) ? Build(thing.Substring(Prim.Length), id, t.name, area, r, parent)
+                    : thing == "padded_dummy" ? Dummy(parent, t.name + "_Model", new Vector3(area.center.x, area.min.y, area.center.z), Yaw(r, area, new Vector3(0.6f, 1f, 0.6f), t.name, false))
+                    : Place(thing, area, r, parent, t.name + "_Model", k);
                 if (model == null) { Add(missing, id, Type(t.name) + " (" + thing + " not built)"); continue; }
                 Bounds nb = RowBounds(model);
                 Vector3 shift = Vector3.zero;
@@ -1345,6 +1347,65 @@ namespace GlorifiedBody.Editor.Act1
                     }
             }
             return model;
+        }
+
+        /// <summary>The head top of a boxing dummy on its stand (round 290: "fit them by the bust", an adult of about 1.75 m).</summary>
+        public const float DummyHeadTop = 1.75f;
+
+        /// <summary>
+        /// A free-standing boxing dummy at its true size (round 290, Bruno: "the boxing dummies are still huge"). Round 287 fit the
+        /// whole model to 1.8 m, so its bust (0.73 m across the shoulders) was larger than Lucy. Now the stock model P53a is two
+        /// parts, each at one even scale: the bust (padded_dummy_bust, the shoulders 0.45 m, an adult torso) and the stand
+        /// (padded_dummy_stand, 0.92 m, the base 0.61 m). The bust sits on the stand with the head top at 1.75 m, on a riser post
+        /// as on a real adjustable dummy: the riser is the one built piece (a cylinder of the stand's post, no model has it).
+        /// Visual only: the colliders of the models are off (the greybox box is the solid part).
+        /// </summary>
+        public static GameObject Dummy(Transform parent, string name, Vector3 foot, float yaw)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(foot, Quaternion.Euler(0f, yaw, 0f));
+            Vector3 ps = parent.lossyScale;
+            root.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, ps.x), 1f / Mathf.Max(0.0001f, ps.y), 1f / Mathf.Max(0.0001f, ps.z));
+            GameObject Part(string thing)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropsFolder}/padded_dummy/PF_Shared_{thing}.prefab");
+                if (prefab == null) { Debug.LogError("[Act1Art] no prefab " + thing); return null; }
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                g.name = thing;
+                g.transform.SetParent(root.transform, false);
+                g.transform.localPosition = Vector3.zero;
+                g.transform.localRotation = Quaternion.identity;
+                g.transform.localScale = Vector3.one;
+                foreach (Collider c in g.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                foreach (Renderer rr in g.GetComponentsInChildren<Renderer>(true)) rr.shadowCastingMode = ShadowCastingMode.On;
+                return g;
+            }
+            GameObject stand = Part("padded_dummy_stand"), bust = Part("padded_dummy_bust");
+            if (stand == null || bust == null) return root;
+            Bounds sb = Act1Audit.Bounds(stand), bb = Act1Audit.Bounds(bust);
+            stand.transform.position += Vector3.up * (foot.y - sb.min.y);
+            bust.transform.position += Vector3.up * (foot.y + DummyHeadTop - bb.max.y);
+            sb = Act1Audit.Bounds(stand); bb = Act1Audit.Bounds(bust);
+            // The post of the stand: the width of its top 8 cm (the mesh's own vertices).
+            float post = 0.09f; // when the mesh is not readable: the post of P53a at the stand scale
+            MeshFilter mf = stand.GetComponentInChildren<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null && mf.sharedMesh.isReadable)
+            {
+                Transform mt = mf.transform;
+                var top = mf.sharedMesh.vertices.Select(v => mt.TransformPoint(v)).Where(v => v.y > sb.max.y - 0.08f).ToList();
+                if (top.Count > 2) post = Mathf.Clamp(Mathf.Min(top.Max(v => v.x) - top.Min(v => v.x), top.Max(v => v.z) - top.Min(v => v.z)), 0.03f, 0.12f);
+            }
+            float y0 = sb.max.y - 0.1f, y1 = bb.min.y + 0.15f;
+            GameObject riser = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            riser.name = "Riser_Post";
+            Object.DestroyImmediate(riser.GetComponent<Collider>());
+            riser.transform.SetParent(root.transform, false);
+            riser.transform.position = new Vector3(foot.x, (y0 + y1) * 0.5f, foot.z);
+            riser.transform.localScale = new Vector3(post * 0.9f, (y1 - y0) * 0.5f, post * 0.9f);
+            riser.GetComponent<Renderer>().sharedMaterial = LitColour("dummy_riser", new Color(0.06f, 0.06f, 0.065f), 0.45f, 0.3f);
+            Changes.Add($"{parent.GetComponentInParent<Room>(true)?.id}\t{name}\tthe boxing dummy as two stock parts (round 290): the bust at shoulders 0.45 m, the head top at {DummyHeadTop:0.00} m, the stand 0.92 m; a built riser post {y1 - y0:0.00} m, {post:0.000} m wide".Replace(',', '.'));
+            return root;
         }
 
         /// <summary>The bounds of a model and its row copies.</summary>

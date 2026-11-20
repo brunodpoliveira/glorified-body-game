@@ -4571,6 +4571,106 @@
    "double_sided": false
   },
   {
+   "thing": "padded_dummy_bust",
+   "code": "P53a",
+   "group": "padded_dummy",
+   "source": "P53a/P53a_e94b37855a524daeaa623e44097cd744.glb",
+   "fbx": "padded_dummy/SM_Shared_padded_dummy_bust.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.512719,
+   "tris_source": 9060,
+   "tris": 7840,
+   "budget": 8000,
+   "size_m": [
+    0.45,
+    0.238,
+    0.601
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_padded_dummy",
+     "stem": "padded_dummy",
+     "maps": {
+      "BaseColor": "T_Shared_padded_dummy_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_padded_dummy_MetallicSmoothness.png",
+      "Normal": "T_Shared_padded_dummy_Normal.png",
+      "Occlusion": "T_Shared_padded_dummy_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.56,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "Round 290 (Bruno: \"the boxing dummies are still huge\"): the bust of P53a alone, the shoulders 0.45 m (an adult torso); Act1Art sets it on the stand, the head top at 1.75 m",
+   "double_sided": false
+  },
+  {
+   "thing": "padded_dummy_stand",
+   "code": "P53a",
+   "group": "padded_dummy",
+   "source": "P53a/P53a_e94b37855a524daeaa623e44097cd744.glb",
+   "fbx": "padded_dummy/SM_Shared_padded_dummy_stand.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.864239,
+   "tris_source": 336,
+   "tris": 336,
+   "budget": 8000,
+   "size_m": [
+    0.607,
+    0.607,
+    0.915
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_padded_dummy",
+     "stem": "padded_dummy",
+     "maps": {
+      "BaseColor": "T_Shared_padded_dummy_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_padded_dummy_MetallicSmoothness.png",
+      "Normal": "T_Shared_padded_dummy_Normal.png",
+      "Occlusion": "T_Shared_padded_dummy_Occlusion.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.56,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "Round 290: the stand of P53a alone, at the scale of the whole dummy before (0.832)",
+   "double_sided": false
+  },
+  {
    "thing": "shower_head",
    "code": "P54a",
    "group": "shower_head",

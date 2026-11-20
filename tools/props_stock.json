@@ -773,6 +773,32 @@
    "note": "T51 round 218: the padded dummy of W7, it faces the front"
   },
   {
+   "thing": "padded_dummy_bust",
+   "code": "P53a",
+   "group": "padded_dummy",
+   "keep": [
+    "dummy_Training"
+   ],
+   "scale": [
+    "x",
+    0.45
+   ],
+   "note": "Round 290 (Bruno: \"the boxing dummies are still huge\"): the bust of P53a alone, the shoulders 0.45 m (an adult torso); Act1Art sets it on the stand, the head top at 1.75 m"
+  },
+  {
+   "thing": "padded_dummy_stand",
+   "code": "P53a",
+   "group": "padded_dummy",
+   "keep": [
+    "base_Training"
+   ],
+   "scale": [
+    "z",
+    0.915
+   ],
+   "note": "Round 290: the stand of P53a alone, at the scale of the whole dummy before (0.832)"
+  },
+  {
    "thing": "shower_head",
    "code": "P54a",
    "src": "P54a_30f7b45d601d4769be5b02a897c39e75.glb",
