@@ -1122,7 +1122,8 @@ namespace GlorifiedBody.Enemy
             AudioClip[] set = fx == null ? null
                 : shooter.CurrentAttack == DummyShooter.Attack.Rocket && fx.rocketFireClips != null && fx.rocketFireClips.Length > 0 ? fx.rocketFireClips
                 : DummyShooter.IsLobbed(shooter.CurrentAttack) && fx.launcherFireClips != null && fx.launcherFireClips.Length > 0 ? fx.launcherFireClips
-                : (shooter.WeaponKind == DummyShooter.Weapon.Rifle || shooter.WeaponKind == DummyShooter.Weapon.ArmourGuns) && fx.rifleFireClips != null && fx.rifleFireClips.Length > 0 ? fx.rifleFireClips
+                : shooter.WeaponKind == DummyShooter.Weapon.ArmourGuns ? null // the pod gun buzzes instead (PodBuzz, round 274 item 7)
+                : shooter.WeaponKind == DummyShooter.Weapon.Rifle && fx.rifleFireClips != null && fx.rifleFireClips.Length > 0 ? fx.rifleFireClips
                 : fx.fireClips;
             if (source != null && set != null && set.Length > 0)
             {

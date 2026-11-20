@@ -23,8 +23,8 @@ namespace GlorifiedBody.Tests.PlayMode
     /// <summary>
     /// The sound of the armour pod gun (T57, round 274 item 7: "a high electric buzz"). The buzz starts with the first round
     /// of the long burst and stops after the last round. Only the ArmourGuns weapon gets it. The sources are read, not heard:
-    /// audio can be off in batch mode. EnemyGun still plays the rifle shots on its own source as well (EnemyGun.cs line of
-    /// the rifle set). Batch: tools/unity.sh test playmode PodBuzzTests.
+    /// audio can be off in batch mode. EnemyGun plays no rifle shot for ArmourGuns: its shot set is null (EnemyGun.OnFired).
+    /// Rockets and lobbed rounds keep their own sets. Batch: tools/unity.sh test playmode PodBuzzTests.
     /// </summary>
     public class PodBuzzTests
     {
