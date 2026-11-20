@@ -1,0 +1,95 @@
+#if UNITY_EDITOR
+using System.IO;
+using System.Linq;
+using GlorifiedBody.Cameras;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace GlorifiedBody.Editor.Act1
+{
+    /// <summary>
+    /// Stills of the saved slice for a quick check of a room's build (round 294), with no play mode: each camera of a room and a few
+    /// free views, rendered from the editor at 1280 x 720 to runs/stills/&lt;room&gt;/. Lucy is hidden. Not the bot's shots.
+    /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.W16 (or .W14)
+    /// </summary>
+    public static class Act1Stills
+    {
+        public static void W16() => Room("W16", new (string, Vector3, Vector3, float)[]
+        {
+            ("free_machine_low", new Vector3(5.2f, 0.6f, -21.4f), new Vector3(1f, 2.2f, -24f), 70f),
+            ("free_machine_hatch", new Vector3(3.9f, 1.6f, -20.6f), new Vector3(1f, 1.9f, -24f), 60f),
+            ("free_pod_close", Ring(156f, 3.6f, 1.5f), Ring(156f, 6.2f, 1.3f), 60f),
+            ("free_pods_far_side", Ring(20f, 4.8f, 1.6f), Ring(200f, 5f, 1.2f), 75f),
+            ("free_valve", Ring(225f, 3.2f, 1.6f), Ring(225f, 6f, 1.2f), 70f),
+            ("free_top", new Vector3(1f, 4.9f, -24f) + new Vector3(0.01f, 0f, 0f), new Vector3(1f, 0f, -24.01f), 100f),
+        });
+
+        public static void W14() => Room("W14", new (string, Vector3, Vector3, float)[]
+        {
+            ("free_1_6m_east", new Vector3(-0.8f, 1.6f, 13f), new Vector3(-8f, 2.2f, 12.5f), 70f),
+            ("free_1_6m_west", new Vector3(-13f, 1.6f, 10f), new Vector3(-4f, 2.4f, 13f), 70f),
+            ("free_roof_low", new Vector3(-1.2f, 1.3f, 9.7f), new Vector3(-6f, 5.6f, 12.6f), 70f),
+        });
+
+        /// <summary>A check of the round room (round 294): for the floor near the entry, what hides each point from Cam_W16_00 (runs/w16_sight.txt).</summary>
+        public static void W16Sight()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            var cam = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(c => c.name == "Cam_W16_00");
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var sb = new System.Text.StringBuilder();
+            Physics.SyncTransforms();
+            for (float x = 4.4f; x <= 6.2f; x += 0.25f)
+                for (float z = -24.5f; z <= -18.3f; z += 0.25f)
+                {
+                    Vector3 p = new Vector3(x, 0f, z);
+                    if (Physics.CheckBox(p + Vector3.up * 0.9f, new Vector3(0.3f, 0.8f, 0.3f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
+                    Vector3 head = p + Vector3.up * 1.6f;
+                    bool seen = GlorifiedBody.Automation.CameraCoverage.Sees(cam.transform.position, cam.transform.rotation, cam.fieldOfView, p, GlorifiedBody.Automation.CameraCoverage.GameRoomNear, solid);
+                    if (seen) continue;
+                    string what = Physics.Linecast(cam.transform.position, head, out RaycastHit hit, solid, QueryTriggerInteraction.Ignore) ? hit.collider.name + " at " + hit.point : "out of frame";
+                    sb.AppendLine($"{x:0.00} {z:0.00}: {what}");
+                }
+            File.WriteAllText(Path.GetFullPath("runs/w16_sight.txt"), sb.ToString());
+            Debug.Log("[Act1Stills] W16 sight: runs/w16_sight.txt");
+        }
+
+        private static Vector3 Ring(float angle, float r, float y) { float a = angle * Mathf.Deg2Rad; return new Vector3(Act1Details.ColdCentre.x + r * Mathf.Cos(a), y, Act1Details.ColdCentre.y + r * Mathf.Sin(a)); }
+
+        public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free)
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath($"runs/stills/{id}");
+            Directory.CreateDirectory(dir);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            GlorifiedBody.Rooms.Room room = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == id);
+            int n = 0;
+            foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.name))
+            { Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView); n++; }
+            foreach ((string name, Vector3 eye, Vector3 at, float fov) in free)
+            { Shot(Path.Combine(dir, name + ".png"), eye, Quaternion.LookRotation(at - eye), fov); n++; }
+            Debug.Log($"[Act1Stills] {id}: {n} stills in {dir}");
+        }
+
+        private static void Shot(string file, Vector3 at, Quaternion rot, float fov)
+        {
+            const int w = 1280, h = 720;
+            var go = new GameObject("[Still]");
+            Camera cam = go.AddComponent<Camera>();
+            cam.transform.SetPositionAndRotation(at, rot);
+            cam.fieldOfView = fov; cam.nearClipPlane = 0.05f; cam.farClipPlane = 200f;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+            RenderTexture.active = null;
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            cam.targetTexture = null;
+            Object.DestroyImmediate(tex); Object.DestroyImmediate(rt); Object.DestroyImmediate(go);
+        }
+    }
+}
+#endif

@@ -54,7 +54,7 @@ namespace GlorifiedBody.Editor.Act1
         /// The ceiling heights that differ from the greybox (PROPOSED; Bruno decides the heights, round 276). W14 is a TALL room
         /// (round 277, concept W14_day_room_v3_1: the beams lean in and fan across a high ceiling).
         /// </summary>
-        public static readonly Dictionary<string, float> Heights = new Dictionary<string, float> { { "W14", 6f } };
+        public static readonly Dictionary<string, float> Heights = new Dictionary<string, float> { { "W14", 6f }, { "W16", 5f } }; // W16: the round room and its machine (round 294)
 
         /// <summary>
         /// Rooms that grow into free floor with no band (a band would move every room on its line): the new rect (x0, z0, x1, z1,

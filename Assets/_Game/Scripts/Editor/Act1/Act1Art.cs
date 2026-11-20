@@ -1552,6 +1552,7 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     float x = s.X0 + s.Width * (i + 0.5f) / nx, z = s.Z0 + s.Depth * (j + 0.5f) / nz;
                     if (s.Id == "W14") continue; // the slots of the day room light it (DayRoom)
+                    if (s.Id == "W16") continue; // the round room has its own ring of lamps (Act1Details.ColdLights, round 294)
                     // A breakable lamp (round 282, BreakableAssets.Lamp): a square panel in the grid (W02, W09, P01), the hard spot under
                     // it and its fake bounce; a break puts all three out.
                     Vector3 at = ClearOfLens(r, s, new Vector3(x, s.Height, z), $"Lamp_{s.Id}_{i}_{j}", null);

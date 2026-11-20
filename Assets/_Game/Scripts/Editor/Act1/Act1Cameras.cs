@@ -184,6 +184,81 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Cameras] {s.Id}: a grid of {n} cameras, all looking {(north ? "north" : "south")} (round 290: the room grew)");
         }
 
+        /// <summary>The angle (degrees about Act1Details.ColdCentre, from +x toward +z) where the first sector of the round room starts.</summary>
+        public const float RoundOffset = 27.5f;
+
+        /// <summary>
+        /// The cameras of the round cold room W16 (round 294): eight sectors of 45 degrees round the ring, one camera each. A camera
+        /// hangs under the ceiling near the wall (5.3 m out, 4.6 m up) 20 degrees before its sector and looks along the ring, down at about 44 degrees,
+        /// to the end of its sector. Every camera looks the same way round (counter-clockwise from above), so two cameras that meet
+        /// differ by 45 degrees of turn: no cut flips her screen direction (the 180 rule). The pods stand in niches and the machine
+        /// is to one side of each frame: no prop fills a frame. The zones: the floor in 0.5 m cells, each cell to the sector of its
+        /// centre (one box for a run of cells in a row), so two sectors never overlap. The entry from W11 takes the camera of the
+        /// sector it opens into (priority 3); that camera stands nearer the entry so it sees into it.
+        /// </summary>
+        public static void Round(DemoRoom r)
+        {
+            GameObject root = r.Root;
+            foreach (FixedCamera fc in root.GetComponentsInChildren<FixedCamera>(true).ToList()) Object.DestroyImmediate(fc.gameObject);
+            foreach (CameraZone z in root.GetComponentsInChildren<CameraZone>(true).ToList()) if (z != null) Object.DestroyImmediate(z.gameObject);
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true).Where(t => t != null && t.name.StartsWith("ShotPoint_")).ToList()) Object.DestroyImmediate(t.gameObject);
+            r.Cameras.Clear();
+            GridFacing.Remove(r.Spec.Id);
+            RoomSpec s = r.Spec;
+            GameObject camRoot = MenuLoopSetup.EnsureChild(root, "[Cameras]");
+            Vector2 c = Act1Details.ColdCentre;
+            Vector3 At(float angle, float radius, float y) { float a = angle * Mathf.Deg2Rad; return new Vector3(c.x + radius * Mathf.Cos(a), y, c.y + radius * Mathf.Sin(a)); }
+            float camY = Mathf.Min(s.Height - 0.4f, 4.6f);
+            const int sectors = 8;
+            const float span = 360f / sectors;
+            int entrySector = Mathf.FloorToInt(Mathf.Repeat(Act1Details.HatchAngle - RoundOffset, 360f) / span);
+            var cams = new FixedCamera[sectors];
+            for (int k = 0; k < sectors; k++)
+            {
+                float a0 = RoundOffset + span * k;
+                // The camera of the entry stands south of the entry, west of the line from its east corner to the door (5.5 degrees before
+                // its sector, 4.2 m out): from 20 degrees back the east corner hid the floor inside it (round 294, Act1Stills.W16Sight).
+                bool entry = k == entrySector;
+                Vector3 pos = entry ? At(a0 - 5.5f, 4.2f, camY) : At(a0 - 20f, 5.3f, camY), look = At(a0 + span, 5.3f, 0f); // near the wall, looking along it: the machine stays at the side of the frame (about a fifth of it)
+                string name = $"Cam_{s.Id}_{k:00}";
+                FixedCamera fc = MenuLoopSetup.EnsureFixedCamera(camRoot, name, pos, look, 70f);
+                fc.cameraName = name;
+                r.Cameras.Add(fc);
+                cams[k] = fc;
+                if (entry)
+                {
+                    // The entry from the W11 door to the ring.
+                    Door door = s.Doors.FirstOrDefault(d => d.To == "W11");
+                    float x = door != null ? door.At : 5.25f;
+                    MenuLoopSetup.EnsureCameraZone(camRoot, $"Zone_{s.Id}_entry", new Vector3(x + 0.1f, 1.5f, s.Z1 - 1.6f), new Vector3(2.2f, 3f, 3.2f), fc, 3);
+                }
+                ShotPointFor(fc, root);
+            }
+            // The zones: the floor in cells of 0.5 m, each cell to the sector of its centre, the cells of a row with the same sector in one
+            // box. The sectors meet exactly (no overlap: turned boxes overlapped by 0.4 m and gave a camera floor behind it).
+            const float cell = 0.5f;
+            int zones = 0;
+            for (float z = s.Z0 + cell * 0.5f; z < s.Z1; z += cell)
+            {
+                int run = -1; float runX0 = 0f, runX1 = 0f;
+                void Flush()
+                {
+                    if (run < 0) return;
+                    MenuLoopSetup.EnsureCameraZone(camRoot, $"Zone_{s.Id}_{run:00}_{zones++}", new Vector3((runX0 + runX1) * 0.5f, 1.5f, z), new Vector3(runX1 - runX0, 3f, cell), cams[run], 2);
+                    run = -1;
+                }
+                for (float x = s.X0 + cell * 0.5f; x < s.X1; x += cell)
+                {
+                    float dx = x - c.x, dz = z - c.y, rad = Mathf.Sqrt(dx * dx + dz * dz);
+                    int k = rad < 1.4f || rad > Act1Details.ColdRadius + 0.3f ? -1 : Mathf.FloorToInt(Mathf.Repeat(Mathf.Atan2(dz, dx) * Mathf.Rad2Deg - RoundOffset, 360f) / span) % sectors;
+                    if (k != run) { Flush(); if (k >= 0) { run = k; runX0 = x - cell * 0.5f; } }
+                    if (k >= 0) runX1 = x + cell * 0.5f;
+                }
+                Flush();
+            }
+            Debug.Log($"[Act1Cameras] {s.Id}: the round room, {sectors} cameras round the ring, all looking the same way round (round 294); the entry in sector {entrySector}, {zones} zone boxes");
+        }
+
         private static void ShotPointFor(FixedCamera fc, GameObject owner)
         {
             var shot = new GameObject("ShotPoint_" + fc.cameraName);

@@ -217,6 +217,42 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
+        /// <summary>
+        /// Round 294 (CANON): the cold room W16 is round, with the machine at its centre and a patient in each pod round the wall. The
+        /// corners of the rect behind the round wall are solid (she cannot stand there); the walkway round the machine is free.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheColdRoom_IsRound_TheMachineAtItsCentre_APatientInEachPod()
+        {
+            yield return LoadWorld();
+            GlorifiedBody.Rooms.Room w16 = GlorifiedBody.Rooms.Room.Of("W16");
+            Assert.IsNotNull(w16, "W16");
+            Transform props = w16.transform.Find("[Props]");
+            Transform machine = props.Find("Cryo_Machine");
+            Assert.IsNotNull(machine, "the machine");
+            Assert.IsNotNull(machine.Find("Hatch"), "the hatch the hybrid comes out of");
+            var pods = props.Cast<Transform>().Where(t => t.name.StartsWith("Look_Cryo_Pod_")).ToList();
+            int patients = pods.Count(p => p.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length > 0);
+            Debug.Log($"[Act1Tests] W16: {pods.Count} pods, {patients} with a patient, the machine at {machine.position}");
+            Assert.GreaterOrEqual(pods.Count, 8, "the pods round the wall");
+            Assert.AreEqual(pods.Count, patients, "a patient in each pod");
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Vector3 c = machine.position;
+            var failures = new List<string>();
+            Vector3 o = w16.transform.position;
+            foreach (Vector3 corner in new[] { new Vector3(w16.rect.x + 0.6f, 0f, w16.rect.y + 0.6f), new Vector3(w16.rect.z - 0.6f, 0f, w16.rect.y + 0.6f), new Vector3(w16.rect.x + 0.6f, 0f, w16.rect.w - 0.6f) })
+                if (!Physics.CheckBox(o + corner + Vector3.up, new Vector3(0.1f, 0.5f, 0.1f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) failures.Add($"the corner {o + corner} is not solid");
+            int free = 0;
+            for (int a = 0; a < 360; a += 15)
+            {
+                Vector3 p = c + new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0f, Mathf.Sin(a * Mathf.Deg2Rad)) * 3.5f;
+                if (!Physics.CheckBox(p + Vector3.up, new Vector3(0.25f, 0.5f, 0.25f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) free++;
+                else failures.Add($"the walkway at {a} degrees is blocked");
+            }
+            Debug.Log($"[Act1Tests] W16: {free} of 24 walkway points free");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
         private static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);

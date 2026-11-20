@@ -23,7 +23,7 @@ namespace GlorifiedBody.Editor.Act1
     ///   black tile, the W4 stalls with shower chairs and the basins under the mirror, the W7 line and dummies, the W3
     ///   cabinet and camera, the purple and blue of W09 v4b in the bounce of every ward room.
     /// </summary>
-    public static class Act1Details
+    public static partial class Act1Details
     {
         public const string MeshFolder = "Assets/_Game/Art/Rooms/Act1_Greybox";
 
@@ -563,85 +563,6 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Art.Changes.Add("H7	Guard_H7	stands at the guard station P110a behind the middle console, facing the box across the hall (round 290)");
             }
             Act1Art.Changes.Add($"H7	Control room	{desks.Count} consoles P108b under the window, the guard station P110a, the greebles P109b to P109f (round 293; P109a, a block of panels 1 m deep, is imported and not placed)");
-        }
-
-        /// <summary>
-        /// W16, the cold room v2 (DEMO_PLAN §10.5c and §13, CANON rounds 186 to 189). The room grew (Act1Layout.Grow) to hold, from the
-        /// door to the far end: the sample racks and the freezers of v1 near the door, then two rows of cryo pods with an aisle between
-        /// them, the large pod of the hybrid at the end of the aisle, the vent valve on the far wall past the pods, and the statue copy on
-        /// a cart by the racks. The door is a fire door with its lever on the W11 face (Act1Layout). The trap itself is not built.
-        /// STAND-INS (built, no model exists; listed in act1_changes.tsv): the vent valve, the statue copy. The pods (P104a), the freezers
-        /// (P105a), the racks (P106b, P106c) and the door panel (P107f) are the stock picks of round 293 at their true size.
-        /// </summary>
-        private static void ColdRoom(DemoRoom r, RoomSpec s, DemoRoom w11)
-        {
-            const float w = DemoRoom.Wall * 0.5f;
-            Material steel = Chrome;
-            GameObject Group(string n) { var g = new GameObject(n); g.transform.SetParent(r.Props.transform, false); return g; } // one solid each (Act1Art.Colliders)
-            GameObject root = r.Props;
-            // The pods (round 293: the stock cryo pod P104a at its true size, 2.5 m): along the west and east walls, their windows to the
-            // aisle in the middle, north and south of the steel racks of v1 (the walls behind them: no floor hidden behind a pod).
-            float aisle = (s.X0 + s.X1) * 0.5f;
-            int made = 0;
-            foreach ((string side, float x, float yaw) in new[] { ("W", s.X0 + w + 0.7f, 90f) })
-                foreach ((int k, float z) in new[] { (0, s.Z1 - w - 0.52f) }) // in the north-west corner, past the cameras of the north row (a pod in front of a camera filled its frame)
-                    if (Stock(r.Props, "cryo_pod", $"Look_Cryo_Pod_{side}_{k}", new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f), 0f) != null) made++;
-            // The hybrid's pod on the east wall, facing the aisle, at one even scale of 1.12 (the largest), a red status lamp over it.
-            // Round 290 check: nothing tall on the south wall, where the cameras of the south row stand (it filled their frames).
-            // Round 290 check 2: on the east wall it filled the frame of Cam_W16_13. It goes into the north-east corner, past the north row.
-            GameObject big = Stock(r.Props, "cryo_pod", "Look_Cryo_Pod_Hybrid", new Vector3(s.X1 - w - 0.8f, 0f, s.Z1 - w - 0.6f), Quaternion.Euler(0f, -90f, 0f), 0f); // in the north-east corner, facing the aisle
-            if (big != null)
-            {
-                Vector3 foot = big.transform.position;
-                big.transform.localScale *= 1.12f;
-                Bounds bb = Act1Audit.Bounds(big);
-                big.transform.position += new Vector3(0f, -bb.min.y, 0f);
-                Piece(r.Props, "Hybrid_Pod_Status", PrimitiveType.Cube, new Vector3(s.X1 - w - 0.8f, Act1Audit.Bounds(big).max.y + 0.08f, s.Z1 - w - 0.6f), new Vector3(0.06f, 0.06f, 0.3f), Quaternion.identity, Glow("pod_status_red", new Color(1f, 0.25f, 0.15f), 2f));
-            }
-            // The vent valve on the far (south) wall, past the pods: a pipe from the floor into the wall, a red hand wheel.
-            Vector3 valve = new Vector3(aisle - 1f, 1.15f, s.Z0 + w + 0.25f); // between two cameras of the south row
-            root = Group("Vent_Valve");
-            Rod(root, "Vent_Pipe_Up", new Vector3(valve.x, 0f, valve.z), new Vector3(valve.x, s.Height, valve.z), 0.16f, steel);
-            Rod(root, "Vent_Pipe_Stub", valve, valve + Vector3.forward * 0.3f, 0.14f, steel);
-            MeshPiece(root, "Vent_Valve_Wheel", TorusMesh(0.12f), valve + Vector3.forward * 0.32f, Quaternion.identity, Vector3.one * 0.22f, Lit("valve_red", new Color(0.8f, 0.1f, 0.08f), 0.45f));
-            GlorifiedBody.Editor.RoomKit.Sign(r.Props, "Sign_Vent_Valve", "COOLANT VENT", valve + Vector3.up * 0.55f + Vector3.forward * 0.02f, Vector3.forward, new Vector2(0.7f, 0.16f), 32);
-            // The statue copy (normal size, §10.5c item 3) on a steel cart by the racks: a veiled figure in white marble.
-            Vector3 cart = new Vector3(s.X0 + 2.2f, 0f, s.Z1 - 1.0f);
-            root = Group("Statue_Copy");
-            Piece(root, "Statue_Cart", PrimitiveType.Cube, cart + Vector3.up * 0.4f, new Vector3(0.7f, 0.08f, 0.7f), Quaternion.identity, steel);
-            foreach (float dx in new[] { -0.3f, 0.3f }) foreach (float dz in new[] { -0.3f, 0.3f })
-                Rod(root, "Statue_Cart_Leg", cart + new Vector3(dx, 0.05f, dz), cart + new Vector3(dx, 0.4f, dz), 0.04f, steel);
-            Material marble = Lit("statue_marble", new Color(0.93f, 0.92f, 0.9f), 0.6f);
-            Piece(root, "Statue_Copy_Plinth", PrimitiveType.Cube, cart + Vector3.up * 0.55f, new Vector3(0.36f, 0.22f, 0.36f), Quaternion.identity, marble);
-            Piece(root, "Statue_Copy_Body", PrimitiveType.Capsule, cart + Vector3.up * 1.05f, new Vector3(0.3f, 0.4f, 0.24f), Quaternion.identity, marble);
-            Piece(root, "Statue_Copy_Head", PrimitiveType.Sphere, cart + Vector3.up * 1.55f, new Vector3(0.16f, 0.19f, 0.17f), Quaternion.identity, marble);
-            // The freezers and the sample racks (round 293: P105a with a solid door, P106b), at their true size, on the west wall.
-            // The work in the middle of the room (round 290 check: the floor was bare): two benches with sample racks back to back and a
-            // medical cart, all under 1.4 m. Round 290 check 2: every prop of W16 stands in a band of the room that no camera has just in
-            // front of it (2 m north of a camera of the grid would fill its frame): z0 + 2.5 to 4.7, z0 + 6.8 to 9.0, and the north end.
-            float mid = (s.Z0 + s.Z1) * 0.5f;
-            Stock(r.Props, "sample_shelf_blue", "Look_Middle_Rack_A", new Vector3(aisle - 2.2f, 0f, s.Z0 + 7.9f + 0.33f), Quaternion.identity, 0f);
-            Stock(r.Props, "sample_shelf_blue", "Look_Middle_Rack_B", new Vector3(aisle - 2.2f, 0f, s.Z0 + 7.9f - 0.33f), Quaternion.Euler(0f, 180f, 0f), 0f);
-            Stock(r.Props, "prep_table", "Look_Middle_Bench", new Vector3(aisle + 2.0f, 0f, s.Z0 + 7.9f), Quaternion.identity, 0f);
-            Stock(r.Props, "medical_cart", "Look_Middle_Cart", new Vector3(aisle + 2.0f, 0f, s.Z0 + 3.6f), Quaternion.identity, 0f);
-            Stock(r.Props, "prep_table", "Look_Middle_Bench_B", new Vector3(aisle - 2.2f, 0f, s.Z0 + 3.6f), Quaternion.identity, 0f);
-            // The freezers (round 293: P105a with a solid door) on the west wall; the sample racks P106b stand in the middle.
-            Stock(r.Props, "blood_freezer", "Look_Freezer_A", new Vector3(s.X0 + w + 0.42f, 0f, s.Z1 - 4.6f), Quaternion.Euler(0f, 90f, 0f), 0f); // the west wall, facing the aisle
-            Stock(r.Props, "blood_freezer", "Look_Freezer_B", new Vector3(s.X0 + w + 0.42f, 0f, s.Z1 - 5.4f), Quaternion.Euler(0f, 90f, 0f), 0f);
-            // The fire door's control panel (round 293: P107f) on the W11 face, by the doorway: she locks the door from outside.
-            Door door = s.Doors.FirstOrDefault(d => d.To == "W11");
-            if (door != null && w11 != null)
-                Stock(w11.Props, "door_keypad", "Look_Fire_Door_Panel", new Vector3(door.At + door.Width * 0.5f + 0.45f, 1.25f, s.Z1 + w + 0.025f), Quaternion.identity, 0f);
-            // Frost pipes along the roof over the pods.
-            root = Group("Coolant_Pipes");
-            foreach (float dx in new[] { -2.2f, 2.2f })
-                Rod(root, "Coolant_Main", new Vector3(aisle + dx, s.Height - 0.2f, s.Z1 - 3.5f), new Vector3(aisle + dx, s.Height - 0.2f, s.Z0 + 1.5f), 0.12f, steel);
-            foreach (string f in new[] { "Look_Freezer_A", "Look_Freezer_B" }) // the hum of the freezers (the manifest: "the freezer hum")
-            {
-                Transform t = r.Props.transform.Find(f);
-                if (t != null) { GlorifiedBody.Audio.AmbientLoop hum = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.AmbientLoop>(t.gameObject); hum.volume = 0.25f; }
-            }
-            Act1Art.Changes.Add($"W16\tCold_Room_v2\tthe cold room v2 (round 290): {made} cryo pods along the walls and the hybrid's pod (stock P104a), the vent valve (built), the statue copy on a cart (built), two freezers P105a and two sample racks P106b in the middle (stock), the fire door with its lever and the panel P107f on the W11 face");
         }
 
         /// <summary>

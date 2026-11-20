@@ -18,6 +18,9 @@ namespace GlorifiedBody.Editor.Act1
     {
         public static void DumpDemo() => Dump(GlorifiedBody.Editor.Demo.DemoWorld.ScenePath, Path.GetFullPath("runs/demo_dump.txt"));
 
+        /// <summary>The same dump of the Act1 slice (round 294: the names and places of a room's things before a rebuild). Writes runs/act1_dump.txt.</summary>
+        public static void DumpAct1() => Dump(Act1World.ScenePath, Path.GetFullPath("runs/act1_dump.txt"));
+
         public static void Dump(string scenePath, string outPath)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);

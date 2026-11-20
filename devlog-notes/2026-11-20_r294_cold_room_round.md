@@ -1,0 +1,38 @@
+# 2026-11-20: round 294, the cold room is round, the cold shows, the day room grows
+
+Bruno, after the W16 sheet of commit 610d4cb (RULINGS round 294): "the cold room should be circular, with a large circular
+metal machine as its piece de resistance; that's where the hybrid comes out of. other patients (use the patient with gown
+one) are in the other pods". Then, in chat: "import the hybrid model into Unity and put it in".
+The shots of each group: `~/MEGA/glorified/renders/game/act1_slice/r294/<group>/` and one sheet each (`<group>_sheet.jpg`).
+
+## Group 1: W16 is round (`Editor/Act1/Act1ColdRoom.cs`)
+
+- The rect of the room stays 14 x 13 m (`Act1Layout.Grow`); the ceiling is 5 m (`Act1Layout.Heights`). Inside the rect: a
+  round wall of radius 5.8 m about (1, -24). The corners behind it are solid: 160 convex colliders, no renderer
+  (`Round_Solid`), cut round the entry and the niches. The camera tests skip the floor inside them, the NavMesh stops at
+  the round wall.
+- The entry from the W11 door (the fire door stays) is a short passage into the ring at the north-east.
+- The machine at the centre (built, no stock model fits): a stepped steel plinth with a hazard band, a skirt, a drum of
+  painted steel with three steel bands and ribs, a flange and a dome, a collar, six lagged pipes to a ring under the
+  ceiling, four view ports with a cold glow, two control panels, and the hatch that faces the entry. Drum 3.2 m across,
+  4.6 m to the collar. Two convex colliders.
+- Eight pods P104a stand in niches round the wall. The window of the stock pod is now glass (its blue panel, 77 triangles,
+  a second submesh), and the padded bed 7 cm behind it is out (587 triangles): a liner box with its faces turned in is the
+  inside. In each pod a patient in the gown (the T53 model), still, in a frame of its idle, the head bowed. A cold spot
+  lights each niche.
+- The freezers P105a and the sample rack P106b by the entry, the three steel racks P106c of v1 round the wall (each
+  greybox box now takes the place, turn and size of its model), the other P106b, the vent valve and its sign at the far
+  side past the pods (225 degrees, the entry is at about 50), the statue copy on its cart, a coolant vent grille in each
+  niche, the coolant lines on the ceiling from the machine to the pods. The signs and the log of temperatures over the
+  freezers.
+- The cameras (`Act1Cameras.Round`): eight, round the ring, near the wall at 4.6 m. Each looks along the ring the same way
+  round, so two cameras that meet differ by 45 degrees of turn: no flip (the 180 rule). The camera of the entry stands
+  south of the entry so it sees into it. The zones: the floor in 0.5 m cells, each cell to the sector of its centre (no
+  overlap). The machine fills about a fifth of each frame (a ray count on the drum); the first set at 4.4 m out filled a
+  third, so the machine is 0.82 of its first size and the cameras moved out.
+- Fixes found on the stills: the niche faces were turned out (black holes), the liner faces too, the back of the east wall
+  of the entry showed the void, the steel rack at 26 degrees hid the entry from its camera, the rack at 345 hid the wall
+  behind it. The coverage rule added 3 cameras in W16 before the fixes; it adds none now.
+- `Act1Tests.TheColdRoom_IsRound_TheMachineAtItsCentre_APatientInEachPod`: 8 pods, 8 patients, the corners solid, 24 of 24
+  points of the walkway free.
+- The map: `game/act1_map_v3.py` draws W16 as a circle with the machine (from `act1_layout.json`, key `round`).

@@ -107,36 +107,7 @@ namespace GlorifiedBody.Editor.Act1
             // The 180 pass does not run: it moves cameras (DemoWorld.ScreenDirections); the test reports the cuts.
             Room stairRoom = world.GetComponentsInChildren<Room>(true).First(x => x.id == DemoWorld.Stair);
             Act1Cameras.Apply(rooms, stairRoom, warp, greyCams, new Vector3(down.At - (DemoWorld.StairX0 + DemoWorld.StairX1) * 0.5f, 0f, w12.Z0 - DemoWorld.StairTop));
-            // Round 290: the open leaf of the freezer of v1 (2.2 m) stood by the W16 door: it goes to the freezers of v2, open beside the
-            // first one on the south wall (Act1Details.ColdRoom).
-            if (rooms.TryGetValue("W16", out DemoRoom w16))
-            {
-                Transform leaf = w16.Props.transform.Find("Freezer_Leaf");
-                RoomSpec cs = stretched["W16"];
-                // Open beside the first freezer on the west wall (Act1Details.ColdRoom), swung into the room.
-                if (leaf != null) leaf.SetPositionAndRotation(new Vector3(cs.X0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f, leaf.position.y, cs.Z1 - 4.6f + 0.45f), Quaternion.identity);
-                // The south steel rack of v1 stood on the south wall under a camera of the south row: it goes to the east wall.
-                Transform rackS = w16.Props.transform.Find("Rack_S");
-                if (rackS != null)
-                {
-                    Vector3 ss = rackS.localScale;
-                    rackS.localScale = new Vector3(ss.z, ss.y, ss.x);
-                    rackS.position = new Vector3(cs.X1 - DemoRoom.Wall * 0.5f - ss.z * 0.5f, rackS.position.y, cs.Z0 + 3.6f);
-                }
-                // The west steel rack of v1 into the same band of the west wall (no camera has it just in front: Act1Details.ColdRoom).
-                Transform rackW = w16.Props.transform.Find("Rack_W");
-                if (rackW != null) rackW.position = new Vector3(rackW.position.x, rackW.position.y, cs.Z0 + 3.6f);
-                // The east steel rack of v1 stood in the middle of the east wall and hid the floor behind it from the cameras: it goes
-                // along the north wall, west of the door (its box turned by swapping its scale: a turned box takes no model).
-                Transform rackE = w16.Props.transform.Find("Rack_E");
-                if (rackE != null)
-                {
-                    Vector3 sc = rackE.localScale;
-                    rackE.localScale = new Vector3(sc.z, sc.y, sc.x);
-                    rackE.position = new Vector3((cs.X0 + cs.X1) * 0.5f - 2.2f, rackE.position.y, cs.Z1 - DemoRoom.Wall * 0.5f - sc.x * 0.5f);
-                }
-                Physics.SyncTransforms();
-            }
+            // Round 294: W16 is round; its things stand round the wall (Act1Details.ColdRoom, in the art).
             // The two shots from the hall (round 277) are gone (round 285: only greybox cameras, and the ones the coverage needs).
 
             GameObject director = MenuLoopSetup.EnsureChild(world, "[CameraDirector]");
@@ -147,18 +118,6 @@ namespace GlorifiedBody.Editor.Act1
             if (art)
             {
                 Act1Art.Dress(world, rooms, stretched);
-                // Round 290 check 2: the art put the true-size model of each W16 side rack 2.5 m south of its box, in front of a camera
-                // of the south row (Cam_W16_14, Cam_W16_20). The model goes back to z0 + 3.6, where no camera has it just in front.
-                if (rooms.TryGetValue("W16", out DemoRoom w16r))
-                    foreach (string rack in new[] { "Rack_S", "Rack_W" })
-                    {
-                        // The model is its own object (Rack_S_Model); the box keeps the collider fitted to the model: both move.
-                        Transform box = w16r.Props.transform.Find(rack), model = w16r.Props.transform.Find(rack + "_Model");
-                        if (box == null || model == null) continue;
-                        float dz = stretched["W16"].Z0 + 3.6f - Act1Audit.Bounds(model.gameObject).center.z;
-                        box.position += new Vector3(0f, 0f, dz);
-                        model.position += new Vector3(0f, 0f, dz);
-                    }
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, NavPath);
@@ -167,7 +126,7 @@ namespace GlorifiedBody.Editor.Act1
             // no grid camera hangs over a pod or a freezer.
             Act1Cameras.GridFacing.Clear();
             if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 5, 1);
-            if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Grid(w16g, 7, 3, north: true); // north: as the W11 camera at the door looks; 7 columns: the door (x 5.25) in the middle of one
+            if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Round(w16g); // round 294: the round room, eight cameras round the ring
             Physics.SyncTransforms();
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
             MenuLoopSetup.EnsureGameplaySystems();
@@ -360,7 +319,8 @@ namespace GlorifiedBody.Editor.Act1
                 }));
                 rows.Add($"    {{\"id\": \"{s.Id}\", \"title\": \"{s.Title.Replace("\"", "'")}\", \"x0\": {F(s.X0)}, \"z0\": {F(s.Z0)}, \"x1\": {F(s.X1)}, \"z1\": {F(s.Z1)}, " +
                          $"\"width\": {F(s.Width)}, \"depth\": {F(s.Depth)}, \"height\": {F(s.Height)}, " +
-                         $"\"greybox\": [{F(g.X0)}, {F(g.Z0)}, {F(g.X1)}, {F(g.Z1)}], \"doors\": [{doors}]}}");
+                         $"\"greybox\": [{F(g.X0)}, {F(g.Z0)}, {F(g.X1)}, {F(g.Z1)}], \"doors\": [{doors}]" +
+                         (s.Id == "W16" ? $", \"round\": {{\"x\": {F(Act1Details.ColdCentre.x)}, \"z\": {F(Act1Details.ColdCentre.y)}, \"r\": {F(Act1Details.ColdRadius)}, \"machine\": 2.3}}" : "") + "}");
             }
             Room stair = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == DemoWorld.Stair);
             if (stair != null)
