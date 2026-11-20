@@ -158,12 +158,14 @@ namespace GlorifiedBody.Editor.Act1
             Act1Details.Build(rooms, stretched); // the concepts and their notes (round 277)
             Act1Unique.Build(rooms); // the T54 unique props (round 283)
             if (rooms.TryGetValue("W14", out DemoRoom w14)) DayRoom(w14, stretched["W14"]);
+            if (rooms.TryGetValue("W4", out DemoRoom w4)) Mirror(w4, stretched["W4"]);
             Room stair = world.GetComponentsInChildren<Room>(true).FirstOrDefault(x => x.id == DemoWorld.Stair);
             if (stair != null) { lit += Relight(stair.gameObject); lights += StairLights(stair); StairWalls(stair); }
             Hall(world, stretched);
+            int solid = Colliders(rooms);
             foreach (KeyValuePair<string, List<string>> m in missing.OrderBy(p => p.Key, System.StringComparer.Ordinal))
                 Debug.Log($"[Act1Art] {m.Key}: boxes with no model: {string.Join(", ", m.Value.Distinct())}");
-            Debug.Log($"[Act1Art] dressed: {faces} faces, {models} prop models, {lights} lights, {lit} greybox materials lit");
+            Debug.Log($"[Act1Art] dressed: {faces} faces, {models} prop models, {lights} lights, {lit} greybox materials lit, {solid} props made solid");
             WriteSizeReport(rooms);
             // Round 282: every visible fixture is a breakable lamp. The lights that are not, and where they are.
             var plain = world.GetComponentsInChildren<Light>(true).Where(l => l.GetComponentInParent<GlorifiedBody.Destruction.BreakableLight>(true) == null).ToList();
@@ -1347,6 +1349,52 @@ namespace GlorifiedBody.Editor.Act1
                     }
             }
             return model;
+        }
+
+        /// <summary>
+        /// Round 290 (Bruno: "add colliders to the objects"): every prop that stands on the floor is solid, so Lucy and the enemies
+        /// cannot walk through it. A greybox box already has its collider (it takes the size of its model, Fit). The dressing
+        /// props (the Look_ stock models, the dummies, the beanbags, the tray stand, the machines) get one box collider each, the
+        /// box of what shows, on a child "Solid" with no turn. Not solid: a thing smaller than 0.25 m high and 0.2 m across (a cup,
+        /// a crayon), a thing that hangs over 1.9 m (lamps, the Font's column), a thing on a wall (its foot over 0.5 m), a sign or a drawing, a
+        /// thing outside the room (the yard behind the W9 window), the model of a greybox box (the box is solid), a curtain, a pickup,
+        /// a light, a camera. The NavMesh is baked after this (Act1World), so the enemies walk round them.
+        /// </summary>
+        private static int Colliders(Dictionary<string, DemoRoom> rooms)
+        {
+            int made = 0;
+            var listed = new List<string>();
+            foreach (KeyValuePair<string, DemoRoom> pair in rooms.OrderBy(p => p.Key, System.StringComparer.Ordinal))
+            {
+                foreach (Transform t in pair.Value.Props.transform.Cast<Transform>().ToList())
+                {
+                    if (!t.gameObject.activeInHierarchy) continue;
+                    if (t.name.Contains("_Model") || t.name.Contains("Curtain") || t.name.EndsWith("_Machine")) continue;
+                    if (t.name.StartsWith("Sign") || t.name.StartsWith("Label") || t.name.StartsWith("Hub_Display") || t.name.StartsWith("Drawing") || t.name == "Yard") continue; // words on a wall, the yard outside the W9 window // a greybox box's model (the box is the solid part), cloth, a ring machine hung from the roof
+                    if (t.GetComponentInChildren<GlorifiedBody.Interaction.Interactable>(true) != null) continue; // a pickup, a switch, a door: its own collider
+                    if (t.GetComponentsInChildren<Collider>(true).Any(c => c.enabled && !c.isTrigger)) continue;
+                    Renderer[] shown = t.GetComponentsInChildren<Renderer>(false).Where(x => x.enabled && !(x is ParticleSystemRenderer)).ToArray();
+                    if (shown.Length == 0) continue;
+                    Bounds b = shown[0].bounds;
+                    foreach (Renderer x in shown) b.Encapsulate(x.bounds);
+                    if (b.min.y > 0.5f || b.min.y > 1.9f) continue; // on a wall or hung from the roof
+                    if (b.size.y < 0.25f && Mathf.Max(b.size.x, b.size.z) < 0.2f) continue; // a small thing on a table or the floor
+                    if (b.size.y < 0.05f || Mathf.Min(b.size.x, b.size.z) < 0.035f) continue; // a flat thing: a mat, a drain, a line, a sign
+                    RoomSpec rs = pair.Value.Spec;
+                    if (b.center.x < rs.X0 || b.center.x > rs.X1 || b.center.z < rs.Z0 || b.center.z > rs.Z1 || b.size.x > rs.Width || b.size.z > rs.Depth) continue; // outside the room (a view through a window)
+                    var solid = new GameObject("Solid");
+                    solid.transform.SetParent(t, false);
+                    solid.transform.SetPositionAndRotation(b.center, Quaternion.identity);
+                    Vector3 ls = solid.transform.lossyScale;
+                    BoxCollider box = solid.AddComponent<BoxCollider>();
+                    box.size = new Vector3(b.size.x / Mathf.Max(0.0001f, Mathf.Abs(ls.x)), b.size.y / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), b.size.z / Mathf.Max(0.0001f, Mathf.Abs(ls.z)));
+                    solid.isStatic = t.gameObject.isStatic;
+                    made++;
+                    listed.Add($"{pair.Key}/{t.name} {b.size.x:0.00}x{b.size.y:0.00}x{b.size.z:0.00}".Replace(',', '.'));
+                }
+            }
+            Debug.Log($"[Act1Art] colliders (round 290): {made} props made solid: {string.Join(", ", listed)}");
+            return made;
         }
 
         /// <summary>The head top of a boxing dummy on its stand (round 290: "fit them by the bust", an adult of about 1.75 m).</summary>
