@@ -1359,18 +1359,18 @@
    "thing": "gurney",
    "code": "P19a",
    "group": "gurney",
-   "source": "P19a/P19a_a74239ec0dfe454a906c339071855d87.glb",
+   "source": "../derived/gurney_empty/gurney_empty.glb",
    "fbx": "gurney/SM_Shared_gurney.fbx",
    "mount": "floor",
    "turn": 0,
-   "scale": 0.008023,
-   "tris_source": 3600,
-   "tris": 3600,
+   "scale": 0.008011,
+   "tris_source": 1562,
+   "tris": 1562,
    "budget": 8000,
    "size_m": [
-    1.95,
-    0.864,
-    1.242
+    1.8,
+    0.808,
+    1.012
    ],
    "materials": [
     {
@@ -1462,7 +1462,7 @@
      "smoothness": 0.8919588401913643
     }
    ],
-   "note": "",
+   "note": "Round 290 (Bruno: \"the gurney is empty: no body on it\"): tools/gurney_empty.py removes the sheet over the body and puts a flat sheet on the mattress",
    "double_sided": false
   },
   {

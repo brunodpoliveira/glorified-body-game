@@ -229,9 +229,10 @@ namespace GlorifiedBody.Automation
                 yield return new WaitForSecondsRealtime(1f);
                 Record("review_shot", saved != null && File.Exists(saved), saved ?? "no review object");
                 // Round 286: every camera with her beside the main prop it frames (the true sizes against her 1.70 m), then
-                // Bruno's 11 review frames of 2026-11-19 again, at his place and camera.
+                // Bruno's 12 review frames of 2026-11-20 (round 290) again, at his place and camera.
                 yield return TrueSizeTour(Path.Combine(shots, "true_size"));
                 yield return ReviewAgain(Path.Combine(shots, "review_now"));
+                yield return FocusTour(Path.Combine(shots, "focus"));
                 Finish();
                 yield break;
             }
@@ -264,23 +265,24 @@ namespace GlorifiedBody.Automation
             Finish();
         }
 
-        /// <summary>Bruno's walk frames of round 286 (review/notes.log, 2026-11-19): the file, the camera, her place and her facing.</summary>
-        private static readonly (string file, string cam, float x, float y, float z, float yaw)[] Review286 =
+        /// <summary>Bruno's walk frames of round 290 (review/notes.log, 2026-11-20): the file, the camera, her place and her facing.</summary>
+        private static readonly (string file, string cam, float x, float y, float z, float yaw)[] Review290 =
         {
-            ("H1_Cam_H1_00_20261119-014614.png", "Cam_H1_00", 27.00f, 0.08f, 35.22f, 24f),
-            ("H6_Cam_H6_00_20261119-014641.png", "Cam_H6_00", -9.81f, 0.08f, 33.68f, 167f),
-            ("H7_Cam_H7_00_20261119-014647.png", "Cam_H7_00", -6.32f, 0.08f, 25.95f, 127f),
-            ("H9_Cam_H9_01_20261119-014656.png", "Cam_H9_01", 5.37f, 0.08f, 17.40f, 163f),
-            ("W14_Cam_W14_00_20261119-014705.png", "Cam_W14_00", -5.60f, 0.08f, 12.62f, 271f),
-            ("W6_Cam_W6_00_20261119-014714.png", "Cam_W6_00", -4.64f, 0.08f, 6.71f, 23f),
-            ("W15_Cam_W15_01_20261119-014750.png", "Cam_W15_01", 29.96f, 0.08f, 12.53f, 96f),
-            ("W7_Cam_W7_01_20261119-014826.png", "Cam_W7_01", 9.94f, 0.08f, 2.66f, 132f),
-            ("W9_Cam_W9_lamp_20261119-014841.png", "Cam_W9_lamp", 7.23f, 0.08f, -6.74f, 95f),
-            ("W9_Cam_W9_02_20261119-014848.png", "Cam_W9_02", 15.66f, 0.08f, -2.50f, 344f),
-            ("S1_Cam_S1_01_20261119-015009.png", "Cam_S1_01", 14.82f, -3.92f, -25.38f, 185f),
+            ("H6_Cam_H6_00_20261120-002538.png", "Cam_H6_00", -10.61f, 0.08f, 33.35f, 167f),
+            ("H7_Cam_H7_02_20261120-002548.png", "Cam_H7_02", 7.36f, 0.08f, 26.49f, 78f),
+            ("H9_Cam_H9_01_20261120-002614.png", "Cam_H9_01", 4.89f, 0.08f, 17.43f, 187f),
+            ("W14_Cam_W14_00_20261120-002633.png", "Cam_W14_00", -6.94f, 0.08f, 13.01f, 238f),
+            ("W5_Cam_W5_02_20261120-002656.png", "Cam_W5_02", 1.57f, 0.08f, 6.72f, 84f),
+            ("W4_Cam_W4_01_20261120-002732.png", "Cam_W4_01", 20.60f, 0.08f, 16.98f, 269f),
+            ("W4_Cam_W4_00_20261120-002737.png", "Cam_W4_00", 22.95f, 0.08f, 17.76f, 37f),
+            ("W4_Cam_W4_00_20261120-002741.png", "Cam_W4_00", 24.11f, 0.08f, 15.46f, 340f),
+            ("W15_Cam_W15_01_20261120-002753.png", "Cam_W15_01", 31.12f, 0.08f, 12.89f, 81f),
+            ("W7_Cam_W7_01_20261120-002819.png", "Cam_W7_01", 8.42f, 0.08f, 0.68f, 214f),
+            ("W11_Cam_W11_01_20261120-002856.png", "Cam_W11_01", 9.95f, 0.08f, -17.25f, 339f),
+            ("W17_Cam_W17_00_20261120-002859.png", "Cam_W17_00", 10.94f, 0.08f, -19.06f, 181f),
         };
 
-        /// <summary>Bruno's review frames again (round 286): her at his place and facing, his camera, the frame now.</summary>
+        /// <summary>Bruno's review frames again (rounds 286, 290): her at his place and facing, his camera, the frame now.</summary>
         private IEnumerator ReviewAgain(string dir)
         {
             Directory.CreateDirectory(dir);
@@ -288,7 +290,7 @@ namespace GlorifiedBody.Automation
             var cams = FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).ToDictionary(c => c.cameraName, c => c);
             int saved = 0;
             var missing = new List<string>();
-            foreach (var pose in Review286)
+            foreach (var pose in Review290)
             {
                 if (!cams.TryGetValue(pose.cam, out FixedCamera cam)) { missing.Add(pose.cam); continue; }
                 tank.Teleport(new Vector3(pose.x, pose.y, pose.z), pose.yaw);
@@ -299,7 +301,7 @@ namespace GlorifiedBody.Automation
                 if (ShotRenderer.Render(Camera.main, Path.Combine(dir, pose.file), ShotWidth, ShotHeight, useTargetTexture: true)) saved++;
             }
             director.Override(null);
-            Record("review_again", saved == Review286.Length, $"{saved} of {Review286.Length} of Bruno's review frames again" + (missing.Count > 0 ? ", no camera " + string.Join(" ", missing) : ""));
+            Record("review_again", saved == Review290.Length, $"{saved} of {Review290.Length} of Bruno's review frames again" + (missing.Count > 0 ? ", no camera " + string.Join(" ", missing) : ""));
         }
 
         /// <summary>
@@ -338,6 +340,80 @@ namespace GlorifiedBody.Automation
             director.Override(null);
             File.WriteAllText(Path.Combine(dir, "index.tsv"), index.ToString());
             Record("true_size_tour", shotCount > 0, $"{shotCount} shots, {beside} with her beside a prop");
+        }
+
+        /// <summary>
+        /// The round 290 checks (Bruno's walk of 2026-11-20): her beside one named prop, in the frame of one camera. The shot name,
+        /// the room, the camera and the prop (the first child of the room's props whose name starts with it).
+        /// </summary>
+        private static readonly (string shot, string room, string cam, string prop)[] Focus =
+        {
+            ("W5_gurney_Cam_W5_02", "W5", "Cam_W5_02", "Gurney"),
+            ("W14_roof_low_view", "W14", "free:-1.2,1.3,9.7>-6,5.6,12.6", "Low_Table"), // not a game camera: the roof, which no game camera sees
+            ("W7_dummy_Cam_W7_00", "W7", "Cam_W7_00", "Padded_Dummy_Model"),
+            ("W7_dummy_Cam_W7_01", "W7", "Cam_W7_01", "Look_Dummy_0"),
+            ("W14_table_Cam_W14_00", "W14", "Cam_W14_00", "Low_Table"),
+            ("W14_table_Cam_W14_01", "W14", "Cam_W14_01", "Low_Table"),
+            ("H6_console_Cam_H6_00", "H6", "Cam_H6_00", "Tube_Console_Model"),
+            ("W4_mirror_Cam_W4_00", "W4", "Cam_W4_00", "Mirror"),
+            ("W4_mirror_Cam_W4_01", "W4", "Cam_W4_01", "Mirror"),
+            ("H9_office_Cam_H9_00", "H9", "Cam_H9_00", "Desk"),
+            ("H9_office_Cam_H9_01", "H9", "Cam_H9_01", "Look_File_Cabinet_A"),
+            ("H7_window_Cam_H7_00", "H7", "Cam_H7_00", "Console_Row_Model"),
+            ("H7_window_Cam_H7_02", "H7", "Cam_H7_02", "Console_Row_Model"),
+            ("W15_kitchen_Cam_W15_00", "W15", "Cam_W15_00", "Table"),
+            ("W15_kitchen_Cam_W15_01", "W15", "Cam_W15_01", "Counter"),
+            ("W16_pods_Cam_W16_00", "W16", "Cam_W16_00", "Cryo_Pod_0_0"),
+            ("W16_pods_Cam_W16_01", "W16", "Cam_W16_01", "Cryo_Pod_Hybrid"),
+        };
+
+        private IEnumerator FocusTour(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            FixedCameraDirector director = FixedCameraDirector.Instance;
+            var cams = FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).GroupBy(c => c.cameraName).ToDictionary(g => g.Key, g => g.First());
+            int saved = 0;
+            var missing = new List<string>();
+            foreach (var f in Focus)
+            {
+                Room room = Room.Of(f.room);
+                // The room shows only in a camera that sees it (the cull): cut to that camera first, then look for the prop.
+                FixedCamera show = cams.TryGetValue(f.cam, out FixedCamera c0) ? c0 : room != null ? room.GetComponentsInChildren<FixedCamera>(true).FirstOrDefault() : null;
+                if (show != null) { director.Override(show); yield return null; yield return null; }
+                Transform props = room != null ? room.transform.Find("[Props]") : null;
+                // The first thing of that name that shows (a greybox box hides behind its model: "Gurney" shows as "Gurney_Model").
+                Transform prop = props != null ? props.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith(f.prop) && Shown(t, out bool seen).size.y > 0.05f && seen) : null;
+                if (f.cam.StartsWith("free:"))
+                {
+                    // A check view from a pose (eye > target), rendered by a camera made for it, her by the prop.
+                    string[] ends = f.cam.Substring(5).Split('>');
+                    Vector3 V(string t) { string[] n = t.Split(','); return new Vector3(float.Parse(n[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(n[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(n[2], System.Globalization.CultureInfo.InvariantCulture)); }
+                    Vector3 eye = V(ends[0]), target = V(ends[1]);
+                    if (prop != null) { Bounds pb = Shown(prop, out _); Vector3 near = FreePointIn(room, new Bounds(pb.center, pb.size + new Vector3(2f, 0f, 2f))); tank.Teleport(near, YawToward(near, eye)); }
+                    yield return null;
+                    var free = new GameObject("Focus_Camera").AddComponent<Camera>();
+                    free.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye));
+                    free.fieldOfView = 70f;
+                    free.nearClipPlane = 0.05f;
+                    yield return null;
+                    if (ShotRenderer.Render(free, Path.Combine(dir, f.shot + ".png"), ShotWidth, ShotHeight, useTargetTexture: true)) saved++;
+                    Destroy(free.gameObject);
+                    continue;
+                }
+                if (!cams.TryGetValue(f.cam, out FixedCamera cam)) { missing.Add(f.shot + " (no camera)"); continue; }
+                if (prop == null) { missing.Add(f.shot + " (no prop)"); continue; }
+                Bounds b = Shown(prop, out bool any);
+                Vector3 at = Beside(room, cam, Camera.main, b);
+                if (float.IsInfinity(at.x)) at = FreePointIn(room, new Bounds(b.center, b.size + new Vector3(3f, 0f, 3f)));
+                tank.Teleport(at, YawToward(at, cam.transform.position));
+                yield return null;
+                director.Override(cam);
+                yield return null;
+                yield return new WaitForSecondsRealtime(0.25f);
+                if (ShotRenderer.Render(Camera.main, Path.Combine(dir, f.shot + ".png"), ShotWidth, ShotHeight, useTargetTexture: true)) saved++;
+            }
+            director.Override(null);
+            Record("focus_tour", saved > 0, $"{saved} of {Focus.Length} round 290 shots" + (missing.Count > 0 ? ", not found: " + string.Join(" ", missing) : ""));
         }
 
         /// <summary>The bounds of what shows of a prop (its enabled, active renderers).</summary>

@@ -185,10 +185,12 @@
   {
    "thing": "gurney",
    "code": "P19a",
+   "path": "~/MEGA/glorified/renders/T51_stock_props/derived/gurney_empty/gurney_empty.glb",
    "scale": [
     "max",
-    1.95
-   ]
+    1.8
+   ],
+   "note": "Round 290 (Bruno: \"the gurney is empty: no body on it\"): tools/gurney_empty.py removes the sheet over the body and puts a flat sheet on the mattress"
   },
   {
    "thing": "medical_cart",
