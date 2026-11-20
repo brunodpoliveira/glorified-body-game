@@ -82,6 +82,8 @@ namespace GlorifiedBody.Enemy
         public Transform Muzzle => muzzle;
         public Transform Model => gun;
         public bool TwoHanded => twoHanded;
+        /// <summary>A gun (or the baton) is in his right hand now: not dropped (the choke keeps that hand off the throat).</summary>
+        public bool InHand => gun != null && !Dropped;
         /// <summary>True when the left hand holds the gun (its leftHandIK): the long guns and the two-hand pistol.</summary>
         public bool HasLeftGrip => leftGrip != null;
         /// <summary>The escort (round 160): the left hand leaves the gun for this point (the civilian's shoulder). Null: the hand on the gun.</summary>

@@ -17,7 +17,8 @@ namespace GlorifiedBody.Combat
     /// single-use only"): it breaks where a throw or a slam lands it. A dropped prop (a release) stays whole.
     /// A body with a ragdoll (IRagdollBody, Bruno, 2026-10-24: "orzabal should ragdoll the floater, and cause the
     /// people hit by it to ragdoll as well") hangs limp from the hips, falls limp at every ending and stands up
-    /// after the down time; the enemy a thrown body hits falls limp too.
+    /// after the down time; the enemy a thrown body hits falls limp too. Since 2026-11-18 a held body chokes upright instead of
+    /// the limp hang (ChokeHold), and goes limp when the throw starts.
     /// The mouse moves what she holds (Bruno, 2026-11-06: "the tk'd object should be able to be moved with a mouse. this will
     /// allow us to do physics puzzles with boxes"): SteerBy. A prop with a Rigidbody goes by velocity, so a wall or another box
     /// stops it and it pushes a loose box, and a release leaves it to gravity. The defend press releases a box too (Bruno, 2026-11-07:
@@ -63,6 +64,8 @@ namespace GlorifiedBody.Combat
         public float ThrowSpeed { get; private set; } = LaunchSpeed;
         private float FlightScale = 1f;
         public Health LaunchVictim { get; private set; }
+        /// <summary>Who holds it (she): the choke turns the body to face her.</summary>
+        public GameObject Holder => attacker;
 
         private GameObject attacker;
         private float slamDamage;
@@ -322,6 +325,7 @@ namespace GlorifiedBody.Combat
             {
                 Ending = "throw";
                 StopBoxPhysics();
+                ragdoll?.LoosenHold(); // the choke lets go: the body flies limp
                 yield return Fly();
             }
             else if (released)

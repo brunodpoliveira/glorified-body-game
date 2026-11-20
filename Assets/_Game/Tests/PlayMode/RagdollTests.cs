@@ -56,6 +56,8 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             DebugTools.RunTelemetry.OnEvent -= LogEvent;
             GruesomeDeathFx.ForcedLimb = HumanBodyBones.LastBone;
+            ChokeHold.ForcedLead = ChokeHold.Arm.Hang;
+            ChokeHold.ForcedVariant = -1;
             if (SettingsManager.Instance != null) SettingsManager.Instance.GoreLevel = savedGore;
             yield return null;
         }
@@ -84,7 +86,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(EnemyRagdoll.State.Held, ragdoll.Current, "the floater is a held ragdoll");
             Assert.IsFalse(animator.enabled, "no animation while it hangs");
             Assert.IsTrue(ragdoll.Parts[0].isKinematic, "the hips follow the lift");
-            Assert.IsTrue(ragdoll.Parts.Skip(1).All(p => !p.isKinematic), "the limbs hang loose");
+            Assert.IsTrue(ragdoll.Choking, "he chokes upright (2026-11-18), not the limp hang");
+            Assert.IsTrue(ragdoll.Parts.All(p => p.isKinematic), "the choke poses every bone");
             Assert.Greater(soldier.transform.position.y, 1f, "it hangs in the air");
             Assert.Less(foot.position.y, ragdoll.Hips.position.y - 0.4f, "the legs hang under the hips");
 
@@ -103,6 +106,87 @@ namespace GlorifiedBody.Tests.PlayMode
             int phases = soldier.Moves + soldier.ShootPhases;
             yield return new WaitForSeconds(6f);
             Assert.Greater(soldier.Moves + soldier.ShootPhases, phases, "he fights again");
+        }
+
+        /// <summary>
+        /// The choke (Bruno, 2026-11-18: "set upright and holding their throat like in ref pics; bonus points if they kick their
+        /// legs and move their arms"): the body hangs upright and faces her, a free hand is at the throat, the feet move and stay
+        /// off the floor, and a throw makes it limp for the flight.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Lift_Chokes_UprightFacingHer_HandAtTheThroat_LegsKick_TheThrowGoesLimp()
+        {
+            SoldierBrain soldier = Find("Soldier_A");
+            EnemyRagdoll ragdoll = soldier.GetComponent<EnemyRagdoll>();
+            Animator animator = soldier.GetComponent<Animator>();
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            Transform leftHip = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            Transform rightHip = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            Assert.IsNotNull(ragdoll.Choke, "the soldier has the choke");
+            Assert.IsTrue(ragdoll.Choke.Ready, "his rig has every bone it needs");
+            ChokeHold.ForcedVariant = 0; // Bicycle, Clutcher
+            ChokeHold.ForcedLead = ChokeHold.Arm.Clutch; // the free hand at the throat in every beat
+            yield return LiftAlone(soldier);
+            ChokeHold choke = ragdoll.Choke;
+            Assert.IsTrue(ragdoll.Choking, "he chokes");
+            Assert.AreEqual(ChokeHold.Legs.Bicycle, choke.LegPattern);
+
+            float footLow = float.MaxValue, footHigh = float.MinValue, footFloor = float.MaxValue, nearest = float.MaxValue;
+            float worstUpright = 1f, worstFacing = 1f;
+            for (float t = 0f; t < 2.5f; t += Time.deltaTime)
+            {
+                yield return null;
+                if (t < 0.6f) continue; // the ease and the turn to her
+                worstUpright = Mathf.Min(worstUpright, Vector3.Dot((head.position - ragdoll.Hips.position).normalized, Vector3.up));
+                Vector3 toHer = Vector3.ProjectOnPlane(lucy.transform.position - ragdoll.Hips.position, Vector3.up).normalized;
+                Vector3 front = Vector3.ProjectOnPlane(Vector3.Cross(rightHip.position - leftHip.position, Vector3.up), Vector3.up).normalized;
+                worstFacing = Mathf.Min(worstFacing, Vector3.Dot(front, toHer));
+                if (choke.LeftAction == ChokeHold.Arm.Clutch || choke.LeftAction == ChokeHold.Arm.Pry) nearest = Mathf.Min(nearest, Vector3.Distance(leftHand.position, choke.Throat));
+                if (choke.RightAction == ChokeHold.Arm.Clutch || choke.RightAction == ChokeHold.Arm.Pry) nearest = Mathf.Min(nearest, Vector3.Distance(rightHand.position, choke.Throat));
+                float foot = leftFoot.position.y - ragdoll.Hips.position.y;
+                footLow = Mathf.Min(footLow, foot);
+                footHigh = Mathf.Max(footHigh, foot);
+                footFloor = Mathf.Min(footFloor, leftFoot.position.y);
+            }
+            ChokeHold.ForcedLead = ChokeHold.Arm.Hang;
+            Assert.AreEqual(ChokeHold.Arm.Hang, choke.RightAction, "the gun hand stays off the throat");
+            Debug.Log($"[RagdollTests] choke {choke.LegPattern}/{choke.Temperament} left={choke.LeftAction} right={choke.RightAction}: upright>={worstUpright:0.00} "
+                      + $"facing>={worstFacing:0.00} hand to throat {nearest:0.000} m, left foot to the hips {footLow:0.00}..{footHigh:0.00}, over the floor {footFloor:0.00}");
+            Assert.Greater(worstUpright, 0.85f, "the body stays upright (the head over the hips)");
+            Assert.Greater(worstFacing, 0.8f, "he faces her");
+            Assert.Less(nearest, 0.22f, "a hand is at the throat");
+            Assert.Less(footHigh, -0.3f, "the feet stay under the hips");
+            Assert.Greater(footHigh - footLow, 0.05f, "the legs kick");
+            Assert.Greater(footFloor, 0.3f, "the feet stay off the floor");
+
+            Assert.IsTrue(soldier.GetComponent<TelekinesisLift>().Launch(soldier.transform.position + soldier.transform.forward * 4f, null), "thrown");
+            yield return null;
+            yield return null;
+            Assert.IsFalse(ragdoll.Choking, "the throw ends the choke");
+            Assert.IsTrue(ragdoll.Parts.Skip(1).All(p => !p.isKinematic), "it flies limp");
+        }
+
+        /// <summary>The variant bag: twelve lifts give twelve variants, and no variant comes twice in a row across the bags.</summary>
+        [Test]
+        public void TheChokeVariants_AllComeInTwelveLifts_NeverTwiceInARow()
+        {
+            ChokeHold.ResetVariants();
+            int last = -1;
+            for (int round = 0; round < 4; round++)
+            {
+                var seen = new System.Collections.Generic.HashSet<int>();
+                for (int i = 0; i < ChokeHold.VariantCount; i++)
+                {
+                    int v = ChokeHold.NextVariant();
+                    Assert.AreNotEqual(last, v, "no variant twice in a row");
+                    last = v;
+                    seen.Add(v);
+                }
+                Assert.AreEqual(ChokeHold.VariantCount, seen.Count, "every variant once in twelve lifts");
+            }
         }
 
         /// <summary>A wall across the way of the body: thick as a demo wall, on the layer of the walls.</summary>

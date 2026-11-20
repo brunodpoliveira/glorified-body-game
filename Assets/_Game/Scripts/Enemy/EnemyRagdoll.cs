@@ -119,6 +119,7 @@ namespace GlorifiedBody.Enemy
         private int lastHitFrame = -10;
         private bool deathPending;
         private Vector3 lastRootPosition, rootVelocity;
+        private ChokeHold choke;
 
         /// <summary>The factory sets the bones (editor code).</summary>
         public void Bind(Rigidbody[] bones) => parts = bones;
@@ -152,6 +153,9 @@ namespace GlorifiedBody.Enemy
             storedRotation = new Quaternion[parts.Length];
             if (hips != null) hipsForwardLocal = hips.InverseTransformDirection(transform.forward);
             BuildMuscles();
+            // The choke reads the rest pose in its Awake: it must come now, before the first animated frame.
+            if (!deathOnly && animator != null && animator.isHuman)
+                if (!TryGetComponent(out choke)) choke = gameObject.AddComponent<ChokeHold>();
             SetBones(limp: false, hipsHeld: false);
             lastRootPosition = transform.position;
         }
@@ -219,19 +223,51 @@ namespace GlorifiedBody.Enemy
             return true;
         }
 
+        /// <summary>
+        /// The lift takes the body. With a full humanoid rig it chokes (ChokeHold, Bruno, 2026-11-18: "set upright and holding
+        /// their throat"): no animation, every bone kinematic and posed, the colliders on (a bullet still finds the body). A
+        /// rig without the bones hangs limp from the hips, as before.
+        /// </summary>
         public bool BeginHold()
         {
             if (!Available || deathOnly || Current == State.Corpse || (health != null && health.IsDead)) return false;
-            if (Current != State.Animated) SnapRootToHips(); // the lift starts where the body lies
-            GoLimp(hipsHeld: true);
+            bool fromAnimation = Current == State.Animated;
+            if (!fromAnimation) SnapRootToHips(); // the lift starts where the body lies
+            if (choke != null && choke.Ready)
+            {
+                StopAnimation();
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (parts[i] == null) continue;
+                    parts[i].isKinematic = true;
+                    if (colliders[i] != null) colliders[i].enabled = !severed.Contains(i);
+                }
+                TelekinesisLift lift = GetComponent<TelekinesisLift>();
+                choke.Begin(lift != null && lift.Holder != null ? lift.Holder.transform : null, fromAnimation);
+            }
+            else GoLimp(hipsHeld: true);
             Current = State.Held;
             RunTelemetry.Event("ragdoll_held", name);
             return true;
         }
 
+        /// <summary>True while the held body chokes (not limp).</summary>
+        public bool Choking => Current == State.Held && choke != null && choke.On;
+        public ChokeHold Choke => choke;
+
+        public void LoosenHold()
+        {
+            if (!Choking) return;
+            choke.Stop();
+            SetBones(limp: true, hipsHeld: true);
+            SetVelocity(Vector3.zero);
+            RunTelemetry.Event("ragdoll_loosened", name);
+        }
+
         public void EndHold(Vector3 velocity, float seconds)
         {
             if (Current != State.Held) return;
+            if (choke != null) choke.Stop();
             SetBones(limp: true, hipsHeld: false);
             SetVelocity(velocity);
             EnterDown(seconds);
@@ -254,6 +290,7 @@ namespace GlorifiedBody.Enemy
         public void EndHoldFacePlant(Vector3 forward, float seconds)
         {
             if (Current != State.Held) return;
+            if (choke != null) choke.Stop();
             Vector3 fwd = Vector3.ProjectOnPlane(forward, Vector3.up);
             fwd = fwd.sqrMagnitude > 0.0001f ? fwd.normalized : transform.forward;
             Vector3 pitch = Vector3.Cross(Vector3.up, fwd); // the turn that carries the legs on over, away from her
@@ -698,6 +735,14 @@ namespace GlorifiedBody.Enemy
 
         private void GoLimp(bool hipsHeld)
         {
+            StopAnimation();
+            SetBones(limp: true, hipsHeld: hipsHeld);
+        }
+
+        /// <summary>No animator, no capsule, a kinematic root: the bones are the body now (limp or posed by the choke).</summary>
+        private void StopAnimation()
+        {
+            if (choke != null) choke.Stop();
             // A pose over the controller (a flinch, a fear pose) must not drive the limp bones.
             if (animator != null && animator.TryGetComponent(out GlorifiedBody.Characters.PoseOverride pose)) pose.Halt();
             if (animator != null) animator.enabled = false;
@@ -707,7 +752,6 @@ namespace GlorifiedBody.Enemy
                 if (!rootBody.isKinematic) rootBody.linearVelocity = Vector3.zero;
                 rootBody.isKinematic = true;
             }
-            SetBones(limp: true, hipsHeld: hipsHeld);
         }
 
         private void SetBones(bool limp, bool hipsHeld)

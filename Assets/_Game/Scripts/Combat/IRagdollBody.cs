@@ -16,8 +16,10 @@ namespace GlorifiedBody.Combat
         bool IsRagdolled { get; }
         /// <summary>The bones go limp with this velocity. It stands up after the seconds (never when dead).</summary>
         bool KnockDown(float seconds, Vector3 velocity);
-        /// <summary>The lift takes it: the hips follow the root, the rest hangs.</summary>
+        /// <summary>The lift takes it: the hips follow the root, and the body chokes upright (or hangs limp on a rig with no choke).</summary>
         bool BeginHold();
+        /// <summary>The throw starts: a choking body goes limp for the flight, the hips still on the lift (Bruno, 2026-11-18).</summary>
+        void LoosenHold();
         /// <summary>The lift ends (a throw, a slam, a release): all of it falls with this velocity.</summary>
         void EndHold(Vector3 velocity, float seconds);
         /// <summary>A full slam ends the lift (round 162): it lands head first, the legs flipped up over the body, away along forward.</summary>
