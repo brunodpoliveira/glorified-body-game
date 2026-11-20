@@ -73,6 +73,11 @@ namespace GlorifiedBody.Editor
             S("brain_flesh", 0.7f),       // wet: roughness 0.3 (README 3.9)
             new Spec { Thing = "snow_frost", Smoothness = 0.3f, Look = Look.Transparent }, // a layer over any ground (README 3.10)
             S("roller_shutter", 0.35f),
+            // Round 290, the room identity (N21 to N24, T52 README §3.14)
+            S("vinyl_speckle", 0.45f),    // sheet vinyl, satin
+            S("ceiling_tile", 0.08f),     // acoustic mineral tile
+            S("wall_sheet", 0.5f),        // hygienic wall sheet, satin
+            S("safety_floor", 0.25f),     // anti-slip vinyl
             // The reused T22 and T47 textures, their 2048 T52 maps (R1 to R8)
             S("tile_black", 0.75f),       // glazed
             S("ceiling_grid", 0.2f),

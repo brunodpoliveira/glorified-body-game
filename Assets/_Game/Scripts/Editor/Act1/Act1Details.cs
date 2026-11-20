@@ -44,8 +44,12 @@ namespace GlorifiedBody.Editor.Act1
             if (rooms.ContainsKey("W7")) Gym(rooms["W7"], s["W7"]);
             if (rooms.ContainsKey("W3")) PatientRoom(rooms["W3"], s["W3"]);
             if (rooms.ContainsKey("W14")) DayRoomCode(rooms["W14"]);
+            Sounds(rooms);
+            // Round 278 gave every ward room strong electric blue and purple washers. Round 290 (CANON: "do not light it as a horror-movie
+            // hospital"; each room its own look): only the nurses' station W9 (its concept, CANON round 88) and the two corridors keep them,
+            // softer. The other rooms have their own white light (Act1Art.LookOf).
             foreach (KeyValuePair<string, DemoRoom> pair in rooms)
-                if (pair.Key.StartsWith("W") && pair.Key != "W14") WardTint(pair.Value, s[pair.Key]); // round 278: strong electric blue and purple
+                if (pair.Key == "W9" || pair.Key == "W2" || pair.Key == "W5") WardTint(pair.Value, s[pair.Key]);
         }
 
         // ── Materials and pieces ─────────────────────────────────────
@@ -815,7 +819,7 @@ namespace GlorifiedBody.Editor.Act1
             GameObject root = MenuLoopSetup.EnsureChild(r.Root, "[Lights]");
             if (root.transform.Find($"Wash_{s.Id}_N_0") != null) return;
             Color purple = new Color(0.62f, 0.22f, 1f), blue = new Color(0.12f, 0.45f, 1f);
-            float strength = s.Id == "W9" || s.Id == "W4" ? 9f : 7f;
+            float strength = s.Id == "W9" ? 6f : 3.5f; // round 290: softer (9 and 7): a tint, not the light of the room
             foreach (char side in new[] { 'N', 'S', 'E', 'W' })
             {
                 bool alongX = side == 'N' || side == 'S';

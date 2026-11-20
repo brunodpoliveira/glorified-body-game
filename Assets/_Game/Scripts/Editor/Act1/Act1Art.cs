@@ -51,6 +51,12 @@ namespace GlorifiedBody.Editor.Act1
             { "board_concrete", 2.4f },
             { "wood_veneer", 1.2f },
             { "chrome", 1.0f },
+            { "vinyl_speckle", 2.0f },
+            { "ceiling_tile", 2.4f },  // 4 x 4 tiles of 60 cm
+            { "wall_sheet", 2.4f },    // 4 panels of 60 cm
+            { "safety_floor", 1.5f },
+            { "terrazzo", 2.0f },
+            { "quarry_tile", 1.2f },
         };
 
         /// <summary>The surfaces of a room: wall, floor, ceiling (texture things), their tints, the light.</summary>
@@ -99,18 +105,41 @@ namespace GlorifiedBody.Editor.Act1
                     return new Look { Wall = "black_panel", Floor = "steel_grating", Ceiling = "black_panel", Light = new Color(0.85f, 0.9f, 1f), Intensity = 10f, Spacing = 5f, WindowOutside = true };
                 case "H9":
                     return new Look { Wall = "black_panel", Floor = "wood_veneer", Ceiling = "black_panel", Light = Warm, Intensity = 8f, Spacing = 4f, FloorTint = new Color(0.8f, 0.72f, 0.66f) };
+                // Round 290 (Bruno: "one of the reasons it's easy to get lost is because rooms look the same"): each ward room has its own
+                // floor, walls and ceiling, and its own white of light, from the T52 picks and the round 290 textures (N21 to N24). The table
+                // is in Assets/_Game/Art/Rooms/README.md. The light is clean and bright (round 290, item 11): no horror-movie dark.
+                case "W2":
+                    return new Look { Wall = "tile_black", Floor = "terrazzo", Ceiling = "ceiling_tile", FloorTint = new Color(0.86f, 0.86f, 0.84f), Rails = true, Spacing = 4f, Intensity = 12f };
+                case "W5":
+                    return new Look { Wall = "tile_black", Floor = "vinyl_speckle", Ceiling = "ceiling_tile", FloorTint = new Color(0.72f, 0.8f, 0.92f), Rails = true, Spacing = 4f, Intensity = 12f };
+                case "W3":
+                    return new Look { Wall = "wall_sheet", Floor = "vinyl_speckle", Ceiling = "ceiling_tile", WallTint = new Color(0.8f, 0.95f, 0.86f), Light = new Color(1f, 0.95f, 0.86f), Intensity = 12f };
+                case "W4":
+                    return new Look { Wall = "tile_white", Floor = "safety_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.8f, 0.9f, 1f), FloorTint = new Color(0.86f, 0.92f, 0.98f), Light = new Color(0.9f, 0.96f, 1f), Intensity = 12f };
+                case "W6":
+                    return new Look { Wall = "painted_plaster", Floor = "safety_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.66f, 0.76f, 0.9f), Intensity = 11f };
                 case "W7":
-                    return new Look { Floor = "rubber_floor", Rails = false };
+                    return new Look { Wall = "wall_sheet", Floor = "rubber_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.78f, 0.88f, 0.72f), Rails = false, Intensity = 13f };
+                case "W8":
+                    return new Look { Wall = "white_panel", Floor = "tile_white", Ceiling = "ceiling_tile", FloorTint = new Color(0.88f, 0.9f, 0.94f), Light = new Color(0.88f, 0.94f, 1f), Intensity = 14f };
                 case "W9":
-                    return new Look { Floor = "carpet_felt", FloorTint = new Color(0.62f, 0.62f, 0.66f), Light = new Color(0.94f, 0.94f, 1f), Intensity = 8f };
+                    return new Look { Floor = "carpet_felt", FloorTint = new Color(0.62f, 0.62f, 0.66f), Light = new Color(0.94f, 0.94f, 1f), Intensity = 11f }; // CANON rounds 83, 88: the felt, the black tile, the black grid
+                case "W10":
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(1f, 0.94f, 0.82f), FloorTint = new Color(0.78f, 0.68f, 0.58f), Light = Warm, Intensity = 11f };
+                case "W11":
+                    return new Look { Wall = "white_panel", Floor = "vinyl_speckle", Ceiling = "ceiling_tile", WallTint = new Color(0.9f, 0.94f, 1f), FloorTint = new Color(0.84f, 0.88f, 0.96f), Light = new Color(0.9f, 0.95f, 1f), Intensity = 13f };
                 case "W12":
-                    return new Look { Rails = true, Intensity = 8f }; // no concept: the ward zone P01 (round 277)
+                    return new Look { Wall = "concrete_block", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.75f, 0.74f, 0.72f), Rails = true, Intensity = 13f }; // T52 N3 and R7 (the level manifest, conflict 13: the documents win)
+                case "W13":
+                    return new Look { Wall = "painted_steel", Floor = "vinyl_speckle", Ceiling = "ceiling_tile", WallTint = new Color(0.55f, 0.62f, 0.7f), FloorTint = new Color(0.6f, 0.62f, 0.66f), Intensity = 11f };
+                case "W15":
+                    return new Look { Wall = "tile_white", Floor = "safety_floor", Ceiling = "ceiling_tile", WallTint = new Color(1f, 0.95f, 0.84f), FloorTint = new Color(0.96f, 0.88f, 0.76f), Light = Warm, Intensity = 12f };
+                case "W17":
+                    return new Look { Wall = "painted_plaster", Floor = "safety_floor", Ceiling = "panel_concrete", WallTint = new Color(0.8f, 0.8f, 0.78f), FloorTint = new Color(0.7f, 0.7f, 0.7f), Intensity = 10f };
                 case "W14":
                     return new Look { Wall = "painted_plaster", Floor = "foam_mats", Ceiling = "board_concrete", Light = Warm, Intensity = 14f, CeilingTint = new Color(0.75f, 0.75f, 0.75f) };
-                case "W2": case "W5":
-                    return new Look { Rails = true, Spacing = 5f };
                 case "W16":
-                    return new Look { Light = new Color(0.8f, 0.9f, 1f), Intensity = 8f };
+                    return new Look { Wall = "white_panel", Floor = "safety_floor", Ceiling = "white_panel", WallTint = new Color(0.85f, 0.94f, 1f), FloorTint = new Color(0.8f, 0.88f, 0.95f), Light = new Color(0.8f, 0.9f, 1f), Intensity = 12f };
                 default:
                     return new Look { Spacing = 4.5f }; // the ward: square panels in the grid (W02, P01); round 285: fewer for the greybox sizes
             }
@@ -122,6 +151,9 @@ namespace GlorifiedBody.Editor.Act1
             new Color(0.93f, 0.74f, 0.2f), new Color(0.86f, 0.36f, 0.3f), new Color(0.2f, 0.62f, 0.56f), new Color(0.3f, 0.55f, 0.82f), new Color(0.3f, 0.66f, 0.32f),
         };
 
+        /// <summary>The base light of the level (round 290): neutral, a little cool. The walk mode uses the same.</summary>
+        public static readonly Color Act1Ambient = new Color(0.2f, 0.2f, 0.215f);
+
         public static void Dress(GameObject world, Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> stretched)
         {
             Directory.CreateDirectory(LitFolder);
@@ -129,7 +161,9 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Light sun in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(l => l.type == LightType.Directional).ToList())
                 Object.DestroyImmediate(sun.gameObject);
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.03f, 0.028f, 0.045f); // near black, a little violet (W09 v4b)
+            // Round 290 (CANON, item 11: "the horror is visible, the cleanliness of the place hides the ugliness of it"): a clean, visible base
+            // light. The dark comes only from the lamps the fights break. It was near black (0.03) for a bake that never came (round 280).
+            RenderSettings.ambientLight = Act1Ambient;
             RenderSettings.fog = false;
             // No sky in the reflections (the glass of the box showed a blue sky): each room has its own baked reflection probe.
             RenderSettings.skybox = null;
@@ -1797,9 +1831,9 @@ namespace GlorifiedBody.Editor.Act1
             GameObject root = MenuLoopSetup.EnsureChild(stair.transform.Find("[Room]").gameObject, "[Surfaces]");
             Vector4 rc = stair.rect;
             float h = 3f + 4f, y = (3f - 4f) * 0.5f, len = rc.w - rc.y, z = (rc.y + rc.w) * 0.5f;
-            Material tile = Surface("tile_black");
-            Face(root, "Face_Wall_W", new Vector3(rc.x + 0.152f, y, z), FaceW, len, h, tile, "tile_black");
-            Face(root, "Face_Wall_E", new Vector3(rc.z - 0.152f, y, z), FaceE, len, h, tile, "tile_black");
+            Material tile = Surface("panel_concrete"); // the level manifest (S1, T52 R7): smooth cast concrete panels, as the stairwell W12
+            Face(root, "Face_Wall_W", new Vector3(rc.x + 0.152f, y, z), FaceW, len, h, tile, "panel_concrete");
+            Face(root, "Face_Wall_E", new Vector3(rc.z - 0.152f, y, z), FaceE, len, h, tile, "panel_concrete");
             foreach (Renderer r in stair.transform.Find("[Room]").GetComponentsInChildren<Renderer>(true))
                 if (r.name == "Wall_W" || r.name == "Wall_E") r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
         }

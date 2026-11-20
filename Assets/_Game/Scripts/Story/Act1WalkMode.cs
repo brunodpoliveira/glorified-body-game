@@ -25,7 +25,7 @@ namespace GlorifiedBody.Story
         /// walk it is 4.3 times stronger, the same violet tint: a prop outside a lamp's cone shows its colour and shape. The game
         /// mode keeps 0.03.
         /// </summary>
-        public static readonly Color Ambient = new Color(0.13f, 0.121f, 0.195f);
+        public static readonly Color Ambient = new Color(0.2f, 0.2f, 0.215f); // round 290: the base light of the level (Act1Art.Act1Ambient), no violet
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
