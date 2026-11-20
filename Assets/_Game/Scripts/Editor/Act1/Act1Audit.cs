@@ -155,6 +155,7 @@ namespace GlorifiedBody.Editor.Act1
                 ("G5-G6", new Vector3(38.5f, -4f, -38f), new Vector3(43f, -4f, -38f)),
                 ("G11-G15", new Vector3(14.5f, -4f, -51.5f), new Vector3(14.5f, -4f, -55.5f)),
                 ("G2-G4", new Vector3(40.5f, -4f, -27f), new Vector3(40.5f, -4f, -22.5f)),
+                ("R2-R3", new Vector3(80.75f, -4f, -10f), new Vector3(89.3f, -4f, -11f)),
             };
             foreach (var p in pts)
             {

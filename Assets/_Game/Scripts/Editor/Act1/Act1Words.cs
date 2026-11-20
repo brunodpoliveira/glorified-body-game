@@ -65,24 +65,25 @@ namespace GlorifiedBody.Editor.Act1
         private static int Rack(DemoRoom r)
         {
             RoomSpec s = r.Spec;
-            // The west wall, between the save machine (z -18) and the ladder (z -24): the rack faces east, into the wing.
-            Vector3 foot = new Vector3(s.X0 + W + 0.32f, 0f, -21f);
-            GameObject rack = Act1Details.Stock(r.Props, "steel_shelves", "Look_Empty_Rack", foot, Quaternion.Euler(0f, 90f, 0f), 0f);
+            // The south wall, between the work light and the cement mixer, facing north into the wing (round 295 review: on the west wall it
+            // stood at the lens of two cell cameras).
+            Vector3 foot = new Vector3(20.5f, 0f, s.Z0 + W + 0.32f);
+            GameObject rack = Act1Details.Stock(r.Props, "steel_shelves", "Look_Empty_Rack", foot, Quaternion.identity, 0f);
             if (rack == null) return 0;
             Bounds rb = Act1Audit.Bounds(rack);
-            float front = rb.max.x + 0.01f;
+            float front = rb.max.z + 0.01f;
             string[] labels = { "ROUTE COMPUTE SERIES. CULTURE 3. RETIRED.", "CULTURE 4. RETIRED.", "CULTURE 5. RETIRED.", "CULTURE 6. RETIRED." };
-            float span = Mathf.Min(rb.size.z, 1.8f), step = span / 5f;
+            float span = Mathf.Min(rb.size.x, 1.8f), step = span / 5f;
             for (int i = 0; i < labels.Length; i++)
-                Words(r, $"Label_Rack_{i + 3}", labels[i], new Vector3(front, 1.05f, rb.center.z - span * 0.5f + step * (i + 0.5f)), Vector3.right, new Vector2(step * 0.9f, 0.09f), 10);
+                Words(r, $"Label_Rack_{i + 3}", labels[i], new Vector3(rb.center.x - span * 0.5f + step * (i + 0.5f), 1.05f, front), Vector3.forward, new Vector2(step * 0.9f, 0.09f), 10);
             // The fifth slot: the tape torn off, no label (a torn strip, dull).
-            GameObject torn = RoomKit.Box(r.Props, "Label_Rack_Torn", new Vector3(front, 1.05f, rb.center.z - span * 0.5f + step * 4.5f), new Vector3(0.004f, 0.05f, step * 0.35f));
+            GameObject torn = RoomKit.Box(r.Props, "Label_Rack_Torn", new Vector3(rb.center.x - span * 0.5f + step * 4.5f, 1.05f, front), new Vector3(step * 0.35f, 0.05f, 0.004f));
             Object.DestroyImmediate(torn.GetComponent<Collider>());
             torn.GetComponent<Renderer>().sharedMaterial = Act1Art.LitColour("tape_torn", new Color(0.62f, 0.6f, 0.52f), 0.2f);
-            Act1Details.Stock(r.Props, "clipboard", "Look_L23_Clipboard", new Vector3(front + 0.02f, 1.3f, rb.center.z), Quaternion.Euler(0f, 90f, 0f), 0f);
+            Act1Details.Stock(r.Props, "clipboard", "Look_L23_Clipboard", new Vector3(rb.center.x, 1.3f, front + 0.02f), Quaternion.identity, 0f);
             r.Item("L23_Growth_Study", DemoItems.Log("l23_growth_study", "THE GROWTH STUDY", DemoPlan.Log("L23",
                 "GROWTH STUDY. UNIT ONE. STOP SIGNAL OFF. THE DRIP ON SCHEDULE. DAY 40: DOUBLING TIME NINE DAYS. DAY 52: SEE INCIDENT FILE. SECTOR C CLOSED. AFTER: PERFUSION UNDER FACILITIES. THE PUMPS ARE THE CONTROL.")),
-                new Vector3(front + 0.04f, 1.42f, rb.center.z), new Vector3(0.04f, 0.32f, 0.24f));
+                new Vector3(rb.center.x, 1.42f, front + 0.04f), new Vector3(0.24f, 0.32f, 0.04f));
             Act1Art.Changes.Add("U1\tLook_Empty_Rack\tthe empty rack (STAND-IN P3a), four labels, the torn fifth slot, L23 on a clipboard (sweep item 9)");
             return 3;
         }

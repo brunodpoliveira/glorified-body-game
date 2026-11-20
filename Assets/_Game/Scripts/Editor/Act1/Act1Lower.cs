@@ -47,7 +47,7 @@ namespace GlorifiedBody.Editor.Act1
             {
                 Transform car = r2.Props.transform.Find("Car_On_Lift");
                 Renderer box = car != null ? car.GetComponentInChildren<Renderer>(true) : null;
-                if (box != null && Act1Details.Stock(r2.Props, "car_lift", "Look_Car_Lift", new Vector3(box.bounds.center.x, 0f, box.bounds.center.z), Quaternion.Euler(0f, box.bounds.size.x >= box.bounds.size.z ? 90f : 0f, 0f), 0f) != null) n++;
+                if (box != null && Act1Details.Stock(r2.Props, "car_lift", "Car_Lift_Model", new Vector3(box.bounds.center.x, 0f, box.bounds.center.z), Quaternion.Euler(0f, box.bounds.size.x >= box.bounds.size.z ? 90f : 0f, 0f), 0f) != null) n++;
             }
             // The dark room (DemoDark: G9 and G9b go dark together): their lamps light the lit layer only, so the dark renderers stay
             // dark; DarkRoom puts the lamps out while the room is dark.
@@ -64,6 +64,17 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     var mod = MenuLoopSetup.EnsureComponent<Unity.AI.Navigation.NavMeshModifier>(sheetGate.gameObject);
                     mod.ignoreFromBuild = true;
+                    n++;
+                }
+            }
+            // The shutter of R2 (a flag gate, the switch behind the rail): the NavMesh runs under it; its obstacle carves while it is down.
+            if (rooms.TryGetValue("R2", out DemoRoom r2s))
+            {
+                Transform gate = r2s.Story.transform.Find("Gate_Shutter");
+                if (gate != null)
+                {
+                    MenuLoopSetup.EnsureComponent<Unity.AI.Navigation.NavMeshModifier>(gate.gameObject).ignoreFromBuild = true;
+                    foreach (Unity.AI.Navigation.NavMeshModifier m in gate.GetComponentsInChildren<Unity.AI.Navigation.NavMeshModifier>(true)) m.ignoreFromBuild = true; // a child's own modifier wins
                     n++;
                 }
             }

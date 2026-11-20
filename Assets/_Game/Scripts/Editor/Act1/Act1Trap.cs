@@ -157,6 +157,7 @@ namespace GlorifiedBody.Editor.Act1
                 wall.size = alongX ? new Vector3(d.Width + 0.2f, 2.4f, 0.3f) : new Vector3(0.3f, 2.4f, d.Width + 0.2f);
                 ParticleSystem mist = Mist(blast, alongX ? new Vector3(d.Width, 0.2f, 0.3f) : new Vector3(0.3f, 0.2f, d.Width));
                 trap.blast = blast;
+                blast.SetActive(false); // off until the trap springs (the walk mode turns the trap off: a live blast walled the door, round 295 walk)
                 trap.vents = new[] { mist };
             }
             // The sleepers: each posed patient gets an awake double, off until the trap wakes it.

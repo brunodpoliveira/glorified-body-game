@@ -59,6 +59,9 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The brain sector B1 (round 295 review: the sheet showed one flat mauve field): each camera, Lucy in the middle of the floor.</summary>
         public static void B1() => Room("B1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
 
+        /// <summary>Sector C U1 (round 295 review: the rack moved off the lenses of two cell cameras): each camera, Lucy in the middle.</summary>
+        public static void U1() => Room("U1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)
