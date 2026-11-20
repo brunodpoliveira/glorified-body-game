@@ -1833,6 +1833,14 @@
    ],
    "mount": "floor",
    "note": "T51 round 10 (round 288, Bruno: \"p98e for the others\"): a grey arm lamp, the bulb emissive; the W9 counter lamp"
+  },
+  {
+   "thing": "plain_desk",
+   "code": "P99d",
+   "src": "P99d_9262f311271c4c4390341e526d3fe103.glb",
+   "scale": 1,
+   "mount": "floor",
+   "note": "T51 round 11 (round 289, Bruno: \"P99d\"): Office Desk 140x60, 1.40 x 0.60 x 0.76 m; the desk where the cubicle does not fit (H3, the H4 booth, W10, W13); the drawer unit to the front"
   }
  ]
 }

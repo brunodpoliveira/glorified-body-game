@@ -607,7 +607,8 @@ namespace GlorifiedBody.Editor.Act1
             // Round 287 (Bruno: "these objects were meant to be resized, not replaced"): each keeps its stock model, at one even scale
             // to a real size (EvenScale). One thing is built (Act1Primitives): the W14 child's low table (Bruno kept it, round 287).
             // The W9 desk lamp is the stock P98e (round 288).
-            { "Desk", "office_desk" }, { "Desk_A", "office_desk" }, { "Desk_B", "office_desk" }, { "Terminal_Desk", "office_desk" }, { "Booth_Console", "office_desk" },
+            // Round 289: the plain desk P99d (1.40 x 0.60 x 0.76 m) where the cubicle does not fit; H9 keeps the cubicle (ModelFor).
+            { "Desk", "plain_desk" }, { "Desk_A", "plain_desk" }, { "Desk_B", "plain_desk" }, { "Terminal_Desk", "plain_desk" }, { "Booth_Console", "plain_desk" },
             { "Table", "restaurant_table" }, { "Low_Table", Prim + "low_table" }, { "TV_Table", "restaurant_table" },
             { "Counter", "prep_table" }, { "Console_Row", "prep_table" }, { "Tube_Console", "server_rack" },
             { "Small_Chair", "school_chair" }, { "Spare_Small_Chair", "school_chair" }, { "Sink", "sink" }, { "Cot", "mattress" },
@@ -625,6 +626,7 @@ namespace GlorifiedBody.Editor.Act1
         public static readonly Dictionary<string, (string what, float min, float max)> RealSizes = new Dictionary<string, (string, float, float)>
         {
             { "office_desk", ("cubicle desk: the desk top at 0.75 m, the panels 1.8 m", 1.7f, 1.9f) },
+            { "plain_desk", ("office desk: the top at 0.75 m", 0.72f, 0.78f) },
             { "restaurant_table", ("round table with a cloth: the top at 0.75 m", 0.72f, 0.8f) },
             { "child_school_chair", ("child's chair (the school chair at child size): 0.55 to 0.65 m, the seat 0.28 m", 0.55f, 0.65f) },
             { "floor_drug_cabinet", ("floor drug cabinet: 0.8 to 1.0 m", 0.8f, 1.0f) },
@@ -684,6 +686,7 @@ namespace GlorifiedBody.Editor.Act1
             if (name == "Bench" || name.StartsWith("Bench_")) return size.y > 0.7f ? "prep_table" : "waiting_seats";
             if (id == "W15" && name.StartsWith("Chair_")) return "school_chair"; // the break room: stacking chairs at the table, not office chairs
             if (name == "Shelf") return "steel_shelves";
+            if (id == "H9" && name == "Desk") return "office_desk"; // round 289: H9 keeps the cubicle at its true size (round 287)
             if (id == "W9" && (name == "Desk_Lamp_Arm" || name == "Desk_Lamp_Shade")) return null; // the lamp is built whole at its base
             for (string type = name; ; type = type.Substring(0, type.LastIndexOf('_')))
             {
@@ -697,6 +700,8 @@ namespace GlorifiedBody.Editor.Act1
             public Rect Area; public float OldTop, NewTop; public Transform Self; public GameObject Built;
             /// <summary>A cubicle that moved: its things go onto its back desk run (Back: the point there at desk height; Along: the run's direction).</summary>
             public bool Moved; public Vector3 OldCentre, Back, Along; public float Yaw, RunHalf;
+            /// <summary>A desk that moved or changed (round 289): its things move with it and stay on its top (TopRect, the top's area less 6 cm).</summary>
+            public Vector3 Shift; public Rect TopRect; public bool Clamp;
         }
 
         private static int Props(DemoRoom r, string id, Dictionary<string, List<string>> missing)
@@ -786,9 +791,10 @@ namespace GlorifiedBody.Editor.Act1
                 Check(id, t.name, thing, nb, k);
                 float top = TopOf(thing, nb, area);
                 if (keepBox) top = area.max.y; // the things on it stay as they were
-                if (!float.IsNaN(top) && (Mathf.Abs(top - area.max.y) > 0.02f || shift != Vector3.zero))
+                if (!float.IsNaN(top) && (Mathf.Abs(top - area.max.y) > 0.02f || shift != Vector3.zero || thing == "plain_desk"))
                 {
-                    var sup = new Support { Area = new Rect(area.min.x - 0.05f, area.min.z - 0.05f, area.size.x + 0.1f, area.size.z + 0.1f), OldTop = area.max.y, NewTop = top, Self = t, Built = model };
+                    var sup = new Support { Area = new Rect(area.min.x - 0.05f, area.min.z - 0.05f, area.size.x + 0.1f, area.size.z + 0.1f), OldTop = area.max.y, NewTop = top, Self = t, Built = model,
+                        Shift = new Vector3(shift.x, 0f, shift.z), Clamp = thing == "plain_desk", TopRect = new Rect(nb.min.x + 0.06f, nb.min.z + 0.06f, nb.size.x - 0.12f, nb.size.z - 0.12f) };
                     if (thing == "office_desk" && !keepBox && (shift != Vector3.zero || turned != 0f))
                     {
                         Vector3 front = model.transform.rotation * Vector3.forward;
@@ -815,6 +821,7 @@ namespace GlorifiedBody.Editor.Act1
             switch (thing)
             {
                 case "office_desk": return b.min.y + 0.75f; // the cubicle's desk top (T51 P6c note)
+                case "plain_desk": return b.max.y;
                 case "restaurant_table": return b.max.y;
                 case "drug_cabinet": return b.max.y < 1.05f ? b.max.y : float.NaN; // a floor cabinet (H4): the pill on its top
                 case Prim + "low_table": return b.max.y;
@@ -1199,6 +1206,18 @@ namespace GlorifiedBody.Editor.Act1
                         item.position = s.Back + s.Along * along + Vector3.up * lift;
                         item.rotation = Quaternion.Euler(0f, s.Yaw, 0f) * item.rotation;
                         Moves.Add($"{id}\t{item.name}\t-\tmoved {Vector3.Distance(was, item.position):0.00} m with {s.Self.name}, onto its back desk run");
+                        break;
+                    }
+                    if (s.Clamp)
+                    {
+                        // Onto the new desk top: up or down to it, with its move, and inside its edges (round 289: a game item stays reachable).
+                        Vector3 was = item.position;
+                        item.position += Vector3.up * dy + s.Shift;
+                        Bounds nbI = Act1Audit.Bounds(item.gameObject);
+                        float cx = Mathf.Clamp(nbI.center.x, s.TopRect.xMin + nbI.extents.x, Mathf.Max(s.TopRect.xMin + nbI.extents.x, s.TopRect.xMax - nbI.extents.x));
+                        float cz = Mathf.Clamp(nbI.center.z, s.TopRect.yMin + nbI.extents.z, Mathf.Max(s.TopRect.yMin + nbI.extents.z, s.TopRect.yMax - nbI.extents.z));
+                        item.position += new Vector3(cx - nbI.center.x, 0f, cz - nbI.center.z);
+                        if (Vector3.Distance(was, item.position) > 0.01f) Moves.Add($"{id}\t{item.name}\t-\tmoved {Vector3.Distance(was, item.position):0.00} m onto the top of {s.Self.name} (the plain desk)");
                         break;
                     }
                     if (Mathf.Abs(dy) < 0.01f) break;

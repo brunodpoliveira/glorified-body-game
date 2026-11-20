@@ -60,3 +60,10 @@ what it was, and the large desk makes sense for the room with the printer". The 
   cameras did not change. These are the questions for Bruno.
 - The W9 counter lamp is the stock P98e desk lamp (0.5 m). The P98b banker lamp (green glass shade) is imported for the
   G12 conference table and not placed (round 288).
+
+## Round 289: a plain desk where the cubicle does not fit
+
+Bruno picked P99d, "Office Desk 140x60" by AleixoAlonso (CC BY 4.0), 1.40 x 0.60 x 0.76 m. It stands at scale 1 in H3, the
+H4 booth, W10 (both desks) and W13, at the place of the old desk box, its collider its own size. The things on a desk (the
+H3 chart L9, the W10 note L7, the W13 code terminal, the H4 booth monitors) follow onto its top and stay inside its edges.
+H9 keeps the cubicle. Act1Tests 6 of 6, act1walk 62 of 62 legs. Pairs: `renders/game/act1_slice/resized/desk_pairs/`.

@@ -798,9 +798,9 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   stretch on one axis; Bruno, round 287: "these objects were meant to be resized, not replaced"); a long box takes a row of
   models (shelves, seats, lockers, monitors, prep tables). Only the W14 child's low table is built (`Act1Primitives`, Bruno
   kept it). The W9 counter lamp is the stock P98e `desk_lamp`; P98b `banker_lamp` is imported for G12, not placed (round 288).
-  The cubicle desks (`office_desk`, 2.7 x 1.8 x 2.6 m) take the best clear place along a wall (`Act1Art.BestSpot`: the way
-  between the doorways open on a floor grid, no prop, no doorway apron, no floor hidden from its zone's camera); with no clear
-  place one stands at its box with the greybox desk box as its collider, and the move list names it for Bruno. The box's
+  Round 289: H3, the H4 booth, W10 and W13 take the plain desk P99d `plain_desk` (1.40 x 0.60 x 0.76 m, scale 1); the
+  things on a desk follow onto its top. H9 keeps the cubicle (`office_desk`, 2.7 x 1.8 x 2.6 m): `Act1Art.BestSpot` looks
+  for a fully clear place along a wall; with none it stands at its box with the greybox desk box as its collider. The box's
   collider takes the size of what shows (`Fit`, `Solid`); the NavMesh is baked again after the art. `Act1Art.RealSizes` is the
   size table; each build writes act1_sizes.tsv, act1_moves.tsv and act1_changes.tsv to its run folder. The reflection probes
   are Custom, rendered alone (`Act1World.BakeProbes`, `Scenes/Act1/Act1_Probes/`; no lightmap bake). The walk mode sets the

@@ -11181,6 +11181,55 @@
    ],
    "note": "T51 round 10 (round 288, Bruno: \"p98e for the others\"): a grey arm lamp, the bulb emissive; the W9 counter lamp",
    "double_sided": false
+  },
+  {
+   "thing": "plain_desk",
+   "code": "P99d",
+   "group": "plain_desk",
+   "source": "P99d/P99d_9262f311271c4c4390341e526d3fe103.glb",
+   "fbx": "plain_desk/SM_Shared_plain_desk.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 7100,
+   "tris": 7100,
+   "budget": 8000,
+   "size_m": [
+    1.4,
+    0.6,
+    0.757
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_plain_desk",
+     "stem": "plain_desk",
+     "maps": {
+      "BaseColor": "T_Shared_plain_desk_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_plain_desk_MetallicSmoothness.png",
+      "Normal": "T_Shared_plain_desk_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.405,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 11 (round 289, Bruno: \"P99d\"): Office Desk 140x60, 1.40 x 0.60 x 0.76 m; the desk where the cubicle does not fit (H3, the H4 booth, W10, W13); the drawer unit to the front",
+   "double_sided": false
   }
  ]
 }
