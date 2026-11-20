@@ -233,6 +233,7 @@ namespace GlorifiedBody.Automation
                 yield return TrueSizeTour(Path.Combine(shots, "true_size"));
                 yield return ReviewAgain(Path.Combine(shots, "review_now"));
                 yield return FocusTour(Path.Combine(shots, "focus"));
+                yield return TrembleStudy(Path.Combine(shots, "tremble"));
                 Finish();
                 yield break;
             }
@@ -430,6 +431,48 @@ namespace GlorifiedBody.Automation
             }
             director.Override(null);
             Record("focus_tour", saved > 0, $"{saved} of {Focus.Length} round 290 shots" + (missing.Count > 0 ? ", not found: " + string.Join(" ", missing) : ""));
+        }
+
+        /// <summary>
+        /// The study of round 294 (PROPOSED): she trembles in the cold room when naked, not in the uniform (Player/ColdTremble). Her on
+        /// the walkway of W16, a close camera on her chest and arms; 45 frames at 30 a second naked, then in the uniform, to
+        /// shots/tremble/. The record: the largest turn the tremble gives a bone in each outfit (degrees).
+        /// </summary>
+        private IEnumerator TrembleStudy(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            Room room = Room.Of("W16");
+            GameObject lucy = tank != null ? tank.gameObject : null;
+            PsychicStats stats = lucy != null ? lucy.GetComponent<PsychicStats>() : null;
+            ColdTremble tremble = lucy != null ? lucy.GetComponent<ColdTremble>() : null;
+            if (room == null || stats == null || tremble == null) { Record("tremble_study", false, "no W16, no stats or no ColdTremble on her"); yield break; }
+            Vector3 at = new Vector3(3.45f, 0f, -21.94f); // the walkway of W16, between the hatch and the entry
+            Vector3 eye = at + new Vector3(-1.6f, 1.45f, -1.2f);
+            tank.Teleport(at, YawToward(at, eye));
+            var cam = new GameObject("Tremble_Camera").AddComponent<Camera>();
+            cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at + Vector3.up * 1.25f - eye));
+            cam.fieldOfView = 38f;
+            cam.nearClipPlane = 0.05f;
+            var peak = new Dictionary<string, float>();
+            foreach (string outfit in new[] { OutfitChange.NudeId, OutfitChange.GuardId })
+            {
+                if (stats.Outfit == null || stats.Outfit.outfitId != outfit) OutfitChange.Change(lucy, OutfitChange.Load(outfit));
+                tank.Teleport(at, YawToward(at, eye));
+                yield return new WaitForSecondsRealtime(2.5f); // the tremble fades in over about a second
+                float max = 0f;
+                for (int i = 0; i < 45; i++)
+                {
+                    max = Mathf.Max(max, tremble.LastDegrees);
+                    ShotRenderer.Render(cam, Path.Combine(dir, $"tremble_{outfit}_{i:000}.png"), 960, 540, useTargetTexture: true);
+                    yield return new WaitForSecondsRealtime(1f / 30f);
+                }
+                peak[outfit] = max;
+                Debug.Log($"[Act1Playthrough] tremble in W16, {outfit}: the largest turn of a bone {max:0.00} degrees, weight {tremble.Weight:0.00}, room {RoomTracker.CurrentId}");
+            }
+            if (stats.Outfit != null && stats.Outfit.outfitId != OutfitChange.NudeId) OutfitChange.Change(lucy, OutfitChange.Load(OutfitChange.NudeId));
+            Destroy(cam.gameObject);
+            Record("tremble_study", peak[OutfitChange.NudeId] > 0.3f && peak[OutfitChange.GuardId] < 0.01f,
+                $"naked {peak[OutfitChange.NudeId]:0.00} degrees at the most, uniform {peak[OutfitChange.GuardId]:0.00} (ColdTremble.Enabled {ColdTremble.Enabled})");
         }
 
         /// <summary>The bounds of what shows of a prop (its enabled, active renderers).</summary>
