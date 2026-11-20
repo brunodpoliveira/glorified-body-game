@@ -634,6 +634,11 @@ namespace GlorifiedBody.Editor.Act1
             root = Group("Coolant_Pipes");
             foreach (float dx in new[] { -2.2f, 2.2f })
                 Rod(root, "Coolant_Main", new Vector3(aisle + dx, s.Height - 0.2f, s.Z1 - 3.5f), new Vector3(aisle + dx, s.Height - 0.2f, s.Z0 + 1.5f), 0.12f, steel);
+            foreach (string f in new[] { "Look_Freezer_A", "Look_Freezer_B" }) // the hum of the freezers (the manifest: "the freezer hum")
+            {
+                Transform t = r.Props.transform.Find(f);
+                if (t != null) { GlorifiedBody.Audio.AmbientLoop hum = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.AmbientLoop>(t.gameObject); hum.volume = 0.25f; }
+            }
             Act1Art.Changes.Add($"W16\tCold_Room_v2\tthe cold room v2 (round 290): {made} cryo pods along the walls and the hybrid's pod (stock P104a), the vent valve (built), the statue copy on a cart (built), two freezers P105a and a sample rack P106b (stock), the fire door with its lever and the panel P107f on the W11 face");
         }
 
@@ -641,7 +646,8 @@ namespace GlorifiedBody.Editor.Act1
         /// Phase 2 of round 290 (the level manifest: "a ready model is not placed yet"): the greybox things that have a stock model
         /// ready show it, at scale 1, at their place and turn; the greybox thing keeps its collider and its part in the game (a
         /// fixture still flushes, a pickup is still taken). The toilets of W4 and W6 (P27c), the charts L9 and L2 on a clipboard
-        /// (P60a), the warm cup of W14 (P95a), the code terminal of W13 (P11a), the two vans in the yard of W9 (P50b).
+        /// (P60a), the warm cup of W14 (P95a), the code terminal of W13 (P11a), the two vans in the yard of W9 (P50b), one toy of
+        /// W14 (the plush P70a), the three crates of H7 (P1a).
         /// </summary>
         private static void ReadyModels(Dictionary<string, DemoRoom> rooms)
         {
@@ -670,6 +676,8 @@ namespace GlorifiedBody.Editor.Act1
             Swap("W13", "Terminal", "desktop_computer");
             Swap("W9", "Van_Caveirao", "armoured_van");
             Swap("W9", "Van_MRAP", "armoured_van");
+            Swap("W14", "Toy_Ball", "toy"); // the plush toy P70a for one of the toys
+            foreach (string crate in new[] { "Crate_H7_A", "Crate_H7_B", "Crate_H7_C" }) Swap("H7", crate, "plastic_crate"); // the crates to throw: P1a
             Debug.Log($"[Act1Details] ready models (round 290, phase 2): {n} greybox shapes show their stock model");
         }
 
