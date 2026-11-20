@@ -363,8 +363,12 @@ namespace GlorifiedBody.Automation
             ("H7_window_Cam_H7_02", "H7", "Cam_H7_02", "Console_Row_Model"),
             ("W15_kitchen_Cam_W15_00", "W15", "Cam_W15_00", "Table"),
             ("W15_kitchen_Cam_W15_01", "W15", "Cam_W15_01", "Counter"),
-            ("W16_pods_Cam_W16_00", "W16", "Cam_W16_00", "Cryo_Pod_0_0"),
-            ("W16_pods_Cam_W16_01", "W16", "Cam_W16_01", "Cryo_Pod_Hybrid"),
+            ("W16_pods_Cam_W16_01", "W16", "Cam_W16_01", "Look_Cryo_Pod_W_0"),
+            ("W16_pods_Cam_W16_04", "W16", "Cam_W16_04", "Look_Cryo_Pod_Hybrid"),
+            ("W16_statue_Cam_W16_00", "W16", "Cam_W16_00", "Statue_Copy"),
+            ("H8_cot_Cam_H8_00", "H8", "Cam_H8_00", "Look_Cot_Frame"),
+            ("W11_panel_Cam_W11_01", "W11", "Cam_W11_01", "Look_Fire_Door_Panel"),
+            ("HT_tube_side", "HT", "Cam_HT_side", "Tube_Round"),
         };
 
         private IEnumerator FocusTour(string dir)

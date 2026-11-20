@@ -37,6 +37,13 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (Light l in rooms["H5"].Story.GetComponentsInChildren<Light>(true))
                     if (l.name == "Lockdown_Light") { l.intensity = 0.7f; l.range = 4.5f; } // the lockdown lamp (the beat) stays, lower: it filled the white ceiling red
             if (rooms.ContainsKey("H6")) TubeConsole(rooms["H6"]);
+            if (rooms.ContainsKey("W15")) Kitchen(rooms["W15"]);
+            if (rooms.ContainsKey("H8")) SaveRoomCot(rooms["H8"]);
+            if (rooms.ContainsKey("H9")) Office(rooms["H9"], s["H9"]);
+            if (rooms.ContainsKey("H7")) ControlWindow(rooms["H7"], s["H7"]);
+            if (rooms.ContainsKey("W16")) ColdRoom(rooms["W16"], s["W16"], rooms.TryGetValue("W11", out DemoRoom w11) ? w11 : null);
+            ReadyModels(rooms);
+            Signs(rooms, s);
             if (rooms.ContainsKey("W8")) Induction(rooms["W8"]);
             if (rooms.ContainsKey("W11")) Halos(rooms["W11"]);
             if (rooms.ContainsKey("W9")) TiledCounter(rooms["W9"]);

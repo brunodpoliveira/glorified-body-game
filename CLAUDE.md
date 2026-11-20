@@ -809,6 +809,19 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   label is at the top right. The `act1walk` bot also shoots every camera with her beside the main prop and Bruno's 11 review
   frames again; `python3 -I tools/act1_true_size_sheets.py <run> resized` copies them to `renders/game/act1_slice/resized/`.
 
+- 2026-11-20, ROUND 290, PHASE 1 OF THE WHOLE LEVEL (`devlog-notes/2026-11-20_r290_phase1.md`, Bruno's walk of 2026-11-20): twelve
+  groups, one commit each. The gurney is empty (`tools/gurney_empty.py`); the W14 roof of leaning concrete frames and light strips,
+  no plants; the dummies fit by the bust (`Act1Art.Dummy`: bust and stand of P53a, the head top at 1.75 m); the H6 console in light
+  grey with a lit EXTEND button; Lucy's bare-foot steps; a box collider on every floor prop (`Act1Art.Colliders`); the sounds of
+  fire, water and electricity (`FireAlarm` bell and sprinklers, `BreakableLight` crackles, `Audio/AmbientLoop` hums and the W4
+  shower); the W4 mirror the Silent Hill way (`[Mirror]` at scale -1, `Rendering/MirrorDouble`, `RoomFace.uvOffset`); H9 and W16
+  grown into free floor (`Act1Layout.Grow`, a one-way camera grid `Act1Cameras.Grid` for the 180 rule); the Hold (a bellows tube
+  of clear plastic, cold blue, clear glass; the control room of P108b, P110a and the P109 greebles, the H7 guard at the station);
+  each ward room its own surfaces and light (`Assets/_Game/Art/Rooms/README.md`, textures N21 to N24); W16 the cold room v2 (the
+  pods P104a, freezers P105a, racks P106b and P106c, the panel P107f; the vent valve and the statue copy built). The T51 round 12
+  picks are in (round 293). The base light of the level is 0.2 (no near-black ambient). The walk bot shoots Bruno's 12 frames
+  of 2026-11-20 again and the focus shots (`Act1Playthrough.Focus`). Shots: `renders/game/act1_slice/r290/`.
+
 ## Rules
 
 1. Unity 6000.3.15f1 (installed at `/home/pc/Unity/Hub/Editor/6000.3.15f1`). Start it only through `tools/unity.sh`
