@@ -57,6 +57,9 @@ namespace GlorifiedBody.Editor.Act1
             { "safety_floor", 1.5f },
             { "terrazzo", 2.0f },
             { "quarry_tile", 1.2f },
+            { "frost_panel", 2.4f },   // 4 panels of 60 cm (round 294)
+            { "frost_floor", 3.0f },   // the clear patches repeat less at 3 m
+            { "frost_steel", 1.6f },   // 2 x 2 plates of 80 cm
         };
 
         /// <summary>The surfaces of a room: wall, floor, ceiling (texture things), their tints, the light.</summary>
@@ -139,7 +142,7 @@ namespace GlorifiedBody.Editor.Act1
                 case "W14":
                     return new Look { Wall = "painted_plaster", Floor = "foam_mats", Ceiling = "board_concrete", Light = Warm, Intensity = 14f, CeilingTint = new Color(0.75f, 0.75f, 0.75f) };
                 case "W16":
-                    return new Look { Wall = "white_panel", Floor = "safety_floor", Ceiling = "white_panel", WallTint = new Color(0.85f, 0.94f, 1f), FloorTint = new Color(0.8f, 0.88f, 0.95f), Light = new Color(0.8f, 0.9f, 1f), Intensity = 12f };
+                    return new Look { Wall = "frost_panel", Floor = "frost_floor", Ceiling = "white_panel", WallTint = new Color(0.9f, 0.96f, 1f), FloorTint = new Color(0.86f, 0.92f, 1f), Light = new Color(0.78f, 0.88f, 1f), Intensity = 12f }; // round 294: the frost of N25 to N27
                 default:
                     return new Look { Spacing = 4.5f }; // the ward: square panels in the grid (W02, P01); round 285: fewer for the greybox sizes
             }

@@ -77,8 +77,9 @@ namespace GlorifiedBody.Editor.Act1
             Vector2 eastPast = eastIn + (eastIn - eastDoor).normalized * 0.6f;
             var entry = new List<Vector2> { new Vector2(west, s.Z1 + 0.5f), new Vector2(west, westZ - 0.6f), eastPast, eastDoor + (eastDoor - eastIn).normalized * 0.5f };
 
-            Material wall = Act1Art.Surface("white_panel", "W16", new Color(0.84f, 0.92f, 0.98f), null, "ring");
-            Material niche = Act1Art.Surface("painted_steel", "W16", new Color(0.82f, 0.88f, 0.94f), null, "niche");
+            // Round 294, item 2 (the cold shows): frost on the walls (N25), on the steel of the niches (N27).
+            Material wall = Act1Art.Surface("frost_panel", "W16", new Color(0.92f, 0.97f, 1f), null, "ring");
+            Material niche = Act1Art.Surface("frost_steel", "W16", new Color(0.88f, 0.93f, 1f), null, "niche");
             Walls(round, s, h, westAngle, eastAngle, west, westZ, east, eastRing, wall, niche);
             Fill(round, s, h, entry);
             FloorInlay(round, s);
@@ -86,6 +87,7 @@ namespace GlorifiedBody.Editor.Act1
             int pods = Pods(r);
             Furniture(r, s, w);
             ColdLights(r, s);
+            ColdAir(r);
             // The reflection probe stood at the middle of the rect, inside the machine now: it goes onto the walkway.
             Transform probe = r.Root.transform.Find("[Reflection]");
             if (probe != null) probe.position = Ring(230f, 4.0f, 1.6f);
@@ -314,9 +316,9 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The round floor: a steel gutter ring round the machine and a disc of the floor in its own tint (the rect floor stays under it).</summary>
         private static void FloorInlay(GameObject root, RoomSpec s)
         {
-            Material floor = Act1Art.Surface("safety_floor", "W16", new Color(0.78f, 0.86f, 0.94f), null, "disc");
+            Material floor = Act1Art.Surface("frost_floor", "W16", new Color(0.9f, 0.95f, 1f), null, "disc"); // N26: frost on the floor (round 294)
             Material gutter = Act1Art.Surface("steel_grating", "W16", new Color(0.7f, 0.75f, 0.8f), null, "gutter");
-            MeshObject(root, "Disc_Inlay", Save(Annulus("SM_Act1_W16_disc", 2.3f, ColdRadius + 0.02f, 0.003f, 1.5f)), floor, false);
+            MeshObject(root, "Disc_Inlay", Save(Annulus("SM_Act1_W16_disc", 2.3f, ColdRadius + 0.02f, 0.003f, 3.0f)), floor, false);
             MeshObject(root, "Gutter_Inlay", Save(Annulus("SM_Act1_W16_gutter", 1.95f, 2.3f, 0.004f, 1.2f)), gutter, false);
         }
 
@@ -414,17 +416,18 @@ namespace GlorifiedBody.Editor.Act1
             root.isStatic = true;
             Material enamel = Act1Art.Surface("painted_steel", "W16", new Color(0.8f, 0.84f, 0.86f), null, "machine");
             Material steel = Lit("w16_steel", new Color(0.56f, 0.59f, 0.62f), 0.62f, 0.85f);
+            Material plateFrost = Act1Art.Surface("frost_steel", "W16", new Color(0.8f, 0.86f, 0.92f), null, "plinth_frost");
             Material dark = Lit("w16_dark_steel", new Color(0.2f, 0.22f, 0.25f), 0.45f, 0.7f);
             Material plate = Act1Art.Surface("steel_grating", "W16", new Color(0.62f, 0.66f, 0.7f), null, "plinth");
             Material lagging = Lit("w16_pipe_lagging", new Color(0.86f, 0.88f, 0.9f), 0.2f);
-            Material frost = Act1Art.Surface("snow_frost", "W16", new Color(0.9f, 0.95f, 1f), 0.35f, "machine_frost");
+            Material frost = Act1Art.Surface("frost_steel", "W16", new Color(0.92f, 0.96f, 1f), null, "machine_frost"); // N27: frost on the metal (round 294)
             Material port = Glow("w16_port_glow", new Color(0.45f, 0.75f, 1f), 1.6f);
             Material hazard = Hazard();
             GameObject Part(string n, Mesh m, Material mat) { GameObject o = MeshObject(root, n, m, mat); o.transform.localPosition = Vector3.zero; o.transform.localRotation = Quaternion.identity; return o; }
             Vector3 Local(float angle, float radius, float y) => Ring(angle, radius, y) - new Vector3(ColdCentre.x, 0f, ColdCentre.y);
 
             // The plinth: two steel steps, a hazard band on the riser of the lower step.
-            Part("Plinth", Save(Lathe("SM_Act1_W16_plinth", new[] { new Vector2(K * 2.3f, 0f), new Vector2(K * 2.3f, 0.16f), new Vector2(K * 2.05f, 0.16f), new Vector2(K * 2.05f, 0.3f), new Vector2(K * 0f, 0.3f) }, 72, 1.2f)), plate);
+            Part("Plinth", Save(Lathe("SM_Act1_W16_plinth", new[] { new Vector2(K * 2.3f, 0f), new Vector2(K * 2.3f, 0.16f), new Vector2(K * 2.05f, 0.16f), new Vector2(K * 2.05f, 0.3f), new Vector2(K * 0f, 0.3f) }, 72, 1.6f)), plateFrost);
             Part("Plinth_Hazard", Save(Lathe("SM_Act1_W16_plinth_band", new[] { new Vector2(K * 2.305f, 0.02f), new Vector2(K * 2.305f, 0.15f) }, 72, 0.13f)), hazard);
             // The skirt and the drum, the flange and the dome.
             Part("Body", Save(Lathe("SM_Act1_W16_body", new[] {
@@ -438,7 +441,7 @@ namespace GlorifiedBody.Editor.Act1
             Part("Collar", Save(Lathe("SM_Act1_W16_collar", new[] { new Vector2(K * 0.6f, 4.2f), new Vector2(K * 0.62f, 4.2f), new Vector2(K * 0.62f, 4.42f), new Vector2(K * 0.75f, 4.44f), new Vector2(K * 0.75f, 4.56f), new Vector2(K * 0.45f, 4.6f), new Vector2(K * 0.45f, h), }, 48, 0.6f)), steel);
             Part("Ceiling_Ring", Save(Lathe("SM_Act1_W16_ceiling_ring", new[] { new Vector2(K * 1.45f, h - 0.001f), new Vector2(K * 1.45f, h - 0.16f), new Vector2(K * 1.25f, h - 0.2f), new Vector2(K * 0.45f, h - 0.2f) }, 48, 0.6f)), dark);
             // Frost on the skirt and the foot of the drum (round 294: the cold shows).
-            Part("Skirt_Band", Save(Lathe("SM_Act1_W16_frost_skirt", new[] { new Vector2(K * 2.07f, 0.3f), new Vector2(K * 1.995f, 0.62f), new Vector2(K * 2.0f, 0.82f), new Vector2(K * 1.77f, 0.9f), new Vector2(K * 1.77f, BayY0), new Vector2(K * 1.765f, 1.15f) }, 64, 1.0f, bay: true)), steel);
+            Part("Skirt_Band", Save(Lathe("SM_Act1_W16_frost_skirt", new[] { new Vector2(K * 2.07f, 0.3f), new Vector2(K * 1.995f, 0.62f), new Vector2(K * 2.0f, 0.82f), new Vector2(K * 1.77f, 0.9f), new Vector2(K * 1.77f, BayY0), new Vector2(K * 1.765f, 1.15f) }, 64, 1.0f, bay: true)), frost);
             // The ribs: sixteen on the drum, none on the hatch.
             int ribs = 0;
             for (int i = 0; i < 16; i++)
@@ -967,6 +970,82 @@ namespace GlorifiedBody.Editor.Act1
         /// The light of the round room (round 290 item 11, round 294: a clean bright base light, cold blue, not a horror-movie room):
         /// eight breakable ceiling panels over the walkway, between the cameras, and a cold glow line in each niche top.
         /// </summary>
+        /// <summary>
+        /// The cold air (round 294, item 2: "fog effects to properly sell the cold"): a haze of cold blue while she is in the room
+        /// (Rendering/RoomFog), and a low mist on the floor: slow flat puffs that drift round the walkway, under knee height
+        /// (a particle system, horizontal billboards, a soft texture made here). No collider, no effect on play.
+        /// </summary>
+        private static void ColdAir(DemoRoom r)
+        {
+            GlorifiedBody.Rendering.RoomFog fog = MenuLoopSetup.EnsureComponent<GlorifiedBody.Rendering.RoomFog>(r.Root);
+            fog.roomId = r.Spec.Id;
+            fog.colour = new Color(0.7f, 0.8f, 0.9f);
+            fog.density = 0.035f;
+            string png = $"{Act1Art.ArtFolder}/W16/T_W16_mist.png";
+            if (!File.Exists(png))
+            {
+                const int n = 128;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int x = 0; x < n; x++)
+                    for (int y = 0; y < n; y++)
+                    {
+                        float dx = (x - n * 0.5f) / (n * 0.5f), dy = (y - n * 0.5f) / (n * 0.5f), d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float nz = Mathf.PerlinNoise(x * 0.06f, y * 0.06f) * 0.6f + Mathf.PerlinNoise(x * 0.17f + 9f, y * 0.17f) * 0.4f;
+                        float a = Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d) * Mathf.Lerp(0.4f, 1f, nz);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                File.WriteAllBytes(png, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(png);
+                if (AssetImporter.GetAtPath(png) is TextureImporter ti) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
+            }
+            string matPath = $"{Act1Art.LitFolder}/M_Act1_w16_mist.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, matPath); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png));
+            m.SetColor("_BaseColor", new Color(0.86f, 0.93f, 1f, 1f));
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            Transform old = r.Props.transform.Find("Cold_Mist");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject("Cold_Mist");
+            go.transform.SetParent(r.Props.transform, false);
+            go.transform.SetPositionAndRotation(new Vector3(ColdCentre.x, 0.12f, ColdCentre.y), Quaternion.Euler(-90f, 0f, 0f));
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.prewarm = true; main.duration = 12f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(10f, 14f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.03f, 0.1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.8f, 3.2f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(0.86f, 0.93f, 1f, 0.22f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 90;
+            var emission = ps.emission; emission.rateOverTime = 7f;
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Donut; shape.radius = 4.0f; shape.donutRadius = 1.4f; shape.arc = 360f;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+            var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.08f; noise.frequency = 0.15f; noise.scrollSpeed = 0.05f;
+            ParticleSystemRenderer pr = go.GetComponent<ParticleSystemRenderer>();
+            pr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            pr.sharedMaterial = m;
+            pr.shadowCastingMode = ShadowCastingMode.Off;
+            pr.receiveShadows = false;
+            pr.sortingFudge = 10f;
+            Act1Art.Changes.Add("W16\tCold_Mist\ta low mist on the floor (particles) and a cold blue haze in the room (RoomFog), round 294 item 2");
+        }
+
         private static void ColdLights(DemoRoom r, RoomSpec s)
         {
             GameObject root = MenuLoopSetup.EnsureChild(r.Root, "[Lights]");
@@ -979,6 +1058,14 @@ namespace GlorifiedBody.Editor.Act1
                 GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, $"Lamp_W16_ring_{k}", Ring(a, 3.0f, s.Height),
                     cold, 16f, 120f, s.Height + 4f, null, new Vector3(0.9f, 0.025f, 0.9f), panel, null);
                 Medium(lamp.Lamp);
+            }
+            // The entry from W11 had no lamp of its own (a dark passage in the frame of the entry camera, round 294 check).
+            Door door = s.Doors.FirstOrDefault(d => d.To == "W11");
+            if (door != null)
+            {
+                GlorifiedBody.Destruction.BreakableLight entryLamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(root, "Lamp_W16_entry", new Vector3(door.At, s.Height, s.Z1 - 1.0f),
+                    cold, 10f, 120f, s.Height + 3f, null, new Vector3(0.6f, 0.025f, 0.6f), panel, null);
+                Medium(entryLamp.Lamp);
             }
             Material glow = Glow("w16_niche_glow", new Color(0.55f, 0.8f, 1f), 1.8f);
             foreach (float a in PodAngles)

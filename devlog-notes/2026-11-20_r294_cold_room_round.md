@@ -52,3 +52,24 @@ The shots of each group: `~/MEGA/glorified/renders/game/act1_slice/r294/<group>/
 - In W16: the machine has a hatch bay (the drum, its bands and its skirt open over 64 degrees, 2.3 m high), a dark steel
   bay with a cold glow, and the hybrid in it, still, in its idle, facing the entry. The door is off (the trap opens it). A
   capsule collider on it; the machine's own solid closes the bay, so the walk and the floor coverage do not change.
+
+## Group 2: the cold shows (round 294, item 2)
+
+- Three new textures on Nano Banana Pro (the T52 frame and post steps, `production/tests/T52_level_textures/README.md`
+  §3.15): N25 `frost_panel` (the round wall), N26 `frost_floor` (the floor, 3 m a tile), N27 `frost_steel` (the niches, the
+  plinth and the skirt of the machine). 48,000 tokens ($0.96). `SharedSurfaces` has the three specs; W16's look uses them.
+- The air: `Rendering/RoomFog` turns on a cold blue haze (exponential squared, 0.035) while she is in W16 and puts the old
+  fog back when she leaves. A low mist: a particle system of flat puffs that drift round the walkway under knee height
+  (`Cold_Mist`, a soft texture made in code). No collider, no effect on play.
+- The light stays clean and bright, cold blue (round 290 item 11): the eight ring lamps, the niche spots, a lamp in the entry
+  (it was a dark passage).
+
+## Group 3: the tremble study (round 294, item 3, PROPOSED)
+
+- At run time the outfit is `PsychicStats.Outfit.outfitId` ("nude" or "guard"); the room is `RoomTracker.CurrentId`.
+- `Player/ColdTremble`: in LateUpdate, after the Animator, a small shiver turns 13 bones (spine to hands) by Perlin noise at
+  about 10 shakes a second, at most 1.8 degrees x the bone's share; it fades in and out over 1.2 s. Only in W16, only in the
+  nude outfit. The root, the CharacterController, the movement and the controls do not change. THE FLAG:
+  `ColdTremble.Enabled` (on). It puts itself on the player when a scene loads (no scene change).
+- The bot's `tremble_study`: naked, the largest turn of a bone 2.59 degrees; in the uniform 0.00. Clips:
+  `renders/game/act1_slice/r294/g3_tremble/tremble_naked_vs_uniform.mp4`. Cost: 13 bone turns a frame.

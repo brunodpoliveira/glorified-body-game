@@ -78,6 +78,10 @@ namespace GlorifiedBody.Editor
             S("ceiling_tile", 0.08f),     // acoustic mineral tile
             S("wall_sheet", 0.5f),        // hygienic wall sheet, satin
             S("safety_floor", 0.25f),     // anti-slip vinyl
+            // Round 294, the cold of W16 (T52 README §3.15, N25 to N27): frost on the walls, the floor and the metal
+            S("frost_panel", 0.35f),      // white insulated panels under hoarfrost
+            S("frost_floor", 0.3f),       // grey anti-slip floor dusted with frost
+            S("frost_steel", 0.5f, 0.5f), // brushed steel plate under frost: half metal
             // The reused T22 and T47 textures, their 2048 T52 maps (R1 to R8)
             S("tile_black", 0.75f),       // glazed
             S("ceiling_grid", 0.2f),
