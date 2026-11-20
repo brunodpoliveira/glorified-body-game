@@ -1659,7 +1659,123 @@ namespace GlorifiedBody.Editor.Act1
             Changes.Add("W14\tLook_fern (3)\tthe plants of round 95 taken out (round 290, Bruno: \"weird\")");
         }
 
-        /// <summary>The stair S1: no concept, the ward zone (P01): black tile on its two long walls.</summary>
+        /// <summary>
+        /// The long mirror of W4 (round 290, Bruno: "the old Silent Hill method, a mirrored copy of the room behind a glass"; DEMO_PLAN
+        /// beat 7: in the long mirror she sees the Crown for the first time). The west wall is cut round the mirror (four faces,
+        /// the tile pattern kept). Behind the glass, under [Mirror] (on the mirror plane, scale -1 across it): a copy of every
+        /// face, prop and lamp of the room that stands in front of the mirror, so the copy is the room as the glass shows it.
+        /// The glass is a thin clear pane with a high gloss in a chrome frame. MirrorDouble adds the double of Lucy at run time.
+        /// The copies have no collider and cast no shadow; the copied lamps cast none.
+        /// </summary>
+        private static void Mirror(DemoRoom r, RoomSpec s)
+        {
+            Transform glass = r.Props.transform.Find("Mirror");
+            if (glass == null) { Debug.LogWarning("[Act1Art] W4: no Mirror"); return; }
+            Bounds g = glass.GetComponent<Renderer>().bounds;
+            float plane = g.max.x, y0 = g.min.y, y1 = g.max.y, z0 = g.min.z, z1 = g.max.z;
+            // 1. The wall cut round the mirror: the face of the west wall over the mirror becomes four faces.
+            GameObject surfaces = MenuLoopSetup.EnsureChild(r.Room, "[Surfaces]");
+            foreach (Transform f in surfaces.transform.Cast<Transform>().Where(t => t.name.StartsWith("Face_Wall_W_")).ToList())
+            {
+                RoomFace face = f.GetComponent<RoomFace>();
+                float a = f.position.z - face.width * 0.5f, b = f.position.z + face.width * 0.5f, h = face.height, x = f.position.x;
+                if (b <= z0 || a >= z1) continue;
+                Material m = f.GetComponent<Renderer>().sharedMaterial;
+                Quaternion rot = f.rotation;
+                void Cut(string tag, float za, float zb, float ya, float yb)
+                {
+                    if (zb - za < 0.01f || yb - ya < 0.01f) return;
+                    GameObject piece = Face(surfaces, f.name + "_" + tag, new Vector3(x, (ya + yb) * 0.5f, (za + zb) * 0.5f), rot, zb - za, yb - ya, m, null);
+                    RoomFace rf = piece.GetComponent<RoomFace>();
+                    rf.tileMetres = face.tileMetres;
+                    rf.uvOffset = new Vector2(za - a, ya);
+                    rf.Build();
+                }
+                Cut("Under", a, b, 0f, y0);
+                Cut("Over", a, b, y1, h);
+                Cut("Left", a, Mathf.Max(a, z0), y0, y1);
+                Cut("Right", Mathf.Min(b, z1), b, y0, y1);
+                Object.DestroyImmediate(f.gameObject);
+            }
+            // 2. The glass and its frame.
+            Renderer pane = glass.GetComponent<Renderer>();
+            pane.sharedMaterial = MirrorGlass();
+            pane.shadowCastingMode = ShadowCastingMode.Off;
+            Material chrome = Surface("chrome");
+            Trim(r.Props, "Mirror_Frame_Top", new Vector3(plane - 0.01f, y1 + 0.02f, (z0 + z1) * 0.5f), new Vector3(0.05f, 0.04f, z1 - z0 + 0.08f), chrome);
+            Trim(r.Props, "Mirror_Frame_Bottom", new Vector3(plane - 0.01f, y0 - 0.02f, (z0 + z1) * 0.5f), new Vector3(0.05f, 0.04f, z1 - z0 + 0.08f), chrome);
+            Trim(r.Props, "Mirror_Frame_S", new Vector3(plane - 0.01f, (y0 + y1) * 0.5f, z0 - 0.02f), new Vector3(0.05f, y1 - y0, 0.04f), chrome);
+            Trim(r.Props, "Mirror_Frame_N", new Vector3(plane - 0.01f, (y0 + y1) * 0.5f, z1 + 0.02f), new Vector3(0.05f, y1 - y0, 0.04f), chrome);
+            // 3. The room behind the glass.
+            GameObject world = MenuLoopSetup.EnsureChild(r.Root, "[Mirror]");
+            world.transform.SetPositionAndRotation(new Vector3(plane, 0f, 0f), Quaternion.identity);
+            world.transform.localScale = new Vector3(-1f, 1f, 1f);
+            int copied = 0;
+            foreach (Renderer src in r.Root.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!src.enabled || src.transform.IsChildOf(world.transform) || src is SkinnedMeshRenderer || src is ParticleSystemRenderer) continue;
+                if (src.shadowCastingMode == ShadowCastingMode.ShadowsOnly || src == pane || src.name.StartsWith("Mirror_Frame")) continue;
+                if (src.bounds.max.x < plane + 0.3f) continue; // the mirror wall and what stands in it: the glass would show it from behind
+                if (src.GetComponentInParent<GlorifiedBody.Cameras.FixedCamera>(true) != null) continue;
+                MeshFilter mf = src.GetComponent<MeshFilter>();
+                if (mf == null) continue;
+                var copy = new GameObject("Glass_" + src.name + "_InGlass"); // never a name that ends with "Floor": the coverage reads those as floors
+                copy.transform.SetParent(world.transform, false);
+                copy.transform.localPosition = src.transform.position - world.transform.position;
+                copy.transform.localRotation = src.transform.rotation;
+                copy.transform.localScale = src.transform.lossyScale;
+                copy.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                MeshRenderer mr = copy.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = src.sharedMaterials;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                RoomFace rf = src.GetComponent<RoomFace>();
+                if (rf != null)
+                {
+                    RoomFace c = copy.AddComponent<RoomFace>();
+                    c.width = rf.width; c.height = rf.height; c.tileMetres = rf.tileMetres; c.stretchUv = rf.stretchUv; c.uvOffset = rf.uvOffset; c.colliderDepth = 0f;
+                    c.Build();
+                }
+                copied++;
+            }
+            var real = new List<Light>(); var copies = new List<Light>();
+            foreach (Light l in r.Root.GetComponentsInChildren<Light>(true))
+            {
+                if (l.transform.IsChildOf(world.transform) || l.transform.position.x < plane + 0.3f) continue;
+                var c = new GameObject("Glass_" + l.name);
+                c.transform.SetParent(world.transform, false);
+                c.transform.localPosition = l.transform.position - world.transform.position;
+                c.transform.localRotation = l.transform.rotation;
+                Light cl = c.AddComponent<Light>();
+                cl.type = l.type; cl.color = l.color; cl.intensity = l.intensity; cl.range = l.range; cl.spotAngle = l.spotAngle; cl.innerSpotAngle = l.innerSpotAngle;
+                cl.shadows = LightShadows.None; cl.lightmapBakeType = LightmapBakeType.Realtime; cl.renderingLayerMask = l.renderingLayerMask; cl.enabled = l.enabled;
+                real.Add(l); copies.Add(cl);
+            }
+            GlorifiedBody.Rendering.MirrorDouble dbl = MenuLoopSetup.EnsureComponent<GlorifiedBody.Rendering.MirrorDouble>(world);
+            dbl.roomRect = new Vector4(s.X0, s.Z0, s.X1, s.Z1);
+            dbl.realLights = real.ToArray();
+            dbl.glassLights = copies.ToArray();
+            EditorUtility.SetDirty(dbl);
+            Changes.Add($"W4\tMirror\tthe Silent Hill mirror (round 290): {copied} things and {copies.Count} lamps copied behind the glass, the double of Lucy at run time");
+        }
+
+        private static Material MirrorGlass()
+        {
+            string path = $"{LitFolder}/M_Act1_mirror_glass.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Glass()); AssetDatabase.CreateAsset(m, path); }
+            m.CopyPropertiesFromMaterial(Glass());
+            m.SetColor("_BaseColor", new Color(0.75f, 0.8f, 0.82f, 0.08f)); // clear, a cool cast: the room behind it is the reflection
+            m.SetFloat("_Smoothness", 0.98f);
+            m.SetFloat("_Blend", 1f); // premultiply: the gloss stays on a clear pane
+            m.SetFloat("_SrcBlend", (float)BlendMode.One);
+            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.SetFloat("_EnvironmentReflections", 0f); // the probe's room would show twice over the copy
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The stair S1: the cast concrete panels of T52 (R7) on its two long walls (the level manifest; it was the ward's black tile).</summary>
         private static void StairWalls(Room stair)
         {
             GameObject root = MenuLoopSetup.EnsureChild(stair.transform.Find("[Room]").gameObject, "[Surfaces]");

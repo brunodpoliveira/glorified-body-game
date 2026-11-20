@@ -19,6 +19,8 @@ namespace GlorifiedBody.Rendering
         [Min(0f)] public float colliderDepth = 0.3f;
         [Tooltip("The whole picture once over the face, whatever its size (an emblem, a grille, a fern card).")]
         public bool stretchUv;
+        [Tooltip("Metres added to the UV origin (u along the face, v up): a face cut round an opening keeps the pattern of the whole wall (round 290, the W4 mirror).")]
+        public Vector2 uvOffset;
 
         private void Awake()
         {
@@ -34,7 +36,8 @@ namespace GlorifiedBody.Rendering
             {
                 new Vector3(-hw, -hh, 0f), new Vector3(hw, -hh, 0f), new Vector3(-hw, hh, 0f), new Vector3(hw, hh, 0f)
             };
-            mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(u, 0f), new Vector2(0f, v), new Vector2(u, v) };
+            Vector2 o = stretchUv ? Vector2.zero : uvOffset / tileMetres;
+            mesh.uv = new[] { o, o + new Vector2(u, 0f), o + new Vector2(0f, v), o + new Vector2(u, v) };
             mesh.uv2 = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) };
             mesh.normals = new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back };
             mesh.tangents = new[] { new Vector4(1f, 0f, 0f, -1f), new Vector4(1f, 0f, 0f, -1f), new Vector4(1f, 0f, 0f, -1f), new Vector4(1f, 0f, 0f, -1f) };
