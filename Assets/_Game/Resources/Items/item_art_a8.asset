@@ -46,10 +46,14 @@ MonoBehaviour:
     skipIfFlag: 
   - at: 28.92
     speaker: LUCY
-    text: This copy's bigger than the real one, somebody wanted it to fill a round
-      room. 1752, Naples, Corradini.
+    text: This one is small, a copy, off in a side room under its own light, and
+      the veil still holds at this size, which I'd have bet against,
     skipIfFlag: 
-  - at: 35.785
+  - at: 36.12
+    speaker: LUCY
+    text: and lost again. 1752, Naples, Corradini.
+    skipIfFlag: 
+  - at: 39.52
     speaker: LUCY
     text: He died in Naples that same year.
     skipIfFlag: 

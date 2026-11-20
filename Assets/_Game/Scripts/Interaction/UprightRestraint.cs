@@ -28,6 +28,8 @@ namespace GlorifiedBody.Interaction
         public Vector3 cageFallen;
 
         public bool Holding { get; private set; }
+        /// <summary>The presses that free her this time: PressesNeeded at the wake, fewer after the softlock (Restrap).</summary>
+        public int Needed { get; private set; } = PressesNeeded;
         public bool Broken { get; private set; }
         public int Presses { get; private set; }
 
@@ -60,11 +62,11 @@ namespace GlorifiedBody.Interaction
         {
             if (!Holding) return "restraint:free";
             Presses++;
-            int given = Mathf.Min(straps.Length, Presses * straps.Length / PressesNeeded);
+            int given = Mathf.Min(straps.Length, Presses * straps.Length / Mathf.Max(1, Needed));
             for (int i = 0; i < straps.Length; i++) if (straps[i] != null) straps[i].SetActive(i >= given);
             Sfx.Play(Sfx.RestraintCreak, Point + Vector3.up * 0.4f, 0.35f + 0.03f * Presses); // the frame creaks
             RunTelemetry.Event("restraint_pull", Presses.ToString());
-            if (Presses >= PressesNeeded) Break();
+            if (Presses >= Needed) Break();
             return "restraint:" + Presses;
         }
 
@@ -82,6 +84,23 @@ namespace GlorifiedBody.Interaction
             RunTelemetry.Event("restraint_broken", name);
         }
 
+        /// <summary>
+        /// The softlock of the Hold (round 297, CANON: the guards drag her back to the frame of H1; PROPOSED by the writer: strapped in a
+        /// hurry, no drain line, no cage, a few presses free her). Her bars, kills and items stay: the drain line is not on.
+        /// </summary>
+        public void Restrap(GameObject her, int presses)
+        {
+            if (her == null || Holding) return;
+            tank = her.GetComponent<TankController>();
+            tank?.LockMovement(true);
+            foreach (GameObject strap in straps) if (strap != null) strap.SetActive(true);
+            Broken = false;
+            Holding = true;
+            Presses = 0;
+            Needed = Mathf.Max(1, presses);
+            RunTelemetry.Event("restraint_restrap", name);
+        }
+
         /// <summary>Tests and bots: every restraint that holds her lets go, as after the last press.</summary>
         public static void FreeAll()
         {
@@ -92,7 +111,7 @@ namespace GlorifiedBody.Interaction
         /// <summary>Tests and bots: she is free at once, as after the last press.</summary>
         public void ForceBreak()
         {
-            while (Holding && Presses < PressesNeeded - 1) Presses++;
+            while (Holding && Presses < Needed - 1) Presses++;
             Break();
         }
 

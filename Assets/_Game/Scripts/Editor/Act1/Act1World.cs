@@ -121,15 +121,20 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (DemoRoom r in lower.Values) r.Root.SetActive(true);
                 Physics.SyncTransforms();
                 DemoWorld.ScreenDirections(world, lower);
+                // The brain fight's wiring BEFORE the art (round 295 review): it paints every renderer of B1's room with the greybox brain
+                // colour, so after the art it painted the textured faces flat and unlit.
+                DemoBrain.Wire(lower);
                 if (art)
                 {
                     Act1Art.DressRooms(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
                     Act1Lower.Build(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
                     Act1Words.Build(lower); // sweep items 9 and 10: the signs and logs with no code, the Machina cabinet in R1
+                    Act1Trap.PlanPhase(lower); // sweep item 3: the fuse room G16 and the fuse door of G3
                     Physics.SyncTransforms();
                     Act1Art.SolidProps(lower); // the colliders at the plan place (Act1Art.Colliders reads the room's rect)
                     Physics.SyncTransforms();
                 }
+                Act1Cameras.DropBlocked(lower); // a lens that a true-size prop blocks goes; the coverage adds one where needed
                 lowerAdded = Act1Cameras.AddForCoverage(lower);
                 // A camera the coverage added can flip her screen direction at a cut with a cell camera: the 180 pass again (it moves only cell
                 // cameras), then the coverage again for what that move left.
@@ -169,7 +174,7 @@ namespace GlorifiedBody.Editor.Act1
             if (whole)
             {
                 DemoWorld.Reinforcement(all); // the second fireteam of G2 (TeamReinforcement)
-                DemoBrain.Wire(all);          // the brain fight of B1
+                // DemoBrain.Wire ran at the plan place, before the art (see above).
                 DemoDark.Wire(all);           // the dark room of G9 and G9b
             }
             Hall(rooms["HT"], stretched);
@@ -198,6 +203,7 @@ namespace GlorifiedBody.Editor.Act1
             if (art)
             {
                 Act1Art.Dress(world, rooms, stretched, lower);
+                if (whole) Act1Trap.Build(world, rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // sweep items 2 and 3: the cold room trap, the copies to their rooms
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, navPath);

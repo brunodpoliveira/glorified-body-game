@@ -882,6 +882,7 @@ namespace GlorifiedBody.Editor.Act1
             if (id == "G9b" && name.StartsWith("Rack_") && !name.StartsWith("Rack_Led")) return "server_rack";
             if (id == "R1" && name.StartsWith("Shelf")) return "shop_shelf";
             if ((id == "G6" || id == "G15" || id == "G11") && name.StartsWith("Sink")) return null; // the scrub sink P28a (1.2 m) blocks the way between the stalls at its true size: a question for Bruno (round 287, rule 4)
+            if (id == "B1" && name.StartsWith("Work_Light")) return null; // half sunk in the brain's walls: the fight's own lamps (BrainFight.workLights), no stand model
             if (id == "G13" && name == "Counter") return null; // the admissions counter: a built shape (no stock model fits, the manifest)
             if (id == "R1" && name == "Counter") return null; // the shop counter carries the till: a built shape
             if (id == "X1" && (name.StartsWith("Car_North") || name.StartsWith("Car_West")))

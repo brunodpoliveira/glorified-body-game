@@ -56,13 +56,34 @@ namespace GlorifiedBody.Editor.Act1
 
         private static Vector3 Ring(float angle, float r, float y) { float a = angle * Mathf.Deg2Rad; return new Vector3(Act1Details.ColdCentre.x + r * Mathf.Cos(a), y, Act1Details.ColdCentre.y + r * Mathf.Sin(a)); }
 
-        public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free)
+        /// <summary>The brain sector B1 (round 295 review: the sheet showed one flat mauve field): each camera, Lucy in the middle of the floor.</summary>
+        public static void B1() => Room("B1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
+
+        public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
+
+        public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)
         {
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
             string dir = Path.GetFullPath($"runs/stills/{id}");
             Directory.CreateDirectory(dir);
-            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
             GlorifiedBody.Rooms.Room room = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == id);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))
+            {
+                if (lucyInRoom) p.transform.position = new Vector3(room.Centre.x, room.BaseY, room.Centre.z);
+                else p.SetActive(false);
+            }
+            // What the camera sees in front of it (round 295: the B1 review): the first collider and renderer on its middle ray.
+            foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true))
+                if (Physics.Raycast(fc.transform.position, fc.transform.forward, out RaycastHit hit, 60f))
+                    Debug.Log($"[Act1Stills] {fc.name}: the middle ray hits {hit.collider.name} at {hit.distance:0.0} m");
+            if (lucyInRoom)
+                foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Take(1))
+                {
+                    var ray = new Ray(fc.transform.position, fc.transform.forward);
+                    foreach (Renderer rr in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(x => x.enabled && x.gameObject.activeInHierarchy)
+                        .Select(x => (x, d: x.bounds.IntersectRay(ray, out float dd) ? dd : -1f)).Where(t => t.d >= 0f && t.d < 40f).OrderBy(t => t.d).Take(8).Select(t => t.x))
+                        Debug.Log($"[Act1Stills] on the ray of {fc.name}: {rr.name} ({rr.GetType().Name}) {rr.sharedMaterial?.name} {rr.sharedMaterial?.shader?.name} shadows {rr.shadowCastingMode} layer {rr.renderingLayerMask}");
+                }
             int n = 0;
             foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.name))
             { Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView); n++; }

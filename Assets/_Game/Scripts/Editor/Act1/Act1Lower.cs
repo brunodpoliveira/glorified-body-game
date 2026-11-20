@@ -73,6 +73,21 @@ namespace GlorifiedBody.Editor.Act1
                 Transform leaf = b1.Props.transform.Find("Exit_Leaf");
                 if (leaf != null) { MenuLoopSetup.EnsureComponent<Unity.AI.Navigation.NavMeshModifier>(leaf.gameObject).ignoreFromBuild = true; n++; }
             }
+            // G11: the stacking chair on the south side of the table stood in the lane to the door of G15 at its true size (the walk of
+            // round 295 found no way through): it goes to the east end of the table, facing it.
+            if (rooms.TryGetValue("G11", out DemoRoom g11))
+            {
+                Vector3 move = new Vector3(0.55f, 0f, 0.5f);
+                foreach (string name in new[] { "Chair_B", "Chair_B_Model" })
+                {
+                    Transform c = g11.Props.transform.Find(name);
+                    if (c == null) continue;
+                    c.position += move;
+                    if (name.EndsWith("_Model")) c.rotation = Quaternion.Euler(0f, -90f, 0f);
+                    n++;
+                }
+                Act1Art.Changes.Add("G11\tChair_B\tmoved to the east end of the table: it blocked the lane to the door of G15 (round 295 walk)");
+            }
             Debug.Log($"[Act1Lower] the rooms below the stair: {n} details ({rooms.Count} rooms)");
         }
 

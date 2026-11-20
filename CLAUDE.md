@@ -834,6 +834,23 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   foot, a grid of four cameras at 3.4 m looking north (`Grid(..., camY)`) and the kept low camera (`Act1Cameras.Keep`). Quick stills with
   no play mode: `Act1Stills.W16` / `.W14` (runs/stills/). Shots: `renders/game/act1_slice/r294/`.
 
+- 2026-11-20, ROUND 295, THE WHOLE LEVEL (`devlog-notes/2026-11-20_r295_whole_level.md`, the sweep state in
+  `devlog-notes/2026-11-20_sweep_progress.md`; Bruno: "act1 dot unity to point towards the whole level"): `Act1.unity` holds all 58
+  rooms (floor 2, S1 open at its foot, floor 1, U1, B1, B2, X1, R1 to R3). `Act1_Ward.unity` is the ward slice for quick tests.
+  `Act1World.BuildAll` builds both, then run `Act1World.BakeAllProbes` in a FRESH session (a probe bake in the build session broke
+  URP's light clusters, "sub array range"). The rooms below the stair build at their plan place with the greybox code (cells,
+  180 pass), take the art there (`Act1Art.DressRooms`, `Act1Lower`, `Act1Words`), drop a lens a prop blocks
+  (`Act1Cameras.DropBlocked`), get coverage cameras, then move by `DemoWorld.Floor1Offset`. Each scene has its own generated meshes
+  (`Act1Details.MeshFolder`: the ward slice in `Act1_Greybox/Ward`) and its own size report (`ward_act1_sizes.tsv`). Looks of the 29
+  rooms: `Act1Art.LookOf` (STAND-INS where T52 has no pick). Walk: `play Act1 Main_Menu act1walk 3600` (the islands by a jump),
+  `play Act1_Ward Main_Menu act1walk 1500`. Sheets: `tools/act1_group_sheet.py <run> <group> <rooms>` to
+  `renders/game/act1_slice/r295/<group>/`. Map: `game/act1_map_v3.py` (and `--candidates`). THE COLD ROOM TRAP (`Story/ColdTrap`,
+  `Enemy/Sleeper`, `Editor/Act1/Act1Trap`): the Modesty copy leaves its cart in W16, the blast blocks the door, the alarm, eight
+  sleepers and the hybrid wake (Sleeper: a simple NavMesh brain, no Invector), the valve (flag `w16_valve`) stops it. THE FETCH
+  AND THE FUSE ROOM (PROPOSED rooms): copies in G4, G12, G3 (behind the fuse door) and W16; the fuse room G16 (`FuseLock`,
+  `LockedDoor.Close`, the breaker flag `g16_breaker_on`). ROUND 297: the softlock restores her strapped in the H1 frame
+  (`UprightRestraint.Restrap`, 4 presses, PROPOSED). The walk mode turns ColdTrap and FuseLock off.
+
 ## Rules
 
 1. Unity 6000.3.15f1 (installed at `/home/pc/Unity/Hub/Editor/6000.3.15f1`). Start it only through `tools/unity.sh`

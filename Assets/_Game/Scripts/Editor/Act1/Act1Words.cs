@@ -118,7 +118,7 @@ namespace GlorifiedBody.Editor.Act1
 
         /// <summary>
         /// R1: the Machina Ex Deus cabinet (round 274, CANON round 275: "far from the counter"): the prefab PF_Machina_cabinet against the
-        /// south wall, east of the entry, its screen to the room (turned about up only, as the prefab's note says).
+        /// south wall, west of the entry, its screen to the room (turned about up only, as the prefab's note says).
         /// </summary>
         private static int Cabinet(DemoRoom r)
         {
@@ -137,7 +137,7 @@ namespace GlorifiedBody.Editor.Act1
             float native = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
             obj.transform.rotation = Quaternion.Euler(0f, -native, 0f); // the screen to +z: north, into the shop
             body = Act1Audit.Bounds(obj);
-            Vector3 want = new Vector3(s.X1 - 1.4f, 0f, s.Z0 + W + 0.02f + body.extents.z);
+            Vector3 want = new Vector3(s.X0 + 2.7f, 0f, s.Z0 + W + 0.02f + body.extents.z); // west of the entry, clear of the shelf and of the lane to R2 (the walk of round 295: by the east door it blocked the way)
             obj.transform.position += new Vector3(want.x - body.center.x, -body.min.y, want.z - body.center.z);
             Act1Art.Changes.Add($"R1\tMachina_Cabinet\tthe Machina Ex Deus cabinet against the south wall, {Vector3.Distance(want, new Vector3(63f, 0f, 24.6f)):0.0} m from the counter (sweep item 10)".Replace(',', '.'));
             return 1;

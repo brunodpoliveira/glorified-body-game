@@ -108,6 +108,21 @@ namespace GlorifiedBody.Interaction
             if (!instant) GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.DoorOpen, transform.position + Vector3.up * 1.2f, 0.9f);
         }
 
+        /// <summary>The leaf back in the doorway, locked again (the fuse room, FuseLock: its lock loses power).</summary>
+        public void Close(bool instant = false)
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            StopAllCoroutines();
+            if (leaf != null)
+            {
+                leaf.position -= openOffset;
+                foreach (Collider c in leaf.GetComponentsInChildren<Collider>()) c.enabled = true;
+            }
+            RunTelemetry.Event("door_closed", name);
+            if (!instant) GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.DoorClose, transform.position + Vector3.up * 1.2f, 0.9f);
+        }
+
         private void Update()
         {
             // The reader of a coded door: red until the card works here, then green.

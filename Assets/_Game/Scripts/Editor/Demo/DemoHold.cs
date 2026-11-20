@@ -728,6 +728,21 @@ namespace GlorifiedBody.Editor.Demo
                 door.openFlag = flag;
                 EditorUtility.SetDirty(door);
             }
+            // Round 297 (CANON): after the softlock the guards drag her back to the frame of H1 (it was the airlock); the gurney goes back
+            // to the Theater (its own start). PROPOSED by the writer: strapped in a hurry, a few presses free her (LostProp.restrapIn).
+            if (rooms.TryGetValue("H1", out DemoRoom h1r))
+            {
+                UprightRestraint frameR = h1r.Props.GetComponentInChildren<UprightRestraint>(true);
+                foreach (DemoRoom roomR in rooms.Values) foreach (LostProp lostR in roomR.Root.GetComponentsInChildren<LostProp>(true))
+                {
+                    if (frameR == null || frameR.point == null) break;
+                    GameObject spotR = MenuLoopSetup.EnsureChild(h1r.Story, "Softlock_Frame_Spot");
+                    spotR.transform.SetPositionAndRotation(new Vector3(frameR.point.position.x + 0.05f, 0f, frameR.point.position.z), Quaternion.Euler(0f, 270f, 0f));
+                    lostR.herSpot = spotR.transform;
+                    lostR.restrapIn = frameR;
+                    EditorUtility.SetDirty(lostR);
+                }
+            }
             GameObject scientist = rooms["H2"].Figures.transform.Find("Group_Scientist").gameObject;
             GameObject guards = rooms["H3"].Figures.transform.Find("Group_Guards").gameObject;
             GameObject first = guards.transform.GetChild(0).gameObject;

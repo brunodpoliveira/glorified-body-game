@@ -30,6 +30,9 @@ namespace GlorifiedBody.Interaction
         public CutsceneAsset cutscene;
         [Tooltip("Where she stands after the cutscene.")]
         public Transform herSpot;
+        [Tooltip("Round 297: she wakes strapped in this frame (H1), in a hurry: a few presses free her. Empty: she stands at her spot.")]
+        public UprightRestraint restrapIn;
+        [Min(1)] public int restrapPresses = 4;
 
         public bool Lost { get; private set; }
         public int Returns { get; private set; }
@@ -81,6 +84,7 @@ namespace GlorifiedBody.Interaction
             transform.SetPositionAndRotation(startAt, startTurn);
             Physics.SyncTransforms();
             if (herSpot != null) her.GetComponent<GlorifiedBody.Player.TankController>()?.Teleport(herSpot.position, herSpot.eulerAngles.y);
+            if (restrapIn != null) restrapIn.Restrap(her, restrapPresses); // round 297: back in the frame of H1
             Returns++;
             Lost = false;
         }

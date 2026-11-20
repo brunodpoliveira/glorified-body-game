@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l40_temperature_log
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l40_temperature_log
+  displayName: THE LOG OF TEMPERATURES
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the log of temperatures.
+  logText: "COLD ROOM. TEMPERATURE LOG. READ EVERY 4 HOURS. INITIAL EACH LINE.\nTIME
+    \u2014 ROOM \u2014 FREEZERS 1 TO 4 \u2014 BAY 2 \u2014 INIT.\n12:00 \u2014 +4
+    \xB0C \u2014 -80 \xB0C \u2014 -150 \xB0C \u2014 D.K.\n16:00 \u2014 +4 \xB0C \u2014
+    -80 \xB0C \u2014 -150 \xB0C \u2014 D.K.\n20:00 \u2014 +3 \xB0C \u2014 -80 \xB0C
+    \u2014 -149 \xB0C \u2014 R.M.\n00:00 \u2014 +2 \xB0C \u2014 -80 \xB0C \u2014
+    -147 \xB0C \u2014 R.M.\n04:00 \u2014"
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []

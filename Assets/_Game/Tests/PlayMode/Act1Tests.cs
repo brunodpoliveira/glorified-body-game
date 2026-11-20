@@ -12,6 +12,7 @@ using UnityEngine.TestTools;
 using GlorifiedBody.Automation;
 using GlorifiedBody.Cameras;
 using GlorifiedBody.Core;
+using GlorifiedBody.Enemy;
 using GlorifiedBody.Interaction;
 using GlorifiedBody.Saving;
 using GlorifiedBody.Story;
@@ -258,6 +259,120 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             Debug.Log($"[Act1Tests] W16: {free} of 24 walkway points free");
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// Sweep item 2 (DEMO_PLAN §10.5c): the copy leaves its cart, the trap springs: the blast in the doorway, the sleepers and the
+        /// hybrid wake and walk; the vent valve stops the blast. One power (a hit of 25) kills a sleeper.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheColdTrap_Springs_TheSleepersWake_TheValveStopsTheBlast()
+        {
+            yield return LoadWorld();
+            yield return PastTheWake();
+            ColdTrap trap = UnityEngine.Object.FindFirstObjectByType<ColdTrap>();
+            Assert.IsNotNull(trap, "the trap of W16");
+            Assert.IsNotNull(trap.copy, "the copy on the cart");
+            Assert.Greater(trap.sleepers.Length, 5, "the sleepers of the pods");
+            Assert.IsNotNull(trap.hybrid, "the hybrid");
+            yield return new WaitForSeconds(ColdTrap.SettleSeconds + 0.5f); // the copy settles on its cart
+            Debug.Log($"[Act1Trap] the copy at {trap.copy.position}, sprung {trap.Sprung}");
+            Assert.IsFalse(trap.Sprung, "not sprung at the start");
+            trap.copy.position += Vector3.up * 0.8f; // she lifts it off the cart
+            yield return WaitUntil(() => trap.Sprung, 2f);
+            Assert.IsTrue(trap.Sprung && trap.Blowing && trap.blast.activeSelf, "the blast blows in the doorway");
+            yield return WaitUntil(() => trap.sleepers.All(x => x.IsAwake) && trap.hybrid.IsAwake, 12f);
+            int awake = trap.sleepers.Count(x => x.IsAwake);
+            Debug.Log($"[Act1Trap] {awake} of {trap.sleepers.Length} sleepers awake, the hybrid {(trap.hybrid.IsAwake ? "awake" : "asleep")}");
+            Assert.AreEqual(trap.sleepers.Length, awake, "every sleeper breaks out");
+            Assert.IsTrue(trap.hybrid.IsAwake, "the hybrid comes out of the machine");
+            yield return new WaitForSeconds(1.5f);
+            Sleeper first = trap.sleepers[0];
+            Vector3 p0 = first.transform.position;
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log($"[Act1Trap] a sleeper walked {Vector3.Distance(p0, first.transform.position):0.00} m in 1.5 s");
+            Health h = first.GetComponent<Health>();
+            h.TakeDamage(25f);
+            Assert.IsTrue(h.IsDead, "one power kills a sleeper");
+            StoryFlags.Raise(ColdTrap.ValveFlag);
+            yield return WaitUntil(() => !trap.Blowing, 2f);
+            Assert.IsFalse(trap.Blowing || trap.blast.activeSelf, "the valve stops the blast");
+        }
+
+        /// <summary>Sweep item 3: the copies wait in their rooms; the fuse shuts the riser room's door, the breaker opens it.</summary>
+        [UnityTest]
+        public IEnumerator TheFetch_TheCopiesWaitInTheirRooms_TheFuseRoomLocksAndTheBreakerOpens()
+        {
+            yield return LoadWorld();
+            yield return PastTheWake();
+            foreach ((string copy, string room) in new[] { ("Copy_Tuccia", "G4"), ("Copy_Puritas", "G12"), ("Copy_Veiled_Christ", "G3"), ("Copy_Modesty", "W16") })
+            {
+                GameObject c = GameObject.Find(copy);
+                Assert.IsNotNull(c, copy);
+                Assert.AreEqual(room, c.GetComponentInParent<GlorifiedBody.Rooms.Room>().id, copy + " waits in its room");
+            }
+            FuseLock fl = UnityEngine.Object.FindFirstObjectByType<FuseLock>();
+            Assert.IsNotNull(fl, "the fuse room");
+            Assert.IsTrue(fl.door.IsOpen && !fl.Shut, "the door stands open");
+            ItemInventory inv = GameObject.FindGameObjectWithTag("Player").GetComponentInChildren<ItemInventory>();
+            Assert.IsTrue(inv.TryAdd(ItemDefinition.Find("fuse")), "she takes the fuse");
+            yield return WaitUntil(() => fl.Shut, 2f);
+            Assert.IsTrue(fl.Shut && !fl.door.IsOpen, "the door shuts on her");
+            StoryFlags.Raise("g16_breaker_on");
+            yield return WaitUntil(() => fl.door.IsOpen, 2f);
+            Assert.IsTrue(fl.door.IsOpen, "the breaker gives the lock power");
+        }
+
+        /// <summary>
+        /// Round 297 (CANON): after the softlock (the gurney lost in the gap before EXTEND) the guards drag her back to the frame of H1;
+        /// PROPOSED by the writer: strapped in a hurry, a few presses free her. The gurney is back where it started (the Theater).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheSoftlock_PutsHerBackInTheFrameOfH1_AFewPressesFreeHer()
+        {
+            yield return LoadWorld();
+            yield return PastTheWake();
+            LostProp lost = UnityEngine.Object.FindFirstObjectByType<LostProp>();
+            Assert.IsNotNull(lost, "the gurney's softlock");
+            Assert.IsNotNull(lost.restrapIn, "the frame of H1");
+            UprightRestraint frame = lost.restrapIn;
+            Vector3 start = lost.transform.position;
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            GlorifiedBody.Rooms.Room h5 = GlorifiedBody.Rooms.Room.Of("H5");
+            lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(h5.Centre, 0f);
+            yield return new WaitForSeconds(0.3f);
+            Rigidbody body = lost.GetComponent<Rigidbody>();
+            Vector3 drop = lost.transform.position + Vector3.down * 6f;
+            if (body != null) { body.position = drop; body.linearVelocity = Vector3.zero; }
+            lost.transform.position = drop;
+            float t0 = Time.realtimeSinceStartup;
+            while (lost.Returns == 0 && Time.realtimeSinceStartup - t0 < 20f)
+            {
+                if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, lost.Returns, "the softlock played");
+            Assert.AreEqual("H1", GlorifiedBody.Rooms.RoomTracker.CurrentId, "she wakes in H1");
+            Assert.IsTrue(frame.Holding, "strapped in the frame");
+            Assert.Less(Vector3.Distance(lost.transform.position, start), 0.2f, "the gurney is back where it started");
+            Assert.AreEqual("H4", GlorifiedBody.Rooms.Room.At(lost.transform.position + Vector3.up * 0.1f).id, "the gurney is back in the Theater");
+            int presses = 0;
+            while (frame.Holding && presses < 20) { frame.Confirm(null); presses++; }
+            Debug.Log($"[Act1Tests] the softlock: {presses} presses free her");
+            Assert.IsFalse(frame.Holding, "the presses free her");
+            Assert.LessOrEqual(presses, 5, "a few presses (strapped in a hurry)");
+        }
+
+        /// <summary>The wake (cutscene 01 and the frame) at the load: skipped and freed, as the act1 bot does, so the world's time runs.</summary>
+        private static IEnumerator PastTheWake()
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (!CutscenePlayer.IsPlaying && Time.realtimeSinceStartup - t0 < 4f) yield return null;
+            while (CutscenePlayer.IsPlaying && Time.realtimeSinceStartup - t0 < 15f) { CutscenePlayer.Skip(); yield return null; }
+            yield return new WaitForSeconds(0.5f);
+            UprightRestraint.FreeAll();
+            yield return new WaitForSeconds(0.3f);
         }
 
         private static IEnumerator LoadWorld()

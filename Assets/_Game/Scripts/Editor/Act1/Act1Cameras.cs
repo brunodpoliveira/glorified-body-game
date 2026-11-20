@@ -365,6 +365,40 @@ namespace GlorifiedBody.Editor.Act1
             return added;
         }
 
+        /// <summary>
+        /// A camera whose lens a prop of the art blocks (round 295: in G17 a cell camera saw only the top of a server rack at its true size):
+        /// five rays from the lens (the middle and four at a third of the lens), three or more hit a solid within 1.3 m. Such a camera and its
+        /// zones go; the coverage rule then adds one where the floor needs it. Returns the names.
+        /// </summary>
+        public static List<string> DropBlocked(Dictionary<string, DemoRoom> rooms)
+        {
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var dropped = new List<string>();
+            foreach (DemoRoom r in rooms.Values)
+                foreach (FixedCamera fc in r.Root.GetComponentsInChildren<FixedCamera>(true).ToList())
+                {
+                    if (fc.followPlayerYaw) continue;
+                    Transform t = fc.transform;
+                    float a = fc.fieldOfView / 3f;
+                    int hits = 0;
+                    foreach (Vector2 d in new[] { Vector2.zero, new Vector2(a, 0f), new Vector2(-a, 0f), new Vector2(0f, a * 0.6f), new Vector2(0f, -a * 0.6f) })
+                    {
+                        Vector3 dir = t.rotation * Quaternion.Euler(d.y, d.x, 0f) * Vector3.forward;
+                        if (Physics.Raycast(t.position, dir, 1.3f, solid, QueryTriggerInteraction.Ignore)) hits++;
+                    }
+                    if (hits < 3) continue;
+                    foreach (CameraZone z in r.Root.GetComponentsInChildren<CameraZone>(true).Where(z => z.fixedCamera == fc).ToList()) Object.DestroyImmediate(z.gameObject);
+                    r.Cameras.Remove(fc);
+                    r.CellCameras.RemoveAll(c => c.cam == fc);
+                    foreach (Transform sp in r.Root.GetComponentsInChildren<Transform>(true).Where(x => x.name == "ShotPoint_" + fc.cameraName).ToList()) Object.DestroyImmediate(sp.gameObject);
+                    dropped.Add($"{r.Spec.Id}/{fc.name} ({hits} of 5 rays blocked within 1.3 m)");
+                    Object.DestroyImmediate(fc.gameObject);
+                }
+            foreach (string d in dropped) Debug.Log("[Act1Cameras] dropped a blocked lens: " + d);
+            return dropped;
+        }
+
         /// <summary>The floor points of the coverage test (CameraCoverage.Check): every floor object's grid, where she can stand.</summary>
         private static List<Vector3> Points(int solid)
         {

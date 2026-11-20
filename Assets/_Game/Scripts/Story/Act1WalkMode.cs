@@ -58,7 +58,7 @@ namespace GlorifiedBody.Story
                 foreach (MonoBehaviour b in root.GetComponentsInChildren<MonoBehaviour>(true))
                 {
                     if (b is ScriptedSequence || b is ScriptTrigger || b is GlorifiedBody.Interaction.FireAlarm || b is GlorifiedBody.Interaction.LostProp
-                        || b is CodeRotation || b is FirstFeed)
+                        || b is CodeRotation || b is FirstFeed || b is ColdTrap || b is GlorifiedBody.Interaction.FuseLock) // round 295: the trap and the fuse room wait
                     {
                         if (b.enabled) Scripts++;
                         b.enabled = false;
