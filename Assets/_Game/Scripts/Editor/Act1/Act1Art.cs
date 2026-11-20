@@ -609,7 +609,7 @@ namespace GlorifiedBody.Editor.Act1
             // The W9 desk lamp is the stock P98e (round 288).
             // Round 289: the plain desk P99d (1.40 x 0.60 x 0.76 m) where the cubicle does not fit; H9 keeps the cubicle (ModelFor).
             { "Desk", "plain_desk" }, { "Desk_A", "plain_desk" }, { "Desk_B", "plain_desk" }, { "Terminal_Desk", "plain_desk" }, { "Booth_Console", "plain_desk" },
-            { "Table", "restaurant_table" }, { "Low_Table", Prim + "low_table" }, { "TV_Table", "restaurant_table" },
+            { "Table", "restaurant_table" }, { "Low_Table", Prim + "low_table" }, { "TV_Table", "plain_desk" }, // round 290: the TV on a plain table, not a round table with a cloth
             { "Counter", "prep_table" }, { "Console_Row", "prep_table" }, { "Tube_Console", "server_rack" },
             { "Small_Chair", "school_chair" }, { "Spare_Small_Chair", "school_chair" }, { "Sink", "sink" }, { "Cot", "mattress" },
             { "Radio", "radio" }, { "Radio_Antenna", null }, { "Desk_Lamp_Base", "desk_lamp" }, { "Padded_Dummy", "padded_dummy" },
@@ -1538,51 +1538,63 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>
-        /// W14 (rounds 94, 95, concept W14_day_room_v3_1): fanned concrete beams across the ceiling, down the long walls as ribs
-        /// between the colour panels, and the light slots between the beams.
+        /// W14, the roof (round 290, Bruno: "remodel the roof", the pick W14_day_room_v3_1 and reference/act1_raven/
+        /// w14_roof_slanted_beams.jpg): frames of board-formed concrete across the room. On each long wall a rib leans in as it
+        /// rises (from the wall at the floor to 1.4 m in at the roof), and a beam joins the two rib tops over the room, so the
+        /// frames lean in and meet. Between two frames a long light strip runs across the roof (two breakable lamps, round 282).
+        /// The colour bays of the walls show between the ribs. No rib stands within 0.8 m of a camera on its wall or in a doorway.
+        /// Round 290 also takes the plants out ("weird"): the beanbags stay.
         /// </summary>
         private static void DayRoom(DemoRoom r, RoomSpec s)
         {
             GameObject root = MenuLoopSetup.EnsureChild(r.Room, "[Beams]");
             GameObject lights = MenuLoopSetup.EnsureChild(r.Root, "[Lights]");
             Material concrete = Surface("board_concrete");
-            Material slot = Emissive("light_slot", new Color(1f, 0.96f, 0.88f), 3f);
-            int beams = Mathf.Max(4, Mathf.RoundToInt(s.Width / 2.2f));
-            float fan = 14f;
-            for (int i = 0; i < beams; i++)
+            Material strip = Emissive("light_slot", new Color(1f, 0.97f, 0.9f), 3f);
+            const float lean = 1.4f, ribW = 0.4f, ribD = 0.35f, beamH = 0.45f;
+            float h = s.Height, cz = (s.Z0 + s.Z1) * 0.5f;
+            int frames = Mathf.Max(4, Mathf.RoundToInt(s.Width / 2.0f));
+            var cams = r.Cameras.Where(c => c != null).Select(c => c.transform.position).ToList();
+            bool Clear(float x, char side)
             {
-                float t = (i + 0.5f) / beams, x = s.X0 + s.Width * t, yaw = Mathf.Lerp(-fan, fan, t);
-                GameObject beam = Trim(root, $"Beam_{i}", new Vector3(x, s.Height - 0.11f, (s.Z0 + s.Z1) * 0.5f), new Vector3(0.45f, 0.22f, s.Depth - 0.4f), concrete); // over the cell cameras (2.75 m)
-                beam.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-                foreach (float z in new[] { s.Z0 + 0.325f, s.Z1 - 0.325f })
+                float wallZ = side == 'N' ? s.Z1 : s.Z0;
+                if (s.Doors.Any(d => d.Side == side && Mathf.Abs(x - d.At) < d.Width * 0.5f + 0.5f)) return false;
+                return !cams.Any(c => Mathf.Abs(c.z - wallZ) < 1.6f && Mathf.Abs(c.x - x) < 0.8f);
+            }
+            var xs = new List<float>();
+            for (int i = 0; i < frames; i++) xs.Add(s.X0 + s.Width * (i + 0.5f) / frames);
+            foreach (float x in xs)
+            {
+                int ribs = 0;
+                foreach (char side in new[] { 'S', 'N' })
                 {
-                    float dx = Mathf.Tan(yaw * Mathf.Deg2Rad) * (z - (s.Z0 + s.Z1) * 0.5f);
-                    char side = z < s.Z0 + 1f ? 'S' : 'N';
-                    if (s.Doors.Any(d => d.Side == side && Mathf.Abs(x + dx - d.At) < d.Width * 0.5f + 0.4f)) continue; // never in a doorway
-                    // The ribs lean in as they rise (W14 v3: the beams lean in and fan across the ceiling).
-                    GameObject rib = Trim(root, $"Rib_{i}_{side}", new Vector3(x + dx, s.Height * 0.5f, z), new Vector3(0.45f, s.Height, 0.35f), concrete);
-                    rib.transform.rotation = Quaternion.Euler(side == 'S' ? 7f : -7f, 0f, 0f);
+                    if (!Clear(x, side)) continue;
+                    float wall = side == 'N' ? s.Z1 - DemoRoom.Wall * 0.5f : s.Z0 + DemoRoom.Wall * 0.5f, inward = side == 'N' ? -1f : 1f;
+                    Vector3 foot = new Vector3(x, 0f, wall + inward * ribD * 0.5f), top = new Vector3(x, h, wall + inward * (lean + ribD * 0.5f));
+                    GameObject rib = Trim(root, $"Rib_{x:0.0}_{side}", (foot + top) * 0.5f, new Vector3(ribW, (top - foot).magnitude, ribD), concrete);
+                    rib.transform.rotation = Quaternion.FromToRotation(Vector3.up, (top - foot).normalized);
+                    ribs++;
                 }
-                if (i + 1 < beams)
+                // The beam over the room joins the two rib tops (it stands for a frame whose rib a camera or a doorway left out too).
+                float z0 = s.Z0 + DemoRoom.Wall * 0.5f + lean, z1 = s.Z1 - DemoRoom.Wall * 0.5f - lean;
+                Trim(root, $"Beam_{x:0.0}", new Vector3(x, h - beamH * 0.5f, (z0 + z1) * 0.5f), new Vector3(ribW, beamH, z1 - z0 + ribD), concrete);
+                if (ribs == 0) Moves.Add($"W14\tRib_{x:0.0}\tbeam\tno rib at this frame: a camera or a doorway on both walls");
+            }
+            // The light strips between the frames, across the roof.
+            for (int i = 0; i + 1 < xs.Count; i++)
+            {
+                float x = (xs[i] + xs[i + 1]) * 0.5f, len = s.Depth - DemoRoom.Wall - 2f * lean - 0.4f;
+                foreach (float f in new[] { -0.25f, 0.25f })
                 {
-                    float sx = s.X0 + s.Width * (i + 1f) / beams, syaw = Mathf.Lerp(-fan, fan, (i + 1f) / beams);
-                    // The light slot between two beams: two breakable strip lamps (round 282), turned with the fan.
-                    float half = (s.Depth - 1.2f) * 0.5f;
-                    foreach (float f in new[] { 0.3f, 0.7f })
-                    {
-                        float dz = Mathf.Lerp(s.Z0, s.Z1, f) - (s.Z0 + s.Z1) * 0.5f;
-                        Vector3 at = new Vector3(sx + Mathf.Tan(syaw * Mathf.Deg2Rad) * dz, s.Height, (s.Z0 + s.Z1) * 0.5f + dz);
-                        GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(lights, $"Slot_Lamp_{i}_{f:0.0}", at, Warm, 16f, 100f, s.Height + 4f,
-                            null, new Vector3(0.3f, 0.025f, half - 0.1f), slot, null);
-                        lamp.transform.rotation = Quaternion.Euler(0f, syaw, 0f);
-                        Medium(lamp.Lamp);
-                    }
+                    Vector3 at = new Vector3(x, h, cz + f * len);
+                    GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(lights, $"Strip_Lamp_{i}_{(f < 0 ? "S" : "N")}", at, Warm, 16f, 110f, h + 4f,
+                        null, new Vector3(0.35f, 0.025f, len * 0.5f - 0.05f), strip, null);
+                    Medium(lamp.Lamp);
                 }
             }
-            // The look of the room (round 95): beanbags, greenery in planters.
+            // The look of the room (round 95): the beanbags. Round 290: no plants.
             GameObject props = r.Props;
-            var spots = new[] { ("beanbag/PF_Shared_beanbag_a", 0.18f, 0.25f), ("beanbag/PF_Shared_beanbag_b", 0.3f, 0.2f), ("beanbag/PF_Shared_beanbag_a", 0.82f, 0.3f),
-                ("fern/PF_Shared_fern_b", 0.06f, 0.88f), ("fern/PF_Shared_fern_c", 0.94f, 0.88f), ("fern/PF_Shared_fern_a", 0.5f, 0.92f) };
+            var spots = new[] { ("beanbag/PF_Shared_beanbag_a", 0.18f, 0.25f), ("beanbag/PF_Shared_beanbag_b", 0.3f, 0.2f), ("beanbag/PF_Shared_beanbag_a", 0.82f, 0.3f) };
             int n = 0;
             foreach ((string prefab, float fx, float fz) in spots)
             {
@@ -1596,6 +1608,7 @@ namespace GlorifiedBody.Editor.Act1
                 model.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, n * 47f, 0f));
                 foreach (Collider col in model.GetComponentsInChildren<Collider>(true)) col.enabled = false; // the look only: the NavMesh and the cameras stay as built
             }
+            Changes.Add("W14\tLook_fern (3)\tthe plants of round 95 taken out (round 290, Bruno: \"weird\")");
         }
 
         /// <summary>The stair S1: no concept, the ward zone (P01): black tile on its two long walls.</summary>
