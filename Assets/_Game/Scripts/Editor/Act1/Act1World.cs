@@ -113,7 +113,16 @@ namespace GlorifiedBody.Editor.Act1
             {
                 Transform leaf = w16.Props.transform.Find("Freezer_Leaf");
                 RoomSpec cs = stretched["W16"];
-                if (leaf != null) leaf.SetPositionAndRotation(new Vector3((cs.X0 + cs.X1) * 0.5f - 2.0f, leaf.position.y, cs.Z0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f), Quaternion.Euler(0f, 90f, 0f));
+                // Open beside the first freezer on the west wall (Act1Details.ColdRoom), swung into the room.
+                if (leaf != null) leaf.SetPositionAndRotation(new Vector3(cs.X0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f, leaf.position.y, cs.Z1 - 4.8f + 0.45f), Quaternion.identity);
+                // The south steel rack of v1 stood on the south wall under a camera of the south row: it goes to the east wall.
+                Transform rackS = w16.Props.transform.Find("Rack_S");
+                if (rackS != null)
+                {
+                    Vector3 ss = rackS.localScale;
+                    rackS.localScale = new Vector3(ss.z, ss.y, ss.x);
+                    rackS.position = new Vector3(cs.X1 - DemoRoom.Wall * 0.5f - ss.z * 0.5f, rackS.position.y, cs.Z0 + 3.4f);
+                }
                 // The east steel rack of v1 stood in the middle of the east wall and hid the floor behind it from the cameras: it goes
                 // along the north wall, west of the door (its box turned by swapping its scale: a turned box takes no model).
                 Transform rackE = w16.Props.transform.Find("Rack_E");
