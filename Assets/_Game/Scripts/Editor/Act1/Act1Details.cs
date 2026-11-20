@@ -36,6 +36,7 @@ namespace GlorifiedBody.Editor.Act1
             if (rooms.ContainsKey("H5"))
                 foreach (Light l in rooms["H5"].Story.GetComponentsInChildren<Light>(true))
                     if (l.name == "Lockdown_Light") { l.intensity = 0.7f; l.range = 4.5f; } // the lockdown lamp (the beat) stays, lower: it filled the white ceiling red
+            if (rooms.ContainsKey("H6")) TubeConsole(rooms["H6"]);
             if (rooms.ContainsKey("W8")) Induction(rooms["W8"]);
             if (rooms.ContainsKey("W11")) Halos(rooms["W11"]);
             if (rooms.ContainsKey("W9")) TiledCounter(rooms["W9"]);
@@ -331,6 +332,57 @@ namespace GlorifiedBody.Editor.Act1
             if (frame == null) return;
             Transform line = frame.Find("Drain_Line");
             if (line != null) line.position = new Vector3(line.position.x, 1.47f, line.position.z); // her neck: 1.45 to 1.5 m on a 1.70 m body
+        }
+
+        /// <summary>
+        /// The tube console of the landing H6 (round 290, Bruno: "the supercomputer texture on the button press of the Hold is
+        /// wrong"). The stock model stays (the rack block at the console size, round 287), in a clean light grey plastic in place of
+        /// the black rack and its red LED bars: a control console, not a computer rack. On its top, a sloped control panel (built)
+        /// with a row of small grey keys and a dark status screen. The EXTEND button is a lit green push button with its label.
+        /// </summary>
+        private static void TubeConsole(DemoRoom r)
+        {
+            Transform model = r.Props.transform.Find("Tube_Console_Model");
+            if (model == null) { Debug.LogWarning("[Act1Details] no Tube_Console_Model in H6"); return; }
+            Material shell = Lit("console_plastic_light", new Color(0.84f, 0.85f, 0.86f), 0.45f);
+            Material trim = Lit("console_plastic_mid", new Color(0.55f, 0.57f, 0.6f), 0.4f);
+            foreach (Renderer rr in model.GetComponentsInChildren<Renderer>(true))
+                rr.sharedMaterials = rr.sharedMaterials.Select(_ => shell).ToArray();
+            Bounds b = Act1Audit.Bounds(model.gameObject);
+            Transform button = r.Props.transform.Find("Extend_Button");
+            // The face of the console that she stands at: the side the button is on (ButtonOnFront put it on the room side).
+            Vector3 face = button != null ? (button.position.x < b.center.x ? Vector3.left : Vector3.right) : Vector3.left;
+            float halfW = b.extents.z, halfD = b.extents.x;
+            // The sloped panel: 15 cm high at the back, 4 cm at the front, over the whole top.
+            GameObject panel = new GameObject("Console_Panel");
+            panel.transform.SetParent(r.Props.transform, false);
+            panel.transform.position = new Vector3(b.center.x, b.max.y, b.center.z);
+            panel.transform.rotation = Quaternion.LookRotation(face);
+            Quaternion tilt = Quaternion.LookRotation(face) * Quaternion.Euler(-12f, 0f, 0f);
+            Piece(panel, "Panel_Base", PrimitiveType.Cube, new Vector3(b.center.x, b.max.y + 0.05f, b.center.z), new Vector3(halfW * 2f, 0.1f, halfD * 2f), Quaternion.LookRotation(face), shell);
+            GameObject deck = Piece(panel, "Panel_Deck", PrimitiveType.Cube, new Vector3(b.center.x, b.max.y + 0.11f, b.center.z), new Vector3(halfW * 2f - 0.04f, 0.02f, halfD * 2f - 0.04f), tilt, trim);
+            Piece(panel, "Status_Screen", PrimitiveType.Cube, deck.transform.position + tilt * new Vector3(0f, 0.012f, -halfD * 0.35f), new Vector3(0.36f, 0.005f, 0.2f), tilt, Glow("console_screen", new Color(0.35f, 0.75f, 0.95f), 0.9f));
+            for (int k = 0; k < 6; k++)
+                Piece(panel, $"Key_{k}", PrimitiveType.Cube, deck.transform.position + tilt * new Vector3((k - 2.5f) * 0.07f, 0.015f, halfD * 0.3f), new Vector3(0.045f, 0.012f, 0.045f), tilt, Lit("console_key", new Color(0.3f, 0.31f, 0.33f), 0.5f));
+            foreach (Renderer rr in panel.GetComponentsInChildren<Renderer>(true)) rr.shadowCastingMode = ShadowCastingMode.On;
+            if (button != null)
+            {
+                // The EXTEND button: a round green push button in a light grey bezel, lit; the label over it.
+                Renderer old = button.GetComponent<Renderer>();
+                if (old != null) old.enabled = false; // the switch keeps its collider and its part in the game
+                Vector3 at = button.position;
+                Quaternion q = Quaternion.LookRotation(face) * Quaternion.Euler(90f, 0f, 0f);
+                GameObject bezel = Piece(panel, "Button_Bezel", PrimitiveType.Cylinder, at + face * 0.01f, new Vector3(0.16f, 0.012f, 0.16f), q, trim);
+                GameObject cap = Piece(panel, "Button_Cap", PrimitiveType.Cylinder, at + face * 0.025f, new Vector3(0.11f, 0.02f, 0.11f), q, Glow("extend_button", new Color(0.2f, 1f, 0.35f), 2.2f));
+                bezel.isStatic = cap.isStatic = false;
+                var glow = new GameObject("Button_Light");
+                glow.transform.SetParent(button, false);
+                glow.transform.position = at + face * 0.12f;
+                Light l = glow.AddComponent<Light>();
+                l.type = LightType.Point; l.color = new Color(0.3f, 1f, 0.45f); l.range = 0.8f; l.intensity = 0.8f; l.shadows = LightShadows.None;
+                GlorifiedBody.Editor.RoomKit.Sign(r.Props, "Sign_Extend", "EXTEND", at + Vector3.up * 0.16f + face * 0.02f, face, new Vector2(0.3f, 0.07f), 40);
+            }
+            Act1Art.Changes.Add("H6\tTube_Console_Model\tthe server rack look (black, red LED bars) -> a light grey plastic console with a built sloped panel; the EXTEND button a lit green push button (round 290)");
         }
 
         // ── The ward ─────────────────────────────────────────────────
