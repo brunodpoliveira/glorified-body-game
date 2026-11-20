@@ -371,6 +371,10 @@ namespace GlorifiedBody.Automation
             ("W16_pod_close_view", "W16", "free:-2.29,1.6,-22.54>-4.66,1.3,-21.48", "Look_Cryo_Pod_2"),
             ("W16_valve_Cam_W16_04", "W16", "Cam_W16_04", "Vent_Valve"),
             ("W16_statue_Cam_W16_07", "W16", "Cam_W16_07", "Statue_Copy"),
+            // The hybrid (round 294, Bruno: "import the hybrid model into Unity and put it in"): in the hatch bay of the machine, her
+            // beside it on the apron (the spot after @), and a game camera.
+            ("W16_hybrid_close_view", "W16", "free:3.23,1.5,-20.44>1.64,1.2,-23.23@2.98,0,-22.56", "Cryo_Machine"),
+            ("W16_hybrid_Cam_W16_00", "W16", "Cam_W16_00", "Cryo_Machine"),
             ("H8_cot_Cam_H8_00", "H8", "Cam_H8_00", "Look_Cot_Frame"),
             ("W11_panel_Cam_W11_01", "W11", "Cam_W11_01", "Look_Fire_Door_Panel"),
             ("HT_tube_side", "HT", "Cam_HT_side", "Tube_Round"),
@@ -395,10 +399,13 @@ namespace GlorifiedBody.Automation
                 if (f.cam.StartsWith("free:"))
                 {
                     // A check view from a pose (eye > target), rendered by a camera made for it, her by the prop.
-                    string[] ends = f.cam.Substring(5).Split('>');
+                    string spec = f.cam.Substring(5), herAt = null;
+                    if (spec.Contains("@")) { herAt = spec.Substring(spec.IndexOf('@') + 1); spec = spec.Substring(0, spec.IndexOf('@')); }
+                    string[] ends = spec.Split('>');
                     Vector3 V(string t) { string[] n = t.Split(','); return new Vector3(float.Parse(n[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(n[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(n[2], System.Globalization.CultureInfo.InvariantCulture)); }
                     Vector3 eye = V(ends[0]), target = V(ends[1]);
-                    if (prop != null) { Bounds pb = Shown(prop, out _); Vector3 near = FreePointIn(room, new Bounds(pb.center, pb.size + new Vector3(2f, 0f, 2f))); tank.Teleport(near, YawToward(near, eye)); }
+                    if (herAt != null) { Vector3 her = V(herAt); tank.Teleport(her, YawToward(her, eye)); } // her own spot (the hybrid view)
+                    else if (prop != null) { Bounds pb = Shown(prop, out _); Vector3 near = FreePointIn(room, new Bounds(pb.center, pb.size + new Vector3(2f, 0f, 2f))); tank.Teleport(near, YawToward(near, eye)); }
                     yield return null;
                     var free = new GameObject("Focus_Camera").AddComponent<Camera>();
                     free.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye));

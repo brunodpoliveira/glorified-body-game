@@ -40,6 +40,8 @@ declare -A ONE_FILE=(
   [power_armour]="$T55/power_armour_t55_game.glb" # + waist_gear (alpha decal); the white plates keep their gloss
   [lodge_staff]="$T53/lodge_staff/lodge_staff_t53_game.glb" # the night manager of G19
   [toll_guard]="$T55/toll_guard_t55_game.glb"    # the navy guard of R3, no vest
+  # Round 294 (Bruno: "import the hybrid model into Unity and put it in"): the cryo hybrid of W16, the T54 bake (round 252).
+  [cryo_hybrid]="$HOME/MEGA/glorified/renders/selected/game_files/models/cryo_hybrid/cryo_hybrid_t54_game.glb"
 )
 classes=("$@")
 [ ${#classes[@]} -eq 0 ] && classes=(lucy_bare lucy_guard patient nurse labworker guard soldier fireman power_armour lodge_staff toll_guard)

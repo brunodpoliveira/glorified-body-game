@@ -79,3 +79,9 @@ MonoBehaviour:
     height: 1.82
     outfitId: 
     role: 1
+  - id: cryo_hybrid
+    displayName: THE HYBRID
+    prefab: {fileID: 5420712810505035725, guid: 4f00a974c5cac82cc85dbc84bf18fe37, type: 3}
+    height: 2.2
+    outfitId: 
+    role: 1

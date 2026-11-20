@@ -36,3 +36,19 @@ The shots of each group: `~/MEGA/glorified/renders/game/act1_slice/r294/<group>/
 - `Act1Tests.TheColdRoom_IsRound_TheMachineAtItsCentre_APatientInEachPod`: 8 pods, 8 patients, the corners solid, 24 of 24
   points of the walkway free.
 - The map: `game/act1_map_v3.py` draws W16 as a circle with the machine (from `act1_layout.json`, key `round`).
+
+## The hybrid in the machine (Bruno, in chat: "import the hybrid model into Unity and put it in")
+
+- The model: `renders/selected/game_files/models/cryo_hybrid/cryo_hybrid_t54_game.glb` (T54, round 252: 17,999
+  triangles, 2048 maps, idle, walk, run). `tools/characters.sh cryo_hybrid` (a `ONE_FILE` class, as the T53 classes) makes
+  `Characters/Models/cryo_hybrid.fbx`, its three maps and its clips file.
+- `CreateCharacterAssets.BuildHybrid` (one class only; `BuildAll` would rebuild every class and the menu scenes): the
+  material, the controller `Anim/cryo_hybrid.controller` (the class's idle, walk and run in the locomotion blend, as every
+  class), the prefab `Characters/Prefabs/cryo_hybrid.prefab`, its row in the catalog. Class THE HYBRID, role Enemy.
+- The size: the rest pose is hunched, 0.774 of the source unit, so the class scale 2.2 gives about 2 m in its idle (PROPOSED:
+  no ruling gives a size). The bake stood its feet 0.5 m in front of its origin: the build moves the Model so the middle of
+  the feet is under the root. It faces +z. The maps show (colour, normal, metal-smooth; no pink, no black).
+- No Invector enemy prefab and no AI: the trap of §10.5c is for later.
+- In W16: the machine has a hatch bay (the drum, its bands and its skirt open over 64 degrees, 2.3 m high), a dark steel
+  bay with a cold glow, and the hybrid in it, still, in its idle, facing the entry. The door is off (the trap opens it). A
+  capsule collider on it; the machine's own solid closes the bay, so the walk and the floor coverage do not change.

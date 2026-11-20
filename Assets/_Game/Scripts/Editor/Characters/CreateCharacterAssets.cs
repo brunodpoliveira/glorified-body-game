@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -53,7 +54,73 @@ namespace GlorifiedBody.Editor.Characters
             // Round 179 (the T49 models; DEMO_PLAN §3.2): the night manager of the lodge in G19 and the navy guard of R3.
             new ClassDef("lodge_staff", "NIGHT MANAGER", 1.75f, "", CharacterRole.Civilian),
             new ClassDef("toll_guard", "TOLL GUARD", 1.82f, "", CharacterRole.Enemy),
+            // Round 294 (Bruno: "import the hybrid model into Unity and put it in"): the cryo hybrid of W16 (T54, round 252). Its rest
+            // pose is hunched: 0.774 of the source unit high, so the scale 2.2 gives 1.70 m at the hump (about 2.2 m if it stood
+            // up). The size is PROPOSED (no ruling gives one). No AI yet: the trap of §10.5c is for later.
+            new ClassDef("cryo_hybrid", "THE HYBRID", 2.2f, "", CharacterRole.Enemy),
         };
+
+        /// <summary>
+        /// One class only (round 294: the hybrid): its import, material, controller and prefab, and its row in the catalog. The other
+        /// classes, their prefabs and the scenes do not change (BuildAll rebuilds them all and the menu scenes).
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Characters.CreateCharacterAssets.BuildHybrid
+        /// </summary>
+        public static void BuildHybrid() => BuildOne("cryo_hybrid");
+
+        public static void BuildOne(string id)
+        {
+            ClassDef c = System.Array.Find(Classes, x => x.id == id);
+            string fbx = $"{ModelsFolder}/{id}.fbx";
+            if (c.id == null || !File.Exists(fbx)) { Debug.LogError($"[CreateCharacterAssets] no class or no {fbx} (run tools/characters.sh {id})"); return; }
+            AssetDatabase.ImportAsset(fbx, ImportAssetOptions.ForceUpdate);
+            CharacterImportSettings.RefreshStaleAvatar(fbx);
+            foreach (string tex in Directory.GetFiles(ModelsFolder, id + "_*"))
+            {
+                string t = tex.Replace('\\', '/');
+                if (t.EndsWith(".png") || t.EndsWith(".jpg") || t.EndsWith(".jpeg")) AssetDatabase.ImportAsset(t, ImportAssetOptions.ForceUpdate);
+            }
+            Material material = BuildMaterial(id);
+            AnimatorController controller = BuildController(id, id, LoadInvectorClips(), lucy: false, height: c.height);
+            GameObject prefab = BuildPrefab(c, fbx, material, controller);
+            // The pivot at the feet (Bruno, round 294: "the pivot at the feet"): the T54 bake stands its feet 0.5 m in front of its origin
+            // (the hunch). The Model moves so the middle of the two feet is under the root.
+            GameObject contents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));
+            Animator ca = contents.GetComponentInChildren<Animator>();
+            Transform cl = ca != null && ca.isHuman ? ca.GetBoneTransform(HumanBodyBones.LeftFoot) : null, cr = ca != null && ca.isHuman ? ca.GetBoneTransform(HumanBodyBones.RightFoot) : null;
+            if (cl != null && cr != null)
+            {
+                Vector3 mid = (cl.position + cr.position) * 0.5f - contents.transform.position;
+                Transform modelT = contents.transform.Find("Model");
+                if (modelT != null && new Vector2(mid.x, mid.z).magnitude > 0.05f)
+                {
+                    modelT.localPosition -= new Vector3(mid.x, 0f, mid.z);
+                    Debug.Log($"[CreateCharacterAssets] {id}: the Model moved by {-mid.x:0.00}, {-mid.z:0.00} m: the feet under the root");
+                }
+            }
+            PrefabUtility.SaveAsPrefabAsset(contents, AssetDatabase.GetAssetPath(prefab));
+            PrefabUtility.UnloadPrefabContents(contents);
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(prefab));
+            CharacterCatalog catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(CatalogPath);
+            if (catalog != null)
+            {
+                catalog.entries.RemoveAll(e => e.id == id);
+                catalog.entries.Add(new CharacterEntry { id = id, displayName = c.display, prefab = prefab, height = c.height, outfitId = c.outfit, role = c.role });
+                EditorUtility.SetDirty(catalog);
+            }
+            AssetDatabase.SaveAssets();
+            // The checks of the import: the size, the feet under the root, the facing, the maps.
+            var probe = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            Animator an = probe.GetComponentInChildren<Animator>();
+            Bounds b = new Bounds(probe.transform.position, Vector3.zero);
+            foreach (Renderer r in probe.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+            Transform head = an != null && an.isHuman ? an.GetBoneTransform(HumanBodyBones.Head) : null, hips = an != null && an.isHuman ? an.GetBoneTransform(HumanBodyBones.Hips) : null;
+            Transform lf = an != null && an.isHuman ? an.GetBoneTransform(HumanBodyBones.LeftFoot) : null, rf = an != null && an.isHuman ? an.GetBoneTransform(HumanBodyBones.RightFoot) : null;
+            string maps = string.Join(", ", probe.GetComponentsInChildren<Renderer>().Select(r => r.sharedMaterial).Where(m => m != null).Distinct()
+                .Select(m => $"{m.name} (base {(m.GetTexture("_BaseMap") != null ? m.GetTexture("_BaseMap").name : "NONE")}, normal {(m.GetTexture("_BumpMap") != null ? "yes" : "no")}, shader {m.shader.name})"));
+            Debug.Log($"[CreateCharacterAssets] {id}: built. Bounds {b.size.x:0.00} x {b.size.y:0.00} x {b.size.z:0.00} m, from y {b.min.y:0.00}; centre off the root {b.center.x:0.00}, {b.center.z:0.00}; " +
+                      $"feet {(lf != null ? lf.position.ToString("F2") : "-")} {(rf != null ? rf.position.ToString("F2") : "-")}; hips {(hips != null ? hips.position.ToString("F2") : "-")}, head {(head != null ? head.position.ToString("F2") : "-")} (the head on +z: it faces +z); human {(an != null && an.isHuman)}; clips {string.Join(" ", controller.animationClips.Select(x => x.name).Distinct())}; maps: {maps}");
+            Object.DestroyImmediate(probe);
+        }
 
         public static IEnumerable<string> ClassIds { get { foreach (ClassDef c in Classes) yield return c.id; } }
 

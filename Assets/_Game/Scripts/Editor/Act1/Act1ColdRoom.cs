@@ -473,7 +473,7 @@ namespace GlorifiedBody.Editor.Act1
                 panels++;
             }
             // The hatch that faces the entry (round 294: the hybrid comes out of the machine here): a bay in the drum, a heavy frame in
-            // hazard stripes, and the steel door with its hand wheel and four dogs, swung open on its hinge. Inside: a dark steel bay
+            // hazard stripes, and the steel door with its hand wheel and four dogs, open (the leaf waits, off, for the trap). Inside: a dark steel bay
             // with a cold glow (a liner, faces turned in), and the hybrid in it, still, in its idle (HybridInBay).
             {
                 Vector3 n = -Inward(HatchAngle), side = Vector3.Cross(Vector3.up, n);
@@ -489,8 +489,8 @@ namespace GlorifiedBody.Editor.Act1
                 Piece(hatch, "Hatch_Frame_T", PrimitiveType.Cube, c + Vector3.up * (bayH * 0.5f + 0.02f) - n * 0.1f, new Vector3(postX * 2f + 0.18f, 0.2f, 0.5f), face, hazard);
                 Piece(hatch, "Hatch_Sill", PrimitiveType.Cube, c - Vector3.up * (bayH * 0.5f + 0.04f) - n * 0.1f, new Vector3(postX * 2f + 0.18f, 0.12f, 0.5f), face, steel);
                 // The bay: an open box, faces turned in, from the hatch plane 1.25 m into the drum.
-                Material bayMat = Lit("w16_bay_inside", new Color(0.3f, 0.36f, 0.42f), 0.55f, 0.6f);
-                bayMat.SetColor("_EmissionColor", new Color(0.05f, 0.12f, 0.22f));
+                Material bayMat = Lit("w16_bay_inside", new Color(0.2f, 0.23f, 0.27f), 0.5f, 0.6f);
+                bayMat.SetColor("_EmissionColor", new Color(0.025f, 0.06f, 0.11f));
                 bayMat.EnableKeyword("_EMISSION");
                 bayMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
                 GameObject bayBox = MeshPiece(root, "Hatch_Bay", Liner(), root.transform.position + Local(HatchAngle, plane - 0.02f, BayY0), face, Vector3.one, bayMat);
@@ -511,7 +511,9 @@ namespace GlorifiedBody.Editor.Act1
                     float sy = i < 2 ? 0.8f : -0.8f, sx = i % 2 == 0 ? 0.62f : -0.62f;
                     Piece(leaf, $"Hatch_Dog_{i}", PrimitiveType.Cube, dc + n * 0.1f + Vector3.up * sy + side * sx, new Vector3(0.16f, 0.1f, 0.08f), face, dark);
                 }
-                leaf.transform.rotation = Quaternion.AngleAxis(100f, Vector3.up);
+                // The door is off now: open on its hinge it stood 1.5 m into the walkway, in the frame of the entry camera (round 294 check).
+                // The trap of §10.5c (for later) shuts it and opens it; the bay stays open until then.
+                leaf.SetActive(false);
                 HybridInBay(root, n, plane);
             }
             // The pipes: six lagged risers from the dome to the ceiling ring, and a header ring under the ceiling.
