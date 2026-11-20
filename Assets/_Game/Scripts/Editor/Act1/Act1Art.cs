@@ -1669,6 +1669,11 @@ namespace GlorifiedBody.Editor.Act1
                 if (s.Doors.Any(d => d.Side == side && Mathf.Abs(x - d.At) < d.Width * 0.5f + 0.5f)) return false;
                 return !cams.Any(c => Mathf.Abs(c.z - wallZ) < 1.6f && Mathf.Abs(c.x - x) < 0.8f);
             }
+            // The pads at the feet of the ribs: the four colours of the floor mats (foam_mats), the foam's dimples.
+            Texture foamNormal = Surface("foam_mats").GetTexture("_BumpMap");
+            Material Pad(string n, Color c) { Material m = LitColour("w14_pad_" + n, c, 0.15f); m.SetTexture("_BumpMap", foamNormal); if (foamNormal != null) m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BaseMap", new Vector2(0.5f, 0.5f)); EditorUtility.SetDirty(m); return m; }
+            Material[] pads = { Pad("red", new Color(0.86f, 0.24f, 0.2f)), Pad("blue", new Color(0.2f, 0.46f, 0.86f)), Pad("yellow", new Color(0.95f, 0.8f, 0.16f)), Pad("green", new Color(0.26f, 0.7f, 0.32f)) };
+            int padIndex = 0;
             var xs = new List<float>();
             for (int i = 0; i < frames; i++) xs.Add(s.X0 + s.Width * (i + 0.5f) / frames);
             foreach (float x in xs)
@@ -1681,6 +1686,12 @@ namespace GlorifiedBody.Editor.Act1
                     Vector3 foot = new Vector3(x, 0f, wall + inward * (ribD * 0.5f - embed)), top = new Vector3(x, h, wall + inward * (lean + ribD * 0.5f - embed));
                     GameObject rib = Trim(root, $"Rib_{x:0.0}_{side}", (foot + top) * 0.5f, new Vector3(ribW, (top - foot).magnitude, ribD), concrete);
                     rib.transform.rotation = Quaternion.FromToRotation(Vector3.up, (top - foot).normalized);
+                    // Round 294, item 5 (PROPOSED, Bruno: "maybe add some tatami textures to the base of the supports as well
+                    // (child-proofing)"): a foam pad round the foot of the rib, 0.9 m high, 6 cm proud of it, in the colours of the
+                    // floor mats, with the dimples of the foam (the normal map of foam_mats). Visual only, as the rib.
+                    const float padH = 0.9f;
+                    float padOut = ribD - embed + padH * lean / h + 0.06f; // from the wall face to past the rib at the pad top
+                    Trim(root, $"Pad_{x:0.0}_{side}", new Vector3(x, padH * 0.5f, wall + inward * padOut * 0.5f), new Vector3(ribW + 0.12f, padH, padOut), pads[padIndex++ % pads.Length]);
                     ribs++;
                 }
                 // The beam over the room joins the two rib tops (it stands for a frame whose rib a camera or a doorway left out too).
