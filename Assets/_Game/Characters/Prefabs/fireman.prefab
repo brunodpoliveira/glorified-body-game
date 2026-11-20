@@ -200,6 +200,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: -1132994117033720733, guid: 3e00af2381fd950909d52dbc3a55dfaf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.045308992
+      objectReference: {fileID: 0}
+    - target: {fileID: -1132994117033720733, guid: 3e00af2381fd950909d52dbc3a55dfaf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.021781256
+      objectReference: {fileID: 0}
     - target: {fileID: -166481425867965182, guid: 3e00af2381fd950909d52dbc3a55dfaf, type: 3}
       propertyPath: m_Layer
       value: 9

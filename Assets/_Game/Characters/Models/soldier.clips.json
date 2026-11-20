@@ -11,29 +11,29 @@
     {
       "name": "idle",
       "duration": 15.3333,
-      "keys": 2,
-      "travel": 0.0,
-      "reach": 0.0,
+      "keys": 369,
+      "travel": 0.0002,
+      "reach": 0.1582,
       "travels": false,
-      "ground": 0.0
+      "ground": 0.0102
     },
     {
       "name": "run",
       "duration": 1.25,
-      "keys": 2,
-      "travel": 0.0,
-      "reach": 0.0,
-      "travels": false,
-      "ground": 0.0
+      "keys": 31,
+      "travel": 2.8268,
+      "reach": 2.8268,
+      "travels": true,
+      "ground": 2.0216
     },
     {
       "name": "walk",
       "duration": 2.3333,
-      "keys": 2,
-      "travel": 0.0,
-      "reach": 0.0,
-      "travels": false,
-      "ground": 0.0
+      "keys": 57,
+      "travel": 1.4745,
+      "reach": 1.4745,
+      "travels": true,
+      "ground": 0.6599
     }
   ]
 }

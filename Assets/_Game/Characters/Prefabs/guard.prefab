@@ -144,6 +144,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: -5941418045942265294, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.076357216
+      objectReference: {fileID: 0}
+    - target: {fileID: -5941418045942265294, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.073919244
+      objectReference: {fileID: 0}
     - target: {fileID: -5849672138568203038, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
       propertyPath: m_Layer
       value: 9
@@ -207,30 +215,6 @@ PrefabInstance:
     - target: {fileID: -1286042847822300032, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
       propertyPath: m_Layer
       value: 9
-      objectReference: {fileID: 0}
-    - target: {fileID: -1251852529421846940, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: -0.051437087
-      objectReference: {fileID: 0}
-    - target: {fileID: -1251852529421846940, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.65085864
-      objectReference: {fileID: 0}
-    - target: {fileID: -1251852529421846940, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.113553025
-      objectReference: {fileID: 0}
-    - target: {fileID: -1251852529421846940, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0.7488946
-      objectReference: {fileID: 0}
-    - target: {fileID: -1132994117033720733, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: -0.13096462
-      objectReference: {fileID: 0}
-    - target: {fileID: -1132994117033720733, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.04886865
       objectReference: {fileID: 0}
     - target: {fileID: -166481425867965182, guid: 42deba20f92988ca3be66f4578b282cb, type: 3}
       propertyPath: m_Layer

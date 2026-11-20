@@ -422,6 +422,11 @@ def export(objs):
     missing = [o.name for o in objs if not o.select_get()]
     if missing:
         raise SystemExit(f"not selectable, not exported: {missing}")
+    # The glTF export samples each clip through the pose. unpose_gloves() sets the armature to the rest position for the
+    # rig: in that position every sample is the rest pose, and every clip came out frozen (2 keys, no travel: the walk
+    # and the run of the six T55 classes measured 0 in tools/characters_clips.py). The export uses the pose position.
+    arm.data.pose_position = "POSE"
+    bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format="GLB", use_selection=True, export_animations=True,
                               export_animation_mode="ACTIONS", export_skins=True, export_yup=True)
     log("wrote", OUT_GLB, "bones", len(arm.data.bones), "actions", [a.name for a in bpy.data.actions])
