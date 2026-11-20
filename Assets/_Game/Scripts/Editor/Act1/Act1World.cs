@@ -114,15 +114,18 @@ namespace GlorifiedBody.Editor.Act1
                 Transform leaf = w16.Props.transform.Find("Freezer_Leaf");
                 RoomSpec cs = stretched["W16"];
                 // Open beside the first freezer on the west wall (Act1Details.ColdRoom), swung into the room.
-                if (leaf != null) leaf.SetPositionAndRotation(new Vector3(cs.X0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f, leaf.position.y, cs.Z1 - 4.8f + 0.45f), Quaternion.identity);
+                if (leaf != null) leaf.SetPositionAndRotation(new Vector3(cs.X0 + DemoRoom.Wall * 0.5f + 0.84f + 0.65f, leaf.position.y, cs.Z1 - 4.6f + 0.45f), Quaternion.identity);
                 // The south steel rack of v1 stood on the south wall under a camera of the south row: it goes to the east wall.
                 Transform rackS = w16.Props.transform.Find("Rack_S");
                 if (rackS != null)
                 {
                     Vector3 ss = rackS.localScale;
                     rackS.localScale = new Vector3(ss.z, ss.y, ss.x);
-                    rackS.position = new Vector3(cs.X1 - DemoRoom.Wall * 0.5f - ss.z * 0.5f, rackS.position.y, cs.Z0 + 3.4f);
+                    rackS.position = new Vector3(cs.X1 - DemoRoom.Wall * 0.5f - ss.z * 0.5f, rackS.position.y, cs.Z0 + 3.6f);
                 }
+                // The west steel rack of v1 into the same band of the west wall (no camera has it just in front: Act1Details.ColdRoom).
+                Transform rackW = w16.Props.transform.Find("Rack_W");
+                if (rackW != null) rackW.position = new Vector3(rackW.position.x, rackW.position.y, cs.Z0 + 3.6f);
                 // The east steel rack of v1 stood in the middle of the east wall and hid the floor behind it from the cameras: it goes
                 // along the north wall, west of the door (its box turned by swapping its scale: a turned box takes no model).
                 Transform rackE = w16.Props.transform.Find("Rack_E");
@@ -144,6 +147,18 @@ namespace GlorifiedBody.Editor.Act1
             if (art)
             {
                 Act1Art.Dress(world, rooms, stretched);
+                // Round 290 check 2: the art put the true-size model of each W16 side rack 2.5 m south of its box, in front of a camera
+                // of the south row (Cam_W16_14, Cam_W16_20). The model goes back to z0 + 3.6, where no camera has it just in front.
+                if (rooms.TryGetValue("W16", out DemoRoom w16r))
+                    foreach (string rack in new[] { "Rack_S", "Rack_W" })
+                    {
+                        // The model is its own object (Rack_S_Model); the box keeps the collider fitted to the model: both move.
+                        Transform box = w16r.Props.transform.Find(rack), model = w16r.Props.transform.Find(rack + "_Model");
+                        if (box == null || model == null) continue;
+                        float dz = stretched["W16"].Z0 + 3.6f - Act1Audit.Bounds(model.gameObject).center.z;
+                        box.position += new Vector3(0f, 0f, dz);
+                        model.position += new Vector3(0f, 0f, dz);
+                    }
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, NavPath);
