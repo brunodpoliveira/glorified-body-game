@@ -73,3 +73,29 @@ The shots of each group: `~/MEGA/glorified/renders/game/act1_slice/r294/<group>/
   `ColdTremble.Enabled` (on). It puts itself on the player when a scene loads (no scene change).
 - The bot's `tremble_study`: naked, the largest turn of a bone 2.59 degrees; in the uniform 0.00. Clips:
   `renders/game/act1_slice/r294/g3_tremble/tremble_naked_vs_uniform.mp4`. Cost: 13 bone turns a frame.
+
+## Group 4: W14 grows (round 294, item 4)
+
+- `Act1Layout.Grow`: W14 is 14 x 8 m (was 10 x 5), west over free floor and north over the west 3 m of H9. H9 is 8.5 x 5 m
+  now (round 290 made it 11.5 x 5; the greybox is 6 x 5). The doors stay: W14 to W2 (east wall), W14 to W6 (south wall), H9
+  to H8 and to W2 (x 4).
+- The supports: the foot of each rib stands in the wall (0.25 of its 0.35 m), and it leans in 1.1 m over the 6 m (it was 1.4
+  m from the wall face). Eight frames, one each 1.75 m; the roof beams and the light strips as before (the concept's roof).
+- The cameras: a grid of four along the south wall, all looking north at the wall of the code (the 180 rule), placed before
+  the art so the ribs keep 0.875 m clear of each lens. The low camera that looks up at the roof stays (`Act1Cameras.Keep`).
+  H9: a grid of four.
+
+## Group 5: a foam pad on the foot of each support (round 294, item 5, PROPOSED)
+
+- A pad round the foot of each rib, 0.9 m high, 6 cm proud of the rib, in the four colours of the floor mats, with the
+  dimples of the foam (the normal map of `foam_mats`). Visual only, as the ribs.
+
+## Checks after the commits
+
+- The uniform does not tremble: in three bot runs the uniform gives 0.00 degrees and a weight of 0.00 (naked: 2.59, 3.02,
+  2.52 degrees). With a weight of 0 `ColdTremble.LateUpdate` returns before it touches a bone. The motion in the uniform's
+  frame difference (`g3_tremble/tremble_guard_difference_0_15.png`) is the idle clip and the mist: 11,677 pixels change
+  between frames 0 and 15 in the uniform, 22,804 naked.
+- The hybrid stands upright: its turn in the scene is (0, 45.7, 0) (no pitch, no roll), its feet on the bay floor at
+  0.92 m. In `true_size__W16_00` and `_01` it looks laid down: the entry camera is 2.3 m from the machine and looks down at
+  44 degrees with a 70 degree lens, so at the edge of the frame the vertical posts of the hatch and the hybrid lean together.

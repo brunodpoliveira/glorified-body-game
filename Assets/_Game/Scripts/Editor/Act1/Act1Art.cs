@@ -1656,9 +1656,12 @@ namespace GlorifiedBody.Editor.Act1
             // Plain cast concrete in one colour (the board texture on a stretched box showed a ripple, round 290 check).
             Material concrete = LitColour("w14_frame_concrete", new Color(0.58f, 0.57f, 0.55f), 0.18f);
             Material strip = Emissive("light_slot", new Color(1f, 0.97f, 0.9f), 3f);
-            const float lean = 1.4f, ribW = 0.4f, ribD = 0.35f, beamH = 0.45f;
+            // Round 294 (CANON: the supports "more glued to the wall, especially the base"): the foot of each rib stands IN the wall
+            // (0.25 of its 0.35 m inside it), and it leans in 1.1 m over the 6 m (it was 1.4 m from the wall face), so at 1.7 m it is
+            // 0.4 m off the wall. One frame each 1.75 m: the cameras of the grid hang midway between two frames.
+            const float lean = 1.1f, ribW = 0.4f, ribD = 0.35f, beamH = 0.45f, embed = 0.25f;
             float h = s.Height, cz = (s.Z0 + s.Z1) * 0.5f;
-            int frames = Mathf.Max(4, Mathf.RoundToInt(s.Width / 2.0f));
+            int frames = Mathf.Max(4, Mathf.RoundToInt(s.Width / 1.75f));
             var cams = r.Cameras.Where(c => c != null).Select(c => c.transform.position).ToList();
             bool Clear(float x, char side)
             {
@@ -1675,20 +1678,20 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     if (!Clear(x, side)) continue;
                     float wall = side == 'N' ? s.Z1 - DemoRoom.Wall * 0.5f : s.Z0 + DemoRoom.Wall * 0.5f, inward = side == 'N' ? -1f : 1f;
-                    Vector3 foot = new Vector3(x, 0f, wall + inward * ribD * 0.5f), top = new Vector3(x, h, wall + inward * (lean + ribD * 0.5f));
+                    Vector3 foot = new Vector3(x, 0f, wall + inward * (ribD * 0.5f - embed)), top = new Vector3(x, h, wall + inward * (lean + ribD * 0.5f - embed));
                     GameObject rib = Trim(root, $"Rib_{x:0.0}_{side}", (foot + top) * 0.5f, new Vector3(ribW, (top - foot).magnitude, ribD), concrete);
                     rib.transform.rotation = Quaternion.FromToRotation(Vector3.up, (top - foot).normalized);
                     ribs++;
                 }
                 // The beam over the room joins the two rib tops (it stands for a frame whose rib a camera or a doorway left out too).
-                float z0 = s.Z0 + DemoRoom.Wall * 0.5f + lean, z1 = s.Z1 - DemoRoom.Wall * 0.5f - lean;
+                float z0 = s.Z0 + DemoRoom.Wall * 0.5f + lean - embed, z1 = s.Z1 - DemoRoom.Wall * 0.5f - lean + embed;
                 Trim(root, $"Beam_{x:0.0}", new Vector3(x, h - beamH * 0.5f, (z0 + z1) * 0.5f), new Vector3(ribW, beamH, z1 - z0 + ribD), concrete);
                 if (ribs == 0) Moves.Add($"W14\tRib_{x:0.0}\tbeam\tno rib at this frame: a camera or a doorway on both walls");
             }
             // The light strips between the frames, across the roof.
             for (int i = 0; i + 1 < xs.Count; i++)
             {
-                float x = (xs[i] + xs[i + 1]) * 0.5f, len = s.Depth - DemoRoom.Wall - 2f * lean - 0.4f;
+                float x = (xs[i] + xs[i + 1]) * 0.5f, len = s.Depth - DemoRoom.Wall - 2f * (lean - embed) - 0.4f;
                 foreach (float f in new[] { -0.25f, 0.25f })
                 {
                     Vector3 at = new Vector3(x, h, cz + f * len);

@@ -65,7 +65,12 @@ namespace GlorifiedBody.Editor.Act1
         /// </summary>
         public static readonly Dictionary<string, Vector4> Grow = new Dictionary<string, Vector4>
         {
-            { "H9", new Vector4(-3f, 14f, 8.5f, 19f) },
+            // Round 294: H9 gives its west 3 m to W14 (8.5 x 5 m, still larger than the greybox 6 x 5).
+            { "H9", new Vector4(0f, 14f, 8.5f, 19f) },
+            // W14, the day room (round 294, CANON: "the children's room needs to be larger so that the angled supports can be more
+            // glued to the wall"): 10 x 5 m -> 14 x 8 m, west over free floor and north over the old west part of H9. Its doors to W2
+            // (the east wall, z 12.75) and W6 (the south wall, x -1.5) stay.
+            { "W14", new Vector4(-14f, 9f, 0f, 17f) },
             // W16, the cold room v2 (DEMO_PLAN §10.5c, §13; CANON rounds 186 to 189: "W16 is large: it grows to hold the pods"): 5 x 5 m ->
             // 14 x 13 m, west and south over free floor. Its door to W11 stays at x 5.25.
             { "W16", new Vector4(-6f, -31f, 8f, -18f) },

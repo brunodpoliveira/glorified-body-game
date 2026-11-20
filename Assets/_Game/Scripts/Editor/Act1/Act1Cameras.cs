@@ -118,6 +118,29 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>
+        /// One greybox camera again, with its zones, after a grid took the room's cameras (round 294: W14 keeps the low camera that
+        /// looks up at the roof, round 279 and the open ruling of rounds 147 and 148). The same pose rules as Apply.
+        /// </summary>
+        public static void Keep(DemoRoom r, Act1Warp warp, List<Cam> greybox, string name)
+        {
+            Cam c = greybox.FirstOrDefault(g => g.Name == name && g.Room == r.Spec.Id);
+            if (c == null) { Debug.LogWarning($"[Act1Cameras] no greybox camera {name}"); return; }
+            Vector3 at = warp.Point(c.Room, c.Position);
+            GameObject camRoot = MenuLoopSetup.EnsureChild(r.Root, "[Cameras]");
+            FixedCamera fc = MenuLoopSetup.EnsureFixedCamera(camRoot, c.Name, at, at + c.Rotation * Vector3.forward, c.Fov);
+            fc.transform.rotation = c.Rotation;
+            fc.cameraName = c.Name;
+            r.Cameras.Add(fc);
+            foreach (Zone z in c.Zones)
+            {
+                Bounds b = z.Priority <= 1 ? warp.Corners(c.Room, z.Centre, z.Size) : warp.Area(c.Room, z.Centre, z.Size);
+                MenuLoopSetup.EnsureCameraZone(camRoot, z.Name, b.center, new Vector3(b.size.x, z.Size.y, b.size.z), fc, z.Priority);
+            }
+            ShotPointFor(fc, r.Root);
+            Debug.Log($"[Act1Cameras] {r.Spec.Id}: kept the greybox camera {name} at {at}");
+        }
+
+        /// <summary>
         /// The cameras of a room that grew into free floor (Act1Layout.Grow, round 290: H9 and W16): the greybox cameras stood at
         /// the corners of a small room and could not frame the large one. The room takes a grid of cells instead, cols x rows, one
         /// camera for each cell at the north edge of its cell under the ceiling, and EVERY camera looks the same way (south, at
@@ -127,7 +150,7 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The way the grid cameras of a grown room look (Grid): south (-z) or north (+z). BestPose keeps an added camera to it.</summary>
         public static readonly Dictionary<string, Vector3> GridFacing = new Dictionary<string, Vector3>();
 
-        public static void Grid(DemoRoom r, int cols, int rows, bool north = false)
+        public static void Grid(DemoRoom r, int cols, int rows, bool north = false, float camY = 0f)
         {
             GridFacing[r.Spec.Id] = north ? Vector3.forward : Vector3.back;
             float side = north ? 1f : -1f; // the way the cameras look along z
@@ -139,7 +162,7 @@ namespace GlorifiedBody.Editor.Act1
             RoomSpec s = r.Spec;
             int solid = 1 << LayerMask.NameToLayer("Default");
             GameObject camRoot = MenuLoopSetup.EnsureChild(root, "[Cameras]");
-            float y = Mathf.Min(s.Height - 0.25f, 2.75f), cw = s.Width / cols, cd = s.Depth / rows;
+            float y = camY > 0f ? camY : Mathf.Min(s.Height - 0.25f, 2.75f), cw = s.Width / cols, cd = s.Depth / rows; // camY: a tall room (W14) hangs them higher
             int n = 0;
             for (int j = rows - 1; j >= 0; j--)
                 for (int i = 0; i < cols; i++)

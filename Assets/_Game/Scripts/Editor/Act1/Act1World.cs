@@ -108,6 +108,15 @@ namespace GlorifiedBody.Editor.Act1
             Room stairRoom = world.GetComponentsInChildren<Room>(true).First(x => x.id == DemoWorld.Stair);
             Act1Cameras.Apply(rooms, stairRoom, warp, greyCams, new Vector3(down.At - (DemoWorld.StairX0 + DemoWorld.StairX1) * 0.5f, 0f, w12.Z0 - DemoWorld.StairTop));
             // Round 294: W16 is round; its things stand round the wall (Act1Details.ColdRoom, in the art).
+            // Round 294: W14 grew to 14 x 8 m. A grid of four cameras along its south wall, all looking north at the wall of the code
+            // (the 180 rule), placed BEFORE the art: the roof leaves its ribs clear of the lenses (Act1Art.DayRoom). The low camera that
+            // looks up at the roof stays (round 279, the open ruling of rounds 147 and 148).
+            Act1Cameras.GridFacing.Clear();
+            if (rooms.TryGetValue("W14", out DemoRoom w14c))
+            {
+                Act1Cameras.Grid(w14c, 4, 1, north: true, camY: 3.4f); // 3.4 m in the 6 m room: the floor beside each lens and the far wall both in frame
+                Act1Cameras.Keep(w14c, warp, greyCams, "Cam_W14_low");
+            }
             // The two shots from the hall (round 277) are gone (round 285: only greybox cameras, and the ones the coverage needs).
 
             GameObject director = MenuLoopSetup.EnsureChild(world, "[CameraDirector]");
@@ -124,8 +133,7 @@ namespace GlorifiedBody.Editor.Act1
             }
             // Round 290: a room that grew (Act1Layout.Grow) takes a grid of cameras that all look one way (the 180 rule), after the art, so
             // no grid camera hangs over a pod or a freezer.
-            Act1Cameras.GridFacing.Clear();
-            if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 5, 1);
+            if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 4, 1); // round 294: 8.5 m wide, four cells
             if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Round(w16g); // round 294: the round room, eight cameras round the ring
             Physics.SyncTransforms();
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces

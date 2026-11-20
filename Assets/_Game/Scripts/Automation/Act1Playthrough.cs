@@ -351,6 +351,9 @@ namespace GlorifiedBody.Automation
         {
             ("W5_gurney_Cam_W5_02", "W5", "Cam_W5_02", "Gurney"),
             ("W14_roof_low_view", "W14", "free:-1.2,1.3,9.7>-6,5.6,12.6", "Low_Table"), // not a game camera: the roof, which no game camera sees
+            // Round 294: W14 grew; the supports stand close against the walls, a foam pad on each foot. Views at her eye height (1.6 m).
+            ("W14_view_1_6m_east", "W14", "free:-0.8,1.6,13>-8,2.2,12.5", "Low_Table"),
+            ("W14_view_1_6m_west", "W14", "free:-13.2,1.6,10>-4,2.4,15", "Low_Table"),
             ("W7_dummy_Cam_W7_00", "W7", "Cam_W7_00", "Padded_Dummy_Model"),
             ("W7_dummy_Cam_W7_01", "W7", "Cam_W7_01", "Look_Dummy_0"),
             ("W14_table_Cam_W14_00", "W14", "Cam_W14_00", "Low_Table"),

@@ -822,6 +822,18 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   picks are in (round 293). The base light of the level is 0.2 (no near-black ambient). The walk bot shoots Bruno's 12 frames
   of 2026-11-20 again and the focus shots (`Act1Playthrough.Focus`). Shots: `renders/game/act1_slice/r290/`.
 
+- 2026-11-20, ROUND 294 (`devlog-notes/2026-11-20_r294_cold_room_round.md`): W16 IS ROUND (`Editor/Act1/Act1ColdRoom.cs`, a partial of
+  `Act1Details`): a round wall of 5.8 m about (1, -24) in the 14 x 13 m rect, the corners solid (convex colliders, no renderer), a 5 m
+  ceiling, the entry from the W11 fire door; the built machine at the centre (0.82 of its first size) with a hatch bay; 8 pods P104a in
+  niches, the window glass and the bed out, a T53 patient posed still in each; eight cameras round the ring all looking the same way round
+  (`Act1Cameras.Round`, zones in 0.5 m cells, the entry camera south of the entry). THE HYBRID: `tools/characters.sh cryo_hybrid`,
+  `CreateCharacterAssets.BuildHybrid` (one class: material, controller, prefab with the feet under the root, catalog row; no AI), still in
+  its idle in the hatch bay. THE COLD: textures N25 to N27 (`frost_panel`, `frost_floor`, `frost_steel`), `Rendering/RoomFog` (a haze while
+  she is in W16), a low particle mist. THE TREMBLE (PROPOSED): `Player/ColdTremble` (flag `ColdTremble.Enabled`), naked in W16 only; the
+  bot's `tremble_study`. W14 IS 14 x 8 m (`Act1Layout.Grow`; H9 8.5 x 5 m): the ribs stand in the wall and lean in 1.1 m, a foam pad on each
+  foot, a grid of four cameras at 3.4 m looking north (`Grid(..., camY)`) and the kept low camera (`Act1Cameras.Keep`). Quick stills with
+  no play mode: `Act1Stills.W16` / `.W14` (runs/stills/). Shots: `renders/game/act1_slice/r294/`.
+
 ## Rules
 
 1. Unity 6000.3.15f1 (installed at `/home/pc/Unity/Hub/Editor/6000.3.15f1`). Start it only through `tools/unity.sh`
