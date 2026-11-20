@@ -385,6 +385,289 @@ namespace GlorifiedBody.Editor.Act1
             Act1Art.Changes.Add("H6\tTube_Console_Model\tthe server rack look (black, red LED bars) -> a light grey plastic console with a built sloped panel; the EXTEND button a lit green push button (round 290)");
         }
 
+        /// <summary>
+        /// The steady sounds of the level (round 290, Bruno: "add the final sound effects: fire, water and the sprinklers,
+        /// electricity"): the hum of every live console and monitor bank (console_hum), one shower that runs in W4 (shower_run).
+        /// The fire alarm (the bell, the sprinklers, the flames), the faucets, the broken lamps and the short play from their own
+        /// scripts (FireAlarm, Fixture, BreakableLight, ShortController).
+        /// </summary>
+        private static void Sounds(Dictionary<string, DemoRoom> rooms)
+        {
+            string[] hums = { "Tube_Console_Model", "Monitor_Wall_Model", "Booth_Monitors_Model", "Counter_Monitors_Model", "Terminal", "Collar_Computer", "Server", "Code_Terminal" };
+            int n = 0;
+            foreach (KeyValuePair<string, DemoRoom> pair in rooms)
+                foreach (Transform t in pair.Value.Props.transform.Cast<Transform>())
+                {
+                    if (!hums.Any(h => t.name.StartsWith(h)) || t.GetComponent<GlorifiedBody.Audio.AmbientLoop>() != null) continue;
+                    MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.AmbientLoop>(t.gameObject).volume = 0.35f;
+                    n++;
+                }
+            if (rooms.TryGetValue("W4", out DemoRoom w4))
+            {
+                Transform shower = w4.Props.transform.Find("Shower_1_Model") ?? w4.Props.transform.Find("Shower_1");
+                if (shower != null)
+                {
+                    GlorifiedBody.Audio.AmbientLoop run = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.AmbientLoop>(shower.gameObject);
+                    run.key = GlorifiedBody.Audio.Sfx.ShowerRun;
+                    run.volume = 0.55f;
+                    n++;
+                }
+            }
+            Debug.Log($"[Act1Details] sounds (round 290): {n} steady sources (console hums, the W4 shower)");
+        }
+
+        /// <summary>
+        /// The staff kitchen W15 (round 290, Bruno: the coffee machine and the microwave are placeholders, the kitchen is spartan): the
+        /// stock microwave P31a and coffee maker P32a at scale 1 on the counter, in the place of the greybox bodies. The fixtures keep
+        /// working: the microwave's lit window and the coffee cup are the greybox parts that show while they run. Bruno may still swap
+        /// the two models from the round 12 picks.
+        /// </summary>
+        private static void Kitchen(DemoRoom r)
+        {
+            foreach ((string holder, string thing, string[] hide) in new[] { ("Microwave", "microwave", new[] { "Body", "Window", "Panel" }), ("Coffee_Machine", "coffee_maker", new[] { "Body", "Spout", "Tray", "Button" }) })
+            {
+                Transform h = r.Props.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == holder);
+                if (h == null) { Debug.LogWarning("[Act1Details] W15: no " + holder); continue; }
+                Transform body = h.Find("Body");
+                Vector3 foot = body != null ? new Vector3(body.position.x, body.GetComponent<Renderer>().bounds.min.y, body.position.z) : h.position;
+                foreach (string n in hide)
+                {
+                    Transform p = h.Find(n);
+                    if (p != null && p.GetComponent<Renderer>() != null) p.GetComponent<Renderer>().enabled = false;
+                }
+                GameObject model = Stock(h.gameObject, thing, thing + "_Model", foot, h.rotation, 0f);
+                if (model != null) Act1Art.Changes.Add($"W15\t{holder}\tthe greybox body -> the stock {thing} at scale 1 (round 290)");
+            }
+        }
+
+        /// <summary>The save room H8 (round 293: the cot frame P103f): the frame under the mattress, at its 1.9 m length; the mattress on its top.</summary>
+        private static void SaveRoomCot(DemoRoom r)
+        {
+            Transform mattress = r.Props.transform.Find("Cot_Model");
+            if (mattress == null) { Debug.LogWarning("[Act1Details] H8: no Cot_Model"); return; }
+            Bounds m = Act1Audit.Bounds(mattress.gameObject);
+            bool alongX = m.size.x >= m.size.z;
+            GameObject frame = Stock(r.Props, "cot_frame", "Look_Cot_Frame", new Vector3(m.center.x, 0f, m.center.z), Quaternion.Euler(0f, alongX ? 0f : 90f, 0f), 0f);
+            if (frame == null) return;
+            float top = Act1Audit.Bounds(frame).max.y;
+            mattress.position += Vector3.up * (top - m.min.y);
+            Act1Art.Changes.Add($"H8\tCot_Model\tthe mattress on the cot frame P103f (round 293), its top {top + m.size.y:0.00} m".Replace(',', '.'));
+        }
+
+        /// <summary>
+        /// The office of Dr. Colton, larger (round 290): the west part that grew is a sitting corner with the files of an executive
+        /// office: two filing cabinets on the north wall, a water cooler, a clock over the desk. Stock models at scale 1.
+        /// </summary>
+        private static void Office(DemoRoom r, RoomSpec s)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            Stock(r.Props, "file_cabinet", "Look_File_Cabinet_A", new Vector3(s.X0 + 0.6f, 0f, s.Z1 - w - 0.26f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "file_cabinet", "Look_File_Cabinet_B", new Vector3(s.X0 + 1.1f, 0f, s.Z1 - w - 0.26f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "water_cooler", "Look_Water_Cooler", new Vector3(s.X0 + w + 0.2f, 0f, s.Z0 + 1.2f), Quaternion.Euler(0f, 90f, 0f), 0f);
+            Stock(r.Props, "wall_clock", "Look_Wall_Clock", new Vector3(s.X0 + 2.5f, 2.1f, s.Z1 - w - 0.02f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Act1Art.Changes.Add($"H9\tthe office\tlarger (round 290): {s.Width:0.0} x {s.Depth:0.0} m; two filing cabinets, a water cooler, a clock".Replace(',', '.'));
+        }
+
+        /// <summary>
+        /// The control room of the Hold behind the viewing window of the gallery H7 (round 290, Bruno: "control room props and
+        /// greebles"; hold_xmen2_guard_monitor; round 293, the T51 round 12 picks): the console row under the window is the console
+        /// P108b (its screens repainted as plain early-2000s screens), the guard station P110a stands behind the middle console, and
+        /// the greeble kit P109b to P109f dresses the walls: a wall panel, a panel and a junction box by the window, a fan unit
+        /// high on the wall, a duct under the roof. The guard of H7 stands at the station and faces the box across the hall: he
+        /// watches who goes in and out (round 290, X-Men 2). Stock models at scale 1, each made solid by Act1Art.Colliders.
+        /// </summary>
+        private static void ControlWindow(DemoRoom r, RoomSpec s)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            var desks = r.Props.transform.Cast<Transform>().Where(t => t.name.StartsWith("Console_Row_Model")).OrderBy(t => t.position.x).ToList();
+            if (desks.Count == 0) { Debug.LogWarning("[Act1Details] H7: no console row"); return; }
+            Bounds row = Act1Audit.Bounds(desks[0].gameObject);
+            foreach (Transform d in desks) { row.Encapsulate(Act1Audit.Bounds(d.gameObject)); MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.AmbientLoop>(d.gameObject).volume = 0.35f; }
+            float north = s.Z1 - w;
+            Stock(r.Props, "guard_station", "Look_Guard_Station", new Vector3(row.center.x, 0f, row.min.z - 0.9f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "greeble_wall", "Look_Greeble_Wall", new Vector3(row.min.x - 1.6f, 0f, north - 0.05f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "greeble_panel", "Look_Greeble_Panel", new Vector3(Mathf.Min(row.max.x + 1.0f, s.X1 - 0.8f), 0.9f, north - 0.19f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "junction_box", "Look_Junction_Box", new Vector3(row.min.x - 3.3f, 1.1f, north - 0.05f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            Stock(r.Props, "greeble_ac", "Look_Greeble_Fan", new Vector3(row.min.x - 0.6f, 2.2f, north - 0.14f), Quaternion.Euler(0f, 180f, 0f), 0f);
+            GameObject duct = Stock(r.Props, "greeble_duct", "Look_Greeble_Duct", new Vector3(row.max.x - 1.8f, 0f, north - 0.45f), Quaternion.Euler(0f, 90f, 0f), 0f);
+            if (duct != null) { Bounds db = Act1Audit.Bounds(duct); duct.transform.position += Vector3.up * (s.Height - 0.02f - db.max.y); }
+            // The guard at the station: south of it, facing the station and the window (north), the box across the hall.
+            Transform guard = r.Figures.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Guard_H7");
+            if (guard != null)
+            {
+                guard.position = new Vector3(row.center.x, guard.position.y, row.min.z - 1.75f);
+                guard.rotation = Quaternion.identity;
+                Act1Art.Changes.Add("H7	Guard_H7	stands at the guard station P110a behind the middle console, facing the box across the hall (round 290)");
+            }
+            Act1Art.Changes.Add($"H7	Control room	{desks.Count} consoles P108b under the window, the guard station P110a, the greebles P109b to P109f (round 293; P109a, a block of panels 1 m deep, is imported and not placed)");
+        }
+
+        /// <summary>
+        /// W16, the cold room v2 (DEMO_PLAN §10.5c and §13, CANON rounds 186 to 189). The room grew (Act1Layout.Grow) to hold, from the
+        /// door to the far end: the sample racks and the freezers of v1 near the door, then two rows of cryo pods with an aisle between
+        /// them, the large pod of the hybrid at the end of the aisle, the vent valve on the far wall past the pods, and the statue copy on
+        /// a cart by the racks. The door is a fire door with its lever on the W11 face (Act1Layout). The trap itself is not built.
+        /// STAND-INS (built, no model exists; listed in act1_changes.tsv): the vent valve, the statue copy. The pods (P104a), the freezers
+        /// (P105a), the racks (P106b, P106c) and the door panel (P107f) are the stock picks of round 293 at their true size.
+        /// </summary>
+        private static void ColdRoom(DemoRoom r, RoomSpec s, DemoRoom w11)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            Material steel = Chrome;
+            GameObject Group(string n) { var g = new GameObject(n); g.transform.SetParent(r.Props.transform, false); return g; } // one solid each (Act1Art.Colliders)
+            GameObject root = r.Props;
+            // The pods (round 293: the stock cryo pod P104a at its true size, 2.5 m): along the west and east walls, their windows to the
+            // aisle in the middle, north and south of the steel racks of v1 (the walls behind them: no floor hidden behind a pod).
+            float aisle = (s.X0 + s.X1) * 0.5f;
+            int made = 0;
+            foreach ((string side, float x, float yaw) in new[] { ("W", s.X0 + w + 0.7f, 90f), ("E", s.X1 - w - 0.7f, -90f) })
+                foreach ((int k, float z) in new[] { (0, s.Z1 - 2.4f), (2, s.Z0 + w + 0.52f) }) // one by the door, one in the far corner: no floor hidden behind them (the coverage rule)
+                    if (Stock(r.Props, "cryo_pod", $"Look_Cryo_Pod_{side}_{k}", new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f), 0f) != null) made++;
+            // The hybrid's pod on the south wall, facing the door, at one even scale of 1.12 (the largest), a red status lamp over it.
+            GameObject big = Stock(r.Props, "cryo_pod", "Look_Cryo_Pod_Hybrid", new Vector3(aisle + 2.6f, 0f, s.Z0 + w + 0.8f), Quaternion.identity, 0f); // on the south wall, east of the steel rack of v1
+            if (big != null)
+            {
+                Vector3 foot = big.transform.position;
+                big.transform.localScale *= 1.12f;
+                Bounds bb = Act1Audit.Bounds(big);
+                big.transform.position += new Vector3(0f, -bb.min.y, 0f);
+                Piece(r.Props, "Hybrid_Pod_Status", PrimitiveType.Cube, new Vector3(aisle + 2.6f, Act1Audit.Bounds(big).max.y + 0.08f, s.Z0 + w + 0.8f), new Vector3(0.3f, 0.06f, 0.06f), Quaternion.identity, Glow("pod_status_red", new Color(1f, 0.25f, 0.15f), 2f));
+            }
+            // The vent valve on the far (south) wall, past the pods: a pipe from the floor into the wall, a red hand wheel.
+            Vector3 valve = new Vector3(aisle + 4.6f, 1.15f, s.Z0 + w + 0.25f);
+            root = Group("Vent_Valve");
+            Rod(root, "Vent_Pipe_Up", new Vector3(valve.x, 0f, valve.z), new Vector3(valve.x, s.Height, valve.z), 0.16f, steel);
+            Rod(root, "Vent_Pipe_Stub", valve, valve + Vector3.forward * 0.3f, 0.14f, steel);
+            MeshPiece(root, "Vent_Valve_Wheel", TorusMesh(0.12f), valve + Vector3.forward * 0.32f, Quaternion.identity, Vector3.one * 0.22f, Lit("valve_red", new Color(0.8f, 0.1f, 0.08f), 0.45f));
+            GlorifiedBody.Editor.RoomKit.Sign(r.Props, "Sign_Vent_Valve", "COOLANT VENT", valve + Vector3.up * 0.55f + Vector3.forward * 0.02f, Vector3.forward, new Vector2(0.7f, 0.16f), 32);
+            // The statue copy (normal size, §10.5c item 3) on a steel cart by the racks: a veiled figure in white marble.
+            Vector3 cart = new Vector3(s.X0 + 2.2f, 0f, s.Z1 - 2.4f);
+            root = Group("Statue_Copy");
+            Piece(root, "Statue_Cart", PrimitiveType.Cube, cart + Vector3.up * 0.4f, new Vector3(0.7f, 0.08f, 0.7f), Quaternion.identity, steel);
+            foreach (float dx in new[] { -0.3f, 0.3f }) foreach (float dz in new[] { -0.3f, 0.3f })
+                Rod(root, "Statue_Cart_Leg", cart + new Vector3(dx, 0.05f, dz), cart + new Vector3(dx, 0.4f, dz), 0.04f, steel);
+            Material marble = Lit("statue_marble", new Color(0.93f, 0.92f, 0.9f), 0.6f);
+            Piece(root, "Statue_Copy_Plinth", PrimitiveType.Cube, cart + Vector3.up * 0.55f, new Vector3(0.36f, 0.22f, 0.36f), Quaternion.identity, marble);
+            Piece(root, "Statue_Copy_Body", PrimitiveType.Capsule, cart + Vector3.up * 1.05f, new Vector3(0.3f, 0.4f, 0.24f), Quaternion.identity, marble);
+            Piece(root, "Statue_Copy_Head", PrimitiveType.Sphere, cart + Vector3.up * 1.55f, new Vector3(0.16f, 0.19f, 0.17f), Quaternion.identity, marble);
+            // The freezers and the sample racks (round 293: P105a with a solid door, P106b), at their true size, on the west wall.
+            // The freezers and the sample racks (round 293: P105a with a solid door, P106b) on the south wall, west of the hybrid's pod.
+            Stock(r.Props, "blood_freezer", "Look_Freezer_A", new Vector3(aisle - 2.4f, 0f, s.Z0 + w + 0.42f), Quaternion.identity, 0f);
+            Stock(r.Props, "blood_freezer", "Look_Freezer_B", new Vector3(aisle - 3.3f, 0f, s.Z0 + w + 0.42f), Quaternion.identity, 0f);
+            Stock(r.Props, "sample_shelf_blue", "Look_Sample_Shelf_A", new Vector3(aisle - 4.7f, 0f, s.Z0 + w + 0.33f), Quaternion.identity, 0f);
+            // The fire door's control panel (round 293: P107f) on the W11 face, by the doorway: she locks the door from outside.
+            Door door = s.Doors.FirstOrDefault(d => d.To == "W11");
+            if (door != null && w11 != null)
+                Stock(w11.Props, "door_keypad", "Look_Fire_Door_Panel", new Vector3(door.At + door.Width * 0.5f + 0.45f, 1.25f, s.Z1 + w + 0.025f), Quaternion.identity, 0f);
+            // Frost pipes along the roof over the pods.
+            root = Group("Coolant_Pipes");
+            foreach (float dx in new[] { -2.2f, 2.2f })
+                Rod(root, "Coolant_Main", new Vector3(aisle + dx, s.Height - 0.2f, s.Z1 - 3.5f), new Vector3(aisle + dx, s.Height - 0.2f, s.Z0 + 1.5f), 0.12f, steel);
+            Act1Art.Changes.Add($"W16\tCold_Room_v2\tthe cold room v2 (round 290): {made} cryo pods along the walls and the hybrid's pod (stock P104a), the vent valve (built), the statue copy on a cart (built), two freezers P105a and a sample rack P106b (stock), the fire door with its lever and the panel P107f on the W11 face");
+        }
+
+        /// <summary>
+        /// Phase 2 of round 290 (the level manifest: "a ready model is not placed yet"): the greybox things that have a stock model
+        /// ready show it, at scale 1, at their place and turn; the greybox thing keeps its collider and its part in the game (a
+        /// fixture still flushes, a pickup is still taken). The toilets of W4 and W6 (P27c), the charts L9 and L2 on a clipboard
+        /// (P60a), the warm cup of W14 (P95a), the code terminal of W13 (P11a), the two vans in the yard of W9 (P50b).
+        /// </summary>
+        private static void ReadyModels(Dictionary<string, DemoRoom> rooms)
+        {
+            int n = 0;
+            void Swap(string room, string name, string thing, bool keepWater = false, float yawOffset = 0f)
+            {
+                if (!rooms.TryGetValue(room, out DemoRoom r)) return;
+                foreach (Transform t in r.Root.GetComponentsInChildren<Transform>(true).Where(x => x.name == name).ToList())
+                {
+                    Renderer[] shown = t.GetComponentsInChildren<Renderer>(true).Where(x => x.enabled).ToArray();
+                    if (shown.Length == 0) continue;
+                    Bounds b = shown[0].bounds;
+                    foreach (Renderer x in shown) b.Encapsulate(x.bounds);
+                    foreach (Renderer x in shown) if (!(keepWater && x.name == "Water")) x.enabled = false;
+                    GameObject model = Stock(t.gameObject, thing, thing + "_Model", new Vector3(b.center.x, b.min.y, b.center.z), t.rotation * Quaternion.Euler(0f, yawOffset, 0f), 0f);
+                    if (model == null) continue;
+                    n++;
+                    Act1Art.Changes.Add($"{room}\t{name}\tthe greybox shape -> the stock {thing} at scale 1 (round 290, phase 2)");
+                }
+            }
+            Swap("W4", "Toilet", "toilet", keepWater: true);
+            Swap("W6", "Toilet", "toilet", keepWater: true);
+            Swap("H3", "L9_Chart", "clipboard");
+            Swap("W3", "L2_Chart", "clipboard");
+            Swap("W14", "Cup_Warm", "coffee_mug");
+            Swap("W13", "Terminal", "desktop_computer");
+            Swap("W9", "Van_Caveirao", "armoured_van");
+            Swap("W9", "Van_MRAP", "armoured_van");
+            Debug.Log($"[Act1Details] ready models (round 290, phase 2): {n} greybox shapes show their stock model");
+        }
+
+        /// <summary>
+        /// The signs of DEMO_PLAN §7 that the build did not have (the level manifest, phase 2 of round 290): the plate on the H1
+        /// frame (CANON, round 138), the SEALED panel of the airlock door in the lockdown (shown with the lockdown lamp), the door of
+        /// the mapping lab W11 on its W9 face (CANON, round 138). The words are the words of §7.
+        /// </summary>
+        private static void Signs(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> s)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            int n = 0;
+            if (rooms.TryGetValue("H1", out DemoRoom h1))
+            {
+                Transform frame = h1.Props.transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Restraint_Frame_Model");
+                // The plate is the sign_steel part of the frame's one mesh: its sub-mesh bounds, in the world.
+                Bounds b = default;
+                bool found = false;
+                Vector3 face = Vector3.back;
+                if (frame != null)
+                    foreach (MeshRenderer mr in frame.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        Material[] ms = mr.sharedMaterials;
+                        MeshFilter mf = mr.GetComponent<MeshFilter>();
+                        for (int i = 0; i < ms.Length && mf != null && mf.sharedMesh != null && i < mf.sharedMesh.subMeshCount; i++)
+                        {
+                            if (ms[i] == null || !ms[i].name.Contains("sign_steel")) continue;
+                            Bounds local = mf.sharedMesh.GetSubMesh(i).bounds;
+                            Vector3 c = mr.transform.TransformPoint(local.center);
+                            Vector3 e = Vector3.Scale(local.extents, mr.transform.lossyScale);
+                            Vector3 ex = mr.transform.rotation * e;
+                            b = new Bounds(c, new Vector3(Mathf.Abs(ex.x), Mathf.Abs(ex.y), Mathf.Abs(ex.z)) * 2f);
+                            Bounds whole = mr.bounds;
+                            Vector3 outv = c - whole.center; outv.y = 0f;
+                            face = b.size.x < b.size.z ? new Vector3(Mathf.Sign(outv.x == 0f ? 1f : outv.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(outv.z == 0f ? -1f : outv.z));
+                            found = true;
+                        }
+                    }
+                if (found)
+                {
+                    GlorifiedBody.Editor.RoomKit.Sign(h1.Props, "Sign_Frame_Plate",
+                        "ALTERIUS\nUPRIGHT RESTRAINT FRAME\nPATIENT SUPPORT, STANDING POSITION\nThis frame holds the patient in the standing position. The cervical drain line must remain connected at all times. Do not disconnect, clamp, or kink the drain line for any reason.\nAuthorized personnel only.\nNEVER ENTER ALONE.",
+                        b.center + face * (Vector3.Scale(b.extents, new Vector3(Mathf.Abs(face.x), 0f, Mathf.Abs(face.z))).magnitude + 0.004f), face, new Vector2(Mathf.Max(0.16f, Mathf.Max(b.size.x, b.size.z) * 0.95f), Mathf.Max(0.12f, b.size.y * 0.95f)), 12);
+                    n++;
+                }
+                else Debug.LogWarning("[Act1Details] H1: no sign_steel part on the restraint frame");
+            }
+            if (rooms.TryGetValue("H5", out DemoRoom h5))
+            {
+                Transform gate = h5.Story.transform.Find("Gate_Lockdown");
+                RoomSpec a = s["H5"];
+                if (gate != null)
+                {
+                    GameObject sign = GlorifiedBody.Editor.RoomKit.Sign(gate.gameObject, "Sign_Sealed", "SEALED. LOCKDOWN IN EFFECT.", new Vector3(a.X0 + w + 0.02f, 1.7f, a.Z1 - w - 0.5f), Vector3.right, new Vector2(0.75f, 0.2f), 32); // beside the door to the tube
+                    n++;
+                }
+            }
+            if (rooms.TryGetValue("W9", out DemoRoom w9) && s.TryGetValue("W11", out RoomSpec lab))
+            {
+                Door d = lab.Doors.FirstOrDefault(x => x.To == "W9");
+                if (d != null)
+                {
+                    GlorifiedBody.Editor.RoomKit.Sign(w9.Props, "Sign_Mapping_Lab", "PEDIATRIC NEURAL MAPPING. AUTHORIZED STAFF ONLY.", new Vector3(d.At, d.Height + 0.25f, lab.Z1 + w + 0.02f), Vector3.forward, new Vector2(1.6f, 0.2f), 30);
+                    n++;
+                }
+            }
+            Debug.Log($"[Act1Details] signs (round 290, phase 2): {n} of 3 signs of §7 placed");
+        }
+
         // ── The ward ─────────────────────────────────────────────────
 
         /// <summary>W8 (W08): the reclining chair under a ring of steel arms with instruments, the machine of the induction.</summary>

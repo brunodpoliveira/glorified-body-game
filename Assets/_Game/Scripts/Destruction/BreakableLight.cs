@@ -65,6 +65,14 @@ namespace GlorifiedBody.Destruction
                 yield return new WaitForSeconds(wait);
             }
             Dark();
+            // Round 290 (electricity): the torn wire crackles three to five times over a few seconds, quieter each time, then it is dead.
+            Vector3 at = lamp != null ? lamp.transform.position : transform.position;
+            int crackles = Random.Range(3, 6);
+            for (int i = 0; i < crackles; i++)
+            {
+                yield return new WaitForSeconds(Random.Range(0.6f, 2.2f));
+                GlorifiedBody.Audio.Sfx.Play(GlorifiedBody.Audio.Sfx.SparkCrackle, at, 0.7f * (1f - i / (float)crackles));
+            }
         }
 
         private void Dark()

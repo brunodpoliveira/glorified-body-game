@@ -33,6 +33,13 @@ namespace GlorifiedBody.Audio
         public const string GrenadeBounce = "grenade_bounce";
         public const string RocketLoop = "rocket_loop";
         public const string BurnLoop = "burn_loop";
+        // Round 290 (Bruno: "add the final sound effects: fire, water and the sprinklers, electricity"): the T50 picks of 3f and 3g,
+        // and the round 290 takes (production/tests/T50_sfx/README.md §10).
+        public const string FireAlarmBell = "fire_alarm", Sprinklers = "sprinkler_loop", ConsoleHum = "console_hum", SparkCrackle = "spark_crackle",
+            ShowerRun = "shower_run", LightBuzz = "light_buzz";
+        // The T50 picks of 3f and 3g that borrowed another event (T50 README §3f): their own keys now (phase 2 of round 290).
+        public const string RestraintCreak = "restraint_creak", CageFall = "cage_fall", GlassCrack = "glass_crack", GlassDoorOpen = "glass_door_open",
+            GlassDoorClose = "glass_door_close", SwitchLever = "switch_lever", TubeExtend = "tube_extend";
         public const string GasHiss = "gas_hiss";
         public const string UiMove = "ui_move";
         public const string UiConfirm = "ui_confirm";

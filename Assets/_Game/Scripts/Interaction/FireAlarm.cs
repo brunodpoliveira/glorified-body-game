@@ -42,11 +42,23 @@ namespace GlorifiedBody.Interaction
 
         private void OnFlag(string _) => Show();
 
+        private AudioSource bell, sprinklers, burn;
+
         private void Show()
         {
             bool on = StoryFlags.Has(flag);
             if (lamps != null) lamps.SetActive(on);
             if (flames != null && !on) flames.SetActive(false);
+            // Round 290: the bell and the sprinklers (DEMO_PLAN §3.5 rule 4) run while the alarm rings; the flames crackle while they burn.
+            Keep(ref bell, on, Sfx.FireAlarmBell, gameObject, 0.6f);
+            Keep(ref sprinklers, on, Sfx.Sprinklers, gameObject, 0.75f);
+            Keep(ref burn, flames != null && flames.activeInHierarchy, Sfx.BurnLoop, flames, 0.6f);
+        }
+
+        private static void Keep(ref AudioSource loop, bool wanted, string key, GameObject host, float volume)
+        {
+            if (wanted && loop == null && host != null) loop = Sfx.Loop(key, host, volume);
+            else if (!wanted && loop != null) { Destroy(loop); loop = null; }
         }
 
         public int PaSaid { get; private set; }
@@ -78,7 +90,7 @@ namespace GlorifiedBody.Interaction
             LastCause = cause;
             if (flames != null && cause.Contains("Drape")) flames.SetActive(true);
             StoryFlags.Raise(flag);
-            Sfx.Play(Sfx.Fire, transform.position + Vector3.up * 1.5f, 0.9f);
+            Show(); // the bell, the sprinklers and the flames (round 290: the bell was the flame sound, a placeholder)
             if (paLines.Length > 0) StartCoroutine(Call());
             RunTelemetry.Event("fire_alarm", $"{name}:{cause}");
         }
