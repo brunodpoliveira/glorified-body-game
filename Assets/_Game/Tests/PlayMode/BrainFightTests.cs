@@ -308,7 +308,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return Enter(Middle);
             yield return WaitUntil(() => music.State == GlorifiedBody.Audio.MusicState.Score, 2f);
             Assert.AreEqual(GlorifiedBody.Audio.MusicState.Score, music.State, "its own track at once");
-            Assert.AreEqual("boss", music.CurrentClip != null ? music.CurrentClip.name : "", "the boss track (placeholder)");
+            Assert.AreEqual("brain_fight", music.CurrentClip != null ? music.CurrentClip.name : "", "the boss track (T58 take A, round 336)");
             Assert.IsTrue(GlorifiedBody.Audio.TapePlayer.InFight, "it counts as a fight: a tape waits");
             powers.Select(PowerKind.Blast);
             powers.FireAt(powers.Selected, 1f, fight.nodes[0].GetComponent<LockOnTargetable>());

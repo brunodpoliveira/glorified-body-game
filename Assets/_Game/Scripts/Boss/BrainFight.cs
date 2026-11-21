@@ -68,9 +68,19 @@ namespace GlorifiedBody.Boss
         public float reachSeconds = 0.5f;
         public float pinSeconds = 2f;
 
-        [Tooltip("Its own track, from the first frame of the fight to its death (Bruno, 2026-11-08). Empty: the placeholder.")]
+        [Tooltip("Its own track, from the first frame of the fight to its death (Bruno, 2026-11-08). Empty: the T58 track, else the placeholder.")]
         public AudioClip music;
+        /// <summary>T58 take A (round 336): 120 BPM, Bruno's anvil once a second (tools/brain_music_import.sh).</summary>
+        public const string TrackMusic = "Audio/Music/_boss/brain_fight";
         public const string PlaceholderMusic = "Audio/Music/_placeholder/boss";
+
+        /// <summary>The clip the fight plays: the field, else the T58 track, else the placeholder.</summary>
+        public AudioClip Track()
+        {
+            if (music != null) return music;
+            AudioClip clip = Resources.Load<AudioClip>(TrackMusic);
+            return clip != null ? clip : Resources.Load<AudioClip>(PlaceholderMusic);
+        }
 
         public string deathLine = "I was meant to be beautiful.";
         public const string KillerId = "brain";
@@ -168,7 +178,7 @@ namespace GlorifiedBody.Boss
             ResetAim(); // it starts unlocked, far from her
             // Its own track at once, for the whole fight (Bruno, 2026-11-08: "there should be an unique song playing as soon as
             // the fight starts"); the room's explore and combat tracks wait. It counts as a fight: a tape waits.
-            GlorifiedBody.Audio.MusicDirector.Score(music != null ? music : Resources.Load<AudioClip>(PlaceholderMusic), fight: true);
+            GlorifiedBody.Audio.MusicDirector.Score(Track(), fight: true);
             RunTelemetry.Event("brain_fight", "begin");
         }
 
