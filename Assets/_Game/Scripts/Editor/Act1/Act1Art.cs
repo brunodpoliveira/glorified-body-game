@@ -201,8 +201,9 @@ namespace GlorifiedBody.Editor.Act1
                     return new Look { Wall = "concrete_block", Floor = "steel_grating", Ceiling = "panel_concrete", WallTint = new Color(0.66f, 0.66f, 0.66f), Intensity = 10f };
                 case "U1": // sector C: bare dark block (N3), raw screed (N4), cast concrete panels (R7); the work lights warm
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Light = new Color(1f, 0.93f, 0.8f), Intensity = 10f, Spacing = 4.5f };
-                case "B1": // the brain sector: brain flesh (N18, 3 m to a tile); the floor and ceiling STAND-INS brain flesh too
-                    return new Look { Wall = "brain_flesh", Floor = "brain_flesh", Ceiling = "brain_flesh", FloorTint = new Color(0.7f, 0.62f, 0.62f), CeilingTint = new Color(0.6f, 0.52f, 0.52f), Light = new Color(1f, 0.9f, 0.86f), Intensity = 10f, Spacing = 5f };
+                case "B1": // the brain sector (rounds 301 and 321): the growth (Act1Growth) fills the room; the shell behind it is the old concrete room,
+                           // seen only where the growth leaves a hole (bare block N3, screed N4, cast concrete panels R7, as the Blender model's old room)
+                    return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.75f, 0.75f, 0.74f), CeilingTint = new Color(0.7f, 0.7f, 0.7f), Light = new Color(1f, 0.9f, 0.86f), Intensity = 10f, Spacing = 5f };
                 case "B2": // the builders' door: bare block (N3, PROPOSED); the floor STAND-IN screed, the ceiling STAND-IN cast concrete
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Intensity = 10f };
                 case "X1": // the car park: asphalt (R8); the walls STAND-IN cast concrete, the open roof STAND-IN black panel (the night)

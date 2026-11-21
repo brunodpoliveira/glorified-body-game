@@ -70,6 +70,8 @@ namespace GlorifiedBody.Automation
                         }
                         // The camera zones are trigger boxes on the same layer: both queries ignore triggers.
                         int solid = targetsOcclude ? roomLayers | LayerMask.GetMask("Enemy") : roomLayers;
+                        // A raised floor over the room's floor (round 303: the growth of B1): the point stands on top of it.
+                        p = GlorifiedBody.Rooms.RaisedFloor.Lift(p, roomLayers);
                         // A point she can stand on: her controller is 0.3 m wide each side (2026-11-16: a point 0.2 m from a G18
                         // column was in the check, and no camera of that aisle sees past the column; she cannot stand there).
                         // The room builders keep 0.2 m: their cameras frame a little more than this check asks.

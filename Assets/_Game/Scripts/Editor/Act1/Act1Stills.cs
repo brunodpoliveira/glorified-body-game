@@ -57,7 +57,22 @@ namespace GlorifiedBody.Editor.Act1
         private static Vector3 Ring(float angle, float r, float y) { float a = angle * Mathf.Deg2Rad; return new Vector3(Act1Details.ColdCentre.x + r * Mathf.Cos(a), y, Act1Details.ColdCentre.y + r * Mathf.Sin(a)); }
 
         /// <summary>The brain sector B1 (round 295 review: the sheet showed one flat mauve field): each camera, Lucy in the middle of the floor.</summary>
-        public static void B1() => Room("B1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
+        /// Round 321: the growth; the eye also at its full turn each way (DemoRoom.EyeYaw), and two low views over the raised floor.
+        public static void B1()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            FixedCamera eye = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(c => c.name == "Cam_B1_eye");
+            GlorifiedBody.Rooms.Room room = eye.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+            Vector3 e = eye.transform.position, f = eye.transform.forward, c = new Vector3(room.Centre.x, room.BaseY, room.Centre.z);
+            float yaw = eye.followMaxYaw;
+            Room("B1", new (string, Vector3, Vector3, float)[]
+            {
+                ($"free_eye_left{yaw:0}", e, e + Quaternion.AngleAxis(-yaw, Vector3.up) * f, eye.fieldOfView),
+                ($"free_eye_right{yaw:0}", e, e + Quaternion.AngleAxis(yaw, Vector3.up) * f, eye.fieldOfView),
+                ("free_floor_low_north", c + new Vector3(0f, 1.6f, -4.5f), c + new Vector3(0f, 0.4f, 4f), 70f),
+                ("free_floor_low_west", c + new Vector3(6.5f, 1.6f, 0f), c + new Vector3(-6f, 0.6f, 0f), 70f),
+            }, lucyInRoom: true);
+        }
 
         /// <summary>Sector C U1 (round 295 review: the rack moved off the lenses of two cell cameras): each camera, Lucy in the middle.</summary>
         public static void U1() => Room("U1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
@@ -95,7 +110,7 @@ namespace GlorifiedBody.Editor.Act1
             GlorifiedBody.Rooms.Room room = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == id);
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))
             {
-                if (lucyInRoom) p.transform.position = new Vector3(room.Centre.x, room.BaseY, room.Centre.z);
+                if (lucyInRoom) p.transform.position = GlorifiedBody.Rooms.RaisedFloor.Lift(new Vector3(room.Centre.x, room.BaseY, room.Centre.z), 1 << LayerMask.NameToLayer("Default")); // on a raised floor (B1)
                 else p.SetActive(false);
             }
             // What the camera sees in front of it (round 295: the B1 review): the first collider and renderer on its middle ray.
@@ -110,6 +125,15 @@ namespace GlorifiedBody.Editor.Act1
                         .Select(x => (x, d: x.bounds.IntersectRay(ray, out float dd) ? dd : -1f)).Where(t => t.d >= 0f && t.d < 40f).OrderBy(t => t.d).Take(8).Select(t => t.x))
                         Debug.Log($"[Act1Stills] on the ray of {fc.name}: {rr.name} ({rr.GetType().Name}) {rr.sharedMaterial?.name} {rr.sharedMaterial?.shader?.name} shadows {rr.shadowCastingMode} layer {rr.renderingLayerMask}");
                 }
+            // Only the lights of the room and the rooms next to it (as Act1World.BakeProbes): a frame that sees the lamps of both floors breaks
+            // URP's light clusters ("sub array range 0-31") and comes out black (round 321: three of the ten B1 stills).
+            var near = new System.Collections.Generic.HashSet<string> { id };
+            if (room.neighbours != null) near.UnionWith(room.neighbours);
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                if (lr != null && !near.Contains(lr.id)) l.enabled = false;
+            }
             int n = 0;
             foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.name))
             { Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView); n++; }

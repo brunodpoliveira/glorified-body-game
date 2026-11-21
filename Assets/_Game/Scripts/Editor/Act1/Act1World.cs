@@ -142,6 +142,7 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     Act1Art.DressRooms(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
                     Act1Lower.Build(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
+                    Act1Growth.Build(lower); // rounds 301 and 321: the growth of B1, before the camera passes (its flesh is in their frames)
                     Act1Words.Build(lower); // sweep items 9 and 10: the signs and logs with no code, the Machina cabinet in R1
                     Act1Trap.PlanPhase(lower); // sweep item 3: the fuse room G16 and the fuse door of G3
                     Physics.SyncTransforms();

@@ -282,7 +282,7 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Cameras] {s.Id}: the round room, {sectors} cameras round the ring, all looking the same way round (round 294); the entry in sector {entrySector}, {zones} zone boxes");
         }
 
-        private static void ShotPointFor(FixedCamera fc, GameObject owner)
+        internal static void ShotPointFor(FixedCamera fc, GameObject owner)
         {
             var shot = new GameObject("ShotPoint_" + fc.cameraName);
             shot.transform.SetParent(owner.transform, false);
@@ -1163,6 +1163,7 @@ namespace GlorifiedBody.Editor.Act1
                             if (!fb.Raycast(new Ray(p + Vector3.up * 0.5f, Vector3.down), out RaycastHit top, 20f)) continue;
                             p.y = top.point.y;
                         }
+                        p = RaisedFloor.Lift(p, solid); // a raised floor over the room's floor (round 303: the growth of B1), as CameraCoverage.Check
                         if (Physics.CheckBox(p + Vector3.up * 0.9f, new Vector3(CameraCoverage.PlayerRadius, 0.8f, CameraCoverage.PlayerRadius), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
                         pts.Add(p);
                     }

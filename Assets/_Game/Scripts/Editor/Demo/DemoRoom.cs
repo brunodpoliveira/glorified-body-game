@@ -467,6 +467,13 @@ namespace GlorifiedBody.Editor.Demo
         public static readonly HashSet<string> ForegroundShots = new HashSet<string> { "Cam_G4_candles", "Cam_W14_low", "Cam_G3_wall", "Cam_W9_lamp", "Cam_G10_cake" };
         public const float ForegroundLimit = 0.6f;
 
+        /// <summary>
+        /// The brain's eye of B1 (rounds 301 and 321, PROPOSED): it turns to her, up to EyeYaw degrees from its rest, and at the full turn
+        /// the growth of the south wall fills about a third of its frame. Its limit is EyeLimit, on every frame it turns to.
+        /// </summary>
+        public static readonly HashSet<string> EyeShots = new HashSet<string> { "Cam_B1_eye" };
+        public const float EyeLimit = 0.35f, EyeYaw = 80f;
+
         /// <summary>The frame rule's limit for a camera of the room (camera name optional): a foreground shot, a small room, else FrameRuleLimit.</summary>
         public static float LimitOf(string roomId, string cameraName = null) => LimitOf(RoomOf(roomId), roomId, cameraName);
 
@@ -475,6 +482,7 @@ namespace GlorifiedBody.Editor.Demo
         private static float LimitOf(GlorifiedBody.Rooms.Room room, string roomId, string cameraName)
         {
             if (cameraName != null && ForegroundShots.Contains(cameraName)) return ForegroundLimit;
+            if (cameraName != null && EyeShots.Contains(cameraName)) return EyeLimit;
             return IsSmall(room, roomId) ? SmallRoomLimit : FrameRuleLimit;
         }
 
@@ -682,7 +690,7 @@ namespace GlorifiedBody.Editor.Demo
                 for (float z = s.Z0 + 0.45f; z <= s.Z1 - 0.45f; z += 0.5f)
                 {
                     if (x < cell.xMin - 0.3f || x > cell.xMax + 0.3f || z < cell.yMin - 0.3f || z > cell.yMax + 0.3f) continue;
-                    var p = new Vector3(x, 0f, z);
+                    var p = GlorifiedBody.Rooms.RaisedFloor.Lift(new Vector3(x, 0f, z) + o, solid) - o; // on a raised floor (round 303: the growth of B1)
                     if (Physics.CheckBox(p + o + Vector3.up * 0.9f, new Vector3(0.2f, 0.8f, 0.2f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
                     points.Add(p);
                 }

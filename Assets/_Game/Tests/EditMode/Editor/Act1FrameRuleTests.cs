@@ -22,7 +22,8 @@ namespace GlorifiedBody.Tests.EditMode
         /// the near plane; a standing face nearer than 2.5 m; a standing face nearer than 4 m that the ray grazes (a side wall seen along its length); a standing face nearer
         /// than 5 m that stands free in the room (a column, a rack, a stall wall) or is a prop off the walls (a plastic sheet, a planter).
         /// Under DemoRoom.FrameRuleLimit, 15 % of the frame (PROPOSED; 20 % let a wall at 2 to 3 m through); a small room (DemoRoom.IsSmall) 35 %, a
-        /// foreground shot (DemoRoom.ForegroundShots) 60 % (round 300, step 5, PROPOSED). Glass and the mirror's double do not count. The brain's eye turns (CANON) and is skipped.
+        /// foreground shot (DemoRoom.ForegroundShots) 60 % (round 300, step 5, PROPOSED). Glass and the mirror's double do not count. The brain's eye turns (CANON):
+        /// each frame it turns to (to her feet at each floor point of its zones, FollowFrames) is under its own limit, 35 % (DemoRoom.EyeLimit, round 321, PROPOSED).
         /// </summary>
         [Test]
         public void TheFrameRule_NoNearWallOrThingFillsAnyFrame()
@@ -39,13 +40,30 @@ namespace GlorifiedBody.Tests.EditMode
                 foreach (FixedCamera cam in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
                 {
                     Room own = cam.GetComponentInParent<Room>(true);
-                    if (own == null || cam.followPlayerYaw) continue;
+                    if (own == null) continue;
                     n++;
                     float floorY = own.id == "S1" ? float.NaN : own.BaseY; // the stair: its ramp and landing are floor at any height
                     Transform t = cam.transform;
+                    float limit = GlorifiedBody.Editor.Demo.DemoRoom.LimitOf(own, cam.name);
+                    if (cam.followPlayerYaw)
+                    {
+                        // The brain's eye: every frame it turns to, the worst of them.
+                        List<Quaternion> turns = FollowFrames(cam, own, solid);
+                        float eyeWorst = 0f;
+                        Quaternion at = t.rotation;
+                        foreach (Quaternion q in turns)
+                        {
+                            float f = CameraCoverage.FrameFill(t.position, q, cam.fieldOfView, solid, CameraCoverage.WallNear, floorY, own);
+                            if (f > eyeWorst) { eyeWorst = f; at = q; }
+                        }
+                        worst = Mathf.Max(worst, eyeWorst);
+                        float turned = Quaternion.Angle(t.rotation, at);
+                        Debug.Log($"[Act1FrameRuleTests] {cam.name} ({own.id}): it turns up to {cam.followMaxYaw:0} degrees, {turns.Count} frames, the worst fill {eyeWorst:P0} at {turned:0} degrees from its rest, the limit of the eye {limit:P0}");
+                        if (eyeWorst >= limit) failures.Add($"{cam.name} ({own.id}): turned {turned:0} degrees, a near wall or thing fills {eyeWorst:P0} of the frame (limit {limit:P0})");
+                        continue;
+                    }
                     float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, floorY, own);
                     worst = Mathf.Max(worst, fill);
-                    float limit = GlorifiedBody.Editor.Demo.DemoRoom.LimitOf(own, cam.name);
                     if (limit > GlorifiedBody.Editor.Demo.DemoRoom.FrameRuleLimit) Debug.Log($"[Act1FrameRuleTests] {cam.name} ({own.id}): fill {fill:P0}, the limit of {(limit == GlorifiedBody.Editor.Demo.DemoRoom.SmallRoomLimit ? "a small room" : "a foreground shot")} {limit:P0}");
                     if (fill >= limit) failures.Add($"{cam.name} ({own.id}): a near wall or thing fills {fill:P0} of the frame (limit {limit:P0})");
                 }
@@ -55,6 +73,31 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.Greater(proxies, 1000, "the sight proxies of the scene's meshes");
             Assert.Greater(n, 200, "the cameras of the whole level");
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// The frames of a camera that turns to her (FixedCameraDirector: toward her feet, at most followMaxYaw degrees from its rest): its
+        /// rest, and its turn to each floor point of its room (0.5 m grid, on a raised floor where there is one) whose zone gives it the shot.
+        /// </summary>
+        private static List<Quaternion> FollowFrames(FixedCamera cam, Room own, int solid)
+        {
+            var turns = new List<Quaternion> { cam.transform.rotation };
+            CameraZone[] zones = Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None);
+            Vector3 o = own.transform.position;
+            for (float x = own.rect.x + 0.45f; x <= own.rect.z - 0.45f; x += 0.5f)
+                for (float z = own.rect.y + 0.45f; z <= own.rect.w - 0.45f; z += 0.5f)
+                {
+                    Vector3 p = RaisedFloor.Lift(new Vector3(o.x + x, o.y, o.z + z), solid);
+                    if (Physics.CheckBox(p + Vector3.up * 0.9f, new Vector3(CameraCoverage.PlayerRadius, 0.8f, CameraCoverage.PlayerRadius), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
+                    CameraZone best = null;
+                    foreach (CameraZone zone in zones)
+                    {
+                        if (zone.fixedCamera == null || !zone.Contains(p + Vector3.up)) continue;
+                        if (best == null || zone.priority >= best.priority) best = zone;
+                    }
+                    if (best != null && best.fixedCamera == cam) turns.Add(CameraCoverage.TurnedTo(cam, p));
+                }
+            return turns;
         }
     }
 }
