@@ -278,6 +278,10 @@ namespace GlorifiedBody.Enemy
         public event System.Action<bool> OnMelee;
         /// <summary>The muzzle of a gun model (EnemyGun). Without one, a point in front of the chest.</summary>
         public Transform MuzzleOverride { get; set; }
+        /// <summary>The laser box of a gun model (the T57 pod gun's "laser" point, EnemyGun). Without one, the laser starts at the muzzle.</summary>
+        public Transform LaserOverride { get; set; }
+        /// <summary>Where the telegraph laser starts (sweep item 11: the pod gun's laser box, not its muzzle).</summary>
+        public Vector3 LaserStart => LaserOverride != null ? LaserOverride.position : Muzzle;
         /// <summary>
         /// Suppression (Bruno, 2026-11-06, DEMO_PLAN §13.6): the place to fire at, while she hides. Null: the gun hunts her as
         /// usual. It takes no slot of the difficulty: the slots count the guns on her, and this one points at a place. The
@@ -548,7 +552,7 @@ namespace GlorifiedBody.Enemy
                 return;
             }
             if (!laser.enabled) return;
-            laser.SetPosition(0, Muzzle);
+            laser.SetPosition(0, LaserStart);
             laser.SetPosition(1, aimPoint);
             if (CurrentAttack == Attack.Sweep)
             {

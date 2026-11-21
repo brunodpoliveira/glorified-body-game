@@ -69,6 +69,12 @@ namespace GlorifiedBody.Tests.PlayMode
             DummyShooter guns = armour.GetComponent<DummyShooter>();
             Assert.AreEqual(DummyShooter.Weapon.ArmourGuns, guns.WeaponKind, "the autofire archetype, no grenades and no rockets");
             Assert.AreEqual("power_armour_guns", guns.EnemyId, "its killer id: the death screen power_armour_guns");
+            // Sweep item 11: the telegraph laser starts at the pod gun's laser box (its "laser" point), not at the muzzle.
+            Assert.IsNotNull(guns.LaserOverride, "the pod gun's laser box");
+            Assert.AreEqual("laser", guns.LaserOverride.name);
+            Assert.AreEqual(guns.LaserOverride.position, guns.LaserStart, "the laser starts at the laser box");
+            Assert.Greater(Vector3.Distance(guns.LaserStart, guns.Muzzle), 0.02f, "the laser box is not the muzzle");
+            Debug.Log($"[DiningHallTests] the pod gun: the laser box {guns.LaserStart}, the muzzle {guns.Muzzle}, {Vector3.Distance(guns.LaserStart, guns.Muzzle):0.000} m apart");
             Vector3 door = new Vector3(50f, 0f, 12.9f); // the lodge door (DemoDining.LodgeDoor; the hall is 24 x 13 m since 2026-11-15)
             float fromDoor = Vector3.Distance(Flat(armour.transform.position), Flat(Room.Of("G18").transform.position + door));
             Assert.Less(fromDoor, 2.5f, "it steps out of the lodge door");

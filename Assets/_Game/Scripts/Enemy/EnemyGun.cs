@@ -154,6 +154,7 @@ namespace GlorifiedBody.Enemy
             }
             if (muzzle != null) shooter.MuzzleOverride = muzzle;
             if (gun != null) barrels = FindBarrels(gun);
+            if (gun != null) { Transform laserBox = FindDeep(gun, "laser"); if (laserBox != null) shooter.LaserOverride = laserBox; } // the T57 pod gun (sweep item 11)
             if (flashLight != null) flashLight.enabled = false;
             // One flash for each shot: the vendor rifle's first flash loops (its own script stopped it), so it
             // stayed on after the first burst (Bruno, 2026-10-24).
@@ -1097,6 +1098,9 @@ namespace GlorifiedBody.Enemy
             return found.ToArray();
         }
 
+        /// <summary>The clip set of the last shot (null: none, as the pod gun). The tests read it.</summary>
+        public AudioClip[] LastShotSet { get; private set; }
+
         private void OnFired(Vector3 origin, Vector3 direction)
         {
             Shots++;
@@ -1120,11 +1124,13 @@ namespace GlorifiedBody.Enemy
             }
             ShotEffects fx = ShotEffects.Load();
             AudioClip[] set = fx == null ? null
-                : shooter.CurrentAttack == DummyShooter.Attack.Rocket && fx.rocketFireClips != null && fx.rocketFireClips.Length > 0 ? fx.rocketFireClips
-                : DummyShooter.IsLobbed(shooter.CurrentAttack) && fx.launcherFireClips != null && fx.launcherFireClips.Length > 0 ? fx.launcherFireClips
+                : shooter.CurrentAttack == DummyShooter.Attack.Rocket && fx.rocketFireClips != null && fx.rocketFireClips.Length > 0 ? ShotEffects.ForRoom(fx.rocketFireClips, fx.hallRocketFireClips, transform.position)
+                : DummyShooter.IsLobbed(shooter.CurrentAttack) && fx.launcherFireClips != null && fx.launcherFireClips.Length > 0 ? ShotEffects.ForRoom(fx.launcherFireClips, fx.hallLauncherFireClips, transform.position)
                 : shooter.WeaponKind == DummyShooter.Weapon.ArmourGuns ? null // the pod gun buzzes instead (PodBuzz, round 274 item 7)
-                : shooter.WeaponKind == DummyShooter.Weapon.Rifle && fx.rifleFireClips != null && fx.rifleFireClips.Length > 0 ? fx.rifleFireClips
-                : fx.fireClips;
+                : shooter.WeaponKind == DummyShooter.Weapon.Rifle && fx.rifleFireClips != null && fx.rifleFireClips.Length > 0 ? ShotEffects.ForRoom(fx.rifleFireClips, fx.hallRifleFireClips, transform.position)
+                : ShotEffects.ForRoom(fx.fireClips, fx.hallFireClips, transform.position); // the hall set in a hall room (sweep item 13)
+            LastShotSet = set;
+            if (set != null && fx != null) ShotEffects.LastWasHall = set == fx.hallFireClips || set == fx.hallRifleFireClips || set == fx.hallLauncherFireClips || set == fx.hallRocketFireClips;
             if (source != null && set != null && set.Length > 0)
             {
                 AudioClip clip = set[Random.Range(0, set.Length)];
@@ -1145,7 +1151,7 @@ namespace GlorifiedBody.Enemy
             bool shieldUp = shield != null && shield.IsUp;
             if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp) animator.SetTrigger(WeakAttackId);
             ShotEffects fx = ShotEffects.Load();
-            if (fx != null) ShotEffects.PlayAt(hit ? fx.meleeHitClips : fx.meleeSwingClips, transform.position + Vector3.up * 1.2f);
+            if (fx != null) ShotEffects.PlayAt(hit ? ShotEffects.ForRoom(fx.meleeHitClips, fx.hallMeleeHitClips, transform.position) : fx.meleeSwingClips, transform.position + Vector3.up * 1.2f);
         }
     }
 }

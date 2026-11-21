@@ -32,6 +32,9 @@ namespace GlorifiedBody.Enemy
         /// <summary>The lines of this figure (a test counts one speaker: the whole count takes the others too).</summary>
         public int Said { get; private set; }
 
+        /// <summary>A line she hears (in her room or next door): the speaker and the words.</summary>
+        public static event System.Action<GameObject, string> Spoken;
+
         public static int CountOf(GameObject who) => who != null && who.TryGetComponent(out Bark bark) ? bark.Said : 0;
 
         private struct Voicing
@@ -95,6 +98,7 @@ namespace GlorifiedBody.Enemy
             bark.Said++;
             Count++;
             if (!heard) return true; // the old rule: nobody hears it, nothing shows, it takes no place
+            Spoken?.Invoke(who, line); // she hears it (GhostName: the first "Ghost" turns her head)
             int own = Find(who);
             if (own >= 0) Cut(own, false);
             if (forced)

@@ -86,3 +86,19 @@ MonoBehaviour:
   rocketMaterial: {fileID: 2100000, guid: 6e28447ba2c689044ad64c578428b199, type: 2}
   rocketMeshRotation: {x: -0, y: -0, z: -0, w: 1}
   rocketMeshScale: 1.0602127
+  hallFireClips:
+  - {fileID: 8300000, guid: 2f78f487d5dff22499285125b7b9112f, type: 3}
+  - {fileID: 8300000, guid: cd2e566f85c2d9bc8bc70653c23f4db4, type: 3}
+  hallRifleFireClips:
+  - {fileID: 8300000, guid: 88b8e72937a83a0b3a5a0168e1b61ba6, type: 3}
+  - {fileID: 8300000, guid: b0f85fc04fc69a0afbef193a8c899924, type: 3}
+  hallLauncherFireClips:
+  - {fileID: 8300000, guid: 55f111598e40e51fdb2727171b26dbd3, type: 3}
+  - {fileID: 8300000, guid: 4e93b4021400331208f7033cdb52e451, type: 3}
+  hallRocketFireClips:
+  - {fileID: 8300000, guid: 74ac4b2e924d19902a3bdd529803c0ba, type: 3}
+  - {fileID: 8300000, guid: d513eafed1089186f9a6590ac7e87da6, type: 3}
+  hallMeleeHitClips:
+  - {fileID: 8300000, guid: 9eab3bc663e8b35dea727b598ab90b1f, type: 3}
+  - {fileID: 8300000, guid: 5831520098766690c9db6c5275f0ed05, type: 3}
+  hallExplosionClip: {fileID: 8300000, guid: 7767cea3e608d4f7fbf004a4a3ee128f, type: 3}

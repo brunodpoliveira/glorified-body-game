@@ -24,6 +24,24 @@ namespace GlorifiedBody.Rooms
         public string[] neighbours = new string[0];
         [Tooltip("Its walls are invisible on purpose (the Hold's tube over the dark hall): a camera of the room sees out, and the gap check (RoomSight) skips it.")]
         public bool open;
+        [Tooltip("A big hard room: the guns play the hall set (T50, Weapons/Hall). HallRooms sets it by id too.")]
+        public bool hall;
+
+        /// <summary>
+        /// The room flag of the hall set (T50 README §9, sweep item 13): the Dining Hall G18 and the concourse G2 (its foyer is part of
+        /// G2, CANON round 92). A shot, a strike or a blast in such a room plays the hall set of ShotEffects.
+        /// </summary>
+        public static readonly HashSet<string> HallRooms = new HashSet<string> { "G18", "G2" };
+
+        /// <summary>The guns play the hall set here (the flag, or the id in HallRooms).</summary>
+        public bool IsHall => hall || HallRooms.Contains(id);
+
+        /// <summary>The point is in a hall room (no rooms in the scene: no).</summary>
+        public static bool InHall(Vector3 p)
+        {
+            Room r = Any ? At(p) : null;
+            return r != null && r.IsHall;
+        }
 
         /// <summary>A way out of the room: the middle of its doorway on the floor (local to the root), the way out, its width.</summary>
         [System.Serializable]

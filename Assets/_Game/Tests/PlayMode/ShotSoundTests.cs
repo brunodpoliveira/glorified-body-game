@@ -96,6 +96,50 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual("explosion_1", fx.explosionClip.name, "the explosion");
         }
 
+        /// <summary>
+        /// Sweep item 13 (T50 README §9): a room flag picks the hall set (Weapons/Hall) in the Dining Hall G18 and the concourse G2 (its
+        /// foyer, CANON round 92). Outside a hall room the normal set plays.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheHallSet_PlaysInAHallRoom_TheNormalSetElsewhere()
+        {
+            ShotEffects fx = ShotEffects.Load();
+            AssertFamily("hall pistol", fx.hallFireClips, "pistol_shot_");
+            AssertFamily("hall rifle", fx.hallRifleFireClips, "rifle_shot_");
+            AssertFamily("hall launcher", fx.hallLauncherFireClips, "launcher_shot_");
+            AssertFamily("hall rocket", fx.hallRocketFireClips, "rocket_shot_");
+            AssertFamily("hall melee hit", fx.hallMeleeHitClips, "melee_hit_");
+            Assert.IsNotNull(fx.hallExplosionClip, "the hall explosion");
+            Assert.IsTrue(fx.hallFireClips.All(c => !fx.fireClips.Contains(c)), "the hall clips are their own files (Weapons/Hall)");
+            Assert.IsTrue(GlorifiedBody.Rooms.Room.HallRooms.SetEquals(new[] { "G18", "G2" }), "the hall rooms: G18 and G2");
+            var hall = new GameObject("Test_G18").AddComponent<GlorifiedBody.Rooms.Room>();
+            hall.id = "G18";
+            hall.rect = new Vector4(0f, 0f, 10f, 10f);
+            hall.height = 6f;
+            hall.transform.position = Point + new Vector3(0f, -0.5f, 0f);
+            var side = new GameObject("Test_G19").AddComponent<GlorifiedBody.Rooms.Room>();
+            side.id = "G19";
+            side.rect = new Vector4(0f, 0f, 10f, 10f);
+            side.height = 4f;
+            side.transform.position = Point + new Vector3(20f, -0.5f, 0f);
+            yield return null;
+            try
+            {
+                Vector3 inHall = Point + new Vector3(5f, 0f, 5f), outside = Point + new Vector3(25f, 0f, 5f);
+                Assert.AreSame(fx.hallFireClips, ShotEffects.ForRoom(fx.fireClips, fx.hallFireClips, inHall), "a shot in G18 plays the hall set");
+                Assert.AreSame(fx.fireClips, ShotEffects.ForRoom(fx.fireClips, fx.hallFireClips, outside), "a shot in G19 plays the normal set");
+                ShotEffects.Explosion(inHall);
+                Assert.IsTrue(ShotEffects.LastWasHall, "a blast in G18 plays the hall explosion");
+                ShotEffects.Explosion(outside);
+                Assert.IsFalse(ShotEffects.LastWasHall, "a blast in G19 plays the normal explosion");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(hall.gameObject);
+                UnityEngine.Object.Destroy(side.gameObject);
+            }
+        }
+
         private static void AssertFamily(string gun, AudioClip[] clips, string prefix)
         {
             string names = clips == null ? "none" : string.Join(", ", clips.Select(c => c != null ? c.name : "null"));

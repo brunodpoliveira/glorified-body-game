@@ -50,6 +50,21 @@ namespace GlorifiedBody.Enemy
         public Quaternion rocketMeshRotation = Quaternion.identity;
         [Min(0.01f)] public float rocketMeshScale = 1f;
 
+        [Header("The hall set (T50, Weapons/Hall): in a big hard room (Room.IsHall: G18, G2)")]
+        public AudioClip[] hallFireClips;
+        public AudioClip[] hallRifleFireClips;
+        public AudioClip[] hallLauncherFireClips;
+        public AudioClip[] hallRocketFireClips;
+        public AudioClip[] hallMeleeHitClips;
+        public AudioClip hallExplosionClip;
+
+        /// <summary>The hall clips when the point is in a hall room and the hall set has clips, else the normal clips.</summary>
+        public static AudioClip[] ForRoom(AudioClip[] normal, AudioClip[] hall, Vector3 at) =>
+            hall != null && hall.Length > 0 && GlorifiedBody.Rooms.Room.InHall(at) ? hall : normal;
+
+        /// <summary>The last set the guns picked was the hall set (the tests).</summary>
+        public static bool LastWasHall { get; set; }
+
         private static ShotEffects cached;
         private static bool loaded;
 
@@ -143,7 +158,9 @@ namespace GlorifiedBody.Enemy
                 GameObject boom = SpawnSilent(fx.explosionPrefab, point + Vector3.up * 0.1f, Quaternion.identity);
                 Destroy(boom, fx.explosionLifetime);
             }
-            if (fx.explosionClip != null) PlayAt(fx.explosionClip, point, 1f, GlorifiedBody.Audio.GameAudio.LoudMinDistance);
+            AudioClip boomClip = fx.hallExplosionClip != null && GlorifiedBody.Rooms.Room.InHall(point) ? fx.hallExplosionClip : fx.explosionClip;
+            LastWasHall = boomClip != null && boomClip == fx.hallExplosionClip;
+            if (boomClip != null) PlayAt(boomClip, point, 1f, GlorifiedBody.Audio.GameAudio.LoudMinDistance);
         }
 
         /// <summary>
