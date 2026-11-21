@@ -217,6 +217,67 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(0.5f);
         }
 
+        /// <summary>
+        /// The Dining Hall's armour (power_armour_guns, round 275: the right hand on the pod gun's pistol grip, the left round its upright
+        /// fore grip; Bruno, 2026-11-21: "Yes, test it"). In Armour_C's place, spawned as a room spawns it. The left hand leaves the fore
+        /// grip when the slap is armed, the gun neither fires nor shows its laser in the slap, and the hand is back on the fore grip by
+        /// the end of the recover.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheGunsArmour_TakesItsLeftHandOffTheForeGrip_AndPutsItBack()
+        {
+            var marker = new GameObject("Armour_Guns");
+            marker.SetActive(false);
+            marker.transform.SetPositionAndRotation(armour.transform.position, armour.transform.rotation);
+            marker.AddComponent<EnemySpawn>().kind = "power_armour_guns";
+            armour.gameObject.SetActive(false);
+            marker.SetActive(true);
+            yield return null;
+            GameObject spawned = GameObject.Find("Armour_Guns");
+            if (spawned == null) Assert.Ignore("no power_armour_guns prefab (InvectorEnemyFactory.BuildEnemyPrefabs)");
+            armour = spawned.GetComponent<SoldierBrain>();
+            arm = armour.GetComponent<EnemyGun>();
+            DummyShooter gun = armour.Gun;
+            Assert.AreEqual(DummyShooter.Weapon.ArmourGuns, gun.WeaponKind);
+            Assert.IsTrue(gun.Slaps, "the hall's armour slaps too");
+            Assert.IsNotNull(arm.ForeGrip, "the pod gun has a fore grip for the left hand");
+            yield return new WaitForSeconds(0.8f);
+            float rest = arm.LeftGripGap; // she is far: both hands on the gun
+            Assert.That(rest, Is.InRange(0f, 0.05f), "at rest the left hand is on the fore grip");
+            yield return StandInFront(1.6f);
+            Vector3 rightOnGun = arm.RightHandOnGun;
+            float rightDrift = 0f;
+            yield return WaitUntil(() => gun.HoldsSlot && gun.CurrentAttack == DummyShooter.Attack.Melee, 10f);
+            Assert.AreEqual(DummyShooter.Attack.Melee, gun.CurrentAttack, "close to her, the slap");
+            LineRenderer laser = armour.GetComponentsInChildren<LineRenderer>(true).FirstOrDefault(l => l.name == "Laser");
+            int rounds = gun.RoundsFired, strikes = gun.MeleeStrikes, laserFrames = 0;
+            float armedGap = float.MaxValue;
+            while (gun.MeleeStrikes == strikes)
+            {
+                yield return null;
+                if (arm.SlapArmed) armedGap = Mathf.Min(armedGap, arm.LeftGripGap);
+                if (laser != null && laser.enabled) laserFrames++;
+                rightDrift = Mathf.Max(rightDrift, Vector3.Distance(arm.Model.TransformPoint(rightOnGun), arm.Model.TransformPoint(arm.RightHandOnGun)));
+                if (!gun.HoldsSlot && gun.MeleeStrikes == strikes) break;
+            }
+            Assert.Greater(gun.MeleeStrikes, strikes, "the slap struck");
+            float swing = gun.SlapSwingStart, back = -1f;
+            const float due = DummyShooter.SlapStrikeSeconds + 0.25f + 0.35f; // the strike, the hold, the recover (EnemyGun)
+            while (Time.time - swing < due + 0.5f)
+            {
+                yield return null;
+                if (laser != null && laser.enabled && Time.time - swing < due) laserFrames++;
+                if (Time.time - swing < due) rightDrift = Mathf.Max(rightDrift, Vector3.Distance(arm.Model.TransformPoint(rightOnGun), arm.Model.TransformPoint(arm.RightHandOnGun)));
+                if (back < 0f && arm.SlapWeight <= 0f && arm.LeftGripGap >= 0f && arm.LeftGripGap < rest + 0.03f) back = Time.time - swing;
+            }
+            Debug.Log($"[SlapTests] the guns armour: the left wrist {rest:0.000} m from the fore grip at rest, {armedGap:0.00} m when armed, back {back:0.00} s after the strike (due {due:0.00}), laser frames {laserFrames}, rounds in the slap {gun.RoundsFired - rounds}, the right hand {rightDrift:0.000} m off its place on the gun at most");
+            Assert.Greater(armedGap, 0.2f, "armed: the left hand is off the fore grip");
+            Assert.That(back, Is.InRange(0f, due + 0.15f), "the left hand is back on the fore grip by the end of the recover");
+            Assert.AreEqual(0, laserFrames, "no laser in the slap");
+            Assert.Less(rightDrift, 0.08f, "the gun stays in the right hand through the slap");
+            Assert.AreEqual(rounds, gun.RoundsFired, "no round in the slap");
+        }
+
         private Vector3 LastSlapStart;
 
         /// <summary>The armour says the writer's row of the situation for his personality (round 311, Bruno's picks).</summary>

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using GlorifiedBody.Audio;
 using GlorifiedBody.Core;
 using GlorifiedBody.DebugTools;
 using GlorifiedBody.Enemy;
@@ -41,7 +42,11 @@ namespace GlorifiedBody.Automation
         private Transform focus;
         private Vector3 shotFrom, shotAt;
 
-        public static bool IsRequested => string.Equals(BotArgs.Bot, "slap", StringComparison.OrdinalIgnoreCase);
+        public static bool IsRequested => string.Equals(BotArgs.Bot, "slap", StringComparison.OrdinalIgnoreCase) || Guns;
+        /// <summary>The bot "slap_guns" (Bruno, 2026-11-21: "Yes, test it"): the Dining Hall's armour (power_armour_guns, the pod gun in
+        /// both hands) takes Armour_C's place.</summary>
+        private static string Prefix => Guns ? "guns_" : "";
+        public static bool Guns => string.Equals(BotArgs.Bot, "slap_guns", StringComparison.OrdinalIgnoreCase);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoStart()
@@ -93,6 +98,20 @@ namespace GlorifiedBody.Automation
             health.SetInvulnerable(true);
             SoldierBrain armour = GameObject.Find("Armour_C")?.GetComponent<SoldierBrain>();
             if (armour == null) { Record("armour_in_room", false, "no Armour_C (AiTestSetup.BuildAiTest)"); Finish(); yield break; }
+            if (Guns)
+            {
+                // The hall's armour in Armour_C's place, spawned as a room spawns it (EnemySpawn: the prefab, the voice, the pod buzz).
+                var marker = new GameObject("Armour_Guns");
+                marker.SetActive(false);
+                marker.transform.SetPositionAndRotation(armour.transform.position, armour.transform.rotation);
+                marker.AddComponent<EnemySpawn>().kind = "power_armour_guns";
+                armour.gameObject.SetActive(false);
+                marker.SetActive(true);
+                yield return null;
+                armour = GameObject.Find("Armour_Guns")?.GetComponent<SoldierBrain>();
+                if (armour == null) { Record("guns_armour_spawns", false, "no power_armour_guns prefab (InvectorEnemyFactory.BuildEnemyPrefabs)"); Finish(); yield break; }
+                yield return BotClock.Wait(0.8f);
+            }
             foreach (SoldierBrain b in FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None))
                 if (b != armour) b.gameObject.SetActive(false);
             DummyShooter gun = armour.Gun;
@@ -101,12 +120,15 @@ namespace GlorifiedBody.Automation
                 $"{gun.EnemyId}: damage {gun.MeleeDamage:0} range {gun.MeleeRange:0.0} reach {gun.MeleeReach:0.0} killer {gun.MeleeKillerId}");
 
             // 1. The slap she lives through.
+            SlapProbe probe = armour.gameObject.AddComponent<SlapProbe>();
+            probe.Begin();
             yield return StandInFront(armour, tank, lucy, 1.6f);
+            if (!gun.HoldsSlot) { yield return Shot("0_rest_hands_on_the_gun"); yield return CloseShot("0_rest_hands_on_the_gun", armour.transform); }
             t0 = BotClock.Now;
             while (!(gun.HoldsSlot && gun.CurrentAttack == DummyShooter.Attack.Melee) && BotClock.Now - t0 < 12f) yield return null;
             if (!gun.HoldsSlot) { Record("the_wind_up", false, "no melee aim in 12 s"); Finish(); yield break; }
             float aimAt = Time.time;
-            DevlogClip.Close("slap_lands", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f);
+            DevlogClip.Close(Prefix + "slap_lands", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f);
             health.SetInvulnerable(false);
             health.SetHealth(health.MaxHealth);
             float hp = health.CurrentHealth;
@@ -120,6 +142,7 @@ namespace GlorifiedBody.Automation
                 {
                     cockShot = true;
                     yield return Shot("1_wind_up");
+                    yield return CloseShot("1_wind_up", armour.transform);
                     yield return RoomShot("1_wind_up_room");
                 }
                 yield return null;
@@ -138,7 +161,15 @@ namespace GlorifiedBody.Automation
             while (down.IsDown && Time.time - hitAt < 5f)
             {
                 float t = Time.time - hitAt;
-                if (!flight && t > 0.2f) { flight = true; yield return Shot("3_follow_through"); yield return RoomShot("3_follow_through_room"); continue; }
+                if (!flight && t > 0.2f) { flight = true; yield return Shot("3_follow_through"); yield return CloseShot("3_follow_through", armour.transform); yield return RoomShot("3_follow_through_room"); continue; }
+                if (!probe.BackShot && probe.BackAt > 0f && Time.time - probe.BackAt > 0.05f)
+                {
+                    probe.BackShot = true;
+                    probe.BackShotName = $"{Prefix}slap_{shotIndex + 1:00}_8_hand_back_on_grip.png";
+                    yield return Shot("8_hand_back_on_grip");
+                    yield return CloseShot("8_hand_back_on_grip", armour.transform);
+                    continue;
+                }
                 if (!floor && t > 0.95f && down.Current == PlayerKnockdown.Phase.Down) { floor = true; yield return Shot("4_on_the_floor"); yield return RoomShot("4_on_the_floor_room"); continue; }
                 if (!rising && down.Current == PlayerKnockdown.Phase.GettingUp && t > 0f)
                 {
@@ -153,15 +184,40 @@ namespace GlorifiedBody.Automation
             Record("she_gets_up", !down.IsDown && tank.enabled && !tank.MovementLocked,
                 $"down {down.LastDownSeconds:0.00} s, the hips thrown {down.LastThrowDistance:0.00} m, controls {(tank.enabled && !tank.MovementLocked ? "back" : "off")}");
             yield return DevlogClip.End(0.8f);
+            probe.End();
+            Record("the_free_hand", probe.HandsOk(out string hands), hands);
+            if (probe.BackShot) Debug.Log("[SlapBot] the still of the hand back on the grip: " + probe.BackShotName);
             health.SetInvulnerable(true);
             health.SetHealth(health.MaxHealth);
+            if (Guns)
+            {
+                // After a slap the pod gun still sweeps and buzzes: she stands 7 m ahead.
+                PodBuzz buzz = armour.GetComponent<PodBuzz>();
+                yield return StandInFront(armour, tank, lucy, 7f);
+                int rounds0 = gun.RoundsFired, bursts0 = buzz != null ? buzz.Bursts : 0;
+                bool heard = false, sweep = false;
+                DevlogClip.Close(Prefix + "sweep_after_slap", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt) + 2f, 0f);
+                t0 = BotClock.Now;
+                while (gun.RoundsFired - rounds0 < DummyShooter.SweepRounds && BotClock.Now - t0 < 20f)
+                {
+                    if (gun.CurrentAttack == DummyShooter.Attack.Sweep && gun.HoldsSlot) sweep = true;
+                    if (buzz != null && buzz.Playing) heard = true;
+                    yield return null;
+                }
+                sweep |= gun.CurrentAttack == DummyShooter.Attack.Sweep;
+                yield return BotClock.Wait(0.5f);
+                yield return DevlogClip.End();
+                heard |= buzz != null && buzz.Bursts > bursts0;
+                Record("the_sweep_and_buzz_after", sweep && heard && gun.RoundsFired - rounds0 >= DummyShooter.SweepRounds && buzz != null && buzz.Bursts > bursts0,
+                    $"sweep aim {sweep}, rounds {gun.RoundsFired - rounds0}, buzz heard {heard}, bursts {(buzz != null ? buzz.Bursts - bursts0 : -1)}");
+            }
             yield return BotClock.Wait(2.5f);
 
             // 2. The fatal slap: at 1 HP with no second wind.
             yield return StandInFront(armour, tank, lucy, 1.6f);
             t0 = BotClock.Now;
             while (!(gun.HoldsSlot && gun.CurrentAttack == DummyShooter.Attack.Melee) && BotClock.Now - t0 < 12f) yield return null;
-            DevlogClip.Close("slap_kills", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f);
+            DevlogClip.Close(Prefix + "slap_kills", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f);
             health.SetSecondWindEnabled(false);
             health.SetInvulnerable(false);
             health.SetHealth(1f);
@@ -192,7 +248,22 @@ namespace GlorifiedBody.Automation
             tank.Teleport(new Vector3(at.x, lucy.transform.position.y, at.z), Quaternion.LookRotation(-f).eulerAngles.y);
             Vector3 root = armour.transform.position;
             shotAt = root + f * 1.3f + left * 1.3f + Vector3.up * 1.2f;
+            // The camera in front of him past her, a little to his left; a wall or a pillar in the line: another side.
+            int mask = ~LayerMask.GetMask("Player", "Enemy", "BodyPart", "Debris", "Ignore Raycast");
+            Vector3 chest = root + Vector3.up * 1.8f;
             shotFrom = root + f * 7.5f + left * 2.2f + Vector3.up * 1.9f;
+            foreach (float yaw in new[] { 17f, -17f, 45f, -45f, 75f, -75f })
+            {
+                foreach (float far in new[] { 7.5f, 5.5f })
+                {
+                    Vector3 from = shotAt + Quaternion.AngleAxis(-yaw, Vector3.up) * f * far + Vector3.up * 0.7f;
+                    if (Physics.Linecast(from, chest, mask, QueryTriggerInteraction.Ignore) || Physics.Linecast(from, shotAt, mask, QueryTriggerInteraction.Ignore)
+                        || Physics.CheckSphere(from, 0.3f, mask, QueryTriggerInteraction.Ignore)) continue;
+                    shotFrom = from;
+                    goto Chosen;
+                }
+            }
+            Chosen:
             if (focus == null) focus = new GameObject("[SlapFocus]").transform;
             focus.position = shotAt;
             yield return BotClock.Wait(0.3f);
@@ -204,7 +275,7 @@ namespace GlorifiedBody.Automation
         private IEnumerator Shot(string moment)
         {
             Vector3 from = shotFrom, at = shotAt;
-            string path = Path.Combine(BotArgs.RunDir, "shots", $"slap_{++shotIndex:00}_{moment}.png");
+            string path = Path.Combine(BotArgs.RunDir, "shots", $"{Prefix}slap_{++shotIndex:00}_{moment}.png");
             yield return LateShots.Take(() =>
             {
                 Camera main = Camera.main;
@@ -220,10 +291,33 @@ namespace GlorifiedBody.Automation
             });
         }
 
+        /// <summary>A close still of his upper body and the gun, from his front left (the free arm and the fore grip show).</summary>
+        private IEnumerator CloseShot(string moment, Transform armour)
+        {
+            Vector3 f = armour.forward; f.y = 0f; f = f.sqrMagnitude > 0.01f ? f.normalized : Vector3.forward;
+            Vector3 left = Vector3.Cross(f, Vector3.up);
+            Vector3 chest = armour.position + Vector3.up * 1.7f;
+            Vector3 from = chest + (f * 0.8f + left * 0.6f).normalized * 4.2f + Vector3.up * 0.3f;
+            string path = Path.Combine(BotArgs.RunDir, "shots", $"{Prefix}slap_{++shotIndex:00}_{moment}_close.png");
+            yield return LateShots.Take(() =>
+            {
+                Camera main = Camera.main;
+                var obj = new GameObject("[SlapCloseCamera]");
+                Camera cam = obj.AddComponent<Camera>();
+                if (main != null) cam.CopyFrom(main);
+                cam.fieldOfView = 50f;
+                cam.nearClipPlane = 0.05f;
+                obj.transform.SetPositionAndRotation(from, Quaternion.LookRotation(chest - from));
+                cam.enabled = false;
+                ShotRenderer.Render(cam, path, 1920, 1080, useTargetTexture: true);
+                Destroy(obj);
+            });
+        }
+
         /// <summary>The frame of the room's fixed camera (what the player sees).</summary>
         private IEnumerator RoomShot(string moment)
         {
-            string path = Path.Combine(BotArgs.RunDir, "shots", $"slap_{++shotIndex:00}_{moment}.png");
+            string path = Path.Combine(BotArgs.RunDir, "shots", $"{Prefix}slap_{++shotIndex:00}_{moment}.png");
             yield return LateShots.Take(() =>
             {
                 Camera main = Camera.main;
@@ -259,13 +353,122 @@ namespace GlorifiedBody.Automation
             }
         }
 
+        /// <summary>
+        /// The free hand and the gun through one slap, read after every LateUpdate (order 10000): the left hand's gap to the fore grip
+        /// (EnemyGun.LeftGripGap) at rest, armed and after the recover, the hand's speed in the recover (a snap), the turn of the
+        /// muzzle in his frame and how far ahead of the chest it stays (a gun that flips or a pod through the body), and the laser
+        /// and the rounds while the slap runs.
+        /// </summary>
+        [DefaultExecutionOrder(10000)]
+        private sealed class SlapProbe : MonoBehaviour
+        {
+            private DummyShooter shooter;
+            private EnemyGun arm;
+            private Transform leftHand, rightHand, chest;
+            private Vector3 restRightLocal;
+            private float rightDrift;
+            private LineRenderer laser;
+            private bool on;
+            private Vector3 lastHand;
+            private Vector3 restMuzzle;
+            private readonly List<float> restGaps = new List<float>();
+            private float armedGap = float.MaxValue, muzzleTurn, muzzleAheadMin = float.MaxValue, restAhead, recoverSpeed;
+            private int laserFrames, rounds0, roundsInSlap = -1, aimFrames;
+            private float swing0 = -1f;
+            public float BackAt { get; private set; } = -1f;
+            public bool BackShot;
+            public string BackShotName = "";
+
+            private void Awake()
+            {
+                shooter = GetComponent<DummyShooter>();
+                arm = GetComponent<EnemyGun>();
+                Animator animator = GetComponent<Animator>();
+                leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                foreach (LineRenderer line in GetComponentsInChildren<LineRenderer>(true)) if (line.name == "Laser") laser = line;
+            }
+
+            public void Begin()
+            {
+                on = true;
+                rounds0 = shooter.RoundsFired;
+                lastHand = leftHand.position;
+            }
+
+            public void End() => on = false;
+
+            private Vector3 Local(Vector3 v) => transform.InverseTransformDirection(v);
+
+            private void LateUpdate()
+            {
+                if (!on || arm.Muzzle == null) return;
+                float dt = Mathf.Max(1e-4f, Time.deltaTime);
+                Vector3 muzzleDir = Local(arm.Muzzle.forward);
+                float ahead = Vector3.Dot(arm.Muzzle.position - chest.position, transform.forward);
+                bool slapping = shooter.HoldsSlot && shooter.CurrentAttack == DummyShooter.Attack.Melee;
+                float since = Time.time - shooter.SlapSwingStart;
+                bool afterStrike = swing0 > 0f && shooter.SlapSwingStart >= swing0;
+                if (!shooter.HoldsSlot && swing0 < 0f)
+                {
+                    if (arm.LeftGripGap >= 0f) restGaps.Add(arm.LeftGripGap);
+                    restMuzzle = muzzleDir;
+                    restAhead = ahead;
+                    if (arm.Model != null) restRightLocal = arm.RightHandOnGun;
+                }
+                if (slapping)
+                {
+                    aimFrames++;
+                    if (swing0 < 0f && shooter.SlapSwinging) swing0 = shooter.SlapSwingStart;
+                    if (arm.SlapArmed && arm.LeftGripGap >= 0f) armedGap = Mathf.Min(armedGap, arm.LeftGripGap);
+                }
+                bool inSlap = slapping || (afterStrike && since < DummyShooter.SlapStrikeSeconds + 0.6f + 0.2f);
+                if (inSlap && restMuzzle != Vector3.zero)
+                {
+                    muzzleTurn = Mathf.Max(muzzleTurn, Vector3.Angle(restMuzzle, muzzleDir));
+                    muzzleAheadMin = Mathf.Min(muzzleAheadMin, ahead);
+                    if (arm.Model != null) rightDrift = Mathf.Max(rightDrift, Vector3.Distance(arm.Model.TransformPoint(restRightLocal), arm.Model.TransformPoint(arm.RightHandOnGun)));
+                    if (laser != null && laser.enabled) laserFrames++;
+                }
+                if (afterStrike && roundsInSlap < 0 && since > DummyShooter.SlapStrikeSeconds + 0.6f) roundsInSlap = shooter.RoundsFired - rounds0;
+                // The recover: from the end of the hold to the hand back on the grip.
+                if (afterStrike && since > DummyShooter.SlapStrikeSeconds + 0.25f && since < DummyShooter.SlapStrikeSeconds + 0.25f + 0.5f)
+                    recoverSpeed = Mathf.Max(recoverSpeed, (leftHand.position - lastHand).magnitude / dt);
+                if (afterStrike && BackAt < 0f && since > DummyShooter.SlapStrikeSeconds && arm.LeftGripGap >= 0f && arm.LeftGripGap < RestGap() + 0.03f && arm.SlapWeight <= 0f)
+                    BackAt = Time.time;
+                lastHand = leftHand.position;
+            }
+
+            private float RestGap()
+            {
+                if (restGaps.Count == 0) return 0f;
+                var sorted = restGaps.OrderBy(g => g).ToList();
+                return sorted[sorted.Count / 2];
+            }
+
+            public bool HandsOk(out string detail)
+            {
+                bool twoHands = arm.ForeGrip != null;
+                float back = BackAt > 0f && swing0 > 0f ? BackAt - swing0 : -1f;
+                float due = DummyShooter.SlapStrikeSeconds + 0.25f + 0.35f; // the strike, the hold, the recover (EnemyGun)
+                detail = $"{shooter.EnemyId}: fore grip {(twoHands ? "yes" : "no")}, the left wrist {RestGap():0.000} m from it at rest, "
+                       + $"{(armedGap < float.MaxValue ? armedGap : -1f):0.00} m when armed, back on it {back:0.00} s after the strike (due {due:0.00}); "
+                       + $"the hand's top speed in the recover {recoverSpeed:0.0} m/s; the muzzle turned {muzzleTurn:0} deg in his frame, "
+                       + $"{muzzleAheadMin:0.00} m ahead of the chest at the least (rest {restAhead:0.00}), the right hand {rightDrift:0.000} m off its place on the gun at most; laser frames {laserFrames}, rounds {roundsInSlap}, aim frames {aimFrames}";
+                if (!twoHands) return aimFrames > 0 && laserFrames == 0 && roundsInSlap == 0;
+                return armedGap > 0.12f && back > 0f && back <= due + 0.15f && recoverSpeed < 12f && muzzleTurn < 60f
+                       && muzzleAheadMin > 0.1f && rightDrift < 0.08f && laserFrames == 0 && roundsInSlap == 0;
+            }
+        }
+
         private void Finish()
         {
             if (finished) return;
             finished = true;
             bool pass = steps.Count > 0 && steps.All(s => s.ok);
             var sb = new StringBuilder();
-            sb.Append("{\n  \"bot\": \"slap\",\n  \"pass\": ").Append(pass ? "true" : "false").Append(",\n  \"steps\": [\n");
+            sb.Append("{\n  \"bot\": \"").Append(Guns ? "slap_guns" : "slap").Append("\",\n  \"pass\": ").Append(pass ? "true" : "false").Append(",\n  \"steps\": [\n");
             for (int i = 0; i < steps.Count; i++)
             {
                 Step s = steps[i];

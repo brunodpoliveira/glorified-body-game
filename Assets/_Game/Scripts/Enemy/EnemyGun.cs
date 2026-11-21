@@ -430,9 +430,24 @@ namespace GlorifiedBody.Enemy
 
         private void LateUpdate()
         {
+            // The slap's chest turn first: the hold that follows puts the gun in the right hand where the turned shoulder carries it.
+            bool slapping = SlapState();
+            if (slapping) SlapTwist();
             PoseGun();
-            SlapArm();
+            if (slapping) SlapArm();
+            // The left hand against its place on a two-hand gun, after the slap's arm (the slap tests: off when armed, back after).
+            LeftGripGap = leftGrip != null && hold != null && leftHand != null && gun != null && !Dropped
+                ? Vector3.Distance(leftHand.position, leftGrip.position + gun.rotation * (hold.leftOffset + hold.tuneLeftOffset)) : -1f;
+            if (gun != null && hand != null) RightHandOnGun = gun.InverseTransformPoint(hand.position);
         }
+
+        /// <summary>The right wrist in the gun's own space at the end of the last frame (a slap test: the gun stays in the hand).</summary>
+        public Vector3 RightHandOnGun { get; private set; }
+
+        /// <summary>The left wrist's distance from its place on the gun's fore grip in the last frame, after the slap; -1 without a fore grip.</summary>
+        public float LeftGripGap { get; private set; } = -1f;
+        /// <summary>The fore grip of a two-hand gun (the vendor's leftHandIK point), or null.</summary>
+        public Transform ForeGrip => leftGrip;
 
         private void PoseGun()
         {
@@ -892,10 +907,11 @@ namespace GlorifiedBody.Enemy
         /// to her head's height (the hit lands at SlapContactSeconds), on to the FOLLOW-THROUGH: the arm straight out at his left at
         /// about shoulder height, held a beat, then back to the gun.
         /// </summary>
-        private void SlapArm()
+        /// <summary>The slap's weight and place on the arc in this frame. False when the arm is not in a slap.</summary>
+        private bool SlapState()
         {
-            if (!shooter.Slaps || leftUpper == null || leftLower == null || leftHand == null || animator == null) return;
-            if (HandsFree || (health != null && health.IsDead)) { slapWeight = 0f; return; }
+            if (!shooter.Slaps || leftUpper == null || leftLower == null || leftHand == null || animator == null) return false;
+            if (HandsFree || (health != null && health.IsDead)) { slapWeight = 0f; return false; }
             bool armed = shooter.HoldsSlot && shooter.CurrentAttack == DummyShooter.Attack.Melee && !shooter.SlapSwinging;
             float since = Time.time - shooter.SlapSwingStart;
             float contact = DummyShooter.SlapContactSeconds, strike = DummyShooter.SlapStrikeSeconds;
@@ -916,35 +932,41 @@ namespace GlorifiedBody.Enemy
             {
                 slapWeight = Mathf.MoveTowards(slapWeight, 0f, Time.deltaTime * 4f); // an aim that broke: the arm goes back
                 arc = 0f;
-                if (slapWeight <= 0f) { slapArc = 0f; return; }
             }
-            slapArc = arc;
-            if (slapWeight <= 0f) return;
+            slapArc = slapWeight > 0f ? arc : 0f;
+            return slapWeight > 0f;
+        }
 
+        /// <summary>The chest coils to his right when armed and uncoils through the strike to his left.</summary>
+        private void SlapTwist()
+        {
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            if (chest == null) return;
+            float twist = Mathf.Lerp(18f, -14f, slapArc) * slapWeight;
+            chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * chest.rotation;
+        }
+
+        private void SlapArm()
+        {
+            float arc = slapArc;
             Vector3 forward = transform.forward; forward.y = 0f; forward = forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward;
             Vector3 right = Vector3.Cross(Vector3.up, forward);
-            // The chest coils to his right when armed and uncoils through the strike to his left.
-            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
-            if (chest != null)
-            {
-                float twist = Mathf.Lerp(18f, -14f, arc) * slapWeight;
-                chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * chest.rotation;
-            }
             float arm = Vector3.Distance(leftUpper.position, leftLower.position) + Vector3.Distance(leftLower.position, leftHand.position);
             Vector3 shoulder = leftUpper.position;
             // The arc: from beside the right shoulder round the front to his left side.
-            Vector3 cocked = (right * 0.9f + forward * 0.35f).normalized;
+            Vector3 cocked = (right * 0.85f + forward * 0.5f).normalized;
             Vector3 through = (-right * 0.9f + forward * 0.25f).normalized;
             Vector3 flat = Vector3.Slerp(cocked, through, arc);
             float before = Mathf.Clamp01(arc / SlapContact), after = Mathf.Clamp01((arc - SlapContact) / (1f - SlapContact));
-            float radius = arm * (arc <= SlapContact ? Mathf.Lerp(0.55f, 0.95f, before) : Mathf.Lerp(0.95f, 0.99f, after));
+            float radius = arm * (arc <= SlapContact ? Mathf.Lerp(0.6f, 0.95f, before) : Mathf.Lerp(0.95f, 0.99f, after));
             float headHeight = transform.position.y + 1.45f; // her head (1.70 m)
             float low = Mathf.Max(headHeight, shoulder.y - arm * 0.7f);
-            float y = arc <= SlapContact ? Mathf.Lerp(shoulder.y + arm * 0.02f, low, before) : Mathf.Lerp(low, shoulder.y - arm * 0.12f, after);
+            // Armed, the hand at the height of the chest under the far shoulder (not at the face: the T49 armour's forearm hid its visor).
+            float y = arc <= SlapContact ? Mathf.Lerp(shoulder.y - arm * 0.2f, low, before) : Mathf.Lerp(low, shoulder.y - arm * 0.12f, after);
             Vector3 target = new Vector3(shoulder.x, y, shoulder.z) + flat * radius;
             // The elbow: raised and ahead when armed (it points at her), then behind the hand, out to the left.
             Vector3 hint = arc <= SlapContact
-                ? Vector3.Lerp(forward * arm + Vector3.up * (arm * 0.35f), -right * arm + forward * (arm * 0.3f), before)
+                ? Vector3.Lerp(forward * arm + Vector3.up * (arm * 0.1f) - right * (arm * 0.2f), -right * arm + forward * (arm * 0.3f), before)
                 : -right * arm - Vector3.up * (arm * 0.3f);
             Quaternion upper0 = leftUpper.rotation, lower0 = leftLower.rotation, hand0 = leftHand.rotation;
             Reach(leftUpper, leftLower, leftHand, null, target, hint, Vector3.zero);
