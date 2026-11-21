@@ -4,6 +4,7 @@
 Usage: python3 -I tools/act1_group_sheet.py <run-dir> <group> <room> [<room> ...]
   <run-dir>/shots/true_size/<room>_*.png  one shot per camera, Lucy beside the main prop
 Writes ~/MEGA/glorified/renders/game/act1_slice/r295/<group>/: the shots of those rooms (true size) and <group>_sheet.jpg.
+The env ACT1_SHEET_ROUND names another round folder (r300: the frame rule).
 """
 import os
 import shutil
@@ -11,7 +12,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = os.path.expanduser("~/MEGA/glorified/renders/game/act1_slice/r295")
+ROOT = os.path.expanduser("~/MEGA/glorified/renders/game/act1_slice/" + os.environ.get("ACT1_SHEET_ROUND", "r295"))
 
 
 def font(size):

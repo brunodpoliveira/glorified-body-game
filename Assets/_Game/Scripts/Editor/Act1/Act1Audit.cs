@@ -222,6 +222,91 @@ namespace GlorifiedBody.Editor.Act1
             }
         }
 
+        /// <summary>
+        /// Every room camera of Act1.unity (round 300, the frame rule): its pose, the share of its frame a near wall fills
+        /// (CameraCoverage.FrameFill), the rays cut by the near plane, and a solid within LensClearance. Writes camera_poses.tsv in
+        /// the run folder; two such files give the list of the cameras that moved. Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Audit.Frames
+        /// </summary>
+        public static void Frames()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default"), mask = RoomSight.SolidMask();
+            var sb = new StringBuilder("camera\troom\tx\ty\tz\tyaw\tpitch\tfov\tfill\tnear_cut\tsphere\n");
+            int bad = 0, n = 0;
+            foreach (GlorifiedBody.Cameras.FixedCamera cam in Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                Room own = cam.GetComponentInParent<Room>(true);
+                if (own == null) continue;
+                n++;
+                Transform t = cam.transform;
+                float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, own.BaseY);
+                int cut = CameraCoverage.NearCut(t.position, t.rotation, cam.fieldOfView, mask, null, Demo.DemoRoom.DoorLeaf);
+                string near = string.Join(",", Physics.OverlapSphere(t.position, CameraCoverage.LensClearance, mask, QueryTriggerInteraction.Ignore).Where(c => !Demo.DemoRoom.DoorLeaf(c)).Select(c => c.name));
+                Vector3 e = t.eulerAngles;
+                sb.Append($"{cam.name}\t{own.id}\t{F(t.position.x)}\t{F(t.position.y)}\t{F(t.position.z)}\t{F(e.y)}\t{F(e.x)}\t{F(cam.fieldOfView)}\t{F(fill)}\t{cut}\t{near}\n");
+                bool fails = fill >= Demo.DemoRoom.FrameRuleLimit || cut > 0 || near.Length > 0;
+                if (fails) { bad++; Debug.Log($"[Frames] {cam.name} ({own.id}): fill {fill:P0}, near cut {cut} rays, within {CameraCoverage.LensClearance} m: {(near.Length > 0 ? near : "none")}"); }
+            }
+            string dir = RunDir();
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "camera_poses.tsv"), sb.ToString());
+            Debug.Log($"[Frames] {n} cameras, {bad} fail the frame rule or the lens clearance; poses in {Path.Combine(dir, "camera_poses.tsv")}");
+        }
+
+        /// <summary>What the frame rule's rays of the named cameras hit (env GB_CAMS, comma list). Batch: GB_CAMS=Cam_H4_01 tools/unity.sh exec ...Act1Audit.FrameHits</summary>
+        public static void FrameHits()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            var names = new HashSet<string>((System.Environment.GetEnvironmentVariable("GB_CAMS") ?? "").Split(','));
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            foreach (GlorifiedBody.Cameras.FixedCamera cam in Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(c => names.Contains(c.name)))
+            {
+                Transform t = cam.transform;
+                float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * CameraCoverage.Aspect;
+                var owners = new Dictionary<string, int>();
+                for (int i = 0; i < 12; i++) for (int j = 0; j < 7; j++)
+                {
+                    Vector3 dir = t.rotation * new Vector3(((i + 0.5f) / 12f * 2f - 1f) * tanH, ((j + 0.5f) / 7f * 2f - 1f) * tanV, 1f).normalized;
+                    if (!Physics.Raycast(t.position, dir, out RaycastHit h, CameraCoverage.WallNear, solid, QueryTriggerInteraction.Ignore)) continue;
+                    Renderer rend = h.collider.GetComponent<Renderer>();
+                    string key = $"{PathOf(h.collider.transform)} ({h.collider.GetType().Name} {h.collider.bounds.min.ToString("F2")}..{h.collider.bounds.max.ToString("F2")}, rot {h.collider.transform.eulerAngles.ToString("F0")}) normal {h.normal.ToString("F1")} y {F(h.point.y)} queue {(rend != null && rend.sharedMaterial != null ? rend.sharedMaterial.renderQueue.ToString() : "-")}";
+                    owners[key] = owners.TryGetValue(key, out int n) ? n + 1 : 1;
+                }
+                Debug.Log($"[FrameHits] {cam.name} at {t.position.ToString("F2")} euler {t.eulerAngles.ToString("F0")} fov {cam.fieldOfView}");
+                foreach (var kv in owners.OrderByDescending(k => k.Value)) Debug.Log($"[FrameHits] {cam.name}: {kv.Value} rays hit {kv.Key}");
+            }
+        }
+
+        /// <summary>The cuts that flip (the test's rule, every zone of a room, gates noted) and the zones near GB_AT (x,z). Batch: exec ...Act1Audit.Flips</summary>
+        public static void Flips()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Room[] rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            List<CameraZone> zones = Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None).Where(z => z.fixedCamera != null && z.GetComponentInParent<Room>(true) != null).ToList();
+            string Gate(CameraZone z) => string.Join("/", z.GetComponentsInParent<GlorifiedBody.Story.FlagGate>(true).Select(g => $"{g.flag}:{(g.showWhenRaised ? "shows" : "hides")}"));
+            foreach (ScreenDirection.Cut c in ScreenDirection.Cuts(rooms, zones, solid))
+                if (!c.from.fixedCamera.followPlayerYaw && !c.to.fixedCamera.followPlayerYaw && ScreenDirection.Flips(c))
+                    Debug.Log($"[Flips] {c.from.name} ({c.from.fixedCamera.name}, gate {Gate(c.from)}) to {c.to.name} ({c.to.fixedCamera.name}, gate {Gate(c.to)}) at {c.at.ToString("F1")} walk {c.walk.ToString("F1")}");
+            string at = System.Environment.GetEnvironmentVariable("GB_AT");
+            foreach (string one in (at ?? "").Split(';').Where(x => x.Length > 0))
+            {
+                string[] xz = one.Split(',');
+                var p = new Vector3(float.Parse(xz[0], CultureInfo.InvariantCulture), float.Parse(xz[1], CultureInfo.InvariantCulture), float.Parse(xz[2], CultureInfo.InvariantCulture));
+                foreach (CameraZone z in zones)
+                {
+                    BoxCollider b = z.GetComponent<BoxCollider>();
+                    if (b != null && b.bounds.SqrDistance(p) < 2.5f * 2.5f)
+                        Debug.Log($"[Flips] near {p}: {z.name} -> {z.fixedCamera.name} priority {z.priority} gate {Gate(z)} bounds {b.bounds.min.ToString("F1")}..{b.bounds.max.ToString("F1")}");
+                }
+                foreach (Collider c in Physics.OverlapBox(p + Vector3.up, new Vector3(2f, 1f, 2f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore))
+                    Debug.Log($"[Flips] solid near {p}: {PathOf(c.transform)} {c.bounds.min.ToString("F2")}..{c.bounds.max.ToString("F2")}");
+            }
+        }
+
         /// <summary>The NavMesh build sources within reach of a point (as the surface collects them), and a second bake's door row.</summary>
         public static void DoorSources(GameObject world, Vector3 at)
         {

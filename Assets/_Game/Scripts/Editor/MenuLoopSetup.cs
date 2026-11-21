@@ -375,6 +375,7 @@ namespace GlorifiedBody.Editor
 
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.05f, 0.05f, 0.06f);
+            camera.nearClipPlane = GlorifiedBody.Cameras.FixedCamera.NearClip; // round 302: 0.1 m (it was 0.3 m, the default)
             return camera;
         }
 

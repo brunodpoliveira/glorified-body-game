@@ -239,26 +239,79 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         /// <summary>
-        /// The frame rule (sweep 2026-11-20, the camera rules: no prop or wall that fills a frame): in U1 no camera looks down along a
-        /// near wall (CameraCoverage.FrameFill: a solid nearer than 2 m that is not its floor, a wall top too, or a solid in front of the near
-        /// plane: under a fifth of the frame). The rooms of the rule: U1.
+        /// The frame rule (round 300, Bruno: "Yes, all rooms"): for every camera of every room on both floors no near wall, wall top or prop
+        /// fills a large part of the frame (CameraCoverage.FrameFill: a solid nearer than 2 m that is not the room's floor, or a solid in
+        /// front of the near plane: under a fifth of the frame, PROPOSED). The brain's eye turns (CANON) and is skipped.
         /// </summary>
         [UnityTest]
-        public IEnumerator TheFrameRule_NoNearWallFillsAFrameOfU1()
+        public IEnumerator TheFrameRule_NoNearWallFillsAnyFrame()
         {
             yield return LoadWorld();
             int solid = 1 << LayerMask.NameToLayer("Default");
             var failures = new List<string>();
             int n = 0;
-            foreach (FixedCamera cam in GlorifiedBody.Rooms.Room.Of("U1").GetComponentsInChildren<FixedCamera>(true))
+            float worst = 0f;
+            foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).OrderBy(c => c.name))
             {
+                GlorifiedBody.Rooms.Room own = cam.GetComponentInParent<GlorifiedBody.Rooms.Room>();
+                if (own == null || cam.followPlayerYaw) continue;
                 n++;
-                float fill = CameraCoverage.FrameFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, GlorifiedBody.Rooms.Room.Of("U1").BaseY);
-                Debug.Log($"[Act1Tests] {cam.name}: a near wall fills {fill:P0} of the frame");
-                if (fill >= 0.2f) failures.Add($"{cam.name}: a near wall fills {fill:P0} of the frame");
+                float floorY = own.id == "S1" ? float.NaN : own.BaseY; // the stair: its ramp and landing are floor at any height
+                float fill = CameraCoverage.FrameFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, floorY);
+                worst = Mathf.Max(worst, fill);
+                if (fill >= 0.2f) failures.Add($"{cam.name} ({own.id}): a near wall fills {fill:P0} of the frame");
             }
-            Assert.Greater(n, 3, "the cameras of U1");
+            Debug.Log($"[Act1Tests] the frame rule: {n} cameras, the worst fill {worst:P0}, {failures.Count} fail");
+            Assert.Greater(n, 200, "the cameras of the whole level");
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// The lens clearance (round 300, step 1): every room camera stands at least CameraCoverage.LensClearance (0.35 m) from any solid,
+        /// and no solid stands in front of its near plane (CameraCoverage.NearCut). A door leaf does not count: it moves in play.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryLens_StandsClearOfEverySolid()
+        {
+            yield return LoadWorld();
+            int mask = GlorifiedBody.Rooms.RoomSight.SolidMask();
+            bool Leaf(Collider c) => c.GetComponentInParent<GlassDoor>() != null || c.GetComponentInParent<FireDoor>() != null;
+            var failures = new List<string>();
+            int n = 0;
+            foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                GlorifiedBody.Rooms.Room own = cam.GetComponentInParent<GlorifiedBody.Rooms.Room>();
+                if (own == null || cam.followPlayerYaw) continue;
+                n++;
+                Transform t = cam.transform;
+                string[] near = Physics.OverlapSphere(t.position, CameraCoverage.LensClearance, mask, QueryTriggerInteraction.Ignore).Where(c => !Leaf(c)).Select(c => c.name).ToArray();
+                int cut = CameraCoverage.NearCut(t.position, t.rotation, cam.fieldOfView, mask, null, Leaf);
+                if (near.Length > 0 || cut > 0) failures.Add($"{cam.name} ({own.id}): {near.Length} solids within {CameraCoverage.LensClearance} m ({string.Join(", ", near.Take(3))}), {cut} rays cut by the near plane");
+            }
+            Debug.Log($"[Act1Tests] the lens clearance: {n} cameras, {failures.Count} fail");
+            Assert.Greater(n, 200, "the cameras of the whole level");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>The near clip plane (Bruno, round 302: "Yes, to 0.1 m"): the game camera of Act1.unity, in the scene file and in play.</summary>
+        [UnityTest]
+        public IEnumerator TheGameCamera_HasANearClipOf10cm()
+        {
+            yield return LoadWorld();
+            var cams = GameObject.FindGameObjectsWithTag("MainCamera").Select(g => g.GetComponent<Camera>()).Where(c => c != null).ToList();
+            Assert.Greater(cams.Count, 0, "a game camera");
+            foreach (Camera c in cams)
+            {
+                Debug.Log($"[Act1Tests] {c.name}: near clip {c.nearClipPlane:0.000} m, far {c.farClipPlane:0} m");
+                Assert.AreEqual(0.1f, c.nearClipPlane, 0.0001f, c.name + ": the near clip plane");
+            }
+            Assert.AreEqual(0.1f, FixedCamera.NearClip, 0.0001f);
+            Assert.AreEqual(FixedCamera.NearClip, GlorifiedBody.Rooms.RoomSight.NearClip, 0.0001f, "the sight check uses the game's near plane");
+            // The scene file itself (a rebuild keeps it): the camera of Act1.unity before the director sets it.
+            string scene = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "_Game/Scenes/Act1/Act1.unity"));
+            var planes = System.Text.RegularExpressions.Regex.Matches(scene, @"near clip plane: ([0-9.]+)").Cast<System.Text.RegularExpressions.Match>().Select(m => float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            Assert.Greater(planes.Count, 0, "a camera in Act1.unity");
+            Assert.IsTrue(planes.All(v => Mathf.Abs(v - 0.1f) < 0.0001f), "every camera of Act1.unity: " + string.Join(", ", planes));
         }
 
         /// <summary>The layout table: the rooms of the slice are 1.5 times the greybox, the corridors 4 m, the tube 2.4 m.</summary>

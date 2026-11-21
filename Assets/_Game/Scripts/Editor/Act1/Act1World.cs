@@ -118,13 +118,17 @@ namespace GlorifiedBody.Editor.Act1
             // (Act1Art places by world metres), the coverage cameras, then the move down under the stair (DemoWorld.Floor1Offset).
             var lower = new Dictionary<string, DemoRoom>();
             List<string> lowerAdded = new List<string>();
+            // The frame rule on every room of both floors (round 300, Bruno: "Yes, all rooms"): no near wall, wall top or prop fills a frame,
+            // and every lens stands 0.35 m clear of any solid (round 300, step 1; the near clip plane is 0.1 m since round 302).
+            DemoRoom.FrameRule.Clear();
+            foreach (RoomSpec spec in lowerSpecs) DemoRoom.FrameRule.Add(spec.Id);
+            foreach (RoomSpec g in greybox) DemoRoom.FrameRule.Add(g.Id);
+            DemoRoom.FrameRule.Add(DemoWorld.Stair);
+            Act1Cameras.Moves.Clear();
             if (whole)
             {
                 DemoRoom.Warp = null;
                 DemoRoom.CameraInset = 0.35f; // the greybox inset: the same cell cameras as Demo.unity
-                // The frame rule (sweep 2026-11-20): in U1 two cameras of the 180 pass looked down along a wall, the wall half the frame.
-                DemoRoom.FrameRule.Clear();
-                DemoRoom.FrameRule.Add("U1");
                 foreach (RoomSpec spec in lowerSpecs) lower[spec.Id] = DemoWorld.BuildOne(scene, world, spec, catalog, ledger);
                 foreach (DemoRoom r in lower.Values) r.Root.SetActive(true);
                 Physics.SyncTransforms();
@@ -145,15 +149,26 @@ namespace GlorifiedBody.Editor.Act1
                     Physics.SyncTransforms();
                 }
                 Act1Cameras.DropBlocked(lower); // a lens that a true-size prop blocks goes; the coverage adds one where needed
+                // Round 300, step 2: the frame rule again after the props (the art adds them): the lenses clear, the cell cameras reframed in
+                // their cells, then every camera still unclean takes the nearest clean pose.
+                Act1Cameras.ClearLenses(Act1Cameras.Owners(lower.Values), "floor 1, after the props");
+                foreach (DemoRoom r in lower.Values)
+                    foreach (string m in r.Reframe()) Act1Cameras.Moves.Add(m + " (floor 1, its cell after the props)");
+                Physics.SyncTransforms();
+                Act1Cameras.Reframe(Act1Cameras.Owners(lower.Values), "floor 1, after the props");
                 lowerAdded = Act1Cameras.AddForCoverage(lower);
                 // A camera the coverage added can flip her screen direction at a cut with a cell camera: the 180 pass again (it moves only cell
                 // cameras), then the coverage again for what that move left.
                 Physics.SyncTransforms();
                 DemoWorld.ScreenDirections(world, lower);
                 lowerAdded.AddRange(Act1Cameras.AddForCoverage(lower));
+                // Round 300: the cameras the frame passes and the coverage placed, checked on the 180 rule (the test checks every cut).
+                Act1Cameras.FixFlips(world, Act1Cameras.Owners(lower.Values), "floor 1");
+                lowerAdded.AddRange(Act1Cameras.AddForCoverage(lower));
+                Act1Cameras.FixFlips(world, Act1Cameras.Owners(lower.Values), "floor 1, again");
+                Act1Cameras.Check(Act1Cameras.Owners(lower.Values), "floor 1");
                 foreach (DemoRoom r in lower.Values) r.Root.transform.position += DemoWorld.Floor1Offset;
                 Physics.SyncTransforms();
-                DemoRoom.FrameRule.Clear();
             }
 
             var rooms = new Dictionary<string, DemoRoom>();
@@ -228,8 +243,21 @@ namespace GlorifiedBody.Editor.Act1
             if (rooms.TryGetValue("H9", out DemoRoom h9)) Act1Cameras.Grid(h9, 4, 1); // round 294: 8.5 m wide, four cells
             if (rooms.TryGetValue("W16", out DemoRoom w16g)) Act1Cameras.Round(w16g); // round 294: the round room, eight cameras round the ring
             Physics.SyncTransforms();
+            // Round 300, step 3: the frame rule on floor 2 (the greybox cameras, the grids and the stair): the lenses clear, then the nearest
+            // clean pose for each camera still unclean, before the coverage rule adds a camera where the floor needs one.
+            var floor2 = Act1Cameras.Owners(rooms.Values, stairRoom);
+            Act1Cameras.ClearLenses(floor2, "floor 2");
+            Act1Cameras.Reframe(floor2, "floor 2");
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
+            Act1Cameras.FixFlips(world, floor2, "floor 2"); // round 300: the 180 rule on the moved and added cameras
+            AddedCameras.AddRange(Act1Cameras.AddForCoverage(rooms));
+            Act1Cameras.FixFlips(world, floor2, "floor 2, again");
+            if (whole) Act1Cameras.FixFlips(world, floor2.Concat(Act1Cameras.Owners(lower.Values)).ToList(), "the whole level, last"); // after the trap and the art of both floors
             AddedCameras.AddRange(lowerAdded);
+            Act1Cameras.Check(floor2, "floor 2");
+            foreach (string m in Act1Cameras.Moves) Debug.Log("[FrameMove] " + m);
+            Debug.Log($"[FrameMove] {Act1Cameras.Moves.Count} camera moves by the frame passes");
+            DemoRoom.FrameRule.Clear();
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
             EditorSceneManager.SaveScene(scene, scenePath);

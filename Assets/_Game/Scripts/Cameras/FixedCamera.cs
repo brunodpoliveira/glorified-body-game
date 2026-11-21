@@ -9,6 +9,13 @@ namespace GlorifiedBody.Cameras
     /// </summary>
     public sealed class FixedCamera : MonoBehaviour
     {
+        /// <summary>
+        /// The near clip plane of the game camera, in metres (Bruno, round 302: "Yes, to 0.1 m"; it was 0.3 m). A wall nearer to the
+        /// lens than this is cut away and the room behind it shows. The director sets it on the camera it drives; the scene builders
+        /// set it on the camera they make (MenuLoopSetup.EnsureCamera); the sight check uses it (Rooms.RoomSight.NearClip).
+        /// </summary>
+        public const float NearClip = 0.1f;
+
         public string cameraName = "camera";
         [Min(1f)] public float fieldOfView = 50f;
         [Tooltip("Turn toward the player, but only up to followMaxYaw degrees from the base rotation.")]

@@ -66,6 +66,7 @@ namespace GlorifiedBody.Cameras
         private void Start()
         {
             if (targetCamera == null) targetCamera = Camera.main;
+            if (targetCamera != null) targetCamera.nearClipPlane = FixedCamera.NearClip; // round 302: every game camera, also a scene built before it
             UpdateZones();
             Resolve(force: true);
         }
@@ -159,6 +160,7 @@ namespace GlorifiedBody.Cameras
             if (targetCamera == null || Current == null) return;
             targetCamera.transform.SetPositionAndRotation(Current.transform.position, Current.transform.rotation);
             targetCamera.fieldOfView = Current.fieldOfView;
+            targetCamera.nearClipPlane = FixedCamera.NearClip;
             baseRotation = Current.transform.rotation;
             GlorifiedBody.Rendering.ShadowDistance.Set(Current.shadowDistance);
         }

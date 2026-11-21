@@ -892,6 +892,9 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (char ch in name) k = (k * 31 + ch) & 0x7fffffff;
                 return cars[k % cars.Length]; // the rows of parked cars: the five stock cars, mixed
             }
+            // The parts of the H4 booth (the glass, the door, the console, the monitors: DemoHold) are not the R3 toll booth: the prefix
+            // search gave each one the toll booth model at its true size, and its 3 m box filled the frame of Cam_H4_02 (round 300).
+            if (name.StartsWith("Booth_")) return null;
             for (string type = name; ; type = type.Substring(0, type.LastIndexOf('_')))
             {
                 if (Models.TryGetValue(type, out string thing)) return thing;
@@ -1090,7 +1093,9 @@ namespace GlorifiedBody.Editor.Act1
                 case "school_chair": return name.Contains("Small_Chair") ? 0.6f / 1.01f : 1f;
                 case "restaurant_table": return 0.75f / 0.79f;
                 case "drug_cabinet": return box.size.y >= 0.7f && box.center.y < 1f ? box.size.y / 0.66f : 1f;
-                case "server_rack": return box.size.y / 1.79f;
+                // Round 300: in the G9b closet the rack at its import size (1.79 m, a true size): at the box's 2.2 m it was 1.94 m square,
+                // and the way to the G19 fire door beside it was a niche that no clean camera frame reaches (the frame rule).
+                case "server_rack": return name.StartsWith("Rack_N") ? 1f : box.size.y / 1.79f; // only G9b names a server rack Rack_N (ModelFor)
                 default: return 1f;
             }
         }

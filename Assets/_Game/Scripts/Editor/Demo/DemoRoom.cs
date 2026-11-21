@@ -452,9 +452,21 @@ namespace GlorifiedBody.Editor.Demo
         public static bool CleanFrame(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid) =>
             !FrameRule.Contains(roomId) || GlorifiedBody.Automation.CameraCoverage.FrameFill(cam, rotation, fov, solid, GlorifiedBody.Automation.CameraCoverage.WallNear, FloorYOf(roomId)) < FrameRuleLimit;
 
+        /// <summary>
+        /// The frame rule's lens test (round 300, step 1): no solid within CameraCoverage.LensClearance of the lens and none in front
+        /// of its near plane. A door leaf does not count: in play it stands open in its pocket (DoorLeaf).
+        /// </summary>
+        public static bool ClearLens(Vector3 cam, Quaternion rotation, float fov) =>
+            GlorifiedBody.Automation.CameraCoverage.LensClear(cam, rotation, fov, GlorifiedBody.Rooms.RoomSight.SolidMask(), DoorLeaf);
+
+        /// <summary>The leaf of a fire door or a glass door: it moves in play, so the lens test skips it.</summary>
+        public static bool DoorLeaf(Collider c) =>
+            c.GetComponentInParent<GlorifiedBody.Interaction.FireDoor>() != null || c.GetComponentInParent<GlorifiedBody.Interaction.GlassDoor>() != null;
+
         /// <summary>The floor height of a built room by its id (the frame rule: a hit on its floor is no wall), or NaN.</summary>
-        private static float FloorYOf(string roomId)
+        public static float FloorYOf(string roomId)
         {
+            if (roomId == DemoWorld.Stair) return float.NaN; // the stair: its ramp and its landing are floor at any height
             if (!floorRooms.TryGetValue(roomId, out GlorifiedBody.Rooms.Room r) || r == null)
                 floorRooms[roomId] = r = UnityEngine.Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsSortMode.None).FirstOrDefault(x => x.id == roomId);
             return r != null ? r.transform.position.y : float.NaN;
@@ -479,7 +491,10 @@ namespace GlorifiedBody.Editor.Demo
             int flipsNow = flipsOf(t.position, t.rotation);
             bool cleanNow = CleanFrame(Spec.Id, t.position, t.rotation, camera.fieldOfView, solid);
             Pose best = Search(cell, o, flipsOf, (exitsNow, pointsNow), headings);
-            if (best.flips > flipsNow || (best.flips == flipsNow && (cleanNow || !best.clean)))
+            // With the frame rule a clean frame comes first, then the fewest flips (Search ranks the poses the same way).
+            bool rule = FrameRule.Contains(Spec.Id);
+            bool worse = rule && cleanNow != best.clean ? cleanNow : best.flips > flipsNow || (best.flips == flipsNow && (cleanNow || !best.clean));
+            if (worse)
             {
                 Debug.Log($"[Rule180] {camera.name}: no better pose ({flipsNow} flips; the best that sees {exitsNow} exits and {pointsNow} points: {(best.flips == int.MaxValue ? "none" : best.flips + " flips")})");
                 return flipsNow;
@@ -515,6 +530,7 @@ namespace GlorifiedBody.Editor.Demo
                 if (Mathf.Min(a.width, a.height) < 1.5f) continue;
                 Pose pa = PoseFor(a), pb = PoseFor(b);
                 if (pa.flips == int.MaxValue || pb.flips == int.MaxValue) continue; // a half with a blind spot
+                if (FrameRule.Contains(Spec.Id) && (!pa.clean || !pb.clean)) continue; // the frame rule: both halves clean
                 if (pa.flips + pb.flips < flipsNow && (best == null || pa.flips + pb.flips < best.Value.pa.flips + best.Value.pb.flips)) best = (a, b, pa, pb);
             }
             CameraZone zone = Root.GetComponentsInChildren<CameraZone>(true).FirstOrDefault(z => z.fixedCamera == camera && z.priority == 1);
@@ -562,11 +578,19 @@ namespace GlorifiedBody.Editor.Demo
                 if (cam == null || CleanFrame(Spec.Id, cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid)) continue;
                 Pose p = Search(cell, o, null, null);
                 if (!p.clean) { Debug.Log($"[FrameRule] {cam.name}: no clean pose for its cell"); continue; }
+                string before = PoseText(cam);
                 Place(cam, p, o);
-                moved.Add($"{cam.name} ({p.points} points, {p.exits} exits)");
+                moved.Add($"{cam.name} ({p.points} points, {p.exits} exits): {before} to {PoseText(cam)}");
             }
             foreach (string m in moved) Debug.Log("[FrameRule] reframed " + m);
             return moved;
+        }
+
+        /// <summary>A camera's pose for the move list (world metres, plan place for a room below the stair).</summary>
+        public static string PoseText(FixedCamera c)
+        {
+            Vector3 p = c.transform.position, e = c.transform.eulerAngles;
+            return $"({p.x:0.00} {p.y:0.00} {p.z:0.00}, yaw {e.y:0}, pitch {e.x:0}, fov {c.fieldOfView:0})";
         }
 
         /// <summary>A camera to a pose of the search (plan metres; o is where the room stands), its shot point with it.</summary>
@@ -665,7 +689,9 @@ namespace GlorifiedBody.Editor.Demo
                 {
                     var cam = new Vector3(x, camY, z);
                     if (Mathf.Abs(x - cell.center.x) < 0.5f && Mathf.Abs(z - cell.center.y) < 0.5f) continue; // the middle sees nothing behind it
-                    if (Physics.CheckSphere(cam + o, 0.2f, solid, QueryTriggerInteraction.Ignore)) continue;     // inside a column or a lintel
+                    if (Physics.CheckSphere(cam + o, rule ? GlorifiedBody.Automation.CameraCoverage.LensClearance : 0.2f, rule ? GlorifiedBody.Rooms.RoomSight.SolidMask() : solid, QueryTriggerInteraction.Ignore)
+                        && (!rule || Physics.OverlapSphere(cam + o, GlorifiedBody.Automation.CameraCoverage.LensClearance, GlorifiedBody.Rooms.RoomSight.SolidMask(), QueryTriggerInteraction.Ignore).Any(c => !DoorLeaf(c))))
+                        continue; // inside a column or a lintel; with the frame rule, any solid within 0.35 m (round 300, step 1)
                     if (OverATallThing(cam + o, solid)) continue; // the H1 frame under Cam_H1_04 hid the filter box and her (Bruno, 2026-11-14)
                     Vector3 away = new Vector3(middle.x - x, 0f, middle.z - z);
                     var aims = new List<Vector3> { middle, middle + away.normalized * Mathf.Min(cell.width, cell.height) * 0.25f };
@@ -680,16 +706,19 @@ namespace GlorifiedBody.Editor.Demo
                     {
                         Quaternion rotation = Quaternion.LookRotation(look - cam);
                         int flips = wide ? flipsOf(cam + o, rotation) : 0;
-                        if (flips > best.flips) continue;
+                        if (flips > best.flips && (!rule || best.clean)) continue;
                         foreach (float fov in Lenses)
                         {
                             (int doors, int seen) = Score(points, exits, doorways, o, cam + o, rotation, fov, solid);
                             // The frame rule (FrameRule): after the flips, a clean frame wins over one that a near wall fills. A clean pose
                             // may leave a quarter of the floor points of the old pose (the coverage rule adds a camera for them, Act1Cameras).
                             bool clean = !rule || CleanFrame(s.Id, cam + o, rotation, fov, solid);
+                            if (rule && !GlorifiedBody.Automation.CameraCoverage.LensClear(cam + o, rotation, fov, GlorifiedBody.Rooms.RoomSight.SolidMask(), DoorLeaf)) continue; // the near plane cuts a solid (round 300)
                             if (keep.HasValue && (doors < keep.Value.exits || seen < (clean && rule ? Mathf.CeilToInt(keep.Value.points * 0.75f) : keep.Value.points))) continue;
                             // Equal counts keep the narrower lens (the earlier one).
-                            bool better = flips < best.flips || (flips == best.flips && ((clean && !best.clean) || (clean == best.clean && (doors > best.exits || (doors == best.exits && seen > best.points)))));
+                            // With the frame rule a clean frame ranks first, then the fewest flips, then the exits and the points.
+                            bool better = rule && clean != best.clean ? clean
+                                : flips < best.flips || (flips == best.flips && ((clean && !best.clean) || (clean == best.clean && (doors > best.exits || (doors == best.exits && seen > best.points)))));
                             if (better) best = new Pose { cam = cam, look = look, fov = fov, exits = doors, points = seen, flips = flips, clean = clean };
                         }
                     }

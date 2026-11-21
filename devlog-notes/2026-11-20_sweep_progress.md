@@ -86,3 +86,47 @@ Round 300 frame-rule job (Bruno: "Yes, all rooms"), step 1, partial (this commit
      on the game camera: ask first, it changes the depth precision).
   4. BuildAll, BakeAllProbes, Act1Tests in two parts, the walk, the sheets of the changed rooms.
 - Do not stage Assets/_Game/Art/Rooms/B1/Growth/ (the growth agent, round 301).
+
+Round 300 frame-rule job, steps 1 to 3 (second agent), and round 302 (Bruno: "Yes, to 0.1 m"):
+- Near clip 0.1 m: `FixedCamera.NearClip`. The director sets it on the camera it drives (Start and each cut), so every fixed-camera
+  scene gets it in play, also Demo.unity and the test scenes that were built before. MenuLoopSetup.EnsureCamera sets it on a new
+  build (Act1.unity, Act1_Ward.unity). RoomSight.NearClip = FixedCamera.NearClip. Test: Act1Tests.TheGameCamera_HasANearClipOf10cm.
+- Lens clearance 0.35 m: `CameraCoverage.LensClear` (no solid within 0.35 m, and no solid in front of the near plane on a 17 x 17
+  grid; a door leaf does not count). Placement: DemoRoom.Search (cell cameras, with the frame rule), Act1Cameras.BestPose (added
+  cameras), Act1Cameras.ClearLenses (pushes a lens out; it keeps the push only if the camera keeps all its floor points).
+  Test: Act1Tests.EveryLens_StandsClearOfEverySolid.
+- The frame rule on every room of both floors (DemoRoom.FrameRule = all ids, Act1World). Floor 1: after the props (SolidProps):
+  ClearLenses, DemoRoom.Reframe (cells), Act1Cameras.Reframe (the nearest clean pose, yaw kept, 3 m, pitch 20, lens), the
+  coverage, the 180 pass, FixFlips. Floor 2: ClearLenses, Reframe, coverage, FixFlips (the 180 rule on non-cell cameras), coverage,
+  FixFlips. Added cameras skip an unclean pose (BestPose; then the inside of the room too). Search ranks clean first, then flips.
+  Test: Act1Tests.TheFrameRule_NoNearWallFillsAnyFrame (every camera, both floors). The build logs each move as [FrameMove].
+- Fixes found on the way: the H4 booth parts (Booth_Glass_*, Booth_Door, Booth_Console, Booth_Monitors) took the R3 toll booth
+  model by the prefix search (Act1Art: "Booth_" maps to no model now; its 3 m box filled Cam_H4_02). Added cameras got the same
+  name in a second coverage call (Cam_G13_add0 twice): the name now skips a name in use.
+- Audit: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Audit.Frames (camera_poses.tsv: pose, fill, near cut, solids near);
+  GB_CAMS=<names> ... Act1Audit.FrameHits (what the frame rays hit). Before (HEAD 597eb72 scene): 238 cameras, 66 fill 20 % or
+  more, 107 with a solid within 0.35 m (runs/20261120-225849-exec-51164/camera_poses.tsv).
+- More fixes: the flip pass FixFlips (floor 1, floor 2, then the whole level last; every door leaf out, the zones live at the start of
+  play); an added zone takes a priority over every zone it overlaps (two priority-3 zones gave the editor and play different
+  cameras: G2_add1 lost 16 points in play); the G9b rack Rack_N at its import size (at 2.2 m it was 1.94 m square, and the way to
+  the G19 fire door was a niche no clean frame reaches).
+- Results (build runs/20261121-003816-exec-79323, probes runs/20261121-004624-exec-82568): Act1Tests part A 10/10
+  (runs/20261121-005224-test-playmode-84903), part B 6/6 (runs/20261121-013413-test-playmode-99236; one run before it failed
+  TheColdTrap_TheCopyStaysOnItsCart_EverySleeperWalksAtHer with 3 PathPartial sleepers while another session compiled
+  SlapPlaythrough.cs with errors, runs/20261121-010417-test-playmode-89307), CharacterImportTests 56/56
+  (runs/20261121-011033-test-editmode-91733), the walk 127/127 legs, 1078 m (runs/20261121-011422-play-93684).
+- After: 270 cameras, 0 fill 20 % or more, 0 within 0.35 m of a solid, 0 near-plane cuts (runs/20261121-013906-exec-100516).
+  The move list: devlog-notes/2026-11-21_r300_camera_moves.tsv (159 moved, 38 new, 6 gone, old and new pose and fill).
+- Sheets: ~/MEGA/glorified/renders/game/act1_slice/r300/{floor2_hospital,floor2_ward,floor1_public,sectorC}/.
+- NOT DONE (the sheets, by eye; the test passes): frames where a wall 2 to 4 m from the lens still crosses a large part of the
+  frame: W14_00 and W14_01 (a wedge at the bottom left), W2_02 (a brown wall top left), W4_01 (a white wall on the left), W8_02,
+  W8_03, W8_04 (a dark wall wedge on the left), S1_01 (the stair wall, left 40 %), U1_06 (a dark wall on the left third). In U1
+  the plastic sheets fill parts of U1_11, U1_13, U1_14 (they have no collider, so FrameFill does not see them).
+  Next step: a second measure for the far part of the rule: a ray whose first solid is a standing face (|normal.y| < 0.35) nearer
+  than 4 m and grazing (|dot(ray, normal)| < 0.42) counts; also count the sheets (a renderer bounds test, not a collider). Then
+  BuildAll, BakeAllProbes, the tests, the walk, and the sheets again. Check floor1_public_sheet.jpg (not looked at in full yet).
+- Z-fighting check (round 302, near 0.1 m, far 1000 m): see the report of this job.
+- Floor 1 by eye (floor1_public_sheet.jpg, thumbnails): a near column or wall still crosses much of G14_00, G2_06, G18_nave (the
+  left column), G15_03, G15_04 (stall walls), G17_03, G17_04, G9b_00, G9b_add0 (the racks), and several G5 frames (columns).
+- Z-fighting (near 0.1 m): none seen in G18_nave at full size (the far terrazzo, the wall bands) or in the sheets. Not every frame
+  was checked at full size.

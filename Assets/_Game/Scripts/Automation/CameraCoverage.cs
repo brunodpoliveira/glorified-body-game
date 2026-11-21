@@ -216,6 +216,54 @@ namespace GlorifiedBody.Automation
             return (float)hits / total;
         }
 
+        /// <summary>
+        /// How near a solid may stand to a lens at least (round 300, step 1). A wall in front of the near clip plane of the game camera
+        /// (RoomSight.NearClip, 0.1 m since round 302, 0.3 m before) is cut away and the room behind it shows (U1_11 and U1_12 stood 0.2 m
+        /// from a wall). Both rules hold (round 302): the near plane and this clearance.
+        /// </summary>
+        public const float LensClearance = 0.35f;
+
+        /// <summary>A ray of the near check must reach this far past the near plane before it hits a solid.</summary>
+        public const float NearMargin = 0.05f;
+
+        /// <summary>
+        /// The rays of a 17 x 17 grid over the frame, its edges and corners too, that hit a solid in front of the near plane (plus
+        /// NearMargin). A wide lens reaches past a sphere round the lens: at 84 degrees the corner of the near plane is about 2.1 near planes from it.
+        /// Each such hit goes to hits, when it is given. Skip: a collider the caller does not count (a door leaf in its pocket).
+        /// </summary>
+        public static int NearCut(Vector3 camPos, Quaternion rotation, float fieldOfView, int solid, List<RaycastHit> hits = null, System.Func<Collider, bool> skip = null)
+        {
+            float tanV = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * Aspect;
+            Vector3 forward = rotation * Vector3.forward;
+            int cut = 0;
+            for (int i = 0; i <= 16; i++)
+                for (int j = 0; j <= 16; j++)
+                {
+                    Vector3 dir = rotation * new Vector3((i / 8f - 1f) * tanH, (j / 8f - 1f) * tanV, 1f).normalized;
+                    float need = GlorifiedBody.Rooms.RoomSight.NearClip / Mathf.Max(0.05f, Vector3.Dot(dir, forward)) + NearMargin;
+                    int n = Physics.RaycastNonAlloc(camPos, dir, nearHits, need, solid, QueryTriggerInteraction.Ignore);
+                    bool any = false;
+                    for (int k = 0; k < n; k++)
+                    {
+                        if (skip != null && skip(nearHits[k].collider)) continue;
+                        if (!any) cut++;
+                        any = true;
+                        hits?.Add(nearHits[k]);
+                    }
+                }
+            return cut;
+        }
+
+        private static readonly RaycastHit[] nearHits = new RaycastHit[16];
+
+        /// <summary>The lens is clear (round 300, step 1): no solid within LensClearance of it, and no solid in front of its near plane.</summary>
+        public static bool LensClear(Vector3 camPos, Quaternion rotation, float fieldOfView, int solid, System.Func<Collider, bool> skip = null)
+        {
+            foreach (Collider c in Physics.OverlapSphere(camPos, LensClearance, solid, QueryTriggerInteraction.Ignore))
+                if (skip == null || !skip(c)) return false;
+            return NearCut(camPos, rotation, fieldOfView, solid, null, skip) == 0;
+        }
+
         public static bool InFrame(FixedCamera cam, Vector3 point, float margin) =>
             InFrame(cam.transform.position, cam.transform.rotation, cam.fieldOfView, point, margin);
 

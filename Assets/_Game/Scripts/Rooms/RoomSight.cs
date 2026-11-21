@@ -19,10 +19,11 @@ namespace GlorifiedBody.Rooms
         public const int Columns = 96, Rows = 54;
         public const float Aspect = 16f / 9f, Reach = 60f;
         /// <summary>
-        /// The near clip plane of the game camera (m). A wall nearer to the lens than this plane is cut away in the frame, and the room
-        /// behind it shows (sweep 2026-11-20: U1_11 and U1_12 stood 0.2 m from the wall of G8). The scan sees through such a wall too.
+        /// The near clip plane of the game camera (m, FixedCamera.NearClip: 0.1 m since round 302). A wall nearer to the lens than this
+        /// plane is cut away in the frame, and the room behind it shows (sweep 2026-11-20: U1_11 and U1_12 stood 0.2 m from the wall of
+        /// G8). The scan sees through such a wall too.
         /// </summary>
-        public const float NearClip = 0.3f;
+        public const float NearClip = FixedCamera.NearClip;
         /// <summary>A hit this far past the room line still belongs to the room (half a wall and a little).</summary>
         public const float WallMargin = 0.2f;
         /// <summary>The top of a doorway over its floor, with room for the tallest door of the demo.</summary>
@@ -53,7 +54,8 @@ namespace GlorifiedBody.Rooms
             return n.StartsWith("Floor") || n.EndsWith("_Floor") || n.StartsWith("Wall_") || n.StartsWith("Lintel_");
         }
 
-        private static int SolidMask() => ~LayerMask.GetMask("Player", "Enemy", "BodyPart", "Debris", "Ignore Raycast", "UI");
+        /// <summary>The layers that stop a ray of the scan (and the lens clearance, CameraCoverage.LensClear): all but the moving bodies and the UI.</summary>
+        public static int SolidMask() => ~LayerMask.GetMask("Player", "Enemy", "BodyPart", "Debris", "Ignore Raycast", "UI");
 
         /// <summary>The ceiling of the room: its floor plus its height.</summary>
         public static float CeilingY(Room r) => r.BaseY + r.height;
@@ -184,7 +186,7 @@ namespace GlorifiedBody.Rooms
             return null;
         }
 
-        private static bool InFootprint(Room r, Vector3 p, float margin)
+        public static bool InFootprint(Room r, Vector3 p, float margin)
         {
             Vector3 local = p - r.transform.position;
             return local.x >= r.rect.x - margin && local.x <= r.rect.z + margin && local.z >= r.rect.y - margin && local.z <= r.rect.w + margin
