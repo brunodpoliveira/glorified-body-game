@@ -256,7 +256,20 @@ namespace GlorifiedBody.Editor.Act1
             Act1Cameras.FixFlips(world, floor2, "floor 2"); // round 300: the 180 rule on the moved and added cameras
             AddedCameras.AddRange(Act1Cameras.AddForCoverage(rooms));
             Act1Cameras.FixFlips(world, floor2, "floor 2, again");
-            if (whole) Act1Cameras.FixFlips(world, floor2.Concat(Act1Cameras.Owners(lower.Values)).ToList(), "the whole level, last"); // after the trap and the art of both floors
+            if (whole)
+            {
+                // Round 300, step 5: floor 1 again, in its final place with every thing of both floors built (Cam_G12_side passed at 11 % before
+                // the move and failed at 17 % in the saved scene), then the 180 rule on the whole level.
+                Act1Cameras.Reframe(Act1Cameras.Owners(lower.Values), "floor 1, in its place");
+                var everyOwner = floor2.Concat(Act1Cameras.Owners(lower.Values)).ToList();
+                var everyRoom = rooms.Concat(lower.Where(kv => !rooms.ContainsKey(kv.Key))).ToDictionary(kv => kv.Key, kv => kv.Value);
+                Act1Cameras.FixFlips(world, everyOwner, "the whole level"); // after the trap and the art of both floors
+                // The coverage again with no new camera (a 180 move may leave up to a tenth of a camera's points; a camera added here met
+                // flips no pass could fix), then a last 180 pass that keeps every point.
+                AddedCameras.AddRange(Act1Cameras.AddForCoverage(everyRoom, patchOnly: true));
+                Act1Cameras.FixFlips(world, everyOwner, "the whole level, last", keepAll: true);
+                Act1Cameras.Check(Act1Cameras.Owners(lower.Values), "floor 1, in its place");
+            }
             AddedCameras.AddRange(lowerAdded);
             Act1Cameras.Check(floor2, "floor 2");
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); // never saved (DontSave), but gone before the save all the same

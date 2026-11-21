@@ -448,9 +448,51 @@ namespace GlorifiedBody.Editor.Demo
         public static readonly HashSet<string> FrameRule = new HashSet<string>();
         public const float FrameRuleLimit = 0.15f, FrameRuleGrazing = 0.42f; // round 300, step 4: 0.15 (0.2 let a wall at 2 to 3 m through)
 
-        /// <summary>The frame of a pose is clean: the room has no frame rule, or no near wall fills it (world space).</summary>
-        public static bool CleanFrame(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid) =>
-            !FrameRule.Contains(roomId) || Fill(roomId, cam, rotation, fov, solid, FrameRuleLimit) < FrameRuleLimit;
+        /// <summary>
+        /// The limit of a small room (round 300, step 5, PROPOSED: the lead's default until Bruno answers). A room too narrow for a clean
+        /// pose within 3 m: its walls are always near the lens. The pose that looks right by eye stays; no odd view out of a stall.
+        /// </summary>
+        public const float SmallRoomLimit = 0.35f;
+
+        /// <summary>A room under this width (its narrow side) is small (SmallRoomLimit): the stair S1, the corridors W2 and W5, HT.</summary>
+        public const float SmallRoomWidth = 3.05f;
+
+        /// <summary>The small rooms by name: G6, the toilets (8 x 4 m, but the stalls leave a 2 m aisle).</summary>
+        public static readonly HashSet<string> SmallRooms = new HashSet<string> { "G6" };
+
+        /// <summary>
+        /// The foreground shots (rounds 147 and 148, Bruno: "some rooms with this type of foreground would also be nice"; DemoForeground):
+        /// the thing in front is the point of the shot. Their limit is ForegroundLimit (PROPOSED, round 300, step 5).
+        /// </summary>
+        public static readonly HashSet<string> ForegroundShots = new HashSet<string> { "Cam_G4_candles", "Cam_W14_low", "Cam_G3_wall", "Cam_W9_lamp", "Cam_G10_cake" };
+        public const float ForegroundLimit = 0.6f;
+
+        /// <summary>The frame rule's limit for a camera of the room (camera name optional): a foreground shot, a small room, else FrameRuleLimit.</summary>
+        public static float LimitOf(string roomId, string cameraName = null) => LimitOf(RoomOf(roomId), roomId, cameraName);
+
+        public static float LimitOf(GlorifiedBody.Rooms.Room room, string cameraName = null) => LimitOf(room, room != null ? room.id : "", cameraName);
+
+        private static float LimitOf(GlorifiedBody.Rooms.Room room, string roomId, string cameraName)
+        {
+            if (cameraName != null && ForegroundShots.Contains(cameraName)) return ForegroundLimit;
+            return IsSmall(room, roomId) ? SmallRoomLimit : FrameRuleLimit;
+        }
+
+        /// <summary>A small room (SmallRoomLimit): named in SmallRooms, or its narrow side under SmallRoomWidth.</summary>
+        public static bool IsSmall(GlorifiedBody.Rooms.Room room, string roomId)
+        {
+            if (SmallRooms.Contains(roomId)) return true;
+            if (room == null) return false;
+            return Mathf.Min(room.rect.z - room.rect.x, room.rect.w - room.rect.y) < SmallRoomWidth;
+        }
+
+        /// <summary>The frame of a pose is clean: the room has no frame rule, or no near wall fills it past its limit (LimitOf; world space).</summary>
+        public static bool CleanFrame(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid, string cameraName = null)
+        {
+            if (!FrameRule.Contains(roomId)) return true;
+            float limit = LimitOf(roomId, cameraName);
+            return Fill(roomId, cam, rotation, fov, solid, limit) < limit;
+        }
 
         /// <summary>
         /// The frame rule's measure for a camera of the room (CameraCoverage.FrameFill with the room's floor height and the room itself, so a

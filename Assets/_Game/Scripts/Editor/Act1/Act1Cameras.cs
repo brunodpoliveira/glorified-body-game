@@ -299,9 +299,10 @@ namespace GlorifiedBody.Editor.Act1
         /// point in that box, and its turn is the nearest to the camera that had those points (no flip of her screen direction
         /// at the zone's edge). A box no pose frames splits in two. Returns the names of the added cameras.
         /// </summary>
-        public static List<string> AddForCoverage(Dictionary<string, DemoRoom> rooms)
+        public static List<string> AddForCoverage(Dictionary<string, DemoRoom> rooms, bool patchOnly = false)
         {
             var added = new List<string>();
+            patched.Clear();
             int solid = 1 << LayerMask.NameToLayer("Default");
             var counts = new Dictionary<string, int>();
             for (int pass = 0; pass < 3; pass++)
@@ -337,15 +338,47 @@ namespace GlorifiedBody.Editor.Act1
                         box.Expand(new Vector3(0.5f, 0f, 0.5f));
                         List<Vector3> inBox = Points(solid).Where(q => box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
                         FixedCamera owner = pts.GroupBy(q => q.owner).OrderByDescending(g => g.Count()).First().Key;
+                        // Round 300, step 5: every new camera is a new cut. First a camera of the room whose zone touches the box and that
+                        // already frames every point of it takes the box (a zone patch: the edge between two zones moves; no new view).
+                        // A zone patch that makes a new flip goes (Patch and PatchAcross guard it: the G5_21 patch of floor 1 at the door
+                        // to G12 flipped, and no 180 pass after it could fix that).
+                        if (Patch(r, box, inBox, owner, solid, out string patch)) { patched.Add(patch); Physics.SyncTransforms(); continue; }
+                        // At the cap (MaxAdded): a camera of the room up to 3 m off takes the box (its patch reaches its zone); else an added camera
+                        // of the room moves to frame its own box and this one too; else, for a small box, a camera of the room that frames it;
+                        // else the camera that had the points moves a little (Nudge).
+                        if (patchOnly || AddedIn(r) >= MaxAdded)
+                        {
+                            if (Patch(r, box, inBox, owner, solid, out string near3, 3f)) { patched.Add(near3); Physics.SyncTransforms(); continue; }
+                            if (Merge(r, box, solid, out string merge)) { patched.Add(merge); Physics.SyncTransforms(); continue; }
+                            if (Mathf.Max(box.size.x, box.size.z) <= 2f && Patch(r, box, inBox, owner, solid, out string island, 100f, reach: false)) { patched.Add(island); Physics.SyncTransforms(); continue; }
+                            if (Mathf.Max(box.size.x, box.size.z) <= 2f && PatchAcross(r, box, inBox, solid, out string across)) { patched.Add(across); Physics.SyncTransforms(); continue; }
+                            if (Nudge(r, pts, solid, out string nudge)) { patched.Add(nudge); Physics.SyncTransforms(); continue; }
+                            // patchOnly (the last pass: a new camera there would meet no 180 pass after it): a box of points far apart splits in
+                            // two (round 300, step 5, the fifth agent: W14 had two points 9 m apart in one box, and no camera frames both); a
+                            // single point stays as it is.
+                            if (patchOnly)
+                            {
+                                if (pts.Count >= 2 && Mathf.Max(box.size.x, box.size.z) > 1.5f) { Split(queue, pts, box); continue; }
+                                // A small box only a camera of the next room frames (the lift car of G5: its door is shut at the start, and only
+                                // Cam_G13b_03 sees in, through the west spoke): that camera takes the box alone, not reaching its zone.
+                                if (Mathf.Max(box.size.x, box.size.z) <= 1.5f && PatchAcross(r, box, inBox, solid, out string island2, reach: false)) { patched.Add(island2); Physics.SyncTransforms(); continue; }
+                                Debug.LogWarning($"[Act1Cameras] {r.Spec.Id}: the last pass: {pts.Count} points at {box.center.x:0.0} {box.center.z:0.0} no camera that stands takes");
+                                continue;
+                            }
+                        }
                         if (!BestPose(r, inBox, box.center, owner, solid, out Vector3 pos, out Quaternion rot, out float fov))
                         {
-                            if (pts.Count < 2) { Debug.LogWarning($"[Act1Cameras] {r.Spec.Id}: a point at {pts[0].p} no pose frames"); continue; }
-                            bool alongX = box.size.x >= box.size.z;
-                            float cut = alongX ? box.center.x : box.center.z;
-                            queue.Enqueue(pts.Where(q => (alongX ? q.p.x : q.p.z) < cut).ToList());
-                            queue.Enqueue(pts.Where(q => (alongX ? q.p.x : q.p.z) >= cut).ToList());
+                            // A box no new pose frames: a camera of the room whose zone is up to 3 m off takes it, its patch reaching its zone.
+                            if (Patch(r, box, inBox, owner, solid, out string far, 3f)) { patched.Add(far); Physics.SyncTransforms(); continue; }
+                            // Else a camera of the next room whose zone is 1.5 m off or less (a doorway: the view of that room comes a step early).
+                            if (Mathf.Max(box.size.x, box.size.z) <= 2f && PatchAcross(r, box, inBox, solid, out string across2)) { patched.Add(across2); Physics.SyncTransforms(); continue; }
+                            // Else the camera that had the points moves a little to frame them (Nudge: its turn kept, no new flip).
+                            if (Nudge(r, pts, solid, out string nudge2)) { patched.Add(nudge2); Physics.SyncTransforms(); continue; }
+                            if (pts.Count < 2) { Debug.LogWarning($"[Act1Cameras] {r.Spec.Id}: a point at {pts[0].p} no pose frames ({LeastFill(r, pts[0].p, solid)})"); continue; }
+                            Split(queue, pts, box);
                             continue;
                         }
+                        if (AddedIn(r) >= MaxAdded) Debug.LogWarning($"[Act1Cameras] {r.Spec.Id}: over the cap of {MaxAdded} added cameras ({pts.Count} points at {box.center.x:0.0} {box.center.z:0.0}: no camera of the room takes them)");
                         counts.TryGetValue(r.Spec.Id, out int n);
                         GameObject camRoot = MenuLoopSetup.EnsureChild(r.Root, "[Cameras]");
                         while (camRoot.transform.Find($"Cam_{r.Spec.Id}_add{n}") != null) n++; // a later call of the rule: no second camera of the same name
@@ -356,7 +389,7 @@ namespace GlorifiedBody.Editor.Act1
                         r.Cameras.Add(fc);
                         // Above every zone it overlaps (round 300): two added zones of the same priority gave the director (and the test) the
                         // camera that comes first in the scene's order, which is not the same in the editor and in play.
-                        var zoneBox = new Bounds(new Vector3(box.center.x, 1.5f, box.center.z), new Vector3(box.size.x, 3f, box.size.z));
+                        var zoneBox = new Bounds(new Vector3(box.center.x, r.Root.transform.position.y + 1.5f, box.center.z), new Vector3(box.size.x, 3f, box.size.z)); // a room's own height (floor 1 moves down)
                         int priority = 3;
                         foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
                         {
@@ -371,8 +404,340 @@ namespace GlorifiedBody.Editor.Act1
                 }
             }
             foreach (string a in added) Debug.Log("[Act1Cameras] added " + a);
-            Debug.Log($"[Act1Cameras] the coverage rule added {added.Count} cameras");
+            foreach (string a in patched) Debug.Log("[Act1Cameras] patched " + a);
+            Debug.Log($"[Act1Cameras] the coverage rule added {added.Count} cameras and gave {patched.Count} boxes to cameras that stand");
             return added;
+        }
+
+        /// <summary>The most added cameras (Cam_&lt;Id&gt;_add&lt;n&gt;) a room gets (round 300, step 5: the lead, "every new camera is a new cut").</summary>
+        public const int MaxAdded = 2;
+
+        private static int AddedIn(DemoRoom r) => r.Root.GetComponentsInChildren<FixedCamera>(true).Count(c => c.name.Contains("_add"));
+
+        private static readonly List<string> patched = new List<string>();
+
+        /// <summary>The zones of a camera in the scene.</summary>
+        private static List<CameraZone> ZonesOf(FixedCamera fc) =>
+            Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None).Where(z => z.fixedCamera == fc && z.GetComponent<BoxCollider>() != null).ToList();
+
+        private static float FlatGap(Bounds a, Bounds b)
+        {
+            float dx = Mathf.Max(0f, Mathf.Max(a.min.x - b.max.x, b.min.x - a.max.x)), dz = Mathf.Max(0f, Mathf.Max(a.min.z - b.max.z, b.min.z - a.max.z));
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>A zone box for a camera, above every zone it overlaps (two zones of the same priority: the scene's order picks, not the same in play).</summary>
+        private static void ZoneFor(DemoRoom r, string name, Bounds box, FixedCamera fc)
+        {
+            var zoneBox = new Bounds(new Vector3(box.center.x, r.Root.transform.position.y + 1.5f, box.center.z), new Vector3(box.size.x, 3f, box.size.z));
+            int priority = 3;
+            foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
+            {
+                BoxCollider ob = other.GetComponent<BoxCollider>();
+                if (ob != null && other.priority >= priority && ob.bounds.Intersects(zoneBox)) priority = other.priority + 1;
+            }
+            MenuLoopSetup.EnsureCameraZone(MenuLoopSetup.EnsureChild(r.Root, "[Cameras]"), name, zoneBox.center, zoneBox.size, fc, priority);
+        }
+
+        /// <summary>
+        /// A zone patch (round 300, step 5): of the cameras of the room (not the brain's eye), one whose zone touches the box (0.6 m or less)
+        /// and that frames every floor point of the box and of the gap to its zone takes the box: the nearest zone first, then the turn
+        /// nearest the owner's. The patch reaches its zone, so the edge between the two zones moves and no island of a view comes up.
+        /// </summary>
+        private static bool Patch(DemoRoom r, Bounds box, List<Vector3> inBox, FixedCamera owner, int solid, out string line, float maxGap = 0.6f, bool reach = true, bool guard = true)
+        {
+            line = null;
+            int flips0 = -1;
+            Vector3 want = owner != null ? Vector3.ProjectOnPlane(owner.transform.forward, Vector3.up).normalized : Vector3.zero;
+            var cands = new List<(FixedCamera fc, Bounds patch, float gap, float turn)>();
+            foreach (FixedCamera fc in r.Root.GetComponentsInChildren<FixedCamera>(true))
+            {
+                if (fc == owner || fc.followPlayerYaw) continue;
+                Transform t = fc.transform;
+                foreach (CameraZone z in ZonesOf(fc))
+                {
+                    Bounds zb = z.GetComponent<BoxCollider>().bounds;
+                    float gap = FlatGap(zb, box);
+                    if (gap > maxGap) continue;
+                    Bounds patch = box;
+                    if (gap > 0f && reach) patch.Encapsulate(new Vector3(Mathf.Clamp(box.center.x, zb.min.x, zb.max.x), box.center.y, Mathf.Clamp(box.center.z, zb.min.z, zb.max.z)));
+                    float turn = want == Vector3.zero ? 0f : Vector3.Angle(Vector3.ProjectOnPlane(t.forward, Vector3.up), want);
+                    cands.Add((fc, patch, gap, turn));
+                }
+            }
+            List<Vector3> all = Points(solid);
+            foreach (var c in cands.OrderBy(c => c.gap).ThenBy(c => c.turn))
+            {
+                Transform t = c.fc.transform;
+                Bounds patch = c.patch;
+                List<Vector3> inPatch = all.Where(q => patch.Contains(new Vector3(q.x, patch.center.y, q.z))).ToList();
+                if (inPatch.Count == 0 || !inPatch.All(q => CameraCoverage.Sees(t.position, t.rotation, c.fc.fieldOfView, q, CameraCoverage.GameRoomNear, solid))) continue;
+                Transform root = MenuLoopSetup.EnsureChild(r.Root, "[Cameras]").transform;
+                int k = 0;
+                string baseName = "Zone_" + c.fc.name.Replace("Cam_", "") + "_patch";
+                while (root.Find(baseName + k) != null) k++;
+                if (guard && flips0 < 0) flips0 = FlipsNow(solid);
+                ZoneFor(r, baseName + k, patch, c.fc);
+                if (guard && FlipsNow(solid) > flips0)
+                {
+                    Object.DestroyImmediate(root.Find(baseName + k).gameObject); // the patch makes a new flip: it goes
+                    Physics.SyncTransforms();
+                    continue;
+                }
+                line = $"{baseName + k}: {inPatch.Count} points at {patch.center.x:0.0} {patch.center.z:0.0}, {patch.size.x:0.0} x {patch.size.z:0.0} m, to {c.fc.name} (was {(owner != null ? owner.name : "no camera")})";
+                Moves.Add("zone patch " + line);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The audit of a point no clean pose frames: the least fill of a pose in its room that frames it (the 180 rule and the lens kept out).</summary>
+        private static string LeastFill(DemoRoom r, Vector3 point, int solid)
+        {
+            RoomSpec s = r.Spec;
+            Vector3 o = r.Root.transform.position;
+            float y = Mathf.Min(s.Height - 0.25f, 3.4f), best = 2f;
+            string pose = "none";
+            int seen = 0;
+            for (float x = s.X0 + 0.5f; x < s.X1 - 0.4f; x += 0.5f)
+                for (float z = s.Z0 + 0.5f; z < s.Z1 - 0.4f; z += 0.5f)
+                    foreach (float h in new[] { y, y - 0.6f, Mathf.Max(1.9f, y - 1.2f) })
+                    {
+                        Vector3 cam = new Vector3(x, h, z) + o;
+                        Quaternion q = Quaternion.LookRotation(point - cam);
+                        foreach (float f in new[] { 62f, 84f })
+                        {
+                            if (!CameraCoverage.Sees(cam, q, f, point, CameraCoverage.GameRoomNear, solid)) continue;
+                            seen++;
+                            float fill = DemoRoom.Fill(s.Id, cam, q, f, solid, best);
+                            if (fill < best) { best = fill; pose = $"{cam.x:0.0} {cam.y:0.0} {cam.z:0.0} fov {f}, lens clear {DemoRoom.ClearLens(cam, q, f)}"; }
+                        }
+                    }
+            return $"{seen} poses frame it; the least fill {best:P0} at {pose}";
+        }
+
+        /// <summary>
+        /// The last resort for a small box no camera of its room frames (round 300, step 5): a camera of another room whose zone is 1.5 m off
+        /// or less (across a doorway) and that frames every point of the box and of the gap takes it. The patch is a zone of that camera's room.
+        /// </summary>
+        private static bool PatchAcross(DemoRoom r, Bounds box, List<Vector3> inBox, int solid, out string line, bool guard = true, bool reach = true)
+        {
+            line = null;
+            int flips0 = -1;
+            List<Vector3> all = Points(solid);
+            var cands = new List<(FixedCamera fc, Room room, Bounds patch, float gap)>();
+            foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None))
+            {
+                Room room = fc.GetComponentInParent<Room>(true);
+                if (fc.followPlayerYaw || room == null || room.gameObject == r.Root) continue;
+                foreach (CameraZone z in ZonesOf(fc))
+                {
+                    Bounds zb = z.GetComponent<BoxCollider>().bounds;
+                    if (Mathf.Abs(zb.min.y - box.center.y) > 1.5f) continue; // the same floor
+                    float gap = FlatGap(zb, box);
+                    if (gap > (reach ? 1.5f : 2.5f)) continue; // an island (no reach): a zone of that room up to 2.5 m off
+                    Bounds patch = box;
+                    if (gap > 0f && reach) patch.Encapsulate(new Vector3(Mathf.Clamp(box.center.x, zb.min.x, zb.max.x), box.center.y, Mathf.Clamp(box.center.z, zb.min.z, zb.max.z)));
+                    cands.Add((fc, room, patch, gap));
+                }
+            }
+            foreach (var c in cands.OrderBy(c => c.gap))
+            {
+                Transform t = c.fc.transform;
+                Bounds patch = c.patch;
+                List<Vector3> inPatch = all.Where(q => patch.Contains(new Vector3(q.x, patch.center.y, q.z))).ToList();
+                if (inPatch.Count == 0 || !inPatch.All(q => CameraCoverage.Sees(t.position, t.rotation, c.fc.fieldOfView, q, CameraCoverage.GameRoomNear, solid))) continue;
+                Transform root = MenuLoopSetup.EnsureChild(c.room.gameObject, "[Cameras]").transform;
+                int k = 0;
+                string baseName = "Zone_" + c.fc.name.Replace("Cam_", "") + "_across";
+                while (root.Find(baseName + k) != null) k++;
+                var zoneBox = new Bounds(new Vector3(patch.center.x, c.room.transform.position.y + 1.5f, patch.center.z), new Vector3(patch.size.x, 3f, patch.size.z));
+                int priority = 3;
+                foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
+                {
+                    BoxCollider ob = other.GetComponent<BoxCollider>();
+                    if (ob != null && other.priority >= priority && ob.bounds.Intersects(zoneBox)) priority = other.priority + 1;
+                }
+                if (guard && flips0 < 0) flips0 = FlipsNow(solid);
+                MenuLoopSetup.EnsureCameraZone(root.gameObject, baseName + k, zoneBox.center, zoneBox.size, c.fc, priority);
+                if (guard && FlipsNow(solid) > flips0)
+                {
+                    Object.DestroyImmediate(root.Find(baseName + k).gameObject); // the patch makes a new flip: it goes
+                    Physics.SyncTransforms();
+                    continue;
+                }
+                line = $"{baseName + k}: {inPatch.Count} points of {r.Spec.Id} at {patch.center.x:0.0} {patch.center.z:0.0}, {patch.size.x:0.0} x {patch.size.z:0.0} m, to {c.fc.name} of {c.room.id}";
+                Moves.Add("zone patch across " + line);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// At the cap: an added camera of the room takes the box too. Its new pose (BestPose) frames every floor point of its zone and of the
+        /// box; its zone grows to hold both. The nearest added camera first.
+        /// </summary>
+        private static bool Merge(DemoRoom r, Bounds box, int solid, out string line)
+        {
+            line = null;
+            List<Vector3> all = Points(solid);
+            foreach (FixedCamera fc in r.Root.GetComponentsInChildren<FixedCamera>(true).Where(c => c.name.Contains("_add")).OrderBy(c => Vector3.Distance(c.transform.position, box.center)))
+            {
+                List<CameraZone> zones = ZonesOf(fc);
+                if (zones.Count == 0) continue;
+                CameraZone z = zones[0];
+                BoxCollider bc = z.GetComponent<BoxCollider>();
+                Bounds union = bc.bounds;
+                union.Encapsulate(new Vector3(box.min.x, union.center.y, box.min.z));
+                union.Encapsulate(new Vector3(box.max.x, union.center.y, box.max.z));
+                if (Mathf.Max(union.size.x, union.size.z) > 12f) continue; // one view for a whole hall: no
+                List<Vector3> inUnion = all.Where(q => union.Contains(new Vector3(q.x, union.center.y, q.z))).ToList();
+                if (!BestPose(r, inUnion, union.center, fc, solid, out Vector3 pos, out Quaternion rot, out float fov)) continue;
+                string before = DemoRoom.PoseText(fc);
+                // Round 300, step 5 (the fifth agent): a merge that makes a new flip goes back (in the last pass Cam_G18_add3 turned from yaw
+                // 336 to 66 for a merge, and its cuts with Cam_G18_entry and Cam_G18_north_aisle flipped; no pass after it could fix them).
+                int flips0 = FlipsNow(solid);
+                Vector3 oldPos = fc.transform.position, oldZone = z.transform.position, oldSize = bc.size, oldCentre = bc.center;
+                Quaternion oldRot = fc.transform.rotation;
+                float oldFov = fc.fieldOfView;
+                int oldPriority = z.priority;
+                Set(r.Root, fc, pos, rot, fov);
+                z.transform.position = new Vector3(union.center.x, z.transform.position.y, union.center.z);
+                bc.size = new Vector3(union.size.x / Mathf.Max(0.01f, z.transform.lossyScale.x), bc.size.y, union.size.z / Mathf.Max(0.01f, z.transform.lossyScale.z));
+                bc.center = new Vector3(0f, bc.center.y, 0f);
+                Physics.SyncTransforms();
+                foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
+                {
+                    BoxCollider ob = other.GetComponent<BoxCollider>();
+                    if (other != z && ob != null && other.priority >= z.priority && ob.bounds.Intersects(bc.bounds)) z.priority = other.priority + 1;
+                }
+                if (FlipsNow(solid) > flips0)
+                {
+                    Set(r.Root, fc, oldPos, oldRot, oldFov);
+                    z.transform.position = oldZone;
+                    bc.size = oldSize;
+                    bc.center = oldCentre;
+                    z.priority = oldPriority;
+                    Physics.SyncTransforms();
+                    continue;
+                }
+                EditorUtility.SetDirty(z);
+                EditorUtility.SetDirty(z.transform);
+                EditorUtility.SetDirty(bc);
+                line = $"{fc.name} takes {inUnion.Count} points ({union.size.x:0.0} x {union.size.z:0.0} m, the cap of {MaxAdded}): {before} to {DemoRoom.PoseText(fc)}";
+                Moves.Add("merge " + line);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Splits a box of points in two at its middle, across its long side.</summary>
+        private static void Split(Queue<List<(Vector3 p, FixedCamera owner)>> queue, List<(Vector3 p, FixedCamera owner)> pts, Bounds box)
+        {
+            bool alongX = box.size.x >= box.size.z;
+            float cut = alongX ? box.center.x : box.center.z;
+            queue.Enqueue(pts.Where(q => (alongX ? q.p.x : q.p.z) < cut).ToList());
+            queue.Enqueue(pts.Where(q => (alongX ? q.p.x : q.p.z) >= cut).ToList());
+        }
+
+        /// <summary>The leaves of the doors, which the 180 rule keeps out (in play they stand open): the enabled solid colliders of them.</summary>
+        private static List<Collider> DoorLeaves(GameObject world) =>
+            world.GetComponentsInChildren<GlorifiedBody.Interaction.FireDoor>(true)
+                .Where(d => !d.startsJammed && d.leaf != null).SelectMany(d => d.leaf.GetComponentsInChildren<Collider>())
+                .Concat(world.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Leaf").SelectMany(t => t.GetComponentsInChildren<Collider>()))
+                .Where(c => c.enabled && !c.isTrigger).Distinct().ToList();
+
+        /// <summary>The zones that live at the start of play (as the test sees them): no gate, or every gate shows them before its flag is up.</summary>
+        private static List<CameraZone> LiveZones(GameObject world) =>
+            world.GetComponentsInChildren<CameraZone>(true)
+                .Where(z => z.fixedCamera != null && z.GetComponentsInParent<FlagGate>(true).All(g => !g.showWhenRaised) && z.GetComponentInParent<Room>(true) != null).ToList();
+
+        /// <summary>
+        /// The cut steps that flip her screen direction on the whole level now, as FixFlips counts them (the door leaves out, the live zones).
+        /// A coverage change that makes this count go up makes a new flip.
+        /// </summary>
+        private static int FlipsNow(int solid)
+        {
+            int n = 0;
+            foreach (GameObject world in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(x => x.transform.root.gameObject).Distinct())
+            {
+                List<Collider> leaves = DoorLeaves(world);
+                foreach (Collider c in leaves) c.enabled = false;
+                try
+                {
+                    Physics.SyncTransforms();
+                    n += ScreenDirection.Cuts(world.GetComponentsInChildren<Room>(true), LiveZones(world), solid)
+                        .Count(c => !c.from.fixedCamera.followPlayerYaw && !c.to.fixedCamera.followPlayerYaw && ScreenDirection.Flips(c));
+                }
+                finally { foreach (Collider c in leaves) c.enabled = true; Physics.SyncTransforms(); }
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// A small move of the camera that had the points (round 300, step 5, the fifth agent): it keeps its turn within 10 degrees, moves up to
+        /// 0.75 m on the level and tilts up to 15 degrees, so that it frames the points too. It keeps every point it framed, the frame rule (a
+        /// margin under the limit), the lens clearance and its room, and it makes no new flip. In W14 the frame passes moved the grid cameras
+        /// 0.25 m off the south wall, and the floor at the foot of that wall fell under the frame; no new pose of the one-way grid framed it.
+        /// </summary>
+        private static bool Nudge(DemoRoom r, List<(Vector3 p, FixedCamera owner)> pts, int solid, out string line)
+        {
+            line = null;
+            string id = r.Spec.Id;
+            Room room = r.Root.GetComponent<Room>();
+            Dictionary<FixedCamera, List<Vector3>> owned = null;
+            int flips0 = -1;
+            foreach (FixedCamera fc in pts.Select(q => q.owner).Where(o => o != null && !o.followPlayerYaw).Distinct().ToList())
+            {
+                if (!fc.transform.IsChildOf(r.Root.transform)) continue;
+                owned ??= Owned(solid);
+                Transform t = fc.transform;
+                Vector3 o = t.position;
+                Quaternion q0 = t.rotation;
+                float fov0 = fc.fieldOfView;
+                List<Vector3> want = pts.Where(q => q.owner == fc).Select(q => q.p).ToList();
+                List<Vector3> keep = (owned.TryGetValue(fc, out var l) ? l : new List<Vector3>()).Where(p => CameraCoverage.Sees(o, q0, fov0, p, CameraCoverage.GameRoomNear, solid)).ToList();
+                float pitch0 = Mathf.DeltaAngle(0f, q0.eulerAngles.x), yaw0 = q0.eulerAngles.y;
+                bool inside = room != null && RoomSight.InFootprint(room, o, -0.05f), tall = DemoRoom.OverATallThing(o, solid);
+                float limit = DemoRoom.LimitOf(id, fc.name) - FrameMargin;
+                var cands = new List<(Vector3 p, Quaternion q, float fov, float cost)>();
+                for (float dx = -0.75f; dx <= 0.76f; dx += 0.25f)
+                    for (float dz = -0.75f; dz <= 0.76f; dz += 0.25f)
+                        foreach (float dp in new[] { 0f, 2.5f, -2.5f, 5f, -5f, 7.5f, -7.5f, 10f, -10f, 15f, -15f })
+                            foreach (float dyaw in new[] { 0f, 5f, -5f, 10f, -10f })
+                                foreach (float f in new[] { fov0, 62f, 72f, 84f }.Distinct())
+                                {
+                                    float d = Mathf.Sqrt(dx * dx + dz * dz);
+                                    if (d > 0.76f) continue;
+                                    cands.Add((o + new Vector3(dx, 0f, dz), Quaternion.Euler(Mathf.Clamp(pitch0 + dp, 5f, 80f), yaw0 + dyaw, 0f), f,
+                                        d + Mathf.Abs(dp) / 10f + Mathf.Abs(dyaw) / 10f + (f != fov0 ? 0.15f : 0f)));
+                                }
+                int tries = 0;
+                foreach (var c in cands.OrderBy(c => c.cost))
+                {
+                    if (!want.All(p => CameraCoverage.Sees(c.p, c.q, c.fov, p, CameraCoverage.GameRoomNear, solid))) continue;
+                    if (inside && !RoomSight.InFootprint(room, c.p, -0.3f)) continue;
+                    if (!tall && DemoRoom.OverATallThing(c.p, solid)) continue;
+                    if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, limit) >= limit) continue;
+                    if (!DemoRoom.ClearLens(c.p, c.q, c.fov)) continue;
+                    if (!keep.All(p => CameraCoverage.Sees(c.p, c.q, c.fov, p, CameraCoverage.GameRoomNear, solid))) continue;
+                    if (flips0 < 0) flips0 = FlipsNow(solid);
+                    string before = DemoRoom.PoseText(fc);
+                    Set(r.Root, fc, c.p, c.q, c.fov);
+                    Physics.SyncTransforms();
+                    if (FlipsNow(solid) > flips0)
+                    {
+                        Set(r.Root, fc, o, q0, fov0);
+                        Physics.SyncTransforms();
+                        if (++tries >= 4) break;
+                        continue;
+                    }
+                    line = $"{fc.name} ({id}) frames {want.Count} more points, keeps its {keep.Count}: {before} to {DemoRoom.PoseText(fc)}";
+                    Moves.Add("nudge " + line);
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -598,7 +963,7 @@ namespace GlorifiedBody.Editor.Act1
                     Transform t = fc.transform;
                     Vector3 o = t.position;
                     Quaternion q0 = t.rotation;
-                    if (DemoRoom.CleanFrame(id, o, q0, fc.fieldOfView, solid) && DemoRoom.ClearLens(o, q0, fc.fieldOfView)) continue;
+                    if (DemoRoom.CleanFrame(id, o, q0, fc.fieldOfView, solid, fc.name) && DemoRoom.ClearLens(o, q0, fc.fieldOfView)) continue;
                     float fill0 = DemoRoom.Fill(id, o, q0, fc.fieldOfView, solid);
                     List<Vector3> mine = owner.TryGetValue(fc, out var l) ? l : new List<Vector3>();
                     int seen0 = mine.Count(p => CameraCoverage.Sees(o, q0, fc.fieldOfView, p, CameraCoverage.GameRoomNear, solid));
@@ -608,7 +973,7 @@ namespace GlorifiedBody.Editor.Act1
                     // The least change that keeps every point wins at once; else the least of the change plus 4 for all the points lost
                     // (at least 75 % kept). The steps come in the order of their change, so the search stops when the change alone is more.
                     (Vector3 p, Quaternion q, float fov, int seen)? pick = null, fallback = null;
-                    float margin = DemoRoom.FrameRuleLimit - FrameMargin;
+                    float margin = DemoRoom.LimitOf(id, fc.name) - FrameMargin; // round 300, step 5: a small room or a foreground shot has a higher limit
                     // keep: the least share of its points a fallback keeps. The second search (round 300, step 4) turns the camera any way
                     // and keeps 40 %: the coverage rule then adds a camera for the rest (better a new camera than a bad frame).
                     void Find(List<(float dx, float dy, float dz, float dp, float fov, float dyaw, float cost)> list, float keep)
@@ -659,15 +1024,12 @@ namespace GlorifiedBody.Editor.Act1
         /// (else 75 %): its place within 2 m, its turn kept or the turn of the camera across a flipping cut, its pitch within 15 degrees, one
         /// of the three lenses. The leaves of the open fire doors are out, as in the 180 pass (DemoWorld.ScreenDirections). Returns the moved.
         /// </summary>
-        public static List<string> FixFlips(GameObject world, IEnumerable<(GameObject Root, string Id)> owners, string pass)
+        public static List<string> FixFlips(GameObject world, IEnumerable<(GameObject Root, string Id)> owners, string pass, bool keepAll = false)
         {
             var moved = new List<string>();
             // Every door leaf out (the leaves of the open fire doors, as the 180 pass does, and every other leaf: in play the door of G16
             // to G2 opens, and a cut there flipped that the editor did not see). The rule holds with the doors open.
-            List<Collider> leaves = world.GetComponentsInChildren<GlorifiedBody.Interaction.FireDoor>(true)
-                .Where(d => !d.startsJammed && d.leaf != null).SelectMany(d => d.leaf.GetComponentsInChildren<Collider>())
-                .Concat(world.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Leaf").SelectMany(t => t.GetComponentsInChildren<Collider>()))
-                .Where(c => c.enabled && !c.isTrigger).Distinct().ToList();
+            List<Collider> leaves = DoorLeaves(world);
             foreach (Collider c in leaves) c.enabled = false;
             try
             {
@@ -680,8 +1042,7 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     Physics.SyncTransforms();
                     // The zones live at the start of play (as the test sees them): no gate, or every gate shows them before its flag is up.
-                    List<CameraZone> zones = world.GetComponentsInChildren<CameraZone>(true)
-                        .Where(z => z.fixedCamera != null && z.GetComponentsInParent<FlagGate>(true).All(g => !g.showWhenRaised) && z.GetComponentInParent<Room>(true) != null).ToList();
+                    List<CameraZone> zones = LiveZones(world);
                     List<ScreenDirection.Cut> cuts = ScreenDirection.Cuts(all, zones, solid).Where(c => !c.from.fixedCamera.followPlayerYaw && !c.to.fixedCamera.followPlayerYaw).ToList();
                     var byCamera = new Dictionary<FixedCamera, List<(ScreenDirection.Cut cut, FixedCamera other)>>();
                     foreach (ScreenDirection.Cut c in cuts)
@@ -737,11 +1098,13 @@ namespace GlorifiedBody.Editor.Act1
                         {
                             if (pick != null && c.flips > pick.Value.flips) break;
                             if (!tall && DemoRoom.OverATallThing(c.p, solid)) continue;
-                            if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, DemoRoom.FrameRuleLimit - FrameMargin) >= DemoRoom.FrameRuleLimit - FrameMargin) continue;
+                            float limit = DemoRoom.LimitOf(id, fc.name) - FrameMargin;
+                            if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, limit) >= limit) continue;
                             if (!DemoRoom.ClearLens(c.p, c.q, c.fov)) continue;
                             int seen = mine.Count(x => CameraCoverage.Sees(c.p, c.q, c.fov, x, CameraCoverage.GameRoomNear, solid));
-                            if (seen >= Mathf.CeilToInt(seen0 * 0.9f)) { pick = (c.p, c.q, c.fov, c.flips, seen); break; }
-                            if (seen >= Mathf.CeilToInt(seen0 * 0.75f) && (fallback == null || c.flips < fallback.Value.flips || (c.flips == fallback.Value.flips && seen > fallback.Value.seen))) fallback = (c.p, c.q, c.fov, c.flips, seen);
+                            if (seen >= (keepAll ? seen0 : Mathf.CeilToInt(seen0 * 0.9f))) { pick = (c.p, c.q, c.fov, c.flips, seen); break; }
+                            // keepAll (the last pass, round 300, step 5: no coverage pass comes after it): a move keeps every point.
+                            if (!keepAll && seen >= Mathf.CeilToInt(seen0 * 0.75f) && (fallback == null || c.flips < fallback.Value.flips || (c.flips == fallback.Value.flips && seen > fallback.Value.seen))) fallback = (c.p, c.q, c.fov, c.flips, seen);
                         }
                         pick ??= fallback;
                         if (pick == null) { Debug.LogWarning($"[Rule180] {pass}: {fc.name}: {now} flips, no clean pose with fewer near it"); continue; }
@@ -773,7 +1136,7 @@ namespace GlorifiedBody.Editor.Act1
                     Transform t = fc.transform;
                     float fill = DemoRoom.Fill(r.Id, t.position, t.rotation, fc.fieldOfView, solid);
                     bool clear = DemoRoom.ClearLens(t.position, t.rotation, fc.fieldOfView);
-                    if (fill < DemoRoom.FrameRuleLimit && clear) continue;
+                    if (fill < DemoRoom.LimitOf(r.Id, fc.name) && clear) continue;
                     bad++;
                     Debug.LogWarning($"[FrameRule] {pass}: {fc.name} ({r.Id}) still fails: fill {fill:P0}, lens clear {clear}, at {DemoRoom.PoseText(fc)}");
                 }
@@ -829,9 +1192,12 @@ namespace GlorifiedBody.Editor.Act1
         private static bool BestPose(DemoRoom r, List<Vector3> pts, Vector3 centre, FixedCamera owner, int solid, out Vector3 pos, out Quaternion rot, out float fov) =>
             BestPose(r, pts, centre, owner, solid, false, out pos, out rot, out fov)
             // Round 300: the frame rule leaves fewer poses along the walls (the server racks of G9b): then under the ceiling inside the room too.
-            || BestPose(r, pts, centre, owner, solid, true, out pos, out rot, out fov);
+            || BestPose(r, pts, centre, owner, solid, true, out pos, out rot, out fov)
+            // Round 300, step 5: the far part of the rule leaves a corner no aim at the box's middle frames cleanly: inside the room at three
+            // heights, the aim turned up to 40 degrees and tilted 10.
+            || BestPose(r, pts, centre, owner, solid, true, out pos, out rot, out fov, deep: true);
 
-        private static bool BestPose(DemoRoom r, List<Vector3> pts, Vector3 centre, FixedCamera owner, int solid, bool inside, out Vector3 pos, out Quaternion rot, out float fov)
+        private static bool BestPose(DemoRoom r, List<Vector3> pts, Vector3 centre, FixedCamera owner, int solid, bool inside, out Vector3 pos, out Quaternion rot, out float fov, bool deep = false)
         {
             RoomSpec s = r.Spec;
             pos = Vector3.zero; rot = Quaternion.identity; fov = 62f;
@@ -841,11 +1207,12 @@ namespace GlorifiedBody.Editor.Act1
             for (float x = s.X0 + inset; x <= s.X1 - inset + 0.01f; x += 1.5f) { places.Add(new Vector3(x, y, s.Z0 + inset)); places.Add(new Vector3(x, y, s.Z1 - inset)); }
             for (float z = s.Z0 + inset; z <= s.Z1 - inset + 0.01f; z += 1.5f) { places.Add(new Vector3(s.X0 + inset, y, z)); places.Add(new Vector3(s.X1 - inset, y, z)); }
             if (inside) places.Clear();
+            Vector3 o = r.Root.transform.position; // plan metres to the world (round 300, step 5: the last coverage pass runs on floor 1 in its place)
             if (inside) // round 300: every 0.5 m inside the room, under the ceiling and 0.6 m lower
             {
                 for (float x = s.X0 + 0.5f; x < s.X1 - 0.4f; x += 0.5f)
                     for (float z = s.Z0 + 0.5f; z < s.Z1 - 0.4f; z += 0.5f)
-                        foreach (float h in new[] { y, y - 0.6f }) places.Add(new Vector3(x, h, z));
+                        foreach (float h in deep ? new[] { y, y - 0.6f, Mathf.Max(1.9f, y - 1.2f) } : new[] { y, y - 0.6f }) places.Add(new Vector3(x, h, z));
             }
             else if (Act1Layout.Grow.ContainsKey(s.Id)) // a grown room: also under the ceiling inside it (between the pods of W16), every 1 m
                 for (float x = s.X0 + 1f; x < s.X1 - 0.5f; x += 1f)
@@ -853,10 +1220,18 @@ namespace GlorifiedBody.Editor.Act1
             Vector3 want = owner != null ? Vector3.ProjectOnPlane(owner.transform.forward, Vector3.up).normalized : Vector3.zero;
             float bestTurn = float.MaxValue;
             bool found = false, bestClean = false;
+            for (int i = 0; i < places.Count; i++) places[i] += o;
             foreach (Vector3 cam in places)
             {
                 if (Physics.OverlapSphere(cam, CameraCoverage.LensClearance, RoomSight.SolidMask(), QueryTriggerInteraction.Ignore).Any(c => !DemoRoom.DoorLeaf(c)) || DemoRoom.OverATallThing(cam, solid)) continue; // round 300: 0.35 m clear
-                Quaternion q = Quaternion.LookRotation(new Vector3(centre.x, 0.7f, centre.z) - cam);
+                Quaternion look = Quaternion.LookRotation(new Vector3(centre.x, o.y + 0.7f, centre.z) - cam);
+                var turns = new List<Quaternion> { look };
+                if (deep)
+                    foreach (float dyaw in new[] { 0f, 20f, -20f, 40f, -40f })
+                        foreach (float dp in new[] { 0f, 10f, -10f })
+                            if (dyaw != 0f || dp != 0f) turns.Add(Quaternion.Euler(Mathf.Clamp(Mathf.DeltaAngle(0f, look.eulerAngles.x) + dp, 5f, 80f), look.eulerAngles.y + dyaw, 0f));
+                foreach (Quaternion q in turns)
+                {
                 // A room with a one-way grid (Grid, round 290): an added camera looks the same way, within 25 degrees (the 180 rule).
                 if (GridFacing.TryGetValue(s.Id, out Vector3 facing) && Vector3.Angle(Vector3.ProjectOnPlane(q * Vector3.forward, Vector3.up), facing) > 25f) continue;
                 foreach (float f in new[] { 62f, 72f, 84f })
@@ -869,6 +1244,7 @@ namespace GlorifiedBody.Editor.Act1
                     if (DemoRoom.FrameRule.Contains(s.Id) && (!clean || !DemoRoom.ClearLens(cam, q, f))) continue;
                     if ((clean && !bestClean) || (clean == bestClean && turn < bestTurn - 0.01f)) { bestTurn = turn; pos = cam; rot = q; fov = f; found = true; bestClean = clean; }
                     break; // the narrowest lens that frames it all
+                }
                 }
             }
             return found;

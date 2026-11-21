@@ -283,7 +283,7 @@ namespace GlorifiedBody.Editor.Act1
                 string near = string.Join(",", Physics.OverlapSphere(t.position, CameraCoverage.LensClearance, mask, QueryTriggerInteraction.Ignore).Where(c => !Demo.DemoRoom.DoorLeaf(c)).Select(c => c.name));
                 Vector3 e = t.eulerAngles;
                 sb.Append($"{cam.name}\t{own.id}\t{F(t.position.x)}\t{F(t.position.y)}\t{F(t.position.z)}\t{F(e.y)}\t{F(e.x)}\t{F(cam.fieldOfView)}\t{F(fill)}\t{cut}\t{near}\n");
-                bool fails = fill >= Demo.DemoRoom.FrameRuleLimit || cut > 0 || near.Length > 0;
+                bool fails = fill >= Demo.DemoRoom.LimitOf(own, cam.name) || cut > 0 || near.Length > 0;
                 if (fails) { bad++; Debug.Log($"[Frames] {cam.name} ({own.id}): fill {fill:P0}, near cut {cut} rays, within {CameraCoverage.LensClearance} m: {(near.Length > 0 ? near : "none")}"); }
             }
             string dir = RunDir();
@@ -311,7 +311,9 @@ namespace GlorifiedBody.Editor.Act1
                     Vector3 dir = t.rotation * new Vector3(((i + 0.5f) / 12f * 2f - 1f) * tanH, ((j + 0.5f) / 7f * 2f - 1f) * tanV, 1f).normalized;
                     if (!Physics.Raycast(t.position, dir, out RaycastHit h, 6f, mask, QueryTriggerInteraction.Ignore)) continue;
                     Transform ht = h.collider.transform;
-                    string key = ht.name == "Proxy" ? "proxy " + h.collider.GetComponent<MeshCollider>().sharedMesh.name : PathOf(ht);
+                    string key = CameraCoverage.ProxySource.TryGetValue(h.collider, out Renderer src) && src != null
+                        ? $"{ht.name} of {PathOf(src.transform)} [{string.Join(",", src.sharedMaterials.Where(m => m != null).Select(m => m.name + " q" + m.renderQueue))}]"
+                        : PathOf(ht);
                     var o = owners.TryGetValue(key, out var x) ? x : (0, 99f, 0f, 0f);
                     owners[key] = (o.Item1 + 1, Mathf.Min(o.Item2, h.distance), Mathf.Max(o.Item3, Mathf.Abs(Vector3.Dot(dir, h.normal))), h.normal.y);
                 }
@@ -319,6 +321,43 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (var kv in owners.OrderByDescending(k => k.Value.n)) Debug.Log($"[FrameHits] {cam.name}: {kv.Value.n} rays hit {kv.Key}, nearest {F(kv.Value.d)} m, |cos| max {F(kv.Value.dot)}, normal y {F(kv.Value.ny)}");
             }
             Physics.queriesHitBackfaces = false;
+            CameraCoverage.DropSightProxies();
+        }
+
+        /// <summary>
+        /// Round 300, step 5: for each floor point in env GB_PTS ("x,z;x,z", world metres; the floor under it), every camera of the level that
+        /// frames it (CameraCoverage.Sees, as the coverage test), with its fill and its limit. Batch: GB_PTS=... tools/unity.sh exec ...Act1Audit.WhoSees
+        /// </summary>
+        public static void WhoSees()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            CameraCoverage.MakeSightProxies();
+            FixedCamera[] cams = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(c => !c.followPlayerYaw && c.GetComponentInParent<Room>(true) != null).ToArray();
+            foreach (string one in (System.Environment.GetEnvironmentVariable("GB_PTS") ?? "").Split(';').Where(x => x.Length > 0))
+            {
+                string[] xz = one.Split(',');
+                float x = float.Parse(xz[0], CultureInfo.InvariantCulture), z = float.Parse(xz[1], CultureInfo.InvariantCulture);
+                if (!Physics.Raycast(new Vector3(x, 20f, z), Vector3.down, out RaycastHit top, 40f, solid, QueryTriggerInteraction.Ignore)) { Debug.Log($"[WhoSees] {one}: no floor"); continue; }
+                // The floor of the point: the highest floor hit is a ceiling on floor 1; take each hit down to the lowest.
+                RaycastHit[] hits = Physics.RaycastAll(new Vector3(x, 20f, z), Vector3.down, 40f, solid, QueryTriggerInteraction.Ignore).Where(h => h.normal.y > 0.7f).OrderBy(h => h.point.y).ToArray();
+                foreach (RaycastHit h in hits.Take(2))
+                {
+                    Vector3 p = h.point;
+                    var lines = new List<string>();
+                    foreach (FixedCamera c in cams)
+                    {
+                        Transform t = c.transform;
+                        if (!CameraCoverage.Sees(t.position, t.rotation, c.fieldOfView, p, CameraCoverage.GameRoomNear, solid)) continue;
+                        Room own = c.GetComponentInParent<Room>(true);
+                        float fill = CameraCoverage.FrameFill(t.position, t.rotation, c.fieldOfView, solid, CameraCoverage.WallNear, own.id == "S1" ? float.NaN : own.BaseY, own);
+                        lines.Add($"{c.name} ({own.id}) fill {fill:P0} limit {Demo.DemoRoom.LimitOf(own, c.name):P0}");
+                    }
+                    Debug.Log($"[WhoSees] {F(p)} on {h.collider.name}: {lines.Count} cameras: {string.Join("; ", lines)}");
+                }
+            }
             CameraCoverage.DropSightProxies();
         }
 

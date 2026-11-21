@@ -171,3 +171,44 @@ Round 300 frame-rule job, step 4 (third agent): the far part of the rule.
   3. Cap the added cameras: about 80 is many cuts. Check the 180 rule (Act1Tests part A NoCut_) on the build-2 scene.
   4. BuildAll, BakeAllProbes, Act1Tests part A (now 9 tests: TheFrameRule_ moved to edit mode) and part B, CharacterImportTests,
      Act1FrameRuleTests (editmode), the walk, the sheets to r300b.
+
+Round 300 frame-rule job, steps 2 to 5 (fourth and fifth agents), COMMITTED with the fifth agent's fixes below:
+- Glass and the mirror's double are out of the measure (CameraCoverage.SeeThrough, MakeSightProxies skips MirrorDouble copies, FrameFill
+  passes see-through colliders). Cam_W3_00 was 77 % from the W4 mirror double (hidden in play while she is in W3): now 20 %. H4_04: 70 to 39 %.
+- Limits (PROPOSED): DemoRoom.LimitOf: small rooms 35 % (G6 by name; a narrow side under 3.05 m: S1, W2, W5, HT, B2); the five foreground
+  shots of DemoForeground 60 % (G4_candles 55 % at its design pose). The test logs each camera on a higher limit.
+- Coverage: zone patches before a new camera (Patch, Merge, PatchAcross), a cap of 2 added cameras per room (MaxAdded; soft: G5, G18, G2, W8
+  still go over), a deep pose search, a last patch-only pass, then a 180 pass that keeps every point (FixFlips keepAll).
+- Chain 4 (runs/20261121-042719-exec-153814): frame test PASS, part A 7/9: 4 floor points out (W14 -10.4,9.6 and -1.1,9.5; G5 26.5,-33.5) and
+  3 flipping cuts from cameras the last pass added (fixed in chain 5 by patch-only). Chain 5 runs now (scratchpad chain5_5.out).
+- NEXT: read chain 5; if part A passes: BakeAllProbes, part B, CharacterImportTests, the walk, the sheets to r300b, the eye check (W2 at 30-35 %,
+  G6), the move list (scratchpad moves_tsv.py, poses_head.tsv vs a new Frames run), commit by path.
+- Chain 5 (build runs/20261121-045129-exec-156223, patch-only last pass): frame test PASS (runs/20261121-051032-test-editmode-157581);
+  part A 7/9 (runs/20261121-051101-test-playmode-157932): NoCut fails on Cam_G18_add3 | Cam_G18_entry (6 steps), and 8 floor points out.
+  G18 is the hard room (5 added cameras, over the cap). Next try: let the G18 added cameras keep the turn of G18_entry (BestPose want), or
+  give G18 a hand-placed camera; then read the "no pose frames (... least fill ...)" lines of the chain 5 build log for the W14 corners.
+
+Round 300 frame-rule job, the fixes for part A (fifth agent):
+- The causes. G18: in the last coverage pass, Merge turned Cam_G18_add3 from yaw 336 to 66, and its cuts with Cam_G18_entry and
+  Cam_G18_north_aisle flipped; no pass after it could fix them. W14: Reframe moved the grid cameras 0.25 m off the south wall, so
+  the floor at the foot of that wall fell under the frame; the one-way grid (north, 25 degrees) had no clean new pose for it, and the
+  last pass kept the two points (9 m apart) in one box. G5: the SE corner lost points to a 180 move of floor 1 ("again", 25 to 23
+  points); the two NW points are inside the lift car, and its shut door hides them from every G5 camera.
+- The fixes (Act1Cameras): FlipsNow counts the flipping cut steps of the whole level (the door leaves out, the live zones, as FixFlips).
+  Patch, PatchAcross and Merge undo a change that makes this count go up. Nudge: the camera that had the points moves up to 0.75 m,
+  turns up to 10 degrees and tilts up to 15 degrees, keeps every point it framed, the frame rule (with the margin) and its lens, and
+  makes no new flip (in the cap branch and when no new pose frames a box). The last pass splits a box of points far apart, and for a
+  small box it gives the box alone to a camera of the next room (PatchAcross with no reach): the lift car of G5 goes to Cam_G13b_03
+  (fill 0 %), which sees in through the west spoke.
+- Results (build runs/20261121-054808-exec-162295, probes runs/20261121-061056-exec-164481): Act1Tests part A 9/9
+  (runs/20261121-060805-test-playmode-164016), part B 6/6 (runs/20261121-061239-test-playmode-164920), CharacterImportTests 56/56
+  (runs/20261121-061448-test-editmode-165315), Act1FrameRuleTests 1/1, 291 cameras, worst fill 55 % (runs/20261121-061517-test-editmode-165614),
+  the walk 127/127 legs, 1077 m (runs/20261121-061608-play-166219). Poses: runs/20261121-061545-exec-165923/camera_poses.tsv.
+- The move list (HEAD poses to now): devlog-notes/2026-11-21_r300_camera_moves.tsv (188 moved, 33 new, 11 gone). 44 added cameras;
+  G5 and G18 have 6 each (cap 2, soft). Sheets: ~/MEGA/glorified/renders/game/act1_slice/r300b/{floor2_hospital,floor2_ward,floor1_public,sectorC}/.
+- By eye (to do next): G18_add4 looks almost straight down, Lucy cut at the frame edge; G18_entry has a near wall on its left third;
+  G6_01, G6_07, G6_08 show the stall walls over a third of the frame; W2_02 a brown room top left, W2_04 a top-down view; many G5
+  frames have a near column on one side. Fewer added cameras in G5 and G18 is open work. The lift car: check if she can walk into it
+  from the west spoke with its door shut (Cam_G13b_03 sees in).
+- OPEN (PROPOSED, Bruno decides): the small-room limit 35 % (G6, S1, W2, W5, HT, B2) and the 60 % limit of the five foreground shots
+  (G4_candles, W14_low, G3_wall, W9_lamp, G10_cake).

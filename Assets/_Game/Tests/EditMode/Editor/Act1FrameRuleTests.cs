@@ -21,7 +21,8 @@ namespace GlorifiedBody.Tests.EditMode
         /// (CameraCoverage.FrameFill, with the room and the sight proxies): a thing nearer than 2 m that is not the room's floor, or in front of
         /// the near plane; a standing face nearer than 2.5 m; a standing face nearer than 4 m that the ray grazes (a side wall seen along its length); a standing face nearer
         /// than 5 m that stands free in the room (a column, a rack, a stall wall) or is a prop off the walls (a plastic sheet, a planter).
-        /// Under DemoRoom.FrameRuleLimit, 15 % of the frame (PROPOSED; 20 % let a wall at 2 to 3 m through). The brain's eye turns (CANON) and is skipped.
+        /// Under DemoRoom.FrameRuleLimit, 15 % of the frame (PROPOSED; 20 % let a wall at 2 to 3 m through); a small room (DemoRoom.IsSmall) 35 %, a
+        /// foreground shot (DemoRoom.ForegroundShots) 60 % (round 300, step 5, PROPOSED). Glass and the mirror's double do not count. The brain's eye turns (CANON) and is skipped.
         /// </summary>
         [Test]
         public void TheFrameRule_NoNearWallOrThingFillsAnyFrame()
@@ -44,7 +45,9 @@ namespace GlorifiedBody.Tests.EditMode
                     Transform t = cam.transform;
                     float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, floorY, own);
                     worst = Mathf.Max(worst, fill);
-                    if (fill >= GlorifiedBody.Editor.Demo.DemoRoom.FrameRuleLimit) failures.Add($"{cam.name} ({own.id}): a near wall or thing fills {fill:P0} of the frame");
+                    float limit = GlorifiedBody.Editor.Demo.DemoRoom.LimitOf(own, cam.name);
+                    if (limit > GlorifiedBody.Editor.Demo.DemoRoom.FrameRuleLimit) Debug.Log($"[Act1FrameRuleTests] {cam.name} ({own.id}): fill {fill:P0}, the limit of {(limit == GlorifiedBody.Editor.Demo.DemoRoom.SmallRoomLimit ? "a small room" : "a foreground shot")} {limit:P0}");
+                    if (fill >= limit) failures.Add($"{cam.name} ({own.id}): a near wall or thing fills {fill:P0} of the frame (limit {limit:P0})");
                 }
             }
             finally { CameraCoverage.DropSightProxies(); }

@@ -205,6 +205,8 @@ namespace GlorifiedBody.Automation
         public const int ProxyLayer = 30;
         private static GameObject proxies;
         private static readonly List<Mesh> parts = new List<Mesh>();
+        /// <summary>The drawn renderer of each sight proxy (for the audit: Act1Audit.FrameHits names what a ray hit).</summary>
+        public static readonly Dictionary<Collider, Renderer> ProxySource = new Dictionary<Collider, Renderer>();
 
         /// <summary>
         /// The sight proxies (round 300, step 4): a mesh collider on ProxyLayer for each drawn mesh of a room, so the frame rule meets what
@@ -221,6 +223,9 @@ namespace GlorifiedBody.Automation
             foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy || r.GetComponentInParent<GlorifiedBody.Rooms.Room>() == null) continue;
+                // Round 300, step 5: the eye sees through glass (the H4 booth, the hold's glass box), and the mirror's double shows only
+                // while she stands in its room (MirrorDouble: from W3 its copy of W4 stood in front of the lens and filled 77 % of Cam_W3_00).
+                if (SeeThrough(r) || r.GetComponentInParent<GlorifiedBody.Rendering.MirrorDouble>(true) != null) continue;
                 MeshFilter mf = r.GetComponent<MeshFilter>();
                 Mesh mesh = mf != null ? mf.sharedMesh : null;
                 if (mesh == null) continue;
@@ -238,7 +243,9 @@ namespace GlorifiedBody.Automation
                     go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
                     go.transform.localScale = r.transform.lossyScale;
                 }
-                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                MeshCollider mc = go.AddComponent<MeshCollider>();
+                mc.sharedMesh = mesh;
+                ProxySource[mc] = r;
                 n++;
             }
             Physics.SyncTransforms();
@@ -269,6 +276,8 @@ namespace GlorifiedBody.Automation
         {
             foreach (Mesh m in parts) if (m != null) Object.Destroy(m);
             parts.Clear();
+            ProxySource.Clear();
+            seeThrough.Clear();
             if (proxies == null) return;
             if (Application.isPlaying) Object.Destroy(proxies); else Object.DestroyImmediate(proxies);
             proxies = null;
@@ -302,7 +311,7 @@ namespace GlorifiedBody.Automation
                         float u = (i + 0.5f) / 12f * 2f - 1f, v = (j + 0.5f) / 7f * 2f - 1f;
                         Vector3 dir = rotation * new Vector3(u * tanH, v * tanV, 1f).normalized;
                         total++;
-                        if (!Physics.Raycast(camPos, dir, out RaycastHit hit, reach, mask, QueryTriggerInteraction.Ignore)) continue;
+                        if (!FirstSeen(camPos, dir, reach, mask, out RaycastHit hit)) continue;
                         bool count = false;
                         if (hit.distance < near)
                         {
@@ -321,6 +330,44 @@ namespace GlorifiedBody.Automation
         }
 
         private const string PropProxy = "PropProxy";
+
+        /// <summary>A see-through renderer (round 300, step 5): every material of it draws in the transparent queue (glass).</summary>
+        public static bool SeeThrough(Renderer r)
+        {
+            if (r == null) return false;
+            Material[] mats = r.sharedMaterials;
+            if (mats.Length == 0) return false;
+            foreach (Material m in mats) if (m == null || m.renderQueue <= 2500) return false;
+            return true;
+        }
+
+        /// <summary>A collider the eye sees through: its own renderer, or its proxy's, is glass.</summary>
+        private static bool SeeThrough(Collider c)
+        {
+            int id = c.GetInstanceID();
+            if (!seeThrough.TryGetValue(id, out bool glass))
+                seeThrough[id] = glass = ProxySource.TryGetValue(c, out Renderer src) ? SeeThrough(src) : SeeThrough(c.GetComponent<Renderer>());
+            return glass;
+        }
+
+        private static readonly Dictionary<int, bool> seeThrough = new Dictionary<int, bool>();
+
+        /// <summary>The first thing a ray meets that the eye does not see through (a glass pane lets the ray on).</summary>
+        private static bool FirstSeen(Vector3 from, Vector3 dir, float reach, int mask, out RaycastHit hit)
+        {
+            float gone = 0f;
+            for (int k = 0; k < 6; k++)
+            {
+                if (!Physics.Raycast(from, dir, out hit, reach - gone, mask, QueryTriggerInteraction.Ignore)) return false;
+                if (!SeeThrough(hit.collider)) { hit.distance += gone; return true; }
+                float step = hit.distance + 0.02f;
+                from += dir * step;
+                gone += step;
+                if (gone >= reach) break;
+            }
+            hit = default;
+            return false;
+        }
 
         private static bool InProps(Transform t)
         {
