@@ -15,7 +15,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// <summary>
     /// The coda sounds of round 303 (Bruno: "rain 1, shutter 2, wind, f4_mix_1 but remove the last second"): the rain bed of
     /// X1 and the wind bed of R3 (RoomLoop: 2D, in while she is in the room, out when she leaves), the R2 shutter when its
-    /// flag opens it (FlagGate.sound, not at a load), and the F4 sound of flashback 07b, cut to 2.4 s. Two rooms and a gate
+    /// flag opens it and the R3 barrier (round 308) when it rises (FlagGate.sound, not at a load), and the F4 sound of flashback 07b, cut to 2.4 s. Two rooms and a gate
     /// made in the test scene: the sources are read, not heard (audio can be off in batch mode).
     /// Batch: tools/unity.sh test playmode CodaSoundTests.
     /// </summary>
@@ -90,7 +90,13 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TheShutter_SoundsWhenItsFlagOpensIt_ButNotAtALoad()
+        public IEnumerator TheShutter_SoundsWhenItsFlagOpensIt_ButNotAtALoad() => Gate(Sfx.ShutterRoll, "shutter_roll_rfab_2", 2.82f);
+
+        /// <summary>Round 308 (Bruno: "r3 barrier 4"): the R3 barrier rises with the barrier take 4.</summary>
+        [UnityTest]
+        public IEnumerator TheBarrier_SoundsWhenItsFlagRaisesIt_ButNotAtALoad() => Gate(Sfx.BarrierLift, "barrier_lift_rfab_4", 3.00f);
+
+        private IEnumerator Gate(string key, string clipName, float seconds)
         {
             const string flag = "test_r303_shutter";
             StoryFlags.Drop(flag);
@@ -99,7 +105,7 @@ namespace GlorifiedBody.Tests.PlayMode
             FlagGate gate = root.AddComponent<FlagGate>();
             gate.flag = flag;
             gate.showWhenRaised = false;
-            gate.sound = Sfx.ShutterRoll;
+            gate.sound = key;
             GameObject shutter = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shutter.name = "Shutter";
             shutter.transform.SetParent(root.transform, false);
@@ -107,16 +113,18 @@ namespace GlorifiedBody.Tests.PlayMode
             root.SetActive(true);
             yield return null;
             Assert.IsTrue(shutter.activeSelf, "shut");
-            Assert.IsTrue(Sfx.Has(Sfx.ShutterRoll), "the shutter_roll event has its clip");
-            Assert.AreEqual("shutter_roll_rfab_2", Sfx.First(Sfx.ShutterRoll).name, "the round 303 pick");
-            int before = GameAudio.PlayedCount(Sfx.ShutterRoll);
+            Assert.IsTrue(Sfx.Has(key), key + ": the event has its clip");
+            Assert.AreEqual(clipName, Sfx.First(key).name, key + ": Bruno's pick");
+            Assert.AreEqual(seconds, Sfx.First(key).length, 0.03f, key + ": its length");
+            Assert.AreEqual(1, Sfx.First(key).channels, key + ": mono");
+            int before = GameAudio.PlayedCount(key);
 
             StoryFlags.Raise(flag);
             yield return null;
             Assert.IsFalse(shutter.activeSelf, "the flag opens it");
             Assert.AreEqual(1, gate.Sounded, "one sound as it opens");
-            Assert.AreEqual(before + 1, GameAudio.PlayedCount(Sfx.ShutterRoll), "shutter_roll played");
-            Assert.AreEqual(Sfx.First(Sfx.ShutterRoll), GameAudio.LastClip);
+            Assert.AreEqual(before + 1, GameAudio.PlayedCount(key), key + " played");
+            Assert.AreEqual(Sfx.First(key), GameAudio.LastClip);
             Assert.Less(Vector3.Distance(GameAudio.LastSource.transform.position, shutter.GetComponent<Renderer>().bounds.center), 0.01f, "at the shutter");
 
             // A load puts the flags back at once: no sound.
@@ -127,7 +135,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.IsFalse(shutter.activeSelf);
             Assert.AreEqual(1, gate.Sounded, "no sound at a load");
-            Debug.Log($"[CodaSoundTests] shutter: {gate.Sounded} sound, clip {Sfx.First(Sfx.ShutterRoll).name} {Sfx.First(Sfx.ShutterRoll).length:F2} s");
+            Debug.Log($"[CodaSoundTests] {key}: {gate.Sounded} sound, clip {Sfx.First(key).name} {Sfx.First(key).length:F2} s");
         }
 
         [UnityTest]

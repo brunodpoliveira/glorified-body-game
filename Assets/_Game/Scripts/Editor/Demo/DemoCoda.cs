@@ -184,6 +184,8 @@ namespace GlorifiedBody.Editor.Demo
             FlagGate gate = MenuLoopSetup.EnsureComponent<FlagGate>(barrier);
             gate.flag = BarrierFlag;
             gate.showWhenRaised = false;
+            gate.sound = GlorifiedBody.Audio.Sfx.BarrierLift; // round 308: r3_barrier_4, as it rises
+            EditorUtility.SetDirty(gate);
             r.Box(barrier, "Barrier", new Vector3(85.6f, 1f, 21f), new Vector3(0.1f, 0.15f, 5f), DemoRoom.Colour("barrier", new Color(0.85f, 0.2f, 0.15f)));
             r.Beat("R3_Title", "demo_r3_title", Vector3.zero, Vector3.zero,
                 ScriptStep.WaitFlag(BarrierFlag),
