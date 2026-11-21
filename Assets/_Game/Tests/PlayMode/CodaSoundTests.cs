@@ -4,8 +4,11 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using GlorifiedBody.Audio;
+using GlorifiedBody.Systems;
+using GlorifiedBody.Enemy;
 using GlorifiedBody.Rooms;
 using GlorifiedBody.Saving;
 using GlorifiedBody.Story;
@@ -15,7 +18,8 @@ namespace GlorifiedBody.Tests.PlayMode
     /// <summary>
     /// The coda sounds of round 303 (Bruno: "rain 1, shutter 2, wind, f4_mix_1 but remove the last second"): the rain bed of
     /// X1 and the wind bed of R3 (RoomLoop: 2D, in while she is in the room, out when she leaves), the R2 shutter when its
-    /// flag opens it and the R3 barrier (round 308) when it rises (FlagGate.sound, not at a load), and the F4 sound of flashback 07b, cut to 2.4 s. Two rooms and a gate
+    /// flag opens it and the R3 barrier (round 308) when it rises (FlagGate.sound, not at a load), the F4 sound of flashback 07b, cut to 2.4 s,
+    /// and (round 309) the car that answers in X1 and the coda music. Two rooms and a gate
     /// made in the test scene: the sources are read, not heard (audio can be off in batch mode).
     /// Batch: tools/unity.sh test playmode CodaSoundTests.
     /// </summary>
@@ -28,6 +32,7 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             if (root != null) UnityEngine.Object.Destroy(root);
             StoryFlags.Drop("test_r303_shutter");
+            StoryFlags.Drop("test_r309_car_door");
         }
 
         private static Room MakeRoom(Transform parent, string id, Vector3 at)
@@ -136,6 +141,98 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(shutter.activeSelf);
             Assert.AreEqual(1, gate.Sounded, "no sound at a load");
             Debug.Log($"[CodaSoundTests] {key}: {gate.Sounded} sound, clip {Sfx.First(key).name} {Sfx.First(key).length:F2} s");
+        }
+
+        /// <summary>Round 309 (Bruno: "chirp 1"): her car answers every 4 s while she is in X1, from the car, loud (8 m at full),
+        /// until she gets in.</summary>
+        [UnityTest]
+        public IEnumerator TheCar_ChirpsEveryFourSeconds_InX1_UntilSheGetsIn()
+        {
+            const string flag = "test_r309_car_door";
+            StoryFlags.Drop(flag);
+            root = new GameObject("CodaChirpTest");
+            root.AddComponent<RoomTracker>();
+            Room x1 = MakeRoom(root.transform, "TX1", new Vector3(500f, 0f, 500f));
+            Room other = MakeRoom(root.transform, "TOUT", new Vector3(540f, 0f, 500f));
+            var car = new GameObject("Sound_Car_Chirp");
+            car.SetActive(false);
+            car.transform.SetParent(x1.transform, false);
+            car.transform.position = new Vector3(504f, 0.9f, 503f);
+            CarChirp chirp = car.AddComponent<CarChirp>();
+            chirp.stopFlag = flag;
+            car.SetActive(true);
+            RoomTracker.Instance.Enter(other);
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(0, chirp.Chirps, "outside X1: quiet");
+            Assert.IsTrue(Sfx.Has(Sfx.CarChirp));
+            AudioClip clip = Sfx.First(Sfx.CarChirp);
+            Assert.AreEqual("car_chirp_rfab_1", clip.name, "Bruno's pick");
+            Assert.AreEqual(1.55f, clip.length, 0.03f, "the two beeps, the silence cut");
+            Assert.AreEqual(1, clip.channels, "mono");
+
+            int before = GameAudio.PlayedCount(Sfx.CarChirp);
+            RoomTracker.Instance.Enter(x1);
+            yield return new WaitForSeconds(chirp.firstAfterSeconds + 0.3f);
+            Assert.AreEqual(1, chirp.Chirps, "she comes in: the car answers");
+            Assert.AreEqual(before + 1, GameAudio.PlayedCount(Sfx.CarChirp));
+            AudioSource source = chirp.LastSource;
+            Assert.IsNotNull(source);
+            Assert.AreEqual(1f, source.spatialBlend, "3D: she can hear where it is");
+            Assert.AreEqual(GameAudio.LoudMinDistance, source.minDistance, 1e-3, "full within 8 m: it carries across the car park");
+            Assert.Less(Vector3.Distance(source.transform.position, car.transform.position), 0.01f, "from the car");
+            float minDistance = source.minDistance; // the one-shot source goes when its clip ends
+            yield return new WaitForSeconds(chirp.everySeconds);
+            Assert.AreEqual(2, chirp.Chirps, "again 4 s later");
+
+            StoryFlags.Raise(flag);
+            yield return new WaitForSeconds(chirp.everySeconds + 0.5f);
+            Debug.Log($"[CodaSoundTests] car chirp: {chirp.Chirps} chirps, clip {clip.name} {clip.length:F2} s, min distance {minDistance:F1} m");
+            Assert.AreEqual(2, chirp.Chirps, "she gets in: it stops");
+        }
+
+        /// <summary>Round 309 (Bruno: "lyria a"): the coda rooms play the stripped-down guitar, with its fade out.</summary>
+        [UnityTest]
+        public IEnumerator TheCodaMusic_IsTheStrippedDownGuitar_WithItsFadeOut()
+        {
+            var clip = Resources.Load<AudioClip>(MusicDirector.Folder + "coda/ambient");
+            Assert.IsNotNull(clip, "Music/coda/ambient");
+            Assert.AreEqual(74.24f, clip.length, 0.05f, "the whole take");
+            Assert.AreEqual(2, clip.channels, "stereo");
+            var data = new float[clip.samples * clip.channels];
+            Assert.IsTrue(clip.GetData(data, 0), "the samples");
+            float Rms(float from, float to)
+            {
+                int a = (int)(from * clip.frequency) * clip.channels, b = Mathf.Min(data.Length, (int)(to * clip.frequency) * clip.channels);
+                double sum = 0;
+                for (int i = a; i < b; i++) sum += data[i] * data[i];
+                return 20f * Mathf.Log10(Mathf.Sqrt((float)(sum / Mathf.Max(1, b - a))) + 1e-9f);
+            }
+            float body = Rms(10f, 60f), end = Rms(clip.length - 2f, clip.length);
+            Debug.Log($"[CodaSoundTests] coda music: {clip.length:F2} s, body {body:F1} dB, last 2 s {end:F1} dB");
+            Assert.Less(end, body - 20f, "it ends with its fade out");
+
+            // In the game: a room with the coda key plays it.
+            SceneManager.LoadScene("Main_Menu");
+            yield return Wait(() => SceneManager.GetActiveScene().name == "Main_Menu" && GameManager.Instance != null && GameManager.Instance.IsInMenu, 10f);
+            GameManager.Instance.LoadGameplay();
+            yield return Wait(() => SceneManager.GetActiveScene().name == "TrainingRoom" && GameManager.Instance.IsPlaying, 10f);
+            yield return null;
+            foreach (DummyShooter shooter in UnityEngine.Object.FindObjectsByType<DummyShooter>(FindObjectsSortMode.None)) shooter.enabled = false;
+            root = new GameObject("CodaMusicTest");
+            root.AddComponent<RoomMusic>().Key = "coda";
+            MusicDirector music = MusicDirector.Instance;
+            Assert.IsNotNull(music);
+            music.EnterRoom(SceneManager.GetActiveScene());
+            yield return Wait(() => music.State == MusicState.Ambient && music.CurrentClip == clip && !music.Crossfading, 8f);
+            Assert.AreEqual("coda", music.RoomKey);
+            Assert.AreEqual(clip, music.CurrentClip, "the coda key plays the guitar");
+            Assert.IsFalse(music.CurrentIsPlaceholder);
+        }
+
+        private static IEnumerator Wait(Func<bool> condition, float timeoutSeconds)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (!condition() && Time.realtimeSinceStartup - t0 < timeoutSeconds) yield return null;
         }
 
         [UnityTest]

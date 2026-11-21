@@ -53,6 +53,8 @@ namespace GlorifiedBody.Audio
         public const string X1Rain = "x1_rain", R3Wind = "r3_wind", ShutterRoll = "shutter_roll";
         // Round 308 (Bruno: "r3 barrier 4"): the R3 barrier when it rises (FlagGate.sound).
         public const string BarrierLift = "barrier_lift";
+        // Round 309 (Bruno: "chirp 1"): her car answers in X1 every few seconds, so she finds it by ear (CarChirp).
+        public const string CarChirp = "car_chirp";
         public const string UiMove = "ui_move";
         public const string UiConfirm = "ui_confirm";
         public const string UiBack = "ui_back";

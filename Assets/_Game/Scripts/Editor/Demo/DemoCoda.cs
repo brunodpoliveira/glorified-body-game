@@ -32,10 +32,21 @@ namespace GlorifiedBody.Editor.Demo
         public static List<RoomSpec> Rooms() => new List<RoomSpec>
         {
             Spec("X1", "CAR PARK", 60, 0, 72, 10, 4f, X1),
-            Spec("R1", "THE SHOP", 60, 20, 68, 26, 3f, R1, new Door('E', 21, "R2")),
-            Spec("R2", "SERVICE BAY", 68, 18, 76, 26, 3.5f, R2, new Door('W', 21, "R1"), new Door('E', 20, "R3")),
-            Spec("R3", "TOLL YARD", 76, 18, 86, 26, 4f, R3, new Door('W', 20, "R2")),
+            Coda(Spec("R1", "THE SHOP", 60, 20, 68, 26, 3f, R1, new Door('E', 21, "R2"))),
+            Coda(Spec("R2", "SERVICE BAY", 68, 18, 76, 26, 3.5f, R2, new Door('W', 21, "R1"), new Door('E', 20, "R3"))),
+            Coda(Spec("R3", "TOLL YARD", 76, 18, 86, 26, 4f, R3, new Door('W', 20, "R2"))),
         };
+
+        /// <summary>The music key of the coda rooms R1 to R3 (DEMO_PLAN §12 item 2: the music starts with the first shot of the
+        /// river road, score only). Round 309 (Bruno: "lyria a"): Resources/Audio/Music/coda/ambient, the stripped-down
+        /// guitar of T44 coda_r308. Tension and combat take the demo's piece.</summary>
+        public const string CodaMusic = "coda";
+
+        private static RoomSpec Coda(RoomSpec spec)
+        {
+            spec.Music = CodaMusic;
+            return spec;
+        }
 
         private static RoomSpec Spec(string id, string title, float x0, float z0, float x1, float z1, float height, System.Action<DemoRoom> dress, params Door[] doors)
         {
@@ -58,6 +69,12 @@ namespace GlorifiedBody.Editor.Demo
             foreach (float x in new[] { 62.5f, 65.3f }) r.Prop($"Car_West_{x:0}", new Vector3(x, 0f, 4.8f), new Vector3(1.8f, 1.3f, 2.8f), 0.25f);
             foreach (float x in new[] { 62f, 64.8f, 67.6f, 70.4f }) r.Prop($"Car_North_{x:0}", new Vector3(x, 0f, 8.8f), new Vector3(1.8f, 1.3f, 2.2f), 0.25f);
             r.Prop("Car_Human", new Vector3(70.4f, 0f, 4.8f), new Vector3(1.9f, 1.3f, 4.6f), 0.05f);
+            // Round 309: the car answers every 4 s until she gets in (cutscene 11, first pass); she finds it by ear.
+            GameObject chirp = MenuLoopSetup.EnsureChild(r.Room, "Sound_Car_Chirp");
+            chirp.transform.position = new Vector3(70.4f, 0.9f, 4.8f);
+            GlorifiedBody.Audio.CarChirp answer = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.CarChirp>(chirp);
+            answer.stopFlag = CarDoor;
+            EditorUtility.SetDirty(answer);
             r.Sign("Sign_Plate", "HUMAN", new Vector3(70.4f, 0.7f, 2.48f), Vector3.back, new Vector2(1f, 0.25f), 48);
             r.Prop("Glove_Box", new Vector3(68.9f, 0f, 3.9f), new Vector3(0.5f, 0.9f, 0.5f), 0.15f);
             r.Item("Sunglasses", DemoItems.Sunglasses(), new Vector3(68.9f, 0.95f, 3.75f), new Vector3(0.2f, 0.04f, 0.1f));
