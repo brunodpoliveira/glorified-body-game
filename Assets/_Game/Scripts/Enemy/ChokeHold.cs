@@ -37,10 +37,15 @@ namespace GlorifiedBody.Enemy
         private const float HandSmooth = 0.07f;      // s: the hands follow their targets
         private const float NeckRadius = 0.065f;     // m: the throat in front of the neck line
         private const float FloorSkin = 0.04f;       // m: the feet stay this far over the floor
+        public const float MaxPoint = 25f;           // degrees: the toes point down at most this far from standing (a boot is stiff)
 
         public bool On { get; private set; }
         public Legs LegPattern { get; private set; }
         public Temper Temperament { get; private set; }
+        /// <summary>The left leg's standing ankle (shin line to foot line), averaged from the animation.</summary>
+        /// <summary>The frames the standing ankle was sampled (a test reads it).</summary>
+        public int AnkleSamples { get; private set; }
+        public float RestAnkle => leftLeg != null ? leftLeg.restAnkle : 95f;
         public Arm LeftAction => left != null ? left.action : Arm.Clutch;
         public Arm RightAction => right != null ? right.action : Arm.Clutch;
         /// <summary>The struggle now, 0..1 (strong at the start, weak late, with bursts).</summary>
@@ -61,6 +66,8 @@ namespace GlorifiedBody.Enemy
             public Arm action;
             public Vector3 goal, goalVelocity;
             public float upperLength, lowerLength;
+            public float restAnkle = 95f;              // a leg: the angle of the shin line to the foot line, standing (WatchAnkle)
+            public float bindAnkle = 95f;              // the same in the rest pose (Awake)
         }
 
         private Animator animator;
@@ -148,14 +155,17 @@ namespace GlorifiedBody.Enemy
             Transform lower = animator.GetBoneTransform(isLeft ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
             Transform foot = animator.GetBoneTransform(isLeft ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
             if (upper == null || lower == null || foot == null) return null;
-            return new Limb
+            Transform toes = animator.GetBoneTransform(isLeft ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            var leg = new Limb
             {
                 upper = upper, lower = lower, end = foot,
-                tip = animator.GetBoneTransform(isLeft ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes),
+                tip = toes,
                 side = isLeft ? -1f : 1f,
                 upperLength = Vector3.Distance(upper.position, lower.position),
                 lowerLength = Vector3.Distance(lower.position, foot.position),
             };
+            leg.bindAnkle = leg.restAnkle = toes != null ? Vector3.Angle(foot.position - lower.position, toes.position - foot.position) : 95f;
+            return leg;
         }
 
         // ── The variants ──────────────────────────────────────────────
@@ -252,7 +262,14 @@ namespace GlorifiedBody.Enemy
         private void LateUpdate()
         {
             float dt = Time.deltaTime;
-            if (!On || dt <= 0f || !Ready) return;
+            if (dt <= 0f || !Ready) return;
+            if (!On)
+            {
+                // The standing ankle comes from the animation (the bind pose of the soldier has 87 degrees, he stands at 99): a slow
+                // average over the stand and the walk, inside the rig's sane span.
+                if (animator.enabled) { WatchAnkle(leftLeg, dt, AnkleSamples == 0); WatchAnkle(rightLeg, dt, AnkleSamples == 0); AnkleSamples++; }
+                return;
+            }
             float age = Time.time - startTime;
             UpdateStruggle(age, dt);
             phase += Mathf.PI * 2f * tempo * (0.55f + 0.45f * Struggle) * dt;
@@ -303,6 +320,16 @@ namespace GlorifiedBody.Enemy
                 hips.SetPositionAndRotation(Vector3.Lerp(transform.TransformPoint(startHipsPosition), hips.position, w),
                                             Quaternion.Slerp(transform.rotation * startHipsRotation, hips.rotation, w));
             }
+        }
+
+        private const float AnkleAverageSeconds = 2f;
+
+        private static void WatchAnkle(Limb leg, float dt, bool first)
+        {
+            if (leg.tip == null) return;
+            float now = Vector3.Angle(leg.end.position - leg.lower.position, leg.tip.position - leg.end.position);
+            float span = Mathf.Clamp(now, leg.bindAnkle - 5f, leg.bindAnkle + 25f);
+            leg.restAnkle = first ? span : Mathf.Lerp(leg.restAnkle, span, 1f - Mathf.Exp(-dt / AnkleAverageSeconds)); // the first animated frame, not the bind pose
         }
 
         private void UpdateStruggle(float age, float dt)
@@ -444,14 +471,14 @@ namespace GlorifiedBody.Enemy
                 case Legs.Bicycle: // the feet go round, one after the other
                     thigh = 10f + s * (24f + 20f * sn);
                     knee = 15f + s * (35f + 30f * cs);
-                    point = 45f + 10f * s * cs;
+                    point = 15f + 6f * s * cs;
                     splay = 6f;
                     break;
                 case Legs.Flutter: // fast straight kicks, front and back
                     float sf = Mathf.Sin(phase * 1.6f + offset);
                     thigh = 5f + s * 28f * sf;
                     knee = 10f + s * 10f * (0.5f + 0.5f * Mathf.Cos(phase * 1.6f + offset));
-                    point = 50f;
+                    point = 18f;
                     splay = 5f;
                     break;
                 case Legs.Thrash: // both knees jerk up and the feet stamp down
@@ -459,14 +486,14 @@ namespace GlorifiedBody.Enemy
                     float k = n * n * 1.6f;
                     thigh = 8f + s * 50f * k;
                     knee = 15f + s * 60f * k;
-                    point = 40f + 15f * (1f - k);
+                    point = 10f + 10f * (1f - k);
                     splay = 6f + 10f * s * k;
                     break;
                 default: // Dangle: the legs hang, the feet cross a little, a twitch now and then
                     float twitch = Mathf.Pow(Mathf.PerlinNoise(age * 1.8f, seed + side * 4f), 3f);
                     thigh = 6f + s * (8f + 40f * twitch) * Mathf.PerlinNoise(age * 1.1f, seed + side);
                     knee = 10f + s * (12f + 40f * twitch);
-                    point = 55f;
+                    point = 22f;
                     splay = -2f;
                     break;
             }
@@ -483,7 +510,11 @@ namespace GlorifiedBody.Enemy
             float splayOut = Mathf.Sin(splay * rad);
             Vector3 thighWay = Sagittal(u, f, thigh) + r * side * splayOut;
             Vector3 shinWay = Sagittal(u, f, thigh - knee) + r * side * splayOut * 0.6f;
-            Vector3 footWay = Sagittal(u, f, thigh - knee + 90f - point);
+            // The toes point down by this many degrees from the rig's own standing ankle (Bruno, 2026-11-21: "the chars have
+            // clown shoes when they are lifted": the old aim took 90 degrees as the rest and bent the foot 62 degrees past the
+            // rig's 99, and the stiff boot mesh stretched).
+            point = Mathf.Min(point, MaxPoint);
+            Vector3 footWay = Sagittal(u, f, thigh - knee + leg.restAnkle - point);
             Aim(leg.upper, leg.lower.position - leg.upper.position, thighWay);
             Aim(leg.lower, leg.end.position - leg.lower.position, shinWay);
             if (leg.tip != null) Aim(leg.end, leg.tip.position - leg.end.position, footWay);

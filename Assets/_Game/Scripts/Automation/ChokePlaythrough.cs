@@ -107,6 +107,12 @@ namespace GlorifiedBody.Automation
                 yield return StandBefore(tank, body.transform, 3.2f);
                 stats.DebugSet(PsychicStats.MaxNalcon, 0f);
                 ChokeHold.ForcedVariant = variants[i];
+                if (!standing.ContainsKey(body.name))
+                {
+                    FootShot(body, $"{body.name}_feet_standing", lucy.transform);
+                    standingAnkle[body.name] = Ankle(body);
+                    Record($"{body.name}_feet_standing", true, FootReport(body, true));
+                }
                 powers.Select(PowerKind.Telekinesis);
                 powers.FireAt(powers.Selected, 1f, body.GetComponent<LockOnTargetable>(), 1f);
                 yield return Hold(body, lucy.transform, $"choke_{i + 1}", 5f);
@@ -152,6 +158,44 @@ namespace GlorifiedBody.Automation
             return Quaternion.Euler(0f, 50f, 0f) * (toHer.sqrMagnitude > 0.01f ? toHer.normalized : Vector3.back);
         }
 
+        // ---- The feet (Bruno, 2026-11-21: "the chars have clown shoes when they are lifted"): the ankle and the toe joint, standing vs lifted.
+        private readonly Dictionary<string, (Quaternion foot, Quaternion toes)> standing = new Dictionary<string, (Quaternion, Quaternion)>();
+
+        private readonly Dictionary<string, float> standingAnkle = new Dictionary<string, float>();
+
+        private static float Ankle(EnemyRagdoll body)
+        {
+            Animator a = body.GetComponent<Animator>();
+            Transform knee = a.GetBoneTransform(HumanBodyBones.LeftLowerLeg), foot = a.GetBoneTransform(HumanBodyBones.LeftFoot), toes = a.GetBoneTransform(HumanBodyBones.LeftToes);
+            return knee != null && foot != null && toes != null ? Vector3.Angle(foot.position - knee.position, toes.position - foot.position) : 0f;
+        }
+
+        private string FootReport(EnemyRagdoll body, bool keep)
+        {
+            Animator a = body.GetComponent<Animator>();
+            Transform knee = a.GetBoneTransform(HumanBodyBones.LeftLowerLeg), foot = a.GetBoneTransform(HumanBodyBones.LeftFoot), toes = a.GetBoneTransform(HumanBodyBones.LeftToes);
+            if (knee == null || foot == null || toes == null) return "no toes bone";
+            float ankle = Vector3.Angle(foot.position - knee.position, toes.position - foot.position);
+            if (keep) standing[body.name] = (foot.localRotation, toes.localRotation);
+            string delta = "";
+            if (standing.TryGetValue(body.name, out var st))
+            {
+                Quaternion turn = Quaternion.Inverse(st.foot) * foot.localRotation;
+                Vector3 axis = (Quaternion.Inverse(foot.rotation) * (toes.position - foot.position)).normalized; // the foot line in the foot's space
+                turn.ToAngleAxis(out float angle, out Vector3 turnAxis);
+                float twist = Vector3.Dot(turnAxis.normalized, axis) * angle;
+                delta = $" foot turned {Quaternion.Angle(st.foot, foot.localRotation):0} deg (twist about its line {twist:0}), toe joint {Quaternion.Angle(st.toes, toes.localRotation):0} deg";
+            }
+            return $"ankle {ankle:0} deg{delta}";
+        }
+
+        private void FootShot(EnemyRagdoll body, string moment, Transform her)
+        {
+            Transform foot = body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.LeftFoot);
+            Vector3 side = Quaternion.Euler(0f, 90f, 0f) * Side(her, body.transform);
+            Shot(moment, foot.position + side * 1.1f + Vector3.up * 0.15f, foot.position);
+        }
+
         private IEnumerator Hold(EnemyRagdoll body, Transform her, string name, float seconds)
         {
             Animator animator = body.GetComponent<Animator>();
@@ -192,6 +236,13 @@ namespace GlorifiedBody.Automation
                     Vector3 point = body.Hips.position - Vector3.up * 0.05f;
                     Vector3 side = Side(her, body.Hips);
                     Shot($"{name}_{stills[next]:0.0}s", point + side * 3.6f + Vector3.up * 0.2f, point);
+                    if (next == 1)
+                    {
+                        FootShot(body, $"{name}_feet_lifted", her);
+                        // The toes point down at most ChokeHold.MaxPoint from standing, plus a margin for the kick.
+                        float bend = standingAnkle.TryGetValue(body.name, out float stand) ? stand - Ankle(body) : 0f;
+                        Record($"{name}_feet_lifted", bend <= ChokeHold.MaxPoint + 8f, $"{choke.LegPattern}: bent {bend:0} deg from standing, " + FootReport(body, false));
+                    }
                     next++;
                 }
             }

@@ -30,3 +30,13 @@ hands at the throat, the legs kicking, the arms fighting the grip, and a random 
 - Round 284 (Bruno: "Keep the gun"): a choked enemy keeps his gun or his shield. Only the free hand goes to
   the throat.
 - All numbers are PROPOSED.
+
+## 2026-11-21: the clown shoes
+
+Bruno: "the chars have clown shoes when they are lifted". The cause: the foot aim took a 90 degree ankle as the rest,
+but these rigs stand at 99 degrees. It then pointed the toes 40 to 55 degrees past that, so the foot bent about 62
+degrees from standing, and the stiff boot mesh stretched. The fix: `ChokeHold` takes each leg's standing ankle from the
+animation (the first animated frame, then a 2 s average; the bind pose has 87 degrees). The toes point down from that
+angle, at most `MaxPoint` = 25 degrees. Test: standing 99 degrees, bent at most 21 degrees when lifted (it was 62).
+`RagdollTests` fails above 33 degrees. The choke bot also shoots the feet up close, standing and lifted.
+The bot (2026-11-21 19:39, PASS 11/11): bent 9 to 22 degrees in the four leg patterns (Bicycle 9, Flutter 18, Thrash 17, Dangle 22).

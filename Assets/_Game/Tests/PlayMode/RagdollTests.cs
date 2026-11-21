@@ -123,10 +123,14 @@ namespace GlorifiedBody.Tests.PlayMode
             Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
             Transform rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             Transform leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            Transform leftKnee = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            Transform leftToes = animator.GetBoneTransform(HumanBodyBones.LeftToes);
             Transform leftHip = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
             Transform rightHip = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
             Assert.IsNotNull(ragdoll.Choke, "the soldier has the choke");
             Assert.IsTrue(ragdoll.Choke.Ready, "his rig has every bone it needs");
+            float standingAnkle = Vector3.Angle(leftFoot.position - leftKnee.position, leftToes.position - leftFoot.position);
+            Debug.Log($"[RagdollTests] choke ankle before the lift: now {standingAnkle:0} deg, the average {ragdoll.Choke.RestAnkle:0} deg over {ragdoll.Choke.AnkleSamples} frames");
             ChokeHold.ForcedVariant = 0; // Bicycle, Clutcher
             ChokeHold.ForcedLead = ChokeHold.Arm.Clutch; // the free hand at the throat in every beat
             yield return LiftAlone(soldier);
@@ -135,7 +139,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(ChokeHold.Legs.Bicycle, choke.LegPattern);
 
             float footLow = float.MaxValue, footHigh = float.MinValue, footFloor = float.MaxValue, nearest = float.MaxValue;
-            float worstUpright = 1f, worstFacing = 1f;
+            float worstUpright = 1f, worstFacing = 1f, worstAnkle = 0f;
             for (float t = 0f; t < 2.5f; t += Time.deltaTime)
             {
                 yield return null;
@@ -150,6 +154,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 footLow = Mathf.Min(footLow, foot);
                 footHigh = Mathf.Max(footHigh, foot);
                 footFloor = Mathf.Min(footFloor, leftFoot.position.y);
+                worstAnkle = Mathf.Max(worstAnkle, standingAnkle - Vector3.Angle(leftFoot.position - leftKnee.position, leftToes.position - leftFoot.position));
             }
             ChokeHold.ForcedLead = ChokeHold.Arm.Hang;
             Assert.AreEqual(ChokeHold.Arm.Hang, choke.RightAction, "the gun hand stays off the throat");
@@ -161,6 +166,9 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Less(footHigh, -0.3f, "the feet stay under the hips");
             Assert.Greater(footHigh - footLow, 0.05f, "the legs kick");
             Assert.Greater(footFloor, 0.3f, "the feet stay off the floor");
+            // Bruno, 2026-11-21: "the chars have clown shoes when they are lifted" (the foot bent 62 degrees and the boot stretched).
+            Debug.Log($"[RagdollTests] choke ankle: standing {standingAnkle:0} deg, bent at most {worstAnkle:0} deg from it (rest pose {choke.RestAnkle:0})");
+            Assert.LessOrEqual(worstAnkle, ChokeHold.MaxPoint + 8f, "the toes point down like a boot can, no clown shoes");
 
             Assert.IsTrue(soldier.GetComponent<TelekinesisLift>().Launch(soldier.transform.position + soldier.transform.forward * 4f, null), "thrown");
             yield return null;
