@@ -270,8 +270,8 @@ namespace GlorifiedBody.Systems
         }
 
         /// <summary>
-        /// Restart at the checkpoint of this game (SaveSystem: a checkpoint point, a manual save or a load). False
-        /// when this game has none: the caller falls back to RestartLevel().
+        /// Restart at the checkpoint of this game (SaveSystem: only a checkpoint point writes it, round 317). False
+        /// when this game has none: the caller falls back to RestartLevel() ("Restart from the beginning", round 319).
         /// </summary>
         public bool RestartFromLatestCheckpoint()
         {

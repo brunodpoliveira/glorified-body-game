@@ -10,12 +10,14 @@ namespace GlorifiedBody.UI
     /// The slot menu (Bruno, 2026-10-25: "3 manual save slots, one for the auto checkpoints"). At a save point it
     /// shows the three slots over the stopped game (the inventory's stop: only the menu keys pass); W and S move,
     /// Interact saves (a used slot asks first), Back or Escape closes. On the main menu (LOAD GAME) it shows the
-    /// three slots and the checkpoint, and Interact loads. It also shows the short notes "SAVED IN SLOT 2" and
-    /// "CHECKPOINT". Placeholder look: plain panels and the legacy font.
+    /// three slots and the checkpoint, and Interact loads. On the death screen (RESTART FROM A SAVE, CANON, rounds 318
+    /// and 319) it shows the three save slots only, over the death screen: a used slot restarts there, an empty slot
+    /// cannot be picked, Back or Escape returns to the death menu. It also shows the short notes "SAVED IN SLOT 2" and
+    /// "CHECKPOINT".
     /// </summary>
     public sealed class SaveMenuUI : MonoBehaviour
     {
-        public enum Mode { Closed, Save, Load }
+        public enum Mode { Closed, Save, Load, Restart }
 
         private const float ToastSeconds = 2.2f;
 
@@ -32,6 +34,11 @@ namespace GlorifiedBody.UI
         private int openFrame = -1;
         private float toastUntil;
         private int asking = -1; // the used slot the question "Overwrite?" is about
+        private Text subtitle;
+        private System.Action<int> onRestart; // the death menu's restart from the picked slot
+        private System.Action onBack;         // the death menu again
+        private const int SortOrder = 85;
+        private const int OverDeathScreen = 110; // over the death screen (DeathMenuUI, order 100)
 
         public static SaveMenuUI Instance => instance;
         public Mode Current { get; private set; } = Mode.Closed;
@@ -42,6 +49,9 @@ namespace GlorifiedBody.UI
         public string RowText(int index) => index >= 0 && index < rows.Count ? rows[index].text : "";
         public string ToastShown => toast != null && toastTag.activeSelf ? toast.text : "";
         public string Spot { get; private set; } = "";
+        /// <summary>The frame of the last close (the death menu skips the Escape key of that frame).</summary>
+        public int ClosedFrame { get; private set; } = -1;
+        public string TitleShown => title != null ? title.text : "";
 
         public static SaveMenuUI Ensure()
         {
@@ -69,6 +79,16 @@ namespace GlorifiedBody.UI
         /// <summary>The main menu's LOAD GAME.</summary>
         public static void OpenLoad() => Ensure().Show(Mode.Load);
 
+        /// <summary>The death menu's "Restart from a save" (§3.6): the three save slots, titled RESTART FROM A SAVE.
+        /// A pick of a used slot closes the list and calls pick(slot); Back or Escape closes it and calls back().</summary>
+        public static void OpenRestart(System.Action<int> pick, System.Action back)
+        {
+            SaveMenuUI menu = Ensure();
+            menu.onRestart = pick;
+            menu.onBack = back;
+            menu.Show(Mode.Restart);
+        }
+
         private void Awake()
         {
             Build();
@@ -89,18 +109,37 @@ namespace GlorifiedBody.UI
             slots.Clear();
             for (int slot = 1; slot <= SaveSystem.ManualSlots; slot++) slots.Add(slot);
             if (mode == Mode.Load) slots.Add(SaveSystem.CheckpointSlot);
-            title.text = mode == Mode.Save ? "SAVE" : "LOAD GAME";
+            title.text = mode == Mode.Save ? "SAVE" : mode == Mode.Restart ? "RESTART FROM A SAVE" : "LOAD GAME";
             if (caption != null) caption.text = mode == Mode.Save ? "SAVE" : "LOAD";
+            if (subtitle != null) subtitle.text = mode == Mode.Load ? "THE SLOTS  /  THE CHECKPOINT" : "THE SLOTS";
+            canvas.sortingOrder = mode == Mode.Restart ? OverDeathScreen : SortOrder;
             root.SetActive(true);
-            Select(mode == Mode.Load ? Mathf.Max(0, slots.IndexOf(SaveSystem.Newest())) : 0);
+            Select(mode == Mode.Load ? Mathf.Max(0, slots.IndexOf(SaveSystem.Newest())) : mode == Mode.Restart ? FirstUsed() : 0);
+        }
+
+        /// <summary>The newest used slot of 1 to 3 (the first row when none is used).</summary>
+        private int FirstUsed()
+        {
+            int newest = SaveSystem.Newest();
+            int at = slots.IndexOf(newest);
+            if (at >= 0) return at;
+            for (int i = 0; i < slots.Count; i++) if (SaveSystem.Read(slots[i]) != null) return i;
+            return 0;
         }
 
         public void Close()
         {
+            bool back = Current == Mode.Restart;
             if (Current == Mode.Save) GameManager.Instance?.CloseInventory();
             Current = Mode.Closed;
             asking = -1;
             root.SetActive(false);
+            canvas.sortingOrder = SortOrder;
+            ClosedFrame = Time.frameCount;
+            System.Action then = back ? onBack : null;
+            onRestart = null;
+            onBack = null;
+            then?.Invoke(); // Back returns to the death menu
         }
 
         private void Update()
@@ -151,6 +190,15 @@ namespace GlorifiedBody.UI
                 Close();
                 SaveSystem.Load(slot);
             }
+            else if (Current == Mode.Restart && SaveSystem.Read(slot) != null)
+            {
+                // An empty slot cannot be picked (§3.6). A used one: the death menu restarts there.
+                System.Action<int> pick = onRestart;
+                onRestart = null;
+                onBack = null;
+                Close();
+                pick?.Invoke(slot);
+            }
         }
 
         private void Write(int slot)
@@ -175,7 +223,7 @@ namespace GlorifiedBody.UI
                 rows[i].color = on ? MenuStyle.OffWhite : MenuStyle.Silver;
                 rows[i].transform.parent.GetComponent<Image>().color = on ? MenuStyle.WellOn : MenuStyle.Well;
             }
-            string action = Current == Mode.Save ? "SAVE" : "LOAD";
+            string action = Current == Mode.Save ? "SAVE" : Current == Mode.Restart ? "RESTART" : "LOAD";
             keys.text = $"{KeyName(InputManager.GameAction.Forward)}/{KeyName(InputManager.GameAction.Back)} MOVE   {KeyName(InputManager.GameAction.Interact)} {action}   ESC CANCEL";
         }
 
@@ -208,7 +256,7 @@ namespace GlorifiedBody.UI
         {
             canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 85;
+            canvas.sortingOrder = SortOrder;
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -220,6 +268,7 @@ namespace GlorifiedBody.UI
             MenuStyle.MenuFrame frame = MenuStyle.Frame(root.transform, "LOAD GAME", "THE SLOTS  /  THE CHECKPOINT", "MEMORY", "load", "ESC  CANCEL");
             title = frame.Title;
             caption = frame.Caption;
+            subtitle = frame.Subtitle;
             GameObject panel = Box(frame.Content, "Panel", new Vector2(0f, 40f), new Vector2(1100f, 520f), Color.clear);
             for (int i = 0; i <= SaveSystem.ManualSlots; i++)
             {

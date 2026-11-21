@@ -14,18 +14,25 @@ namespace GlorifiedBody.UI
     {
         public Text Label;
         public Image Rule;
+        private Button button;
 
         public bool Selected => EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+        /// <summary>A line the player cannot pick (its button is not interactable) shows dimmed, with no rule
+        /// (DEMO_PLAN §3.6: "Restart from a save (no saves yet)").</summary>
+        public bool Dimmed => button != null && !button.interactable;
 
         private void Update()
         {
-            bool on = Selected;
-            if (Label != null) Label.color = on ? MenuStyle.Orange : MenuStyle.Silver;
+            if (button == null) button = GetComponent<Button>();
+            bool dim = Dimmed;
+            bool on = Selected && !dim;
+            if (Label != null) Label.color = dim ? MenuStyle.Dim : on ? MenuStyle.Orange : MenuStyle.Silver;
             if (Rule != null) Rule.enabled = on;
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
+            if (Dimmed) return;
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
         }
 

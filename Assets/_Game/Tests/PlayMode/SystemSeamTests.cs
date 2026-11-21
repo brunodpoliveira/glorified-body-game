@@ -107,7 +107,8 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator ASaveOfAMissingRoom_RefusesToLoad_AndKeepsTheCheckpoint()
         {
             SavePoint point = UnityEngine.Object.FindFirstObjectByType<SavePoint>();
-            Assert.IsTrue(SaveSystem.SaveManual(2, point.SpotId), "a good save in slot 2, and the checkpoint");
+            Assert.IsTrue(SaveSystem.SaveManual(2, point.SpotId), "a good save in slot 2");
+            Assert.IsTrue(SaveSystem.SaveCheckpoint(point.SpotId), "and a checkpoint (a manual save does not write it, round 317)");
             string checkpoint = File.ReadAllText(SaveSystem.PathOf(SaveSystem.CheckpointSlot));
             Assert.IsTrue(SaveSystem.SaveManual(1, point.SpotId));
             string path = SaveSystem.PathOf(1);

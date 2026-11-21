@@ -66,7 +66,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(point, "the training room has a save machine");
             Assert.IsTrue(SaveSystem.SaveManual(2, point.SpotId), "saved in slot 2");
             Assert.IsTrue(SaveSystem.Exists(2), "the slot file");
-            Assert.IsTrue(SaveSystem.Exists(SaveSystem.CheckpointSlot), "a manual save is the checkpoint too");
+            Assert.IsFalse(SaveSystem.Exists(SaveSystem.CheckpointSlot), "a manual save does not write the checkpoint slot (CANON, round 317)");
 
             // Everything changes after the save.
             health.SetHealth(health.MaxHealth);

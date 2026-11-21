@@ -17,10 +17,11 @@ namespace GlorifiedBody.Saving
     /// <summary>
     /// Saves, loads and checkpoints (Bruno, 2026-10-25: "only in save rooms"; checkpoints "only at specific save
     /// points"; "3 manual save slots, one for the auto checkpoints"). Slots 1 to 3 are hers, written at a SavePoint.
-    /// Slot 0 is the checkpoint, written at a CheckpointPoint, and by a manual save and by a load too, so a death
-    /// always restarts from the last place this game saved (PROPOSED). A death restarts from the checkpoint only when
-    /// this game wrote or loaded it: a new game from the menu ignores an old one. The files are JSON in
-    /// persistentDataPath/saves (tests and bots set Folder to their own place).
+    /// Slot 0 is the checkpoint. Only a CheckpointPoint writes it (CANON, round 317): a manual save and a load do not.
+    /// After a death the player picks the checkpoint or a save slot (round 318, DeathMenuUI). A death restarts from the
+    /// checkpoint only when it is of this game: this game wrote it, loaded it, or loaded a slot of the same game. A new
+    /// game clears it (round 319, NewGame). The files are JSON in persistentDataPath/saves (tests and bots set Folder
+    /// to their own place).
     ///
     /// A load: the file's breakage goes into RoomDamageLedger, the scene loads, and one frame after it (every Awake and
     /// Start done) Apply puts her at the spot with her bars and items, and the room as it was: the bodies where they
@@ -59,8 +60,73 @@ namespace GlorifiedBody.Saving
             set => folder = value;
         }
 
-        /// <summary>This game wrote or loaded the checkpoint: a death restarts there.</summary>
+        /// <summary>The checkpoint is of this game (this game wrote it or loaded it): a death can restart there.</summary>
         public static bool HasSessionCheckpoint { get; private set; }
+        /// <summary>The id of this game (playthrough), written into each file. NewGame makes a new one; a load takes the file's.</summary>
+        public static string GameId { get; private set; } = "";
+        /// <summary>The death menu's first line: the checkpoint of this game is there and reads (else "Restart from the beginning").</summary>
+        public static bool CheckpointAvailable => HasSessionCheckpoint && Read(CheckpointSlot) != null;
+        /// <summary>A slot of 1 to 3 holds a save that reads (the death menu's "Restart from a save").</summary>
+        public static bool AnyManualSave
+        {
+            get
+            {
+                for (int slot = 1; slot <= ManualSlots; slot++) if (Read(slot) != null) return true;
+                return false;
+            }
+        }
+
+        /// <summary>A new game from the main menu (CANON, round 319): it clears the checkpoint slot, so a death never
+        /// restarts into another playthrough. The slots 1 to 3 stay.</summary>
+        public static void NewGame()
+        {
+            Delete(CheckpointSlot);
+            HasSessionCheckpoint = false;
+            GameId = Guid.NewGuid().ToString("N");
+            LoadedThisGame = false;
+            RunTelemetry.Event("new_game", GameId);
+        }
+
+        /// <summary>This game came from a load of a slot (since the menu or a new game). Then "Restart from the
+        /// beginning" must not keep the state of that load (round 375): RestartFromBeginning.</summary>
+        public static bool LoadedThisGame { get; private set; }
+
+        /// <summary>
+        /// The death menu's "Restart from the beginning" after a load with no checkpoint of its game (round 375): the
+        /// level again, clean, as a new game starts it (none of the loaded save's story flags, rooms, breakage or play
+        /// time), with no intro. False when this game did not come from a load: the caller uses RestartLevel (§3.6, as
+        /// built). The checkpoint slot stays: it can be of another game, and only a checkpoint point writes it.
+        /// </summary>
+        public static bool RestartFromBeginning()
+        {
+            if (!LoadedThisGame || GameManager.Instance == null) return false;
+            string scene = SceneManager.GetActiveScene().name;
+            ResetGame();
+            RoomDamageLedger.Clear();
+            GameId = Guid.NewGuid().ToString("N");
+            RunTelemetry.Event("restart_clean", $"{scene} as a new game {GameId}");
+            GameManager.Instance.LoadLevel(scene);
+            return true;
+        }
+
+        /// <summary>The state of one game in memory goes: no checkpoint, no play time, no flags, no rooms (the menu,
+        /// a clean restart).</summary>
+        private static void ResetGame()
+        {
+            HasSessionCheckpoint = false;
+            LoadedThisGame = false;
+            GameId = "";
+            PlaySeconds = 0f;
+            pending = null;
+            StoryFlags.Set(null);
+            WorldState.Clear();
+            currentRoom = null;
+            entryFlags.Clear();
+            entryPlayer = null;
+            entryRoom = null;
+            entryVisited.Clear();
+            GlorifiedBody.Rooms.RoomTracker.SetVisited(null);
+        }
         public static float PlaySeconds { get; set; }
         public static int Loads { get; private set; }
         public static int Saves { get; private set; }
@@ -132,15 +198,13 @@ namespace GlorifiedBody.Saving
 
         // ── Save ──────────────────────────────────────────────────────
 
-        /// <summary>A save at a save point into slot 1 to 3; it is the checkpoint too.</summary>
+        /// <summary>A save at a save point into slot 1 to 3. It does not touch the checkpoint slot (CANON, round 317).</summary>
         public static bool SaveManual(int slot, string spot)
         {
             if (slot < 1 || slot > ManualSlots) return false;
             SaveData data = Capture(spot);
             if (data == null) return false;
             Write(slot, data);
-            Write(CheckpointSlot, data);
-            HasSessionCheckpoint = true;
             Saves++;
             RunTelemetry.Event("save", $"slot {slot} at {spot}");
             GlorifiedBody.Audio.Sfx.Ui(GlorifiedBody.Audio.Sfx.Save, 0.8f);
@@ -173,6 +237,7 @@ namespace GlorifiedBody.Saving
                 scene = scene.name,
                 spot = spot ?? "",
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                game = GameId,
                 playSeconds = PlaySeconds,
                 ledger = RoomDamageLedger.Export(),
                 flags = StoryFlags.All.ToList(),
@@ -269,9 +334,18 @@ namespace GlorifiedBody.Saving
                 Debug.LogWarning($"[SaveSystem] slot {slot}: the room '{data.scene}' is not in the build.");
                 return false;
             }
-            if (slot != CheckpointSlot) Write(CheckpointSlot, data); // a death after a load restarts from the load
+            // A load does not write the checkpoint slot (CANON, round 317). After a load of slot 1 to 3 the checkpoint
+            // counts for this game only when it is of the same game as the slot; else the death menu's first line is
+            // "Restart from the beginning" (round 319).
+            if (slot == CheckpointSlot) HasSessionCheckpoint = true;
+            else
+            {
+                SaveData checkpoint = Read(CheckpointSlot);
+                HasSessionCheckpoint = checkpoint != null && checkpoint.game == (data.game ?? "");
+            }
+            GameId = data.game ?? "";
+            LoadedThisGame = true;
             pending = data;
-            HasSessionCheckpoint = true;
             PlaySeconds = data.playSeconds;
             StoryFlags.Set(data.flags);
             GlorifiedBody.Rooms.RoomTracker.SetVisited(data.visited);
@@ -432,16 +506,7 @@ namespace GlorifiedBody.Saving
             if (scene.name == MenuScene)
             {
                 // The menu ends the game: a new one starts with no checkpoint and no play time.
-                HasSessionCheckpoint = false;
-                PlaySeconds = 0f;
-                pending = null;
-                StoryFlags.Set(null);
-                WorldState.Clear();
-                currentRoom = null;
-                entryFlags.Clear();
-                entryPlayer = null;
-                entryVisited.Clear();
-                GlorifiedBody.Rooms.RoomTracker.SetVisited(null);
+                ResetGame();
                 return;
             }
             // The world scene: a door between two rooms is a room change, not a load (2026-11-02). Its hidden retry point at each
@@ -541,6 +606,8 @@ namespace GlorifiedBody.Saving
             entryRoom = null;
             entryVisited.Clear();
             HasSessionCheckpoint = false;
+            LoadedThisGame = false;
+            GameId = "";
             PlaySeconds = 0f;
             Loads = 0;
             Saves = 0;

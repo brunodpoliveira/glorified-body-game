@@ -7,7 +7,10 @@ namespace GlorifiedBody.UI
     /// <summary>
     /// The game-over screen, Arkham shape (Bruno, 2026-11-16): full screen, the killer on his set (DeathStage) says his line
     /// (a subtitle, and the clip when it exists), the hint to beat him shows under him, and at the end the game reloads the
-    /// latest checkpoint by itself. The Interact key skips to the reload; Escape opens the menu (reload now, the main menu).
+    /// latest checkpoint by itself. The Interact key skips to the reload; Escape opens the menu. The menu (CANON, rounds
+    /// 318 and 319, DEMO_PLAN §3.6): "Restart from latest checkpoint" ("Restart from the beginning" when this game has
+    /// no checkpoint), "Restart from a save" (the three save slots, SaveMenuUI RESTART FROM A SAVE; dimmed with
+    /// "(no saves yet)" when no slot holds a save), "Main Menu".
     /// The content comes from DeathScreenContent by the killer id that the killer sets before the lethal hit
     /// ("soldier_rifle"). A hazard has no model: a picture, or the writer's picture note on a card.
     /// </summary>
@@ -157,7 +160,30 @@ namespace GlorifiedBody.UI
         private bool reloading;
 
         protected override string MenuTitle => "YOU DIED";
-        protected override string MenuSubtitle => "Restart from the latest checkpoint, or return to the menu.";
+        protected override string MenuSubtitle => Subtitle;
+
+        // The words of the menu (CANON, round 319, DEMO_PLAN §3.6).
+        public const string Subtitle = "Restart from the latest checkpoint or from a save, or return to the menu.";
+        public const string CheckpointLine = "Restart from latest checkpoint";
+        public const string BeginningLine = "Restart from the beginning";
+        public const string SaveLine = "Restart from a save";
+        public const string NoSavesLine = "Restart from a save (no saves yet)";
+        public const string MainMenuLine = "Main Menu";
+
+        private Button restartButton;
+        private Button saveButton;
+        private Button mainMenuButton;
+
+        /// <summary>The lines of the menu in order, as the player reads them (the tests).</summary>
+        public string[] MenuLines => new[] { restartWords, saveWords, MainMenuLine };
+        private string restartWords = CheckpointLine;
+        private string saveWords = SaveLine;
+        /// <summary>The player can pick "Restart from a save" (a slot holds a save).</summary>
+        public bool SaveLinePickable => saveButton != null && saveButton.interactable;
+        /// <summary>The slot list RESTART FROM A SAVE is open over the screen.</summary>
+        public bool SlotListOpen => SaveMenuUI.Instance != null && SaveMenuUI.Instance.Current == SaveMenuUI.Mode.Restart;
+        /// <summary>The slot this screen restarted from, or -1 (the tests).</summary>
+        public int RestartedFromSlot { get; private set; } = -1;
         protected override UnityEngine.Color AccentColor => new UnityEngine.Color(1f, 0.35f, 0.35f);
         protected override Vector2 PanelSize => new Vector2(560f, 380f);
         protected override bool ShouldShow => GameManager.Instance != null && GameManager.Instance.IsGameOver;
@@ -171,6 +197,8 @@ namespace GlorifiedBody.UI
                 return;
             }
             if (reloading) return;
+            // The slot list has the keys while it is open, and its Escape (Back) of this frame is not the menu's.
+            if (SlotListOpen || (SaveMenuUI.Instance != null && SaveMenuUI.Instance.ClosedFrame == Time.frameCount)) return;
             if (Input.GetKeyDown(KeyCode.Escape)) SetMenu(!MenuOpen);
             if (MenuOpen) return;
             Elapsed += Time.unscaledDeltaTime;
@@ -197,9 +225,62 @@ namespace GlorifiedBody.UI
 
         protected override void BuildButtons(Transform parent)
         {
-            AddButton(parent, "Restart from latest checkpoint", () => Reload("menu"), true); // was "Retry" (Bruno, 2026-11-16)
-            AddButton(parent, "Main Menu", () => GameManager.Instance?.LoadMainMenu());
-            AddButton(parent, "Back", () => SetMenu(false));
+            // Was "Retry" (Bruno, 2026-11-16). The words of the first two lines change with the saves (RefreshLines).
+            restartButton = AddButton(parent, CheckpointLine, () => Reload("menu"), true);
+            saveButton = AddButton(parent, SaveLine, OpenSlotList);
+            mainMenuButton = AddButton(parent, MainMenuLine, () => GameManager.Instance?.LoadMainMenu());
+        }
+
+        /// <summary>The first line names the checkpoint or the beginning; the second is dimmed with no save in a slot (§3.6).</summary>
+        private void RefreshLines()
+        {
+            restartWords = GlorifiedBody.Saving.SaveSystem.CheckpointAvailable ? CheckpointLine : BeginningLine;
+            SetLine(restartButton, restartWords);
+            bool saves = GlorifiedBody.Saving.SaveSystem.AnyManualSave;
+            saveWords = saves ? SaveLine : NoSavesLine;
+            SetLine(saveButton, saveWords);
+            if (saveButton != null) saveButton.interactable = saves;
+        }
+
+        private static void SetLine(Button button, string words)
+        {
+            Text text = button != null ? button.GetComponentInChildren<Text>() : null;
+            if (text == null) return;
+            // A line of the Arkham style shows its words in capitals (MenuLine.Make).
+            text.text = button.GetComponent<MenuLine>() != null ? words.ToUpperInvariant() : words;
+        }
+
+        /// <summary>The words on screen of line 0 to 2 (the tests).</summary>
+        public string LineShown(int index)
+        {
+            Button b = index == 0 ? restartButton : index == 1 ? saveButton : index == 2 ? mainMenuButton : null;
+            Text text = b != null ? b.GetComponentInChildren<Text>() : null;
+            return text != null ? text.text : "";
+        }
+
+        /// <summary>"Restart from a save": the three save slots over this screen. Back returns to this menu.</summary>
+        public void OpenSlotList()
+        {
+            if (reloading || !SaveLinePickable) return;
+            if (panel != null) panel.SetActive(false);
+            MenuOpen = true; // the screen's timer stays stopped while she picks
+            SaveMenuUI.OpenRestart(RestartFromSlot, () => SetMenu(true));
+        }
+
+        /// <summary>A restart from the picked save slot (1 to 3). A slot that does not load gives the menu back.</summary>
+        public void RestartFromSlot(int slot)
+        {
+            if (reloading) return;
+            reloading = true;
+            RestartedFromSlot = slot;
+            GlorifiedBody.DebugTools.RunTelemetry.Event("death_screen_end", $"slot {slot}:{Elapsed:0.0}s");
+            Time.timeScale = 1f;
+            if (!GlorifiedBody.Saving.SaveSystem.Load(slot))
+            {
+                reloading = false;
+                RestartedFromSlot = -1;
+                SetMenu(true);
+            }
         }
 
         /// <summary>The full-screen scene under the menu panel: the set's picture, the card, the hint, the keys.</summary>
@@ -291,6 +372,8 @@ namespace GlorifiedBody.UI
             Shown = entry;
             reloading = false;
             Elapsed = 0f;
+            RestartedFromSlot = -1;
+            RefreshLines();
             SetMenu(false);
 
             // The killer's line as a subtitle with its speaker ("COMPUTER: Subject contained."), until the screen goes. With the
@@ -344,7 +427,8 @@ namespace GlorifiedBody.UI
             }
         }
 
-        /// <summary>Bot runs only: the screen (death_ui.png), then the Escape menu open (death_menu_ui.png), then closed again.</summary>
+        /// <summary>Bot runs only: the screen (death_ui.png), then the Escape menu open (death_menu_ui.png), then the slot
+        /// list RESTART FROM A SAVE when a slot holds a save (death_saves_ui.png), then all closed again.</summary>
         private System.Collections.IEnumerator BotShots()
         {
             BotShotsDone = false;
@@ -353,6 +437,13 @@ namespace GlorifiedBody.UI
             {
                 SetMenu(true);
                 yield return OverlayShot.Capture(Canvas, "death_menu_ui.png", 0.2f);
+                if (IsVisible && !reloading && SaveLinePickable)
+                {
+                    OpenSlotList();
+                    yield return null;
+                    if (SlotListOpen) yield return OverlayShot.Capture(SaveMenuUI.Instance.GetComponent<Canvas>(), "death_saves_ui.png", 0.2f);
+                    if (SlotListOpen) SaveMenuUI.Instance.Close();
+                }
                 if (IsVisible && !reloading) SetMenu(false);
             }
             BotShotsDone = true;
@@ -366,6 +457,7 @@ namespace GlorifiedBody.UI
             MenuOpen = open;
             if (panel != null) panel.SetActive(open);
             if (!open) return;
+            RefreshLines();
             UnityEngine.EventSystems.EventSystem events = FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>();
             Button first = panel != null ? panel.GetComponentInChildren<Button>() : null;
             if (events != null && first != null) events.SetSelectedGameObject(first.gameObject);
@@ -373,6 +465,7 @@ namespace GlorifiedBody.UI
 
         private void EndScene()
         {
+            if (SlotListOpen) SaveMenuUI.Instance.Close();
             if (stage != null) Destroy(stage.gameObject);
             stage = null;
             if (stageImage != null) stageImage.texture = null;
@@ -394,12 +487,16 @@ namespace GlorifiedBody.UI
             return InputManager.GetKeyDisplayName(key == KeyCode.None ? fallback : key).ToUpperInvariant();
         }
 
+        /// <summary>The first line: the checkpoint of this game; else the beginning. After a load with no checkpoint of
+        /// its game, the beginning is the level clean, as a new game starts it (round 375); else RestartLevel (as built).</summary>
         private static void Restart()
         {
-            if (GameManager.Instance != null && !GameManager.Instance.RestartFromLatestCheckpoint())
-            {
-                GameManager.Instance.RestartLevel();
-            }
+            if (GameManager.Instance == null || GameManager.Instance.RestartFromLatestCheckpoint()) return;
+            Time.timeScale = 1f;
+            if (!GlorifiedBody.Saving.SaveSystem.RestartFromBeginning()) GameManager.Instance.RestartLevel();
         }
+
+        /// <summary>The first line, as the player picks it (the tests).</summary>
+        public void PickFirstLine() => Reload("menu");
     }
 }

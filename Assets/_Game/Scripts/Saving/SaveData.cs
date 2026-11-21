@@ -19,6 +19,9 @@ namespace GlorifiedBody.Saving
         public string spot = "";
         /// <summary>When it was written, local time, "yyyy-MM-dd HH:mm".</summary>
         public string savedAt = "";
+        /// <summary>The game (playthrough) of the file: a new game gets a new id (SaveSystem.NewGame). A load of a slot
+        /// uses the checkpoint only when the checkpoint is of the same game (round 319). An older file has "".</summary>
+        public string game = "";
         public float playSeconds;
         public PlayerState player = new PlayerState();
         public RoomState room = new RoomState();

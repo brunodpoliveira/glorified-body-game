@@ -703,6 +703,8 @@ namespace GlorifiedBody.UI
         private void PlayNewGameIntro(string scene)
         {
             if (introRunning) return;
+            // A new game clears the checkpoint slot, so a death never restarts into another playthrough (CANON, round 319).
+            GlorifiedBody.Saving.SaveSystem.NewGame();
             StartCoroutine(NewGameIntro(scene));
         }
 
