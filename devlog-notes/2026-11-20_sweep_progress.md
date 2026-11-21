@@ -53,3 +53,13 @@ Group E (this run), the faults of the whole level (item 1):
   0.000 m in 4 s.
 - The sleeper: with her in W16 every sleeper has a full path and walks (1.3 to 2.9 m in 2 s, or is already at her). The
   0.13 m of the old test: Lucy was in H1, the blast closed the door, so the sleeper stood at the end of its path. No fault.
+
+After group E (commits 5a9a39c, d34cfda, baf64e8):
+- The whole walk: runs/20261120-220846-play-41419: 127 of 127 legs, 1195 m, PASS.
+- Sheets: renders/game/act1_slice/r295/sectorC_brain/ (U1), carpark_coda/ (R2, R3), w16_trap/ (W16).
+- NOT FIXED: U1_11 and U1_12. The frame rule moved them (DemoRoom.Reframe) and its test passes, but the shots still show a
+  dark band across the frame, and the floor of the next rooms past it: the lens looks down on the TOP of the wall. WallFill
+  counts only standing faces (|normal.y| < 0.35), so a wall top does not count. Next step: in CameraCoverage.WallFill also
+  count a hit on a face that is not the room's floor (a hit above the floor height plus 0.3 m, or a hit outside the room
+  rect), then BuildAll, BakeAllProbes, Act1Tests, the walk, and the sheet again. Also check why NoCamera_SeesAnotherRoom
+  passes while the shot shows the next room (the shot may come from a shot point that differs from the camera).
