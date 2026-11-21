@@ -120,6 +120,21 @@ namespace GlorifiedBody.Editor.Act1
                     foreach (Transform p in built.Cast<Transform>().ToList()) if (p.name.StartsWith("Statue_Copy_")) Object.DestroyImmediate(p.gameObject);
                     Transform cart = built.Find("Statue_Cart");
                     if (cart != null && cart.GetComponent<Collider>() == null) cart.gameObject.AddComponent<BoxCollider>(); // the copy stands on it (it fell through and sprang the trap)
+                    // The solid of the built statue (Act1Art.Colliders: the box of the cart and the figure, 1.6 m high) filled the place of
+                    // the copy: the physics pushed the copy out at the load, off the cart to the floor (sweep 2026-11-20). It now stops under
+                    // the cart's top: the cart stays solid, the copy stands on the top.
+                    Transform solid = built.Find("Solid");
+                    if (solid != null && cart != null)
+                    {
+                        Bounds top = cart.GetComponent<Renderer>().bounds;
+                        BoxCollider sb = solid.GetComponent<BoxCollider>();
+                        float floorY = built.position.y;
+                        solid.position = new Vector3(top.center.x, (floorY + top.min.y) * 0.5f, top.center.z);
+                        solid.rotation = Quaternion.identity;
+                        Vector3 ls = solid.lossyScale;
+                        sb.center = Vector3.zero;
+                        sb.size = new Vector3(top.size.x / ls.x, (top.min.y - floorY) / ls.y, top.size.z / ls.z);
+                    }
                     at = cart != null ? new Vector3(cart.position.x, cart.GetComponent<Renderer>().bounds.max.y, cart.position.z) : built.position;
                 }
                 else at = FreeSpot(r);

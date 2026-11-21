@@ -436,7 +436,21 @@ namespace GlorifiedBody.Editor.Demo
             public Vector3 cam, look;
             public float fov, missed;
             public int exits, points, flips;
+            public bool clean; // no near wall fills the frame (FrameRule)
         }
+
+        /// <summary>
+        /// The rooms where the pose search keeps a near wall out of the frame (the camera rule "no prop or wall that fills a frame",
+        /// sweep 2026-11-20: in U1 two cameras of the 180 pass looked down along a wall 0.2 m from the lens, the wall half of each frame).
+        /// A pose whose frame a near wall fills (CameraCoverage.WallFill, grazing) loses to any clean pose with no more flips. Empty in
+        /// the greybox (Demo.unity keeps its cameras); Act1World fills it.
+        /// </summary>
+        public static readonly HashSet<string> FrameRule = new HashSet<string>();
+        public const float FrameRuleLimit = 0.2f, FrameRuleGrazing = 0.42f;
+
+        /// <summary>The frame of a pose is clean: the room has no frame rule, or no near wall fills it (world space).</summary>
+        public static bool CleanFrame(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid) =>
+            !FrameRule.Contains(roomId) || GlorifiedBody.Automation.CameraCoverage.WallFill(cam, rotation, fov, solid, GlorifiedBody.Automation.CameraCoverage.WallNear, FrameRuleGrazing) < FrameRuleLimit;
 
         /// <summary>
         /// The 180 rule on a cell camera (Bruno, 2026-11-16: "check the entire demo for 180 violations, and add that as a rule
@@ -453,8 +467,9 @@ namespace GlorifiedBody.Editor.Demo
             Transform t = camera.transform;
             (int exitsNow, int pointsNow) = Score(points, exits, doorways, o, t.position, t.rotation, camera.fieldOfView, solid);
             int flipsNow = flipsOf(t.position, t.rotation);
+            bool cleanNow = CleanFrame(Spec.Id, t.position, t.rotation, camera.fieldOfView, solid);
             Pose best = Search(cell, o, flipsOf, (exitsNow, pointsNow), headings);
-            if (best.flips >= flipsNow)
+            if (best.flips > flipsNow || (best.flips == flipsNow && (cleanNow || !best.clean)))
             {
                 Debug.Log($"[Rule180] {camera.name}: no better pose ({flipsNow} flips; the best that sees {exitsNow} exits and {pointsNow} points: {(best.flips == int.MaxValue ? "none" : best.flips + " flips")})");
                 return flipsNow;
@@ -520,6 +535,28 @@ namespace GlorifiedBody.Editor.Demo
             CellCameras.Add((rb, fc));
             Debug.Log($"[Rule180] {camera.name}: its cell splits, {fc.name} takes the second half ({posea.flips} and {poseb.flips} flips on the old cuts)");
             return true;
+        }
+
+        /// <summary>
+        /// The frame rule after every room stands (a shared wall is built by the room that comes later, so a cell camera placed before
+        /// it saw no wall): each cell camera whose frame a near wall fills takes the best clean pose of its cell. Returns the moved ones.
+        /// </summary>
+        internal List<string> Reframe()
+        {
+            var moved = new List<string>();
+            if (!FrameRule.Contains(Spec.Id)) return moved;
+            Vector3 o = Root.transform.position;
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            foreach ((Rect cell, FixedCamera cam) in CellCameras.ToList())
+            {
+                if (cam == null || CleanFrame(Spec.Id, cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid)) continue;
+                Pose p = Search(cell, o, null, null);
+                if (!p.clean) { Debug.Log($"[FrameRule] {cam.name}: no clean pose for its cell"); continue; }
+                Place(cam, p, o);
+                moved.Add($"{cam.name} ({p.points} points, {p.exits} exits)");
+            }
+            foreach (string m in moved) Debug.Log("[FrameRule] reframed " + m);
+            return moved;
         }
 
         /// <summary>A camera to a pose of the search (plan metres; o is where the room stands), its shot point with it.</summary>
@@ -611,6 +648,7 @@ namespace GlorifiedBody.Editor.Demo
             }
             Vector3 middle = new Vector3(cell.center.x, 0.7f, cell.center.y);
             var best = new Pose { cam = new Vector3(xs[0], camY, zs[0]), look = middle, fov = Lenses[0], exits = -1, points = -1, flips = int.MaxValue };
+            bool rule = FrameRule.Contains(s.Id);
             foreach (float x in xs)
             {
                 foreach (float z in zs)
@@ -636,10 +674,13 @@ namespace GlorifiedBody.Editor.Demo
                         foreach (float fov in Lenses)
                         {
                             (int doors, int seen) = Score(points, exits, doorways, o, cam + o, rotation, fov, solid);
-                            if (keep.HasValue && (doors < keep.Value.exits || seen < keep.Value.points)) continue;
+                            // The frame rule (FrameRule): after the flips, a clean frame wins over one that a near wall fills. A clean pose
+                            // may leave a quarter of the floor points of the old pose (the coverage rule adds a camera for them, Act1Cameras).
+                            bool clean = !rule || CleanFrame(s.Id, cam + o, rotation, fov, solid);
+                            if (keep.HasValue && (doors < keep.Value.exits || seen < (clean && rule ? Mathf.CeilToInt(keep.Value.points * 0.75f) : keep.Value.points))) continue;
                             // Equal counts keep the narrower lens (the earlier one).
-                            bool better = flips < best.flips || (flips == best.flips && (doors > best.exits || (doors == best.exits && seen > best.points)));
-                            if (better) best = new Pose { cam = cam, look = look, fov = fov, exits = doors, points = seen, flips = flips };
+                            bool better = flips < best.flips || (flips == best.flips && ((clean && !best.clean) || (clean == best.clean && (doors > best.exits || (doors == best.exits && seen > best.points)))));
+                            if (better) best = new Pose { cam = cam, look = look, fov = fov, exits = doors, points = seen, flips = flips, clean = clean };
                         }
                     }
                 }

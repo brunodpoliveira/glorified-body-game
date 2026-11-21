@@ -10,15 +10,15 @@ Start: HEAD 89dbfac. Never push. Another session owns the uncommitted Choke and 
 | 2 | The W16 trap | done | e5b6ea5 (checkpoint by the coordinator) and the group D commit after it (Act1Tests 10/10, runs/20261120-203117-test-playmode-148180). Act1Tests TheColdTrap passes (8 of 8 sleepers and the hybrid wake, the valve stops the blast). KNOWN: in the test a sleeper walked only 0.13 m in 1.5 s (check its path from the pod niche); the copy slides off its cart to the floor in the first seconds (the trap waits 3 s for it to settle) |
 | 3 | The fetch quest and the fuse room | done | Same commits. PROPOSED rooms: Tuccia G4, Puritas G12, the Veiled Christ G3 (behind the fuse door), Modesty W16; the fuse room G16. Act1Tests TheFetch passes |
 | 4 | Wire the 25 picked T50 sounds | done | b23c0d9. The W16 and fuse-room keys are used by group D |
-| 5 | The building's hand | not started | No time left in this run. The sounds light_buzz and vent_swell are in the game (b23c0d9) |
-| 6 | The ghost barks and Lucy's head turn | not started | No time left in this run |
-| 7 | Flanking by order | not started | No time left in this run (FlankBoard.cs exists: check it first) |
+| 5 | The building's hand | built (PROPOSED details), group E | `Story/BuildingHand`: 20 s in a room of the main way (Act1Playthrough.Way): a lamp over the door to the next unseen room of the way flickers with light_buzz; a turn from the way into a side room: vent_swell; 25 s in a side room: vent_swell and its lamps turn 40 % to a cold blue, back when she leaves. Nothing blocks. Act1Tests TheBuildingsHand_* |
+| 6 | The ghost barks and Lucy's head turn | built (PROPOSED), group E | The "talks to Ghost" barks were wired in round 133 (CivilianBrain). New: `Player/GhostName`: the first line she hears that names Ghost stops her 1.2 s and turns her head to the speaker (70 degrees at most), once a game (flag heard_ghost). GhostNameTests |
+| 7 | Flanking by order | built (PROPOSED details), group E | `FireTeam.OrderFlank`: at each bound, with 3 or more alive and her in sight, the holders fix her front and the team orders the flanker of the moving element nearest a side to it (`FlankBoard.Order`; the flanker who held that side takes another: the pinch). No call yet: the words wait on the writer. DemoTests TheFireteam_OrdersAFlank_* |
 | 8 | The coda organ, 3 takes | done (takes for Bruno to pick) | RFab prod, Lyria 3 Pro, plain feel words: ~/MEGA/glorified/renders/T44_music/coda_organ_r295/organ_a, _b, _c (about 172 s each). Cost 25,200 tokens ($0.50). Not in the game: Bruno picks |
 | 9 | Signs and logs with no code | done | 3f50d00 (L12 shows the bulletin's middle band: a stand-in) |
 | 10 | The Machina Ex Deus cabinet in R1 | done | 3f50d00; moved west of the entry in the group D build (it blocked the R2 door) |
-| 11 | The pod gun buzz and laser | the buzz: a separate agent; the laser: blocked | The buzz sound needs RFab prod (as item 8). The laser start is in EnemyGun.cs, the other session's uncommitted file |
+| 11 | The pod gun buzz and laser | done, group E | The buzz: be38e63 (round 299). The laser: `DummyShooter.LaserStart` is the gun's "laser" point when it has one (EnemyGun binds it). DiningHallTests checks it |
 | 12 | The grenade models W8a, W9a | done | b23c0d9 |
-| 13 | The hall weapon sound set in G18 and G2 | blocked | The shot clip pick is in EnemyGun.cs (the other session's uncommitted file). The hall set is in Audio/Weapons/Hall |
+| 13 | The hall weapon sound set in G18 and G2 | done, group E | `Room.IsHall` (the flag, or the id in Room.HallRooms: G18, G2); `ShotEffects` hall clips (Weapons/Hall); the shots, the melee hits and the blast pick the hall set in a hall room. ShotSoundTests TheHallSet_* |
 | 14 | The flag uniform_worn | done (bulletin) | b23c0d9. The TV text N1b does not read it yet; L12 shows the middle band (stand-in) |
 | 15 | The when column and a personality column of death_lines.csv | done (code) | b23c0d9. The CSV column itself is the writer's |
 | 16 | The guard radio line | done | b23c0d9 |
@@ -38,3 +38,18 @@ Known after the group D commit (for the next agent):
 - U1_11 and U1_12: half of each frame is a wall under the lens (a cell camera pose of the greybox 180 pass).
 - The W16 copy slides off its cart to the floor in the first seconds; the trap waits 3 s (ColdTrap.SettleSeconds).
 - A sleeper walked 0.13 m in 1.5 s in the test: check its path out of the pod niche.
+
+Group E (this run), the faults of the whole level (item 1):
+- R2 to R3: the doorway is open at play (Act1Tests EveryDoorway_HasANavMeshPath: 114 legs, the shutter and the barrier
+  raised, the wall of B1 open, 0 failures). The editor probe saw no path because the shutter's carving obstacle stays in
+  the edit-mode NavMesh. Two safety changes: RoomKit.BakeNavMesh turns off the colliders of an ignoreFromBuild leaf while
+  it bakes, and BakeAllProbes bakes the NavMesh again in its fresh session.
+- U1_11, U1_12 (and U1_07): the frame rule (DemoRoom.FrameRule, U1 only): a pose whose frame a near wall fills
+  (CameraCoverage.WallFill, grazing faces nearer than 2 m, a fifth of the frame or more) loses to a clean pose; the cell
+  cameras of U1 are framed again after every shared wall stands (DemoRoom.Reframe), the 180 pass and the coverage rule
+  then run as before (Cam_U1_add1 added for one point). Act1Tests TheFrameRule_NoNearWallFillsAFrameOfU1.
+- W16 copy: the solid of the built statue (Act1Art.Colliders, 1.6 m high) filled the copy's place: the physics pushed
+  the copy off the cart at the load. The solid now stops under the cart's top. Act1Tests TheColdTrap_TheCopyStaysOnItsCart_*:
+  0.000 m in 4 s.
+- The sleeper: with her in W16 every sleeper has a full path and walks (1.3 to 2.9 m in 2 s, or is already at her). The
+  0.13 m of the old test: Lucy was in H1, the blast closed the door, so the sleeper stood at the end of its path. No fault.

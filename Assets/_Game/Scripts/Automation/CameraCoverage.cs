@@ -168,6 +168,30 @@ namespace GlorifiedBody.Automation
             return clip.w > 0.01f ? clip.x / clip.w : 0f;
         }
 
+        /// <summary>A wall in front of the lens takes this much of the frame or more: the frame fails (sweep 2026-11-20, U1_11 and U1_12).</summary>
+        public const float WallFillLimit = 0.3f;
+        /// <summary>How near a wall face counts as filling the frame (the floor under a lens under the ceiling is 2.5 m to 3.5 m away).</summary>
+        public const float WallNear = 2f;
+
+        /// <summary>
+        /// The share of the frame that a near wall fills (the camera rule "no prop or wall that fills a frame"): a grid of 12 x 7 rays over
+        /// the frame; a ray counts when the first solid it hits is a standing face (a wall, the side of a tall thing) nearer than near.
+        /// </summary>
+        public static float WallFill(Vector3 camPos, Quaternion rotation, float fieldOfView, int solid, float near = WallNear, float grazing = 1f)
+        {
+            float tanV = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * Aspect;
+            int hits = 0, total = 0;
+            for (int i = 0; i < 12; i++)
+                for (int j = 0; j < 7; j++)
+                {
+                    float u = (i + 0.5f) / 12f * 2f - 1f, v = (j + 0.5f) / 7f * 2f - 1f;
+                    Vector3 dir = rotation * new Vector3(u * tanH, v * tanV, 1f).normalized;
+                    total++;
+                    if (Physics.Raycast(camPos, dir, out RaycastHit hit, near, solid, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) < 0.35f && Mathf.Abs(Vector3.Dot(dir, hit.normal)) < grazing) hits++;
+                }
+            return (float)hits / total;
+        }
+
         public static bool InFrame(FixedCamera cam, Vector3 point, float margin) =>
             InFrame(cam.transform.position, cam.transform.rotation, cam.fieldOfView, point, margin);
 

@@ -199,6 +199,67 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
+        /// <summary>
+        /// Every doorway of the whole level has a NavMesh path through it, every door open (sweep 2026-11-20: R2 to R3 had none, a stale
+        /// bake). Not checked: the tube HT (out of the NavMesh on purpose) and G2 to G16 (the riser crates block it by design: the gap).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryDoorway_HasANavMeshPath()
+        {
+            yield return LoadWorld();
+            foreach (FireDoor d in UnityEngine.Object.FindObjectsByType<FireDoor>(FindObjectsSortMode.None)) d.Open("test", true);
+            foreach (LockedDoor d in UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None)) d.Open(true);
+            foreach (GlassDoor d in UnityEngine.Object.FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) d.Open(true);
+            foreach (FlagGate g in UnityEngine.Object.FindObjectsByType<FlagGate>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (!string.IsNullOrEmpty(g.flag) && !g.showWhenRaised) StoryFlags.Raise(g.flag); // a gate that opens: the shutter of R2, the barrier of R3
+            StoryFlags.Raise("sector_c_released"); // the sheeted door G5 to U1
+            foreach (Transform t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (t.name == "Exit_Leaf" && t.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null) t.gameObject.SetActive(false); // the wall of B1 tears open at the brain's death (as Act1WalkMode)
+            for (int i = 0; i < 10; i++) yield return null; // the carving follows the leaves
+            var skip = new HashSet<string> { "G2|G16", "G16|G2" };
+            var failures = new List<string>();
+            int legs = 0;
+            foreach (GlorifiedBody.Rooms.Room a in GlorifiedBody.Rooms.Room.All)
+                foreach (GlorifiedBody.Rooms.Room.Exit door in a.exits)
+                {
+                    if (a.id == "HT" || door.to == "HT" || a.id == "S1" || door.to == "S1" || skip.Contains(a.id + "|" + door.to)) continue;
+                    if (GlorifiedBody.Rooms.Room.Of(door.to) == null) continue;
+                    legs++;
+                    Vector3 mouth = a.transform.position + door.mouth;
+                    Vector3 p = mouth - door.outward * 1.2f, q = mouth + door.outward * 1.2f;
+                    if (!NavMesh.SamplePosition(p, out NavMeshHit hp, 1.5f, NavMesh.AllAreas) || !NavMesh.SamplePosition(q, out NavMeshHit hq, 1.5f, NavMesh.AllAreas))
+                    { failures.Add($"{a.id} to {door.to}: no NavMesh at the doorway {mouth}"); continue; }
+                    var path = new NavMeshPath();
+                    if (!NavMesh.CalculatePath(hp.position, hq.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+                        failures.Add($"{a.id} to {door.to}: {path.status} through the doorway at {mouth}");
+                }
+            Debug.Log($"[Act1Tests] every doorway: {legs} legs, {failures.Count} failures");
+            Assert.Greater(legs, 100, "the doorways of the whole level");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// The frame rule (sweep 2026-11-20, the camera rules: no prop or wall that fills a frame): in U1 no camera looks down along a
+        /// near wall (CameraCoverage.WallFill, grazing faces nearer than 2 m: under a fifth of the frame). The rooms of the rule: U1.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheFrameRule_NoNearWallFillsAFrameOfU1()
+        {
+            yield return LoadWorld();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var failures = new List<string>();
+            int n = 0;
+            foreach (FixedCamera cam in GlorifiedBody.Rooms.Room.Of("U1").GetComponentsInChildren<FixedCamera>(true))
+            {
+                n++;
+                float fill = CameraCoverage.WallFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, 0.42f);
+                Debug.Log($"[Act1Tests] {cam.name}: a near wall fills {fill:P0} of the frame");
+                if (fill >= 0.2f) failures.Add($"{cam.name}: a near wall fills {fill:P0} of the frame");
+            }
+            Assert.Greater(n, 3, "the cameras of U1");
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
         /// <summary>The layout table: the rooms of the slice are 1.5 times the greybox, the corridors 4 m, the tube 2.4 m.</summary>
         [UnityTest]
         public IEnumerator TheRooms_AreTheirLayoutSize()
@@ -299,6 +360,119 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(trap.Blowing || trap.blast.activeSelf, "the valve stops the blast");
         }
 
+        /// <summary>
+        /// The sweep of 2026-11-20 (the faults of the trap): the copy stays on its cart in the first seconds (it slid off to the floor),
+        /// and each sleeper leaves its pod niche and walks at her (one walked 0.13 m in 1.5 s).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheColdTrap_TheCopyStaysOnItsCart_EverySleeperWalksAtHer()
+        {
+            yield return LoadWorld();
+            // The first seconds after the load: the copy stays where the build put it (it was pushed off its cart at the load).
+            ColdTrap early = UnityEngine.Object.FindFirstObjectByType<ColdTrap>();
+            Assert.IsNotNull(early, "the trap of W16");
+            early.copy.gameObject.AddComponent<ContactLog>();
+            Vector3 atLoad = early.copy.position;
+            yield return new WaitForSeconds(3f);
+            Debug.Log($"[Act1Trap] the copy at the load {atLoad.ToString("F3")}, 3 s later {early.copy.position.ToString("F3")}");
+            Assert.Less(Vector3.Distance(atLoad, early.copy.position), 0.03f, "the copy stays on its cart after the load");
+            yield return PastTheWake();
+            ColdTrap trap = UnityEngine.Object.FindFirstObjectByType<ColdTrap>();
+            Assert.IsNotNull(trap, "the trap of W16");
+            GlorifiedBody.Rooms.Room w16 = GlorifiedBody.Rooms.Room.Of("W16");
+            GlorifiedBody.Rooms.Room.Exit door = w16.exits.First(e => e.to == "W11");
+            Vector3 her = w16.transform.position + door.mouth - door.outward * 1.6f;
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(her, 0f);
+            Vector3 c0 = trap.copy.position;
+            foreach (Collider c in Physics.OverlapBox(trap.copy.position + Vector3.down * 0.35f, new Vector3(0.36f, 0.56f, 0.36f)))
+                if (c.transform != trap.copy && !c.isTrigger) Debug.Log($"[Act1Trap] the copy touches {c.name} ({c.GetType().Name}, layer {LayerMask.LayerToName(c.gameObject.layer)})");
+            for (int i = 0; i < 8; i++)
+            {
+                yield return new WaitForSeconds(0.5f);
+                Debug.Log($"[Act1Trap] the copy at {(i + 1) * 0.5f:0.0} s: {trap.copy.position.ToString("F3")} (moved {Vector3.Distance(c0, trap.copy.position):0.000} m)");
+            }
+            Vector3 drift = trap.copy.position - c0;
+            Assert.IsFalse(trap.Sprung, "the copy on its cart does not spring the trap");
+            Assert.Less(new Vector2(drift.x, drift.z).magnitude, 0.05f, "the copy stays on its cart (no slide)");
+            Assert.Greater(drift.y, -0.05f, "the copy stays on its cart (no fall)");
+            trap.Spring();
+            yield return WaitUntil(() => trap.sleepers.All(x => x.IsAwake), 12f);
+            yield return new WaitForSeconds(0.5f);
+            var before = trap.sleepers.ToDictionary(x => x, x => x.transform.position);
+            yield return new WaitForSeconds(2f);
+            var stuck = new List<string>();
+            foreach (Sleeper x in trap.sleepers)
+            {
+                if (x == null || !x.isActiveAndEnabled) continue;
+                NavMeshAgent agent = x.GetComponent<NavMeshAgent>();
+                float walked = Vector3.Distance(before[x], x.transform.position), left = Vector3.Distance(x.transform.position, lucy.transform.position);
+                Debug.Log($"[Act1Trap] {x.name}: walked {walked:0.00} m in 2 s, {left:0.0} m from her, on the NavMesh {agent.isOnNavMesh}, path {(agent.isOnNavMesh ? agent.pathStatus.ToString() : "-")}");
+                if (!agent.isOnNavMesh || agent.pathStatus != NavMeshPathStatus.PathComplete || (walked < 0.5f && left > 2.5f)) stuck.Add($"{x.name} walked {walked:0.00} m, {left:0.0} m from her ({(agent.isOnNavMesh ? agent.pathStatus.ToString() : "off the NavMesh")})");
+            }
+            Assert.IsEmpty(stuck, string.Join("\n", stuck));
+        }
+
+        /// <summary>
+        /// Sweep item 5, the building's hand (DEMO_PLAN §11, CANON round 58, the details PROPOSED): she lingers in a room of the main way
+        /// and a light flickers over the door to the next room of the way; she turns into a side room and the vents swell; she lingers
+        /// there and the room goes cold (its lamps turn blue), and it warms when she leaves. Nothing blocks her. Short timings for the test.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheBuildingsHand_FlickersOverTheWay_SwellsAtTheWrongTurn_ChillsASideRoom()
+        {
+            yield return LoadWorld();
+            yield return PastTheWake();
+            float onWay = BuildingHand.LingerOnWay, inSide = BuildingHand.LingerInSide;
+            BuildingHand.LingerOnWay = 1f;
+            BuildingHand.LingerInSide = 1f;
+            try
+            {
+                // A room of the way with a side room next to it and a room of the way she has not seen.
+                GlorifiedBody.Rooms.Room a = null;
+                GlorifiedBody.Rooms.Room.Exit side = default;
+                foreach (GlorifiedBody.Rooms.Room r in GlorifiedBody.Rooms.Room.All.OrderBy(r => r.id, StringComparer.Ordinal))
+                {
+                    if (!BuildingHand.OnTheWay(r.id) || r.id == "HT" || r.id == "S1" || r.id == "H1") continue;
+                    var sides = r.exits.Where(e => !BuildingHand.OnTheWay(e.to) && e.to != "HT" && GlorifiedBody.Rooms.Room.Of(e.to) != null && GlorifiedBody.Rooms.Room.Of(e.to).GetComponentsInChildren<Light>().Length > 0).ToList();
+                    if (sides.Count == 0 || !r.exits.Any(e => BuildingHand.OnTheWay(e.to) && e.to != "HT" && !GlorifiedBody.Rooms.RoomTracker.WasIn(e.to))) continue;
+                    a = r; side = sides[0];
+                    break;
+                }
+                Assert.IsNotNull(a, "a room of the way with a side room");
+                GlorifiedBody.Rooms.Room b = GlorifiedBody.Rooms.Room.Of(side.to);
+                GlorifiedBody.Player.TankController tank = GameObject.FindGameObjectWithTag("Player").GetComponent<GlorifiedBody.Player.TankController>();
+                Vector3 inA = a.transform.position + side.mouth - side.outward * 1.4f;
+                int flickers = BuildingHand.Flickers, swells = BuildingHand.Swells;
+                tank.Teleport(inA, 0f);
+                yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == a.id, 2f);
+                yield return WaitUntil(() => BuildingHand.Flickers > flickers, 3f);
+                Debug.Log($"[Act1Tests] the building's hand: in {a.id}, the light over the door to {BuildingHand.LastDoorTo}");
+                Assert.AreEqual(flickers + 1, BuildingHand.Flickers, "a light flickers over a door of " + a.id);
+                Assert.IsTrue(BuildingHand.OnTheWay(BuildingHand.LastDoorTo) && !GlorifiedBody.Rooms.RoomTracker.WasIn(BuildingHand.LastDoorTo), "the door to the next room of the way");
+                GlorifiedBody.Rooms.Room.Exit back = b.exits.First(e => e.to == a.id);
+                tank.Teleport(b.transform.position + back.mouth - back.outward * 1.4f, 0f);
+                yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == b.id, 2f);
+                Assert.AreEqual(swells + 1, BuildingHand.Swells, "the vents swell at the wrong turn into " + b.id);
+                yield return WaitUntil(() => BuildingHand.ColdRoom == b.id, 3f);
+                yield return new WaitForSeconds(4.2f);
+                float chill = BuildingHand.ChillOf(b);
+                Debug.Log($"[Act1Tests] the building's hand: {b.id} goes cold, its lamps {chill:P0} of the way to the cold blue");
+                Assert.AreEqual(b.id, BuildingHand.ColdRoom, "the side room goes cold");
+                Assert.Greater(chill, 0.3f, "its lamps turn a cold blue");
+                Assert.IsFalse(tank.MovementLocked, "nothing holds her");
+                tank.Teleport(inA, 0f);
+                yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == a.id, 2f);
+                yield return null;
+                Assert.AreEqual("", BuildingHand.ColdRoom, "the room warms when she leaves");
+            }
+            finally
+            {
+                BuildingHand.LingerOnWay = onWay;
+                BuildingHand.LingerInSide = inSide;
+            }
+        }
+
         /// <summary>Sweep item 3: the copies wait in their rooms; the fuse shuts the riser room's door, the breaker opens it.</summary>
         [UnityTest]
         public IEnumerator TheFetch_TheCopiesWaitInTheirRooms_TheFuseRoomLocksAndTheBreakerOpens()
@@ -362,6 +536,12 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[Act1Tests] the softlock: {presses} presses free her");
             Assert.IsFalse(frame.Holding, "the presses free her");
             Assert.LessOrEqual(presses, 5, "a few presses (strapped in a hurry)");
+        }
+
+        /// <summary>Logs what a body touches (the diagnosis of the copy that slid off its cart).</summary>
+        private sealed class ContactLog : MonoBehaviour
+        {
+            private void OnCollisionEnter(Collision c) => Debug.Log($"[Act1Trap] the copy touches {c.collider.name} (on {c.collider.transform.parent?.name}), impulse {c.impulse.ToString("F2")}");
         }
 
         /// <summary>The wake (cutscene 01 and the frame) at the load: skipped and freed, as the act1 bot does, so the world's time runs.</summary>

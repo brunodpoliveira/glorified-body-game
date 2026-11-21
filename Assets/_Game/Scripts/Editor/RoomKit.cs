@@ -57,7 +57,18 @@ namespace GlorifiedBody.Editor
             surface.layerMask = LayerMask.GetMask("Default");
             AssetDatabase.DeleteAsset(assetPath);
             NavAgentSettings.Ensure(); // the desk is no step
-            surface.BuildNavMesh();
+            // A leaf the NavMesh runs under (a NavMeshModifier with ignoreFromBuild: the shutter of R2, the sheet of G5, the wall of B1)
+            // is out of the bake for sure: its colliders are off while it bakes (sweep 2026-11-20: in the whole build the shutter of R2
+            // was baked in, and the walk found no way from R2 to R3).
+            var off = new List<Collider>();
+            foreach (NavMeshModifier m in room.GetComponentsInChildren<NavMeshModifier>(true))
+            {
+                if (!m.ignoreFromBuild) continue;
+                foreach (Collider c in m.GetComponentsInChildren<Collider>(true))
+                    if (c.enabled && !c.isTrigger) { c.enabled = false; off.Add(c); }
+            }
+            try { surface.BuildNavMesh(); }
+            finally { foreach (Collider c in off) c.enabled = true; }
             if (surface.navMeshData != null) AssetDatabase.CreateAsset(surface.navMeshData, assetPath);
             else Debug.LogError("[RoomKit] the NavMesh did not build: " + assetPath);
         }

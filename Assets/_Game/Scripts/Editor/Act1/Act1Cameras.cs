@@ -458,7 +458,7 @@ namespace GlorifiedBody.Editor.Act1
                     for (float z = s.Z0 + 1f; z < s.Z1 - 0.5f; z += 1f) places.Add(new Vector3(x, Mathf.Min(y, 2.75f), z));
             Vector3 want = owner != null ? Vector3.ProjectOnPlane(owner.transform.forward, Vector3.up).normalized : Vector3.zero;
             float bestTurn = float.MaxValue;
-            bool found = false;
+            bool found = false, bestClean = false;
             foreach (Vector3 cam in places)
             {
                 if (Physics.CheckSphere(cam, 0.2f, solid, QueryTriggerInteraction.Ignore) || DemoRoom.OverATallThing(cam, solid)) continue;
@@ -470,7 +470,8 @@ namespace GlorifiedBody.Editor.Act1
                     if (!pts.All(p => CameraCoverage.Sees(cam, q, f, p, CameraCoverage.GameRoomNear, solid))) continue;
                     Vector3 flat = Vector3.ProjectOnPlane(q * Vector3.forward, Vector3.up).normalized;
                     float turn = want == Vector3.zero ? 0f : Vector3.Angle(flat, want);
-                    if (turn < bestTurn - 0.01f) { bestTurn = turn; pos = cam; rot = q; fov = f; found = true; }
+                    bool clean = DemoRoom.CleanFrame(s.Id, cam, q, f, solid); // the frame rule: a clean frame first (DemoRoom.FrameRule)
+                    if ((clean && !bestClean) || (clean == bestClean && turn < bestTurn - 0.01f)) { bestTurn = turn; pos = cam; rot = q; fov = f; found = true; bestClean = clean; }
                     break; // the narrowest lens that frames it all
                 }
             }

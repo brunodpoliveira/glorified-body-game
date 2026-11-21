@@ -54,7 +54,12 @@ namespace GlorifiedBody.Editor.Act1
         private static bool skipProbes;
 
         /// <summary>The whole level only (Act1.unity), no slice.</summary>
-        public static void BuildWhole() => Build(art: true, whole: true);
+        public static void BuildWhole()
+        {
+            skipProbes = true; // the probes in a fresh session: BakeWholeProbes (as BuildAll)
+            try { Build(art: true, whole: true); }
+            finally { skipProbes = false; }
+        }
 
         /// <summary>The ward slice only (Act1_Ward.unity).</summary>
         public static void BuildWard() => Build(art: true, whole: false);
@@ -117,8 +122,13 @@ namespace GlorifiedBody.Editor.Act1
             {
                 DemoRoom.Warp = null;
                 DemoRoom.CameraInset = 0.35f; // the greybox inset: the same cell cameras as Demo.unity
+                // The frame rule (sweep 2026-11-20): in U1 two cameras of the 180 pass looked down along a wall, the wall half the frame.
+                DemoRoom.FrameRule.Clear();
+                DemoRoom.FrameRule.Add("U1");
                 foreach (RoomSpec spec in lowerSpecs) lower[spec.Id] = DemoWorld.BuildOne(scene, world, spec, catalog, ledger);
                 foreach (DemoRoom r in lower.Values) r.Root.SetActive(true);
+                Physics.SyncTransforms();
+                foreach (DemoRoom r in lower.Values) r.Reframe(); // the frame rule, now that every shared wall stands
                 Physics.SyncTransforms();
                 DemoWorld.ScreenDirections(world, lower);
                 // The brain fight's wiring BEFORE the art (round 295 review): it paints every renderer of B1's room with the greybox brain
@@ -143,6 +153,7 @@ namespace GlorifiedBody.Editor.Act1
                 lowerAdded.AddRange(Act1Cameras.AddForCoverage(lower));
                 foreach (DemoRoom r in lower.Values) r.Root.transform.position += DemoWorld.Floor1Offset;
                 Physics.SyncTransforms();
+                DemoRoom.FrameRule.Clear();
             }
 
             var rooms = new Dictionary<string, DemoRoom>();
@@ -207,6 +218,10 @@ namespace GlorifiedBody.Editor.Act1
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, navPath);
+                if (whole)
+                {
+                    Debug.Log("[Act1World] the R2 to R3 door after the bake: " + Act1Audit.DoorRow(88.5f, -11f));
+                }
             }
             // Round 290: a room that grew (Act1Layout.Grow) takes a grid of cameras that all look one way (the 180 rule), after the art, so
             // no grid camera hangs over a pod or a freezer.
@@ -273,9 +288,22 @@ namespace GlorifiedBody.Editor.Act1
             BakeProbes(WardScenePath, WardProbeFolder);
         }
 
+        /// <summary>The probes of the whole level only (tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.BakeWholeProbes), after BuildWhole.</summary>
+        public static void BakeWholeProbes() => BakeProbes(ScenePath, ProbeFolder);
+
         public static void BakeProbes(string scenePath, string probeFolder)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath);
+            // The NavMesh again in this fresh session (sweep 2026-11-20): the bake in the build session left the doorway R2 to R3 out
+            // (its sources were the two floors only, and a bake of the same scene in a fresh session joins them). Then the probes.
+            GameObject navRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.GetComponent<Unity.AI.Navigation.NavMeshSurface>() != null);
+            if (navRoot != null)
+            {
+                RoomKit.BakeNavMesh(navRoot, scenePath == ScenePath ? NavPath : WardNavPath);
+                if (scenePath == ScenePath) Debug.Log("[Act1World] the R2 to R3 door after the fresh bake: " + Act1Audit.DoorRow(88.5f, -11f));
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
             Directory.CreateDirectory(probeFolder);
             var hidden = new List<Renderer>();
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))

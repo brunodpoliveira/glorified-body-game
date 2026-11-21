@@ -146,6 +146,8 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>The NavMesh at the doorways the whole-level walk failed (round 295): each point sampled, each pair pathed.</summary>
+        private static string PathOf(Transform t) => t.parent == null ? t.name : PathOf(t.parent) + "/" + t.name;
+
         public static void NavProbe()
         {
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
@@ -163,8 +165,125 @@ namespace GlorifiedBody.Editor.Act1
                 bool sb = UnityEngine.AI.NavMesh.SamplePosition(p.b, out UnityEngine.AI.NavMeshHit hb, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
                 var path = new UnityEngine.AI.NavMeshPath();
                 bool ok = sa && sb && UnityEngine.AI.NavMesh.CalculatePath(ha.position, hb.position, UnityEngine.AI.NavMesh.AllAreas, path);
+                if (sa && !ok || path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete)
+                {
+                    // The blocked doorway: the NavMesh along the line, then the colliders in a box round the end of the path.
+                    for (float t = 0f; t <= 1.001f; t += 0.05f)
+                    {
+                        Vector3 q = Vector3.Lerp(p.a, p.b, t);
+                        bool on = UnityEngine.AI.NavMesh.SamplePosition(q, out UnityEngine.AI.NavMeshHit hq, 0.3f, UnityEngine.AI.NavMesh.AllAreas);
+                        Debug.Log($"[NavProbe] {p.name} line {q.ToString("F2")}: navmesh {on} {(on ? hq.position.ToString("F2") : "")}");
+                    }
+                    Vector3 mid = Vector3.Lerp(p.a, p.b, 0.9f);
+                    var st = UnityEngine.AI.NavMesh.GetSettingsByIndex(0);
+                    Debug.Log($"[NavProbe] agent radius {st.agentRadius} height {st.agentHeight} climb {st.agentClimb}");
+                    for (float y = 0.05f; y < 3f; y += 0.25f)
+                        foreach (Collider c in Physics.OverlapBox(new Vector3(88.5f, -4f + y, -11f), new Vector3(0.6f, 0.12f, 1.0f)))
+                        {
+                            var mods = c.GetComponentsInParent<Unity.AI.Navigation.NavMeshModifier>(true);
+                            Debug.Log($"[NavProbe] door y {y:F2}: {PathOf(c.transform)} layer {LayerMask.LayerToName(c.gameObject.layer)} trigger {c.isTrigger} active {c.gameObject.activeInHierarchy} ignore {string.Join(",", mods.Select(m => m.ignoreFromBuild))} bounds {c.bounds.min.ToString("F2")}..{c.bounds.max.ToString("F2")}");
+                        }
+                    Vector3 end = path.corners.Length > 0 ? path.corners[path.corners.Length - 1] : p.a;
+                    foreach (Collider c in Physics.OverlapBox(end + Vector3.up * 1f, new Vector3(1.6f, 1f, 1.6f)))
+                        Debug.Log($"[NavProbe] {p.name} near end: {c.name} ({c.GetType().Name}) on {PathOf(c.transform)} bounds {c.bounds.center.ToString("F2")} size {c.bounds.size.ToString("F2")} trigger {c.isTrigger}");
+                }
                 Debug.Log($"[NavProbe] {p.name}: a {sa} {(sa ? ha.position.ToString() : "")}, b {sb} {(sb ? hb.position.ToString() : "")}, path {ok} {path.status} corners {string.Join(" ", path.corners.Select(c => c.ToString("F2")))}");
             }
+        }
+
+        /// <summary>The NavMesh across a door at x (a row of 13 samples along z) and the solid colliders in it (a build-time check).</summary>
+        public static string DoorRow(float x, float z, float y = -4f)
+        {
+            var row = new StringBuilder();
+            for (float dz = -1.2f; dz <= 1.21f; dz += 0.2f)
+                row.Append(UnityEngine.AI.NavMesh.SamplePosition(new Vector3(x, y, z + dz), out _, 0.12f, UnityEngine.AI.NavMesh.AllAreas) ? '#' : '.');
+            var solid = Physics.OverlapBox(new Vector3(x, y + 1f, z), new Vector3(0.6f, 0.95f, 0.75f)).Where(c => !c.isTrigger).Select(c => PathOf(c.transform));
+            return row + " solid: " + string.Join("; ", solid);
+        }
+
+        /// <summary>Every room camera whose frame a near wall fills (CameraCoverage.WallFill), with its share. Batch: exec ...Act1Audit.WallFillProbe</summary>
+        public static void WallFillProbe()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            foreach (GlorifiedBody.Cameras.FixedCamera cam in Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                if (cam.GetComponentInParent<Room>() == null) continue;
+                float f = CameraCoverage.WallFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid);
+                float g = CameraCoverage.WallFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, 2f, 0.42f);
+                float g3 = CameraCoverage.WallFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, 3f, 0.42f);
+                float pitch = cam.transform.eulerAngles.x;
+                Vector3 p = cam.transform.position;
+                float wall = 99f;
+                foreach (Vector3 d in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                    if (Physics.Raycast(p, d, out RaycastHit h, 5f, solid, QueryTriggerInteraction.Ignore)) wall = Mathf.Min(wall, h.distance);
+                if (f >= 0.1f || g >= 0.05f) Debug.Log($"[WallFill] {cam.name}: near {f:P0} grazing2 {g:P0} grazing3 {g3:P0} pitch {pitch:0} wall {wall:0.00} m");
+            }
+        }
+
+        /// <summary>The NavMesh build sources within reach of a point (as the surface collects them), and a second bake's door row.</summary>
+        public static void DoorSources(GameObject world, Vector3 at)
+        {
+            var markups = new List<UnityEngine.AI.NavMeshBuildMarkup>();
+            foreach (Unity.AI.Navigation.NavMeshModifier m in world.GetComponentsInChildren<Unity.AI.Navigation.NavMeshModifier>(true))
+                markups.Add(new UnityEngine.AI.NavMeshBuildMarkup { root = m.transform, ignoreFromBuild = m.ignoreFromBuild, overrideArea = m.overrideArea, area = m.area });
+            var sources = new List<UnityEngine.AI.NavMeshBuildSource>();
+            UnityEngine.AI.NavMeshBuilder.CollectSources(world.transform, LayerMask.GetMask("Default"), UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+            foreach (var src in sources)
+            {
+                Collider c = src.component as Collider;
+                if (c == null) { Debug.Log($"[DoorSources] a {src.shape} source on {(src.component != null ? PathOf(src.component.transform) : "-")} area {src.area}"); continue; }
+                Bounds b = c.bounds;
+                b.Expand(1.2f);
+                if (b.Contains(at + Vector3.up * 0.5f)) Debug.Log($"[DoorSources] {PathOf(c.transform)} {src.shape} area {src.area} bounds {c.bounds.min.ToString("F2")}..{c.bounds.max.ToString("F2")} enabled {c.enabled}");
+            }
+            Debug.Log($"[DoorSources] {sources.Count} sources, {markups.Count} markups");
+        }
+
+        /// <summary>The W16 copy and its cart as saved (sweep 2026-11-20). Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Audit.CopyProbe</summary>
+        public static void CopyProbe()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name == "Copy_Modesty" || t.name.StartsWith("Statue_C")))
+            {
+                Renderer r = t.GetComponent<Renderer>();
+                Collider c = t.GetComponent<Collider>();
+                if (t.name == "Copy_Modesty" && c != null)
+                    foreach (Collider o in Physics.OverlapBox(c.bounds.center, c.bounds.extents + Vector3.one * 0.3f, Quaternion.identity, ~0, QueryTriggerInteraction.Collide))
+                        Debug.Log($"[CopyProbe] near the copy: {PathOf(o.transform)} ({o.GetType().Name}, trigger {o.isTrigger}, layer {LayerMask.LayerToName(o.gameObject.layer)}) {o.bounds.min.ToString("F2")}..{o.bounds.max.ToString("F2")}");
+                Debug.Log($"[CopyProbe] {PathOf(t)} at {t.position.ToString("F3")} active {t.gameObject.activeInHierarchy} layer {LayerMask.LayerToName(t.gameObject.layer)} renderer {(r != null ? r.bounds.min.ToString("F2") + ".." + r.bounds.max.ToString("F2") : "-")} collider {(c != null ? c.GetType().Name + " " + c.bounds.min.ToString("F2") + ".." + c.bounds.max.ToString("F2") + " enabled " + c.enabled : "-")}");
+            }
+        }
+
+        /// <summary>The R2 to R3 door (sweep 2026-11-20): the path with the obstacles off, then with the shutter gone and the NavMesh rebuilt
+        /// in memory (the scene is not saved). Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Audit.DoorProbe</summary>
+        public static void DoorProbe()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Vector3 a = new Vector3(80.75f, -4f, -10f), b = new Vector3(89.3f, -4f, -11f);
+            void Probe(string what)
+            {
+                UnityEngine.AI.NavMesh.SamplePosition(a, out UnityEngine.AI.NavMeshHit ha, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
+                UnityEngine.AI.NavMesh.SamplePosition(b, out UnityEngine.AI.NavMeshHit hb, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
+                var path = new UnityEngine.AI.NavMeshPath();
+                UnityEngine.AI.NavMesh.CalculatePath(ha.position, hb.position, UnityEngine.AI.NavMesh.AllAreas, path);
+                var row = new StringBuilder();
+                for (float z = -12.2f; z <= -9.8f; z += 0.2f)
+                    row.Append(UnityEngine.AI.NavMesh.SamplePosition(new Vector3(88.5f, -4f, z), out _, 0.12f, UnityEngine.AI.NavMesh.AllAreas) ? '#' : '.');
+                Debug.Log($"[DoorProbe] {what}: {path.status}, door row z -12.2..-9.8 at x 88.5: {row}");
+            }
+            Probe("as baked");
+            foreach (var o in Object.FindObjectsByType<UnityEngine.AI.NavMeshObstacle>(FindObjectsInactive.Include, FindObjectsSortMode.None)) o.enabled = false;
+            Probe("obstacles off");
+            GameObject world = GameObject.Find("[World]");
+            var surface = world.GetComponent<Unity.AI.Navigation.NavMeshSurface>();
+            surface.BuildNavMesh();
+            Probe("rebuilt, shutter in");
+            Transform shutter = world.transform.Find("[R2]/[Story]/Gate_Shutter");
+            if (shutter != null) Object.DestroyImmediate(shutter.gameObject);
+            surface.BuildNavMesh();
+            Probe("rebuilt, shutter gone");
         }
     }
 }
