@@ -384,6 +384,14 @@ namespace GlorifiedBody.Player
 
         private void OnDisable() => GetComponent<Health>()?.OnDamaged?.RemoveListener(OnHitDuringDomination);
 
+        /// <summary>A hit took her controls (the power armour's slap, PlayerKnockdown): the charge is lost, nothing fires.</summary>
+        public void BreakCharge()
+        {
+            if (Charge <= 0f && !wasCharging && !IsCharging) return;
+            Result("broken", Charge);
+            EndAttackCharge();
+        }
+
         /// <summary>The circle empties and her feet go free. The attack key must rise before a new charge.</summary>
         private void EndAttackCharge()
         {

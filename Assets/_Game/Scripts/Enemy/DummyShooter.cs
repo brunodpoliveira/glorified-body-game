@@ -54,6 +54,25 @@ namespace GlorifiedBody.Enemy
         [SerializeField, Min(0f)] private float aimSeconds = 0.5f;
         [SerializeField, Min(0.1f)] private float telegraphSeconds = 1.0f;
         public const float MeleeWindowShare = 0.5f; // a strike's warning is half a shot's, PROPOSED
+
+        /// <summary>The kind of the melee: the butt strike of a gun, or the power armour's back-hand slap.</summary>
+        public enum MeleeKind { Strike, Slap }
+        // The power armour's slap (Bruno, 2026-11-21, round 310: "a powerful back-hand slap that ragdolls lucy"; DEMO_PLAN §3.1
+        // item 5). The free arm (the left: the gun is in the right hand) draws back across the chest, then swings out. Numbers PROPOSED.
+        public const string SlapKillerId = "power_armour_slap";
+        public const float SlapDamage = 40f;        // twice the strike's 20, before the difficulty
+        public const float SlapRange = 2.2f;        // m: a melee aim starts within this (the 2.6 m armour has a long arm)
+        public const float SlapReach = 2.8f;        // m: the hand lands within this
+        public const float SlapArc = 80f;           // degrees each side of his facing
+        public const float SlapWindowShare = 0.8f;  // of a shot's warning: longer than a strike's, still under a shot's (Bruno, 2026-10-24)
+        public const float SlapPushSpeed = 6.5f;    // m/s of her body along the swing
+        public const float SlapPushLift = 2.0f;     // m/s up
+        public const float SlapSideShare = 0.75f;   // the push: this much to his left (the swing), the rest away from him
+        // Bruno, 2026-11-21 ("he 'arms' the slap as he sets it up to attack, same logic as the enemies pointing when they gonna fire,
+        // then when he attacks he does the rest of the slap"): the arm is armed through the aim and the circle; at the end of the circle
+        // the strike starts, and the hand meets her this long after (the reference: two or three frames at 10 fps).
+        public const float SlapContactSeconds = 0.12f;
+        public const float SlapStrikeSeconds = 0.25f;  // the whole strike, to the arm out straight at his left
         [SerializeField, Min(0f)] private float cooldownSeconds = 2.5f;
         [SerializeField, Min(0.1f)] private float projectileSpeed = 12f;
         [SerializeField, Min(0f)] private float projectileDamage = 15f;
@@ -135,8 +154,26 @@ namespace GlorifiedBody.Enemy
         public bool CanMelee { get => canMelee; set => canMelee = value; }
         /// <summary>Strikes only, no ranged attack (the overconfident guard's baton, round 134; SoldierBrain.BatonOut).</summary>
         public bool MeleeOnly { get; set; }
-        /// <summary>The killer id of a strike when it is not the gun's (the baton: "guard_baton"; the death screen falls back to the class).</summary>
+        /// <summary>The killer id of a strike when it is not the gun's (the baton: "guard_baton", the slap: "power_armour_slap"; the death screen falls back to the class).</summary>
         public string MeleeKillerId { get; set; }
+        /// <summary>The melee of this class: every power armour kind slaps (from its id, so the prefabs need no new field).</summary>
+        public MeleeKind MeleeStyle { get; private set; } = MeleeKind.Strike;
+        public bool Slaps => MeleeStyle == MeleeKind.Slap;
+        /// <summary>Slaps that threw her and she lived, and slaps that killed her.</summary>
+        public int SlapKnockdowns { get; private set; }
+        public int SlapKills { get; private set; }
+        /// <summary>The time the strike of the last slap started (the end of the circle). -10 before the first.</summary>
+        public float SlapSwingStart { get; private set; } = -10f;
+        /// <summary>The strike is on its way to her now (the armed arm whips out; the hit comes at SlapContactSeconds).</summary>
+        public bool SlapSwinging => Slaps && Current == State.Firing && CurrentAttack == Attack.Melee;
+        /// <summary>Seconds from the start of the strike to the hit, for the last slap (the tests).</summary>
+        public float LastSlapContactDelay { get; private set; } = -1f;
+        /// <summary>The push of the last slap that landed, m/s.</summary>
+        public Vector3 LastSlapPush { get; private set; }
+        /// <summary>The power armour kinds: "power_armour_launchers", "power_armour_guns" (KillerIdFor).</summary>
+        public static bool IsArmourId(string id) => !string.IsNullOrEmpty(id) && id.StartsWith("power_armour");
+        public float MeleeDamage => meleeDamage;
+        public float MeleeReach => meleeReach;
         public float MeleeRange => meleeRange;
         /// <summary>She stands in melee reach now, by the gun's own measure (the brain asks this: 2026-11-03, the brain and
         /// the gun measured 1.80 m two ways, the brain stopped to strike, the gun chose nothing, twelve times).</summary>
@@ -300,10 +337,22 @@ namespace GlorifiedBody.Enemy
         private void Awake()
         {
             health = GetComponent<Health>();
+            if (IsArmourId(enemyId)) MakeSlapper();
             laser = MakeLine("Laser", new Color(1f, 0.1f, 0.1f), 0.03f, 2);
             laser.enabled = false;
             cone = MakeLine("Cone", new Color(1f, 0.1f, 0.1f), 0.03f, 3); // the shotgun's wedge: one edge, the muzzle, the other edge
             cone.enabled = false;
+        }
+
+        /// <summary>The power armour's melee: the slap's numbers and its killer id (round 310).</summary>
+        public void MakeSlapper()
+        {
+            MeleeStyle = MeleeKind.Slap;
+            meleeRange = SlapRange;
+            meleeReach = SlapReach;
+            meleeArc = SlapArc;
+            meleeDamage = SlapDamage;
+            if (string.IsNullOrEmpty(MeleeKillerId)) MeleeKillerId = SlapKillerId;
         }
 
         private void OnEnable()
@@ -364,7 +413,8 @@ namespace GlorifiedBody.Enemy
                 case State.Idle:
                     if (SuppressPoint.HasValue && !HoldFire && distance > meleeRange && PlayerAlive() && TrySuppress(SuppressPoint.Value)) break;
                     Attack next = ChooseAttack(distance);
-                    if (!HoldFire && next != Attack.None && PlayerAlive() && Sees(chest) && !ShieldStopsAim(next, chest) && ShooterScheduler.TryAcquire(this))
+                    // She is down after a slap (PlayerKnockdown): no hit lands, and her root still stands where she was hit, so no aim starts.
+                    if (!HoldFire && next != Attack.None && PlayerAlive() && !PlayerKnockdown.Down(player.gameObject) && Sees(chest) && !ShieldStopsAim(next, chest) && ShooterScheduler.TryAcquire(this))
                     {
                         CurrentAttack = next;
                         SplitTiming(out float aim, out telegraphLength);
@@ -372,8 +422,9 @@ namespace GlorifiedBody.Enemy
                         {
                             // A strike gives less warning than a shot (Bruno, 2026-10-24: "melee attack should have
                             // smaller window than projectile attack").
-                            aim *= MeleeWindowShare;
-                            telegraphLength = Mathf.Max(0.1f, telegraphLength * MeleeWindowShare);
+                            float share = Slaps ? SlapWindowShare : MeleeWindowShare; // the slap's wind-up reads longer
+                            aim *= share;
+                            telegraphLength = Mathf.Max(0.1f, telegraphLength * share);
                         }
                         Current = State.Aiming;
                         timer = aim;
@@ -571,6 +622,15 @@ namespace GlorifiedBody.Enemy
             switch (CurrentAttack)
             {
                 case Attack.Melee:
+                    if (Slaps)
+                    {
+                        // The rest of the slap: the strike whips out now, the hand meets her at the contact frame (FireRound).
+                        SlapSwingStart = Time.time;
+                        Current = State.Firing;
+                        timer = SlapContactSeconds;
+                        RunTelemetry.Event("slap_swing", enemyId);
+                        return;
+                    }
                     Strike();
                     CancelAim(State.Cooldown, RestSeconds);
                     return;
@@ -615,6 +675,14 @@ namespace GlorifiedBody.Enemy
         /// <summary>One bullet of a shot or a burst, or the grenade.</summary>
         private void FireRound()
         {
+            if (CurrentAttack == Attack.Melee)
+            {
+                // The slap's contact frame.
+                LastSlapContactDelay = Time.time - SlapSwingStart;
+                Strike();
+                CancelAim(State.Cooldown, RestSeconds);
+                return;
+            }
             if (ShieldStops(CurrentAttack, CurrentAttack == Attack.Sweep && player != null ? player.position + Vector3.up * Body.ChestHeight : aimPoint)) { HoldForShield(); return; }
             Vector3 origin = Muzzle;
             Vector3 direction = (aimPoint - origin).normalized;
@@ -678,6 +746,11 @@ namespace GlorifiedBody.Enemy
                     hit = true;
                     MeleeHits++;
                     GlorifiedBody.UI.DeathMenuUI.SetKiller(string.IsNullOrEmpty(MeleeKillerId) ? enemyId : MeleeKillerId, gameObject);
+                    Vector3 handAt = player.position + Vector3.up * (Body.ChestHeight + 0.3f); // the back of the hand on her head and shoulder
+                    bool slapsHer = Slaps && player == HerTransform(); // a dominated figure he hits takes the damage only
+                    Vector3 push = slapsHer ? SlapPush() : Vector3.zero;
+                    // Her death runs inside TakeDamage: the fall must know the push first.
+                    if (slapsHer) PlayerDeathFall.PushNext(push, handAt);
                     playerHealth.TakeDamage(GlorifiedBody.Systems.DifficultyManager.EnemyDamage(meleeDamage));
                     HitEventBus.Raise(new HitInfo
                     {
@@ -691,10 +764,36 @@ namespace GlorifiedBody.Enemy
                         WasFatal = playerHealth.IsDead
                     });
                     RunTelemetry.Event("player_hit", $"{enemyId}:melee:{meleeDamage:0}");
+                    if (slapsHer) Slapped(playerHealth, push, handAt);
                 }
             }
             RunTelemetry.Event("enemy_melee", $"{enemyId}:{(hit ? "hit" : "miss")}");
             OnMelee?.Invoke(hit);
+        }
+
+        /// <summary>The push of the slap: along the swing (to his left), and away from him, a little up.</summary>
+        private Vector3 SlapPush()
+        {
+            Vector3 forward = transform.forward, left = -transform.right;
+            forward.y = left.y = 0f;
+            Vector3 along = (left.normalized * SlapSideShare + forward.normalized * (1f - SlapSideShare)).normalized;
+            return along * SlapPushSpeed + Vector3.up * SlapPushLift;
+        }
+
+        /// <summary>A slap landed: a fatal one already fell with its push (PlayerDeathFall); one she lives through throws her (PlayerKnockdown). His line follows.</summary>
+        private void Slapped(Health her, Vector3 push, Vector3 handAt)
+        {
+            LastSlapPush = push;
+            if (her.IsDead)
+            {
+                SlapKills++;
+                RunTelemetry.Event("slap_kills", enemyId);
+                BarkBook.Say(gameObject, BarkSituation.SlapKills, 2.4f, forced: true);
+                return;
+            }
+            if (PlayerKnockdown.Begin(her.gameObject, push, handAt) != null) SlapKnockdowns++;
+            RunTelemetry.Event("slap_lands", enemyId);
+            BarkBook.Say(gameObject, BarkSituation.SlapLands, 2.4f, forced: true);
         }
 
         private void CancelAim(State next, float seconds)

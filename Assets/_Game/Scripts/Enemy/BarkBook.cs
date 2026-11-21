@@ -24,6 +24,9 @@ namespace GlorifiedBody.Enemy
         public const string TalksToGhost = "talks to Ghost";
         public const string TooHeavy = "too heavy";
         public const string ArmourEnter = "armour_enter";
+        // The power armour's slap (round 310): a slap she lives through, and a slap that kills her. The dialogue agent writes the rows.
+        public const string SlapLands = "slap lands";
+        public const string SlapKills = "slap kills";
         public const string HearsLucy = "hears Lucy";
         // The overconfident guard (round 134; Bruno, 2026-11-13: he strikes with the baton). SoldierBrain.BatonOut.
         public const string Baton = "approaches with the baton";
@@ -136,6 +139,7 @@ namespace GlorifiedBody.Enemy
             ("armour", BarkSituation.SpotsLucy), ("armour", BarkSituation.Fires), ("armour", BarkSituation.Hit), ("armour", BarkSituation.Shock),
             ("armour", BarkSituation.SeesFeed), ("armour", BarkSituation.TooHeavy), ("armour", BarkSituation.ArmourEnter),
             ("armour", BarkSituation.TeamContact), ("armour", BarkSituation.TeamManDown), ("armour", BarkSituation.TeamOneLeft), ("armour", BarkSituation.TeamLostHer),
+            ("armour", BarkSituation.SlapLands), ("armour", BarkSituation.SlapKills), // DummyShooter.Slapped (round 310)
             // The lab worker, armed (SoldierBrain) and unarmed (CivilianBrain).
             ("labworker", BarkSituation.SpotsLucy), ("labworker", BarkSituation.Fires), ("labworker", BarkSituation.Hit), ("labworker", BarkSituation.Shock),
             ("labworker", BarkSituation.SeesFeed), ("labworker", BarkSituation.Retreats), ("labworker", BarkSituation.Cower), ("labworker", BarkSituation.Begs),

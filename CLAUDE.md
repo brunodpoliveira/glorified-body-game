@@ -850,6 +850,11 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   AND THE FUSE ROOM (PROPOSED rooms): copies in G4, G12, G3 (behind the fuse door) and W16; the fuse room G16 (`FuseLock`,
   `LockedDoor.Close`, the breaker flag `g16_breaker_on`). ROUND 297: the softlock restores her strapped in the H1 frame
   (`UprightRestraint.Restrap`, 4 presses, PROPOSED). The walk mode turns ColdTrap and FuseLock off.
+- 2026-11-21, ROUNDS 310 TO 315, THE SLAP (`devlog-notes/2026-11-21_armour_slap.md`): every power armour kind slaps with its free
+  LEFT arm (`DummyShooter.MakeSlapper`, `EnemyGun.SlapArm`): ARMED through the aim and the circle, then the strike, the hit 0.12 s
+  later (`SlapContactSeconds`). A slap she lives through throws her as a ragdoll and she gets up (`Player/PlayerKnockdown`, the
+  guard `Health.SetDownGuard`, no aim at her while she is down); a fatal one falls with its push (`PlayerDeathFall.PushNext`),
+  killer `power_armour_slap`. Barks `slap lands` / `slap kills` (round 311). Tests `SlapTests`; bot `play AiTest Main_Menu slap 300`.
 
 ## Rules
 

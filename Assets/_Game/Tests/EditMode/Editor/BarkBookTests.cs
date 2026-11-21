@@ -101,6 +101,28 @@ namespace GlorifiedBody.Tests.EditMode
             CollectionAssert.AreEquivalent(KnownScriptedGaps, missing, "the scripted lines with no row (a closed gap leaves KnownScriptedGaps)");
         }
 
+        [Test]
+        public void TheArmoursSlap_HasTheWritersRows_ForEveryPersonality()
+        {
+            // Round 311 (Bruno's picks): one row of "slap lands" and one of "slap kills" for each personality of the armour.
+            BarkBook.LoadText(WriterText(), "test");
+            foreach (string situation in new[] { BarkSituation.SlapLands, BarkSituation.SlapKills })
+            {
+                Assert.IsTrue(BarkBook.IsAsked("armour", situation), situation + " is asked");
+                foreach (string personality in BarkBook.PersonalitiesOf("armour"))
+                {
+                    List<BarkRow> rows = BarkBook.RowsFor("armour", personality, situation);
+                    Assert.IsNotEmpty(rows, $"armour / {personality} / {situation}");
+                    Assert.AreEqual(personality, rows[0].personality, "his own row, not a fallback");
+                    StringAssert.DoesNotContain("PLACEHOLDER", rows[0].line);
+                    Debug.Log($"[BarkBookTests] armour / {personality} / {situation}: {rows[0].line}");
+                }
+            }
+            BarkVoice voice = Voice("armour", "cocky", armed: true);
+            try { Assert.IsFalse(string.IsNullOrEmpty(voice.Next(BarkSituation.SlapLands)), "a cocky armour's voice resolves a slap line"); }
+            finally { Object.DestroyImmediate(voice.gameObject); }
+        }
+
         private const string Sample =
             "enemy,personality,situation,line,direction\n" +
             "guard,broken,cower,Gun's down.,plays first; take x\n" +

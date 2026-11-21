@@ -188,6 +188,45 @@ namespace GlorifiedBody.Tests.EditMode
         }
 
         [Test]
+        public void TheSlap_HasItsOwnDeathScreen_WithAHint_AndFallsBackToTheArmour()
+        {
+            // Round 310: a fatal slap of the power armour has the killer id power_armour_slap; its hint teaches the slap.
+            Assert.AreEqual("power_armour_slap", DummyShooter.SlapKillerId);
+            Assert.IsTrue(DummyShooter.IsArmourId(DummyShooter.KillerIdFor("power_armour", DummyShooter.Weapon.ArmourLaunchers)));
+            Assert.IsTrue(DummyShooter.IsArmourId(DummyShooter.KillerIdFor("power_armour", DummyShooter.Weapon.ArmourGuns)));
+            Assert.IsFalse(DummyShooter.IsArmourId(DummyShooter.KillerIdFor("soldier", DummyShooter.Weapon.Rifle)));
+            var content = ScriptableObject.CreateInstance<DeathScreenContent>();
+            DeathScreenSetup.Fill(content);
+            DeathScreenContent.Entry slap = content.Find(DummyShooter.SlapKillerId);
+            Debug.Log($"[DeathScreenCsv] power_armour_slap: '{slap.voiceText}' / '{slap.hint}' / {slap.moreHints.Count} more hints");
+            Assert.AreEqual("power_armour_slap", slap.killerId, "its own entry (the writer's row, else the placeholder)");
+            Assert.IsFalse(string.IsNullOrEmpty(slap.hint), "a hint");
+            StringAssert.Contains("arm", slap.hint, "the hint names the arm of the slap");
+            Assert.IsFalse(string.IsNullOrEmpty(slap.pictureNote), "a picture note");
+            // Round 315: six death lines, two for each personality of the armour; the screen picks the killer's.
+            if (System.IO.File.Exists(System.IO.Path.GetFullPath(DeathScreenSetup.WriterCsv)))
+            {
+                Assert.GreaterOrEqual(slap.moreLines.Count, 6, "the writer's death lines of the slap (death_lines.csv, round 315)");
+                StringAssert.StartsWith("POWER ARMOUR:", slap.voiceText);
+                StringAssert.DoesNotContain("PLACEHOLDER", slap.voiceText);
+                foreach (string personality in new[] { "professional", "confident", "cocky" })
+                {
+                    string line = DeathMenuUI.PickLine(slap, personality);
+                    int i = slap.moreLines.IndexOf(line);
+                    Debug.Log($"[DeathScreenCsv] power_armour_slap / {personality}: {line}");
+                    Assert.GreaterOrEqual(i, 0, personality + ": a line of death_lines.csv");
+                    Assert.AreEqual(personality, slap.linePersonalities[i], "the killer's personality");
+                    StringAssert.StartsWith("POWER ARMOUR: ", line, "with the row's speaker");
+                }
+            }
+            // Without its entry, the id falls back to the armour's.
+            content.entries.Remove(slap);
+            DeathScreenContent.Entry armour = content.Find(DummyShooter.SlapKillerId);
+            if (content.Exact("power_armour") != null) Assert.AreEqual("power_armour", armour.killerId, "the fallback is the armour's entry");
+            Object.DestroyImmediate(content);
+        }
+
+        [Test]
         public void TheBuiltContent_HasAnEntry_ForEveryKillerOfTheTestRooms()
         {
             var content = ScriptableObject.CreateInstance<DeathScreenContent>();

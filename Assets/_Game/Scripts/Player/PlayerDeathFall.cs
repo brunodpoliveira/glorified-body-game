@@ -29,10 +29,10 @@ namespace GlorifiedBody.Player
 
         private static HitInfo lastHit;
         private static int lastHitFrame = -10;
+        private static Vector3 nextPush, nextPushPoint;
+        private static int nextPushFrame = -10;
         private readonly List<Rigidbody> parts = new List<Rigidbody>();
-        private int[] parentIndex;
-        private bool[] legPart;
-        private Quaternion[] target;
+        private RagdollMuscles muscles;
         private float fallStart;
         private Vector3 lastPosition, velocity;
 
@@ -41,6 +41,7 @@ namespace GlorifiedBody.Player
         {
             lastHit = null;
             lastHitFrame = -10;
+            nextPushFrame = -10;
             HitEventBus.OnHit -= Track;
             HitEventBus.OnHit += Track;
         }
@@ -52,6 +53,17 @@ namespace GlorifiedBody.Player
             if (!hit.Victim.CompareTag("Player") && !hit.Victim.transform.root.CompareTag("Player")) return;
             lastHit = hit;
             lastHitFrame = Time.frameCount;
+        }
+
+        /// <summary>
+        /// The push of a hit that may kill her in this frame (the power armour's slap: DummyShooter.Strike sets it before the
+        /// damage, because her death runs inside TakeDamage, before the hit goes on the bus). Velocity in m/s, the point on her.
+        /// </summary>
+        public static void PushNext(Vector3 velocity, Vector3 point)
+        {
+            nextPush = velocity;
+            nextPushPoint = point;
+            nextPushFrame = Time.frameCount;
         }
 
         /// <summary>Her death: the fall component on her root does it (it is added the first time).</summary>
@@ -76,6 +88,8 @@ namespace GlorifiedBody.Player
         private void Fall()
         {
             if (Fallen) return;
+            // A death while a slap holds her down: the fall takes the body from the knock-down.
+            if (TryGetComponent(out PlayerKnockdown down)) down.Abort();
             Animator animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
             // The pose of this frame, for the muscles.
@@ -90,7 +104,7 @@ namespace GlorifiedBody.Player
             Hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             parts.Clear();
             parts.AddRange(built.Bodies);
-            BuildMuscles(animator);
+            muscles = new RagdollMuscles(animator, parts);
 
             if (TryGetComponent(out PoseOverride pose)) pose.Halt();
             if (animator.TryGetComponent(out PoseOverride modelPose)) modelPose.Halt();
@@ -111,6 +125,15 @@ namespace GlorifiedBody.Player
                 if (part.TryGetComponent(out CharacterJoint joint)) joint.enableProjection = true;
             }
 
+            if (nextPushFrame == Time.frameCount)
+            {
+                // The slap's throw: the same push as a slap she lives through (PlayerKnockdown.Throw).
+                nextPushFrame = -10;
+                PlayerKnockdown.Throw(parts, nextPush, nextPushPoint);
+                LastPush = nextPush.magnitude;
+                RunTelemetry.Event("player_death_fall", $"{parts.Count} bones, slap push {LastPush:0.0} m/s");
+                return;
+            }
             HitInfo hit = Time.frameCount - lastHitFrame <= 1 ? lastHit : null;
             Vector3 dir = Vector3.zero;
             if (hit != null && hit.Attacker != null) dir = Flat(transform.position - hit.Attacker.transform.position);
@@ -136,48 +159,10 @@ namespace GlorifiedBody.Player
             RunTelemetry.Event("player_death_fall", $"{parts.Count} bones, push {speed:0.0} m/s");
         }
 
-        private void BuildMuscles(Animator animator)
-        {
-            parentIndex = new int[parts.Count];
-            legPart = new bool[parts.Count];
-            target = new Quaternion[parts.Count];
-            var legs = new HashSet<Transform>();
-            foreach (HumanBodyBones b in new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg })
-            {
-                Transform t = animator.GetBoneTransform(b);
-                if (t != null) legs.Add(t);
-            }
-            for (int i = 0; i < parts.Count; i++)
-            {
-                parentIndex[i] = -1;
-                legPart[i] = legs.Contains(parts[i].transform);
-                for (Transform t = parts[i].transform.parent; t != null && parentIndex[i] < 0; t = t.parent)
-                    for (int j = 0; j < i; j++) if (parts[j].transform == t) { parentIndex[i] = j; break; }
-                int p = parentIndex[i];
-                target[i] = p >= 0 ? Quaternion.Inverse(parts[p].rotation) * parts[i].rotation : parts[i].rotation;
-            }
-        }
-
         private void FixedUpdate()
         {
-            if (!Fallen || target == null) return;
-            float t = Time.time - fallStart;
-            if (t > MuscleFadeSeconds) return;
-            for (int i = 1; i < parts.Count; i++)
-            {
-                int p = parentIndex[i];
-                if (p < 0) continue;
-                Rigidbody body = parts[i], parent = parts[p];
-                float fade = Mathf.Clamp01(1f - t / (MuscleFadeSeconds * (legPart[i] ? LegFadeShare : 1f)));
-                float strength = fade * fade * MuscleStrength;
-                if (strength < 0.5f) continue;
-                ((parent.rotation * target[i]) * Quaternion.Inverse(body.rotation)).ToAngleAxis(out float angle, out Vector3 axis);
-                if (angle > 180f) angle -= 360f;
-                Vector3 torque = Vector3.zero;
-                if (Mathf.Abs(angle) > 0.01f && axis.sqrMagnitude > 0.5f) torque += axis.normalized * (angle * Mathf.Deg2Rad * strength);
-                torque -= (body.angularVelocity - parent.angularVelocity) * (1.6f * Mathf.Sqrt(strength));
-                body.AddTorque(torque, ForceMode.Acceleration);
-            }
+            if (!Fallen || muscles == null) return;
+            if (!muscles.Step(Time.time - fallStart, MuscleFadeSeconds, LegFadeShare, MuscleStrength)) muscles = null;
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

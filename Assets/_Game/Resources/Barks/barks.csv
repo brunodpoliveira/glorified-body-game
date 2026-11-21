@@ -906,6 +906,8 @@ armour,professional,team: contact,"Contact, contact, mezzanine, she's above us, 
 armour,professional,team: contact,"There she is. Behind me, behind me, I've got her.",take a2.44; PROPOSED
 armour,professional,team: contact,"Reacquired. Control, reacquired, she's close. Too close.",take a2.45; PROPOSED
 armour,professional,team: contact,"Got her, behind me, she got behind me, turning, turning.",take a1.45; PROPOSED
+armour,professional,slap lands,"Contact's down. Control, she's — hold that, she's moving.","Bruno's pick, CANON (round 311); take s1.1"
+armour,professional,slap kills,"Control, contact's down. Not moving. Say again, not moving.","Bruno's pick, CANON (round 311); take s2.4"
 armour,confident,armour_enter,"Alright, easy, I'm here. Everybody breathe.",take a2.46; PROPOSED
 armour,confident,armour_enter,"All right, breathe, boys, the big fella's here, she's got no answer for this.",take a1.46; PROPOSED
 armour,confident,armour_enter,You can stop yelling now. Heavy's in the room.,take a2.47; PROPOSED
@@ -958,6 +960,8 @@ armour,confident,team: contact,"Found her. Right there, by the lamps. Relax, I'v
 armour,confident,team: contact,"Got her, boys, she's up top, she's doing the balcony thing.",take a1.89; PROPOSED
 armour,confident,team: contact,Back again. Alright. Round two.,take a2.90; PROPOSED
 armour,confident,team: contact,"Oh, she's close. She's close, okay, that's, hey, back up, back up.",take a1.90; PROPOSED
+armour,confident,slap lands,Clear across the room. Arm's rated for trucks.,"Bruno's pick, CANON (round 311); take s2.6"
+armour,confident,slap kills,There it is. Told you the arm's enough.,"Bruno's pick, CANON (round 311); take s2.9"
 armour,cocky,armour_enter,"You called? Yeah, I bet you did.",take a2.91; PROPOSED
 armour,cocky,armour_enter,"Okay, okay, who called the big gun, you can stop crying now.",take a1.91; PROPOSED
 armour,cocky,armour_enter,Move. Grown-up's here.,take a2.92; PROPOSED
@@ -1009,6 +1013,8 @@ armour,cocky,team: contact,Found you. Let's go again.,take a2.134; PROPOSED
 armour,cocky,team: contact,"Got her, up top, showing off, that's my thing, get down here.",take a1.134; PROPOSED
 armour,cocky,team: contact,"Yeah. Yeah, there she is. Round two, let's go.",take a2.135; PROPOSED
 armour,cocky,team: contact,"Oh she's close, she's real close, that's, hey, that's close.",take a1.135; PROPOSED
+armour,cocky,slap lands,"Thirty feet! Somebody measure that. Oh, she's up.","Bruno's pick, CANON (round 311); take s1.11"
+armour,cocky,slap kills,One swing. One. Write that down for the report.,"Bruno's pick, CANON (round 311); take s2.15"
 guard,overconfident,approaches with the baton,"Okay, ma'am, hands where I can see 'em, that's all I need.",take b1.1; PROPOSED (round 134)
 guard,overconfident,approaches with the baton,"Dispatch, I got eyes on the patient, she's unarmed, copy.",take b1.2; PROPOSED (round 134)
 guard,overconfident,approaches with the baton,"All right, you're confused, I get it, we'll walk back together.",take b1.3; PROPOSED (round 134)

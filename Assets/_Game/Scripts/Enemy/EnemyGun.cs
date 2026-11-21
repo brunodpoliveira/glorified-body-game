@@ -430,6 +430,12 @@ namespace GlorifiedBody.Enemy
 
         private void LateUpdate()
         {
+            PoseGun();
+            SlapArm();
+        }
+
+        private void PoseGun()
+        {
             if (gun == null || Dropped) return;
             if (flashLight != null && flashLight.enabled && Time.time >= lightOffAt) flashLight.enabled = false;
             if (hand == null) return;
@@ -440,8 +446,9 @@ namespace GlorifiedBody.Enemy
             Vector3 flatForward = transform.forward;
             flatForward.y = 0f;
             flatForward = flatForward.sqrMagnitude > 0.0001f ? flatForward.normalized : Vector3.forward;
-            float swing = (Time.time - swingStart) / SwingSeconds;
-            bool windUp = shooter.HoldsSlot && shooter.CurrentAttack == DummyShooter.Attack.Melee;
+            // The slap (the power armour, round 310) is the free arm's (SlapArm): the gun stays at the low ready in the right hand.
+            float swing = shooter.Slaps ? -1f : (Time.time - swingStart) / SwingSeconds;
+            bool windUp = !shooter.Slaps && shooter.HoldsSlot && shooter.CurrentAttack == DummyShooter.Attack.Melee;
             if (shooter.WeaponKind == DummyShooter.Weapon.Knife && handFrames && rightUpper != null && rightLower != null && !HandsFree && !(health != null && health.IsDead))
             {
                 KnifeHold(flatForward, swing, windUp);
@@ -861,6 +868,105 @@ namespace GlorifiedBody.Enemy
 
         private EnemyShield shield;
 
+        // ── The slap (the power armour, round 310) ───────────────────────
+
+        // Numbers PROPOSED, in parts of the arm's length from the left shoulder, in his frame (forward, right, up).
+        private const float SlapContact = 0.55f;        // the place on the arc where the hand meets her
+        private const float SlapHoldSeconds = 0.25f;    // the follow-through holds a beat, the arm straight out at his left
+        private const float SlapRecoverSeconds = 0.35f; // back to the gun
+        private float slapWeight, slapArc;
+        /// <summary>The slap's pose now: 0 the arm on the gun, 1 the arm in the slap. And the hand's place on the arc: 0 armed (the
+        /// forearm across the chest), SlapContact in front of him, 1 the follow-through out at his left (the tests and the bot read them).</summary>
+        public float SlapWeight => slapWeight;
+        public float SlapArcNow => slapArc;
+        /// <summary>The slap is armed now: the arm in the armed pose, held (the aim and the circle of a slap).</summary>
+        public bool SlapArmed => slapWeight > 0.9f && slapArc < 0.02f;
+        /// <summary>The hand's place in his frame (x right, y up, z forward) from his left shoulder, in metres, in the last frame.</summary>
+        public Vector3 SlapHandLocal { get; private set; }
+
+        /// <summary>
+        /// The back-hand slap of the free (left) arm (Bruno, 2026-11-21, the reference power_armour_smack_slap.mp4). ARMED, held through
+        /// the aim and the circle, as a gun points while it aims: the forearm folded across the chest, the back of the hand up beside the
+        /// right shoulder, the elbow raised and pointed ahead at her, the chest turned a little to his right. THE STRIKE, when the circle
+        /// ends (DummyShooter.SlapSwingStart): the chest uncoils and the arm whips out flat across the front, the back of the hand first,
+        /// to her head's height (the hit lands at SlapContactSeconds), on to the FOLLOW-THROUGH: the arm straight out at his left at
+        /// about shoulder height, held a beat, then back to the gun.
+        /// </summary>
+        private void SlapArm()
+        {
+            if (!shooter.Slaps || leftUpper == null || leftLower == null || leftHand == null || animator == null) return;
+            if (HandsFree || (health != null && health.IsDead)) { slapWeight = 0f; return; }
+            bool armed = shooter.HoldsSlot && shooter.CurrentAttack == DummyShooter.Attack.Melee && !shooter.SlapSwinging;
+            float since = Time.time - shooter.SlapSwingStart;
+            float contact = DummyShooter.SlapContactSeconds, strike = DummyShooter.SlapStrikeSeconds;
+            float arc;
+            if (armed)
+            {
+                arc = 0f;
+                slapWeight = Mathf.MoveTowards(slapWeight, 1f, Time.deltaTime * 6f); // about 0.17 s to arm
+            }
+            else if (since >= 0f && since < strike + SlapHoldSeconds + SlapRecoverSeconds)
+            {
+                arc = since < contact ? SlapContact * Mathf.SmoothStep(0f, 1f, since / contact)
+                    : since < strike ? Mathf.Lerp(SlapContact, 1f, Mathf.SmoothStep(0f, 1f, (since - contact) / (strike - contact)))
+                    : 1f;
+                slapWeight = since < strike + SlapHoldSeconds ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (since - strike - SlapHoldSeconds) / SlapRecoverSeconds);
+            }
+            else
+            {
+                slapWeight = Mathf.MoveTowards(slapWeight, 0f, Time.deltaTime * 4f); // an aim that broke: the arm goes back
+                arc = 0f;
+                if (slapWeight <= 0f) { slapArc = 0f; return; }
+            }
+            slapArc = arc;
+            if (slapWeight <= 0f) return;
+
+            Vector3 forward = transform.forward; forward.y = 0f; forward = forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            // The chest coils to his right when armed and uncoils through the strike to his left.
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            if (chest != null)
+            {
+                float twist = Mathf.Lerp(18f, -14f, arc) * slapWeight;
+                chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * chest.rotation;
+            }
+            float arm = Vector3.Distance(leftUpper.position, leftLower.position) + Vector3.Distance(leftLower.position, leftHand.position);
+            Vector3 shoulder = leftUpper.position;
+            // The arc: from beside the right shoulder round the front to his left side.
+            Vector3 cocked = (right * 0.9f + forward * 0.35f).normalized;
+            Vector3 through = (-right * 0.9f + forward * 0.25f).normalized;
+            Vector3 flat = Vector3.Slerp(cocked, through, arc);
+            float before = Mathf.Clamp01(arc / SlapContact), after = Mathf.Clamp01((arc - SlapContact) / (1f - SlapContact));
+            float radius = arm * (arc <= SlapContact ? Mathf.Lerp(0.55f, 0.95f, before) : Mathf.Lerp(0.95f, 0.99f, after));
+            float headHeight = transform.position.y + 1.45f; // her head (1.70 m)
+            float low = Mathf.Max(headHeight, shoulder.y - arm * 0.7f);
+            float y = arc <= SlapContact ? Mathf.Lerp(shoulder.y + arm * 0.02f, low, before) : Mathf.Lerp(low, shoulder.y - arm * 0.12f, after);
+            Vector3 target = new Vector3(shoulder.x, y, shoulder.z) + flat * radius;
+            // The elbow: raised and ahead when armed (it points at her), then behind the hand, out to the left.
+            Vector3 hint = arc <= SlapContact
+                ? Vector3.Lerp(forward * arm + Vector3.up * (arm * 0.35f), -right * arm + forward * (arm * 0.3f), before)
+                : -right * arm - Vector3.up * (arm * 0.3f);
+            Quaternion upper0 = leftUpper.rotation, lower0 = leftLower.rotation, hand0 = leftHand.rotation;
+            Reach(leftUpper, leftLower, leftHand, null, target, hint, Vector3.zero);
+            // The hand: the fingers along the forearm; armed, the back of the hand up (the palm down); in the strike the back of the
+            // hand leads (the palm to his right, where the hand came from).
+            if (handFrames)
+            {
+                Vector3 fingers = (leftHand.position - leftLower.position).normalized;
+                Vector3 palmWant = Vector3.Slerp(-Vector3.up, right, Mathf.SmoothStep(0f, 1f, before));
+                Vector3 palm = Vector3.ProjectOnPlane(palmWant, fingers);
+                if (palm.sqrMagnitude > 1e-4f) Turn(leftHand, leftHandFrame, fingers, palm.normalized);
+            }
+            if (slapWeight < 1f)
+            {
+                leftUpper.rotation = Quaternion.Slerp(upper0, leftUpper.rotation, slapWeight);
+                leftLower.rotation = Quaternion.Slerp(lower0, leftLower.rotation, slapWeight);
+                leftHand.rotation = Quaternion.Slerp(hand0, leftHand.rotation, slapWeight);
+            }
+            Vector3 local = leftHand.position - shoulder;
+            SlapHandLocal = new Vector3(Vector3.Dot(local, right), local.y, Vector3.Dot(local, forward));
+        }
+
         // ── The knife (Invector has no knife hold; 2026-11-17) ───────────────
 
         /// <summary>
@@ -1149,7 +1255,7 @@ namespace GlorifiedBody.Enemy
             // knife strike is the sword poses alone, and a strike behind a shield is the arm's swing alone.
             if (shield == null) shield = GetComponent<EnemyShield>();
             bool shieldUp = shield != null && shield.IsUp;
-            if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp) animator.SetTrigger(WeakAttackId);
+            if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp && !shooter.Slaps) animator.SetTrigger(WeakAttackId); // the slap is the free arm's alone
             ShotEffects fx = ShotEffects.Load();
             if (fx != null) ShotEffects.PlayAt(hit ? ShotEffects.ForRoom(fx.meleeHitClips, fx.hallMeleeHitClips, transform.position) : fx.meleeSwingClips, transform.position + Vector3.up * 1.2f);
         }

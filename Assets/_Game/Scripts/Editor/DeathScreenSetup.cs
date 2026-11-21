@@ -38,6 +38,8 @@ namespace GlorifiedBody.Editor
             ("labworker_knife", "labworker", "PLACEHOLDER: the knife over her, the lab coat behind it", "PLACEHOLDER HINT: the knife runs at you. Dodge when it raises the knife, then strike."),
             ("short", "", "PLACEHOLDER: Lucy on the floor, the arcs still on her", "PLACEHOLDER HINT: a short takes half your HP. Under that it kills you. The SHORT capsule ends it, and every power fills the bar."),
             ("power_armour_launchers", "power_armour", "PLACEHOLDER: the rocket's trail, the armour behind it", "PLACEHOLDER HINT: a rocket follows the laser. Dodge to the side, or catch it with mk_orzabal and send it back."),
+            // Round 310: the slap (DummyShooter.SlapKillerId). The writer's row wins when it is in the file.
+            ("power_armour_slap", "power_armour", "PLACEHOLDER: the back of the armour's free hand, swung through", "PLACEHOLDER HINT: when its free arm draws back across its chest, the slap comes. Dodge back, out of its reach."),
         };
 
         [MenuItem("GlorifiedBody/Content/Build Death Screen Content (after the writer's CSV changes)", priority = 24)]

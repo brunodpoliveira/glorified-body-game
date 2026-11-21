@@ -25,6 +25,7 @@ namespace GlorifiedBody.Core
         [SerializeField] private bool invulnerable = false;
         [SerializeField] private bool isPlayerHealth = false;
         private bool runtimeInvulnerable = false;
+        private bool downGuard = false; // the power armour's slap threw her: no hit lands while she is down (PlayerKnockdown)
 
         [Header("Second Wind")]
         [SerializeField] private bool enableSecondWind = false;
@@ -55,7 +56,9 @@ namespace GlorifiedBody.Core
         public bool IsDead { get; private set; }
         /// <summary>The frame of the death: a "fatal" hit on a body dead before that frame is not the kill.</summary>
         public int DeathFrame { get; private set; } = -1;
-        public bool IsInvulnerable => invulnerable || runtimeInvulnerable || IsSecondWindInvulnerable || lastHpInvulnerableUntil > Time.time;
+        public bool IsInvulnerable => invulnerable || runtimeInvulnerable || downGuard || IsSecondWindInvulnerable || lastHpInvulnerableUntil > Time.time;
+        /// <summary>She is down after a slap (PlayerKnockdown): no hit lands until she stands.</summary>
+        public bool IsDownGuarded => downGuard;
         public bool IsSecondWindEnabled => enableSecondWind;
         public bool IsSecondWindAvailable => secondWindAvailable;
         public bool IsSecondWindActive => secondWindActive;
@@ -187,6 +190,9 @@ namespace GlorifiedBody.Core
         {
             invulnerable = value;
         }
+
+        /// <summary>The guard of a knock-down (PlayerKnockdown): its own flag, so the dodge's frames do not end it.</summary>
+        public void SetDownGuard(bool value) => downGuard = value;
 
         public void SetRuntimeInvulnerable(bool value)
         {

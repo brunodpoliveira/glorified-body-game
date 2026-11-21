@@ -307,8 +307,9 @@ MonoBehaviour:
     picture: {fileID: 0}
     pictureNote: the power armour from the floor, its lenses looking down, the tubes
       of the launcher past its shoulder
-    hint: It is too heavy to lift and too armoured to shock. Break its aim with mk_warspite,
-      then burn it with mk_erebus. Up close, its launcher will not fire.
+    hint: 'It is too heavy to lift and too armoured to shock. Break its aim with
+      mk_warspite, then burn it with mk_erebus. Keep out of its reach: up close,
+      it slaps.'
     moreHints: []
     voiceLine: {fileID: 0}
     voiceText: 'POWER ARMOUR: Contact down. Back off the suit, I''m lifting. Watch
@@ -336,8 +337,8 @@ MonoBehaviour:
     picture: {fileID: 0}
     pictureNote: the trail of the rocket from the floor, the armour behind it, the
       ceiling coming down
-    hint: A rocket follows the laser. Dodge to the side, or catch it with mk_orzabal
-      and send it back.
+    hint: 'A rocket follows the laser. Dodge to the side, or catch it with mk_orzabal
+      and send it back. Do not close in to stop it: up close, it slaps.'
     moreHints: []
     voiceLine: {fileID: 0}
     voiceText: 'POWER ARMOUR: Rocket away, contact down. Nobody through that smoke
@@ -551,8 +552,9 @@ MonoBehaviour:
     picture: {fileID: 0}
     pictureNote: the floor of the Dining Hall from low down, the white linen torn,
       the gun pod of the armour still smoking past its shoulder
-    hint: The guns follow the sweep of the laser. Get behind a column before the
-      ring fills. Up close, mk_warspite breaks its aim.
+    hint: 'The guns follow the sweep of the laser. Get behind a column before the
+      ring fills. Break its aim with mk_warspite from out of its reach: up close,
+      it slaps.'
     moreHints: []
     voiceLine: {fileID: 0}
     voiceText: 'POWER ARMOUR: Cease fire. Check the lodge door for pass-through.
@@ -628,6 +630,44 @@ MonoBehaviour:
     - 
     - 
     lineWhens:
+    - any
+    - any
+    - any
+    - any
+  - killerId: power_armour_slap
+    picture: {fileID: 0}
+    pictureNote: the white back of the armour's free hand, still swung through, the
+      toppled tables of the Dining Hall behind it, the camera low on the floor
+    hint: Up close, it slaps. When its free arm draws back across its chest, dodge
+      back or to the side. Keep out of arm's reach, and hit it with your powers from
+      a distance.
+    moreHints: []
+    voiceLine: {fileID: 0}
+    voiceText: 'POWER ARMOUR: Dining hall''s clear. Left arm''s throwing a warning,
+      nobody walks under it. Control, I need a tech before I move.'
+    moreLines:
+    - 'POWER ARMOUR: Pod''s unfired, full load. Didn''t need it. Left arm took the
+      swing, stay off it.'
+    - 'POWER ARMOUR: Contact cleared the table on the backhand. Left arm''s lit,
+      I''m not raising it again.'
+    - 'POWER ARMOUR: Arm says it''s hurt. Arm''s a liar, it''s fine. She went farther
+      than the table did.'
+    - 'POWER ARMOUR: Fellas, breathe. Half the room on one backhand, and the pod''s
+      still asleep.'
+    - 'POWER ARMOUR: Full pod, right hand, never spent a round. Left hand did it
+      for free.'
+    - 'POWER ARMOUR: Gun pod''s still cold. Left hand, free of charge. Put the table
+      on the invoice too.'
+    linePersonalities:
+    - professional
+    - professional
+    - confident
+    - confident
+    - cocky
+    - cocky
+    lineWhens:
+    - any
+    - any
     - any
     - any
     - any
