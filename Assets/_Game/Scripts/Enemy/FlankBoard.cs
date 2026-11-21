@@ -78,6 +78,28 @@ namespace GlorifiedBody.Enemy
             return Quaternion.Euler(0f, Slots[slot], 0f) * axis.Value;
         }
 
+        /// <summary>
+        /// Flanking by order (FireTeam.OrderFlank, DEMO_PLAN §3.4 item 6): the team fixes the front of the fight (from her to its
+        /// holders) and orders one man to a side of it. A flanker who held that side gives it up and claims a free one at his next move
+        /// (the opposite flank: the pinch). Returns the flat direction from her to the ordered side.
+        /// </summary>
+        public static Vector3 Order(SoldierBrain who, Vector3 front, float side)
+        {
+            Prune();
+            front.y = 0f;
+            if (front.sqrMagnitude < 0.0001f) front = who.transform.forward;
+            front.Normalize();
+            axis = front;
+            int slot = System.Array.IndexOf(Slots, side);
+            if (slot < 0) slot = 0;
+            var others = new List<SoldierBrain>();
+            foreach (KeyValuePair<SoldierBrain, int> c in claims) if (c.Value == slot && c.Key != who) others.Add(c.Key);
+            foreach (SoldierBrain o in others) claims.Remove(o);
+            claims[who] = slot;
+            GlorifiedBody.DebugTools.RunTelemetry.Event("flank_order", $"{who.name}:{Slots[slot]:0}");
+            return Quaternion.Euler(0f, Slots[slot], 0f) * axis.Value;
+        }
+
         public static void Release(SoldierBrain who)
         {
             if (who == null) return;

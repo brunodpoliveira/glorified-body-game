@@ -378,11 +378,55 @@ namespace GlorifiedBody.Enemy
             return false;
         }
 
+        /// <summary>The flank orders of the team (the tests).</summary>
+        public int FlankOrders { get; private set; }
+        /// <summary>The man of the last flank order, and his side in degrees from the front (+90 her left, -90 her right).</summary>
+        public SoldierBrain OrderedFlanker { get; private set; }
+        public float OrderedSide { get; private set; }
+
+        /// <summary>
+        /// Flanking by order (DEMO_PLAN §3.4 item 6 and §13 item 6; the details PROPOSED): at a bound, with three or more alive and her in
+        /// sight, the holders fix her front and the team sends one flanker of the moving element round to the side of that front he is
+        /// nearest (FlankBoard.Order). His move of this bound goes there; the other flankers take the other sides (the pinch). The
+        /// player reads the order in the moves: the holders fire, one man swings wide. The call for it waits on its words.
+        /// </summary>
+        private void OrderFlank()
+        {
+            if (Alive < 3 || HerHidden || searching) return;
+            Vector3 her = LastSeen;
+            Vector3 front = Vector3.zero;
+            foreach (SoldierBrain h in elements[1 - moving])
+                if (Live(h)) { Vector3 d = h.transform.position - her; d.y = 0f; if (d.sqrMagnitude > 0.01f) front += d.normalized; }
+            if (front.sqrMagnitude < 0.01f) return;
+            front.Normalize();
+            SoldierBrain pick = null;
+            float side = 90f, best = float.MaxValue;
+            foreach (SoldierBrain m in elements[moving])
+            {
+                if (!Live(m) || m.Style != SoldierBrain.Approach.Flank) continue;
+                Vector3 d = m.transform.position - her; d.y = 0f;
+                float bearing = Vector3.SignedAngle(front, d, Vector3.up);
+                foreach (float s in new[] { 90f, -90f })
+                {
+                    float cost = Mathf.Abs(Mathf.DeltaAngle(bearing, s));
+                    if (cost < best) { best = cost; pick = m; side = s; }
+                }
+            }
+            if (pick == null) return;
+            FlankBoard.Order(pick, front, side);
+            pick.FlankOrdered();
+            OrderedFlanker = pick;
+            OrderedSide = side;
+            FlankOrders++;
+            RunTelemetry.Event("team_flank_order", $"{pick.name} to her {(side > 0f ? "left" : "right")}");
+        }
+
         private void Swap()
         {
             moving = 1 - moving;
             boundStart = Time.time;
             Swaps++;
+            OrderFlank();
             foreach (SoldierBrain b in elements[moving]) b.BoundNow();
             RunTelemetry.Event("team_bound", $"element {moving}");
             if (Time.time >= nextCall && Say(elements[moving], BarkSituation.TeamMoving))

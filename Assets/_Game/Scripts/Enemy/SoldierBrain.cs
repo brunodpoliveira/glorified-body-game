@@ -90,6 +90,13 @@ namespace GlorifiedBody.Enemy
         /// <summary>His element's turn: he goes when his shot is out.</summary>
         public void BoundNow() => boundCalled = true;
 
+        /// <summary>The team orders him to a side (FireTeam.OrderFlank): a move under way picks its spot again, toward that side.</summary>
+        public void FlankOrdered()
+        {
+            if (Current == Phase.Move) StartMove();
+            else boundCalled = true;
+        }
+
         /// <summary>The spot he holds (CoverMap), or null.</summary>
         public CoverSpot HeldCover { get; private set; }
         /// <summary>The breakable he holds as cover, or null (a spot behind a thing that does not break).</summary>

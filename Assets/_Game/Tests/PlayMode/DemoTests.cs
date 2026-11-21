@@ -1746,6 +1746,56 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Greater(nearest, 4.2f, "no charge: they stay off her");
         }
 
+        /// <summary>
+        /// Sweep item 7, flanking by order (DEMO_PLAN §3.4 item 6, §13 item 6; the details PROPOSED): at a bound the team fixes her front
+        /// with its holders and orders one flanker of the moving element round to a side of it; his claim on the board is that side, and
+        /// he swings toward it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheFireteam_OrdersAFlank_TheHoldersFixHerFront()
+        {
+            yield return LoadWorld();
+            SoldierBrain[] team = null;
+            PsychicStats stats = null;
+            yield return InG2((t, s) => { team = t; stats = s; });
+            yield return WaitUntil(() => team.All(b => b.Team != null), 8f);
+            FireTeam fire = team[0].Team;
+            Assert.IsNotNull(fire, "they join a team");
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            float t0 = Time.time;
+            while (fire.FlankOrders == 0 && Time.time - t0 < 30f) { stats.AddShort(-PsychicStats.MaxShort); yield return null; }
+            Assert.Greater(fire.FlankOrders, 0, "the team orders a flank at a bound");
+            // Each order for 30 s: the man, his side, the front, how far off his side he was, and the least after it.
+            var orders = new List<(SoldierBrain who, float side, Vector3 axis, float at, float best)>();
+            float Off(SoldierBrain who, Vector3 axis, float side)
+            {
+                Vector3 d = who.transform.position - lucy.transform.position; d.y = 0f;
+                return Mathf.Abs(Mathf.DeltaAngle(Vector3.SignedAngle(axis, d, Vector3.up), side));
+            }
+            int seen = 0;
+            t0 = Time.time;
+            while (Time.time - t0 < 30f)
+            {
+                stats.AddShort(-PsychicStats.MaxShort);
+                if (fire.FlankOrders > seen && fire.OrderedFlanker != null)
+                {
+                    seen = fire.FlankOrders;
+                    SoldierBrain who = fire.OrderedFlanker;
+                    Assert.AreEqual(fire.OrderedSide, FlankBoard.SlotOf(who) ?? 0f, "his claim is the ordered side");
+                    Assert.AreEqual(SoldierBrain.Approach.Flank, who.Style, "a flanker takes the order");
+                    Vector3 axis = FlankBoard.Axis ?? Vector3.forward;
+                    float off = Off(who, axis, fire.OrderedSide);
+                    orders.Add((who, fire.OrderedSide, axis, off, off));
+                }
+                for (int k = 0; k < orders.Count; k++)
+                    if (orders[k].who != null && orders[k].who.Current != SoldierBrain.Phase.Dead)
+                        orders[k] = (orders[k].who, orders[k].side, orders[k].axis, orders[k].at, Mathf.Min(orders[k].best, Off(orders[k].who, orders[k].axis, orders[k].side)));
+                yield return null;
+            }
+            foreach (var o in orders) Debug.Log($"[DemoTests] the flank order: {o.who.name} to her {(o.side > 0f ? "left" : "right")}, {o.at:0} degrees off his side at the order, {o.best:0} at best after it");
+            Assert.IsTrue(orders.Any(o => o.best < o.at - 10f || o.best < 45f), "an ordered flanker swings toward his side");
+        }
+
         /// <summary>A room on the other floor: no soldier finds her there in the time of the test (in G3 and G9 they walked up and saw her, as they should).</summary>
         private static Vector3 HidingPlace() => FloorPoint(GlorifiedBody.Rooms.Room.Of("W6"));
 
