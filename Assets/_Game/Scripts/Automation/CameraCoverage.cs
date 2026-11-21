@@ -192,28 +192,161 @@ namespace GlorifiedBody.Automation
             return (float)hits / total;
         }
 
+        /// <summary>The far part of the frame rule (round 300, step 4): a standing face nearer than this counts when the ray grazes it.</summary>
+        public static float FarNear = 4f;
+        /// <summary>The far part: a ray grazes a standing face when |cos| of the angle between the ray and the face's normal is under this (60 degrees off the normal).</summary>
+        public static float FarGrazing = 0.5f;
+        /// <summary>The far part: a standing face that stands free in the room (a column, a rack, a stall wall, a sheet) counts at any angle nearer than this.</summary>
+        public static float FreeNear = 5f;
+        /// <summary>The far part: any standing face nearer than this counts, at any angle (a wall that fills the frame from 2 to 3 m).</summary>
+        public static float StandNear = 2.5f;
+
+        /// <summary>The layer of the sight proxies (MakeSightProxies): no other thing uses it.</summary>
+        public const int ProxyLayer = 30;
+        private static GameObject proxies;
+        private static readonly List<Mesh> parts = new List<Mesh>();
+
         /// <summary>
-        /// The frame rule's measure (sweep 2026-11-20): the share of a grid of 12 x 7 rays whose first solid is near the lens (nearer
-        /// than near) and is not a floor: a wall face, the top of a wall, the side of a tall thing. A solid in front of the near
-        /// plane (RoomSight.NearClip) counts too, at any face: the camera cuts it away and shows what is behind it.
+        /// The sight proxies (round 300, step 4): a mesh collider on ProxyLayer for each drawn mesh of a room, so the frame rule meets what
+        /// the eye sees: the plastic sheets of U1 and G14 (no solid collider), the roof ribs of W14 and the other props with no collider,
+        /// glass. They are never saved (HideFlags.DontSave); DropSightProxies removes them. A renderer of a static batch (play) gets its own
+        /// part of the combined mesh, in world space. Returns the number of proxies.
         /// </summary>
-        public static float FrameFill(Vector3 camPos, Quaternion rotation, float fieldOfView, int solid, float near = WallNear, float floorY = float.NaN)
+        public static int MakeSightProxies()
+        {
+            DropSightProxies();
+            proxies = new GameObject("[SightProxies]") { hideFlags = HideFlags.DontSave };
+            var combined = new Dictionary<Mesh, Vector3[]>();
+            int n = 0;
+            foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy || r.GetComponentInParent<GlorifiedBody.Rooms.Room>() == null) continue;
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                Mesh mesh = mf != null ? mf.sharedMesh : null;
+                if (mesh == null) continue;
+                var go = new GameObject(InProps(r.transform) ? PropProxy : "Proxy") { layer = ProxyLayer, hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(proxies.transform, false);
+                if (r.isPartOfStaticBatch)
+                {
+                    // In play a static batch draws the renderer from a combined mesh in world space: its own submeshes of it.
+                    if (!combined.TryGetValue(mesh, out Vector3[] verts)) combined[mesh] = verts = mesh.isReadable ? mesh.vertices : null;
+                    mesh = verts != null ? Part(mesh, verts, r.subMeshStartIndex, r.sharedMaterials.Length) : null;
+                    if (mesh == null) { Object.Destroy(go); continue; } // only in play: a static batch
+                }
+                else
+                {
+                    go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+                    go.transform.localScale = r.transform.lossyScale;
+                }
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                n++;
+            }
+            Physics.SyncTransforms();
+            return n;
+        }
+
+        /// <summary>The submeshes first .. first + count - 1 of a combined mesh, as a mesh of their own (the same world-space vertices).</summary>
+        private static Mesh Part(Mesh all, Vector3[] verts, int first, int count)
+        {
+            var map = new Dictionary<int, int>();
+            var v = new List<Vector3>();
+            var tris = new List<int>();
+            for (int k = first; k < first + count && k < all.subMeshCount; k++)
+                foreach (int i in all.GetTriangles(k))
+                {
+                    if (!map.TryGetValue(i, out int j)) { map[i] = j = v.Count; v.Add(verts[i]); }
+                    tris.Add(j);
+                }
+            if (tris.Count == 0) return null;
+            var m = new Mesh { name = "SightPart", hideFlags = HideFlags.DontSave, indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m.SetVertices(v);
+            m.SetTriangles(tris, 0);
+            parts.Add(m);
+            return m;
+        }
+
+        public static void DropSightProxies()
+        {
+            foreach (Mesh m in parts) if (m != null) Object.Destroy(m);
+            parts.Clear();
+            if (proxies == null) return;
+            if (Application.isPlaying) Object.Destroy(proxies); else Object.DestroyImmediate(proxies);
+            proxies = null;
+        }
+
+        /// <summary>
+        /// The frame rule's measure (sweep 2026-11-20; round 300, step 4): the share of a grid of 12 x 7 rays over the frame that a near
+        /// thing fills. With the sight proxies (MakeSightProxies) the rays meet the drawn meshes too, from both sides. A ray counts when its first thing:
+        /// - is nearer than near (2 m) and is not a floor (a wall face, the top of a wall, the side of a tall thing), or stands in
+        ///   front of the near plane (RoomSight.NearClip);
+        /// - or is a standing face nearer than StandNear (2.5 m), at any angle;
+        /// - or is a standing face nearer than FarNear (4 m) that the ray grazes (FarGrazing: a side wall seen along its length);
+        /// - or is a standing face nearer than FreeNear (5 m) that stands free in the room (room given: the room's floor goes on behind
+        ///   it: a column, a rack, a stall wall), or that is a prop off the room's walls (a sheet, a planter).
+        /// stopAt: the count stops when the share reaches it (a search that needs only "under the limit").
+        /// </summary>
+        public static float FrameFill(Vector3 camPos, Quaternion rotation, float fieldOfView, int solid, float near = WallNear, float floorY = float.NaN, GlorifiedBody.Rooms.Room room = null, float stopAt = 2f)
         {
             float tanV = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * Aspect;
             Vector3 forward = rotation * Vector3.forward;
+            int mask = proxies != null ? solid | 1 << ProxyLayer : solid;
+            bool backfaces = Physics.queriesHitBackfaces;
+            Physics.queriesHitBackfaces = proxies != null;
             int hits = 0, total = 0;
-            for (int i = 0; i < 12; i++)
-                for (int j = 0; j < 7; j++)
-                {
-                    float u = (i + 0.5f) / 12f * 2f - 1f, v = (j + 0.5f) / 7f * 2f - 1f;
-                    Vector3 dir = rotation * new Vector3(u * tanH, v * tanV, 1f).normalized;
-                    total++;
-                    if (!Physics.Raycast(camPos, dir, out RaycastHit hit, near, solid, QueryTriggerInteraction.Ignore)) continue;
-                    float clipped = GlorifiedBody.Rooms.RoomSight.NearClip / Mathf.Max(0.05f, Vector3.Dot(dir, forward));
-                    bool floor = hit.normal.y > 0.7f && (float.IsNaN(floorY) || Mathf.Abs(hit.point.y - floorY) < 0.3f);
-                    if (hit.distance < clipped || !floor) hits++;
-                }
+            float reach = Mathf.Max(near, FarNear, room != null ? FreeNear : 0f);
+            try
+            {
+                for (int i = 0; i < 12; i++)
+                    for (int j = 0; j < 7; j++)
+                    {
+                        float u = (i + 0.5f) / 12f * 2f - 1f, v = (j + 0.5f) / 7f * 2f - 1f;
+                        Vector3 dir = rotation * new Vector3(u * tanH, v * tanV, 1f).normalized;
+                        total++;
+                        if (!Physics.Raycast(camPos, dir, out RaycastHit hit, reach, mask, QueryTriggerInteraction.Ignore)) continue;
+                        bool count = false;
+                        if (hit.distance < near)
+                        {
+                            float clipped = GlorifiedBody.Rooms.RoomSight.NearClip / Mathf.Max(0.05f, Vector3.Dot(dir, forward));
+                            bool floor = hit.normal.y > 0.7f && (float.IsNaN(floorY) || Mathf.Abs(hit.point.y - floorY) < 0.3f);
+                            count = hit.distance < clipped || !floor;
+                        }
+                        if (!count && Mathf.Abs(hit.normal.y) < 0.35f)
+                            count = hit.distance < StandNear || (hit.distance < FarNear && Mathf.Abs(Vector3.Dot(dir, hit.normal)) < FarGrazing)
+                                || (room != null && hit.distance < FreeNear && (FreeStanding(room, hit.point, dir) || (IsProp(hit.collider) && Inside(room, hit.point, 0.2f))));
+                        if (count && ++hits >= stopAt * 84f) return (float)hits / 84f; // the caller needs no more
+                    }
+            }
+            finally { Physics.queriesHitBackfaces = backfaces; }
             return (float)hits / total;
+        }
+
+        private const string PropProxy = "PropProxy";
+
+        private static bool InProps(Transform t)
+        {
+            for (; t != null; t = t.parent) if (t.name == "[Props]") return true;
+            return false;
+        }
+
+        /// <summary>The thing is a prop of a room (its collider, or its sight proxy).</summary>
+        private static bool IsProp(Collider c) => c.gameObject.layer == ProxyLayer ? c.name == PropProxy : InProps(c.transform);
+
+        /// <summary>The point is over the room's plan, at least margin in from its walls.</summary>
+        private static bool Inside(GlorifiedBody.Rooms.Room room, Vector3 point, float margin)
+        {
+            Vector3 local = point - room.transform.position;
+            return local.x > room.rect.x + margin && local.x < room.rect.z - margin && local.z > room.rect.y + margin && local.z < room.rect.w - margin;
+        }
+
+        /// <summary>A standing face stands free in the room when the room's floor goes on behind it (not the room's own outer wall).</summary>
+        private static bool FreeStanding(GlorifiedBody.Rooms.Room room, Vector3 point, Vector3 dir)
+        {
+            Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+            if (flat.sqrMagnitude < 1e-4f) return false;
+            Vector3 behind = point + flat.normalized * 0.6f;
+            Vector3 local = behind - room.transform.position;
+            const float m = 0.25f;
+            return local.x > room.rect.x + m && local.x < room.rect.z - m && local.z > room.rect.y + m && local.z < room.rect.w - m;
         }
 
         /// <summary>

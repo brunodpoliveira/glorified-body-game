@@ -222,6 +222,43 @@ namespace GlorifiedBody.Editor.Act1
             }
         }
 
+        /// <summary>The calibration of CameraCoverage.FrameFill's far part (round 300, step 4): the fill of each room camera for some FarNear, FarGrazing and FreeNear values, with the sight proxies. Writes frame_calib.tsv.</summary>
+        public static void FrameCalib()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var sets = new (float far, float graze, float free, float stand)[] { (4f, 0.5f, 5f, 0f), (4f, 0.5f, 5f, 2.5f), (4f, 0.5f, 5f, 3f), (4f, 0.6f, 5f, 3f), (4.5f, 0.5f, 5f, 3f) };
+            var rows = new Dictionary<string, StringBuilder>();
+            var cams = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name)
+                .Select(c => (c, own: c.GetComponentInParent<Room>(true))).Where(x => x.own != null && !x.c.followPlayerYaw).ToList();
+            foreach (var x in cams) rows[x.c.name] = new StringBuilder($"{x.c.name}\t{x.own.id}");
+            for (int pass = 1; pass < 2; pass++)
+            {
+                if (pass == 1) Debug.Log($"[FrameCalib] {CameraCoverage.MakeSightProxies()} sight proxies");
+                foreach (var set in sets)
+                {
+                    CameraCoverage.FarNear = set.far; CameraCoverage.FarGrazing = set.graze; CameraCoverage.FreeNear = set.free; CameraCoverage.StandNear = set.stand;
+                    foreach (var x in cams)
+                    {
+                        Transform t = x.c.transform;
+                        float floorY = x.own.id == "S1" ? float.NaN : x.own.BaseY;
+                        rows[x.c.name].Append($"\t{F(CameraCoverage.FrameFill(t.position, t.rotation, x.c.fieldOfView, solid, CameraCoverage.WallNear, floorY, set.free > 0f ? x.own : null))}");
+                    }
+                }
+            }
+            CameraCoverage.DropSightProxies();
+            CameraCoverage.FarNear = 4f; CameraCoverage.FarGrazing = 0.5f; CameraCoverage.FreeNear = 5f; CameraCoverage.StandNear = 0f;
+            var sb = new StringBuilder("camera\troom");
+            foreach (var set in sets) sb.Append($"\tP{F(set.far)}g{F(set.graze)}f{F(set.free)}s{F(set.stand)}");
+            sb.Append("\n");
+            foreach (var x in cams) sb.Append(rows[x.c.name]).Append("\n");
+            string dir = RunDir();
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "frame_calib.tsv"), sb.ToString());
+        }
+
         /// <summary>
         /// Every room camera of Act1.unity (round 300, the frame rule): its pose, the share of its frame a near wall fills
         /// (CameraCoverage.FrameFill), the rays cut by the near plane, and a solid within LensClearance. Writes camera_poses.tsv in
@@ -232,6 +269,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
             Physics.SyncTransforms();
             int solid = 1 << LayerMask.NameToLayer("Default"), mask = RoomSight.SolidMask();
+            CameraCoverage.MakeSightProxies(); // round 300, step 4: the fill meets the drawn meshes too (as the test)
             var sb = new StringBuilder("camera\troom\tx\ty\tz\tyaw\tpitch\tfov\tfill\tnear_cut\tsphere\n");
             int bad = 0, n = 0;
             foreach (GlorifiedBody.Cameras.FixedCamera cam in Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
@@ -240,7 +278,7 @@ namespace GlorifiedBody.Editor.Act1
                 if (own == null) continue;
                 n++;
                 Transform t = cam.transform;
-                float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, own.BaseY);
+                float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, own.id == "S1" ? float.NaN : own.BaseY, own);
                 int cut = CameraCoverage.NearCut(t.position, t.rotation, cam.fieldOfView, mask, null, Demo.DemoRoom.DoorLeaf);
                 string near = string.Join(",", Physics.OverlapSphere(t.position, CameraCoverage.LensClearance, mask, QueryTriggerInteraction.Ignore).Where(c => !Demo.DemoRoom.DoorLeaf(c)).Select(c => c.name));
                 Vector3 e = t.eulerAngles;
@@ -254,29 +292,34 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Frames] {n} cameras, {bad} fail the frame rule or the lens clearance; poses in {Path.Combine(dir, "camera_poses.tsv")}");
         }
 
-        /// <summary>What the frame rule's rays of the named cameras hit (env GB_CAMS, comma list). Batch: GB_CAMS=Cam_H4_01 tools/unity.sh exec ...Act1Audit.FrameHits</summary>
+        /// <summary>What the frame rule's rays of the named cameras hit, with the sight proxies, to 6 m: the thing, the nearest distance, |cos| to its normal (env GB_CAMS, comma list). Batch: GB_CAMS=Cam_H4_01 tools/unity.sh exec ...Act1Audit.FrameHits</summary>
         public static void FrameHits()
         {
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
-            Physics.SyncTransforms();
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            CameraCoverage.MakeSightProxies();
             var names = new HashSet<string>((System.Environment.GetEnvironmentVariable("GB_CAMS") ?? "").Split(','));
-            int solid = 1 << LayerMask.NameToLayer("Default");
-            foreach (GlorifiedBody.Cameras.FixedCamera cam in Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(c => names.Contains(c.name)))
+            int mask = 1 << LayerMask.NameToLayer("Default") | 1 << CameraCoverage.ProxyLayer;
+            Physics.queriesHitBackfaces = true;
+            foreach (FixedCamera cam in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(c => names.Contains(c.name)))
             {
                 Transform t = cam.transform;
                 float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * CameraCoverage.Aspect;
-                var owners = new Dictionary<string, int>();
+                var owners = new Dictionary<string, (int n, float d, float dot, float ny)>();
                 for (int i = 0; i < 12; i++) for (int j = 0; j < 7; j++)
                 {
                     Vector3 dir = t.rotation * new Vector3(((i + 0.5f) / 12f * 2f - 1f) * tanH, ((j + 0.5f) / 7f * 2f - 1f) * tanV, 1f).normalized;
-                    if (!Physics.Raycast(t.position, dir, out RaycastHit h, CameraCoverage.WallNear, solid, QueryTriggerInteraction.Ignore)) continue;
-                    Renderer rend = h.collider.GetComponent<Renderer>();
-                    string key = $"{PathOf(h.collider.transform)} ({h.collider.GetType().Name} {h.collider.bounds.min.ToString("F2")}..{h.collider.bounds.max.ToString("F2")}, rot {h.collider.transform.eulerAngles.ToString("F0")}) normal {h.normal.ToString("F1")} y {F(h.point.y)} queue {(rend != null && rend.sharedMaterial != null ? rend.sharedMaterial.renderQueue.ToString() : "-")}";
-                    owners[key] = owners.TryGetValue(key, out int n) ? n + 1 : 1;
+                    if (!Physics.Raycast(t.position, dir, out RaycastHit h, 6f, mask, QueryTriggerInteraction.Ignore)) continue;
+                    Transform ht = h.collider.transform;
+                    string key = ht.name == "Proxy" ? "proxy " + h.collider.GetComponent<MeshCollider>().sharedMesh.name : PathOf(ht);
+                    var o = owners.TryGetValue(key, out var x) ? x : (0, 99f, 0f, 0f);
+                    owners[key] = (o.Item1 + 1, Mathf.Min(o.Item2, h.distance), Mathf.Max(o.Item3, Mathf.Abs(Vector3.Dot(dir, h.normal))), h.normal.y);
                 }
                 Debug.Log($"[FrameHits] {cam.name} at {t.position.ToString("F2")} euler {t.eulerAngles.ToString("F0")} fov {cam.fieldOfView}");
-                foreach (var kv in owners.OrderByDescending(k => k.Value)) Debug.Log($"[FrameHits] {cam.name}: {kv.Value} rays hit {kv.Key}");
+                foreach (var kv in owners.OrderByDescending(k => k.Value.n)) Debug.Log($"[FrameHits] {cam.name}: {kv.Value.n} rays hit {kv.Key}, nearest {F(kv.Value.d)} m, |cos| max {F(kv.Value.dot)}, normal y {F(kv.Value.ny)}");
             }
+            Physics.queriesHitBackfaces = false;
+            CameraCoverage.DropSightProxies();
         }
 
         /// <summary>The cuts that flip (the test's rule, every zone of a room, gates noted) and the zones near GB_AT (x,z). Batch: exec ...Act1Audit.Flips</summary>

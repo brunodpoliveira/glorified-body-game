@@ -130,3 +130,44 @@ Round 300 frame-rule job, steps 1 to 3 (second agent), and round 302 (Bruno: "Ye
   left column), G15_03, G15_04 (stall walls), G17_03, G17_04, G9b_00, G9b_add0 (the racks), and several G5 frames (columns).
 - Z-fighting (near 0.1 m): none seen in G18_nave at full size (the far terrazzo, the wall bands) or in the sheets. Not every frame
   was checked at full size.
+
+Round 300 frame-rule job, step 4 (third agent): the far part of the rule.
+- The measure (CameraCoverage.FrameFill, one 12 x 7 grid): a ray counts when its first thing is (a) nearer than 2 m and not the
+  floor, or in front of the near plane (as before); (b) a standing face nearer than FarNear 4 m that the ray grazes (|cos| < FarGrazing
+  0.5); (c) a standing face nearer than FreeNear 5 m that stands free in the room (the room's floor goes on 0.6 m behind it: a
+  column, a rack, a stall wall) or is a prop 0.2 m or more off the walls (a sheet, a planter). Limit: under 20 % (PROPOSED).
+- The sight proxies (CameraCoverage.MakeSightProxies): a mesh collider on layer 30 for each drawn mesh of a room (never saved), so the
+  rule meets the plastic sheets, the W14 roof ribs and the other meshes with no collider. RoomSight.SolidMask leaves out layer 30.
+  The calibration (Act1Audit.FrameCalib, runs/20261121-015751-exec-107429/frame_calib.tsv): bounds of collider-less props were too
+  coarse (the W14 ribs are 6 m arcs round the lens), so the proxies use the meshes.
+- The test moved to edit mode: Act1FrameRuleTests.TheFrameRule_NoNearWallOrThingFillsAnyFrame (in play a static batch hides the meshes:
+  740 proxies in play, 4363 on the scene file). Act1Tests part A has 9 tests now.
+- Before any camera move (runs/20261121-021200-test-editmode-111467): 144 of 269 cameras fail; 19 of the 21 frames of the lead's list
+  fail (W14_00 25 %, W14_01 21 %, W2_02 26 %, W4_01 33 %, W8_02 35 %, W8_03 31 %, W8_04 26 %, S1_01 27 %, U1_06 21 %, U1_11 30 %,
+  U1_13 38 %, U1_14 49 %, G14_00 20 %, G18_nave 21 %, G15_04 33 %, G17_03 67 %, G17_04 56 %, G9b_00 30 %, G9b_add0 25 %).
+  G2_06 and G15_03 pass the measure: they are for the eye check.
+- The search: Act1Cameras.Reframe also turns the camera (yaw within 30 degrees). FrameFill stops early (stopAt) in a search.
+- New tools: Act1Stills.All (every room camera, 960 x 540, runs/stills/all; GB_ROOMS limits it), Act1Audit.FrameHits with the proxies.
+- Build 1 (runs/20261121-021304-exec-112382; rule (a) to (c), limit 20 %): 198 moves; 6 cameras with no clean pose (G4_candles,
+  G5_11, G5_21, H4_04, W3_00, W17_00). By eye (Act1Stills.All) the 20 % limit let through W14_00 (the blue side wall), G15_03,
+  G15_04 (the stall walls), G9b_add0, U1_11, U1_14 (the sheets), G14_00, G2_06: they measured 13 % to 19 %.
+- Calibration on that scene (runs/2026112*-exec-*/frame_calib.tsv, sets s0 / s2.5 / s3): a fourth clause (d) any standing face nearer
+  than StandNear 2.5 m. The limit is now 15 % (DemoRoom.FrameRuleLimit), the search keeps 3 % under it (Act1Cameras.FrameMargin).
+- A camera with no clean pose near it: a second search turns it any way (45-degree steps) and keeps 40 % of its points; the coverage
+  rule adds a camera for the rest.
+- The final rule of this commit: (a) to (d), limit 15 %. On the scene of b3b336b (not rebuilt in this commit) the edit mode test
+  FAILS on purpose: 182 of 269 cameras, and all 21 frames of the lead's list (runs/20261121-031105-test-editmode-132357: W14_00 37 %,
+  W14_01 21 %, W2_02 37 %, W4_01 33 %, W8_02 35 %, W8_03 31 %, W8_04 36 %, S1_01 51 %, U1_06 32 %, U1_11 35 %, U1_13 52 %,
+  U1_14 60 %, G14_00 20 %, G2_06 17 %, G18_nave 21 %, G15_03 33 %, G15_04 33 %, G17_03 67 %, G17_04 56 %, G9b_00 30 %, G9b_add0 29 %).
+- Build 2 with this code (runs/20261121-023634-exec-122972; NOT committed, the scene went back to HEAD): 226 + 137 moves, about 80
+  added cameras, and 7 cameras with no clean pose: G4_candles 55 %, G6_00 57 %, G6_07 24 %, G6_08 61 %, H4_04 70 %, S1_00 51 %,
+  W3_00 77 %. By eye (Act1Stills.All, GB_ROOMS=G4,G6,H4,S1,W3) the G6 toilet frames turned into odd views out of a stall, S1_00 has
+  the ceiling lamp and the wall in front. W3_00 looks fair by eye at 77 %: check what its rays hit (FrameHits; a glass pane?).
+- NEXT (step 2 to 5 of the lead's job):
+  1. W3_00: GB_CAMS=Cam_W3_00 tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Audit.FrameHits. If glass counts, leave glass
+     (render queue 3000 and no collider) out of MakeSightProxies, or keep it only for props.
+  2. Small rooms (G6 toilets, S1 stair, H4 booth): the search has no clean pose within 3 m. Let a camera stand outside a small room,
+     in the doorway of the next room, looking in (the inside test of Reframe), or give these rooms a higher limit; ask the lead.
+  3. Cap the added cameras: about 80 is many cuts. Check the 180 rule (Act1Tests part A NoCut_) on the build-2 scene.
+  4. BuildAll, BakeAllProbes, Act1Tests part A (now 9 tests: TheFrameRule_ moved to edit mode) and part B, CharacterImportTests,
+     Act1FrameRuleTests (editmode), the walk, the sheets to r300b.

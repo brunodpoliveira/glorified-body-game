@@ -238,33 +238,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
-        /// <summary>
-        /// The frame rule (round 300, Bruno: "Yes, all rooms"): for every camera of every room on both floors no near wall, wall top or prop
-        /// fills a large part of the frame (CameraCoverage.FrameFill: a solid nearer than 2 m that is not the room's floor, or a solid in
-        /// front of the near plane: under a fifth of the frame, PROPOSED). The brain's eye turns (CANON) and is skipped.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator TheFrameRule_NoNearWallFillsAnyFrame()
-        {
-            yield return LoadWorld();
-            int solid = 1 << LayerMask.NameToLayer("Default");
-            var failures = new List<string>();
-            int n = 0;
-            float worst = 0f;
-            foreach (FixedCamera cam in UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).OrderBy(c => c.name))
-            {
-                GlorifiedBody.Rooms.Room own = cam.GetComponentInParent<GlorifiedBody.Rooms.Room>();
-                if (own == null || cam.followPlayerYaw) continue;
-                n++;
-                float floorY = own.id == "S1" ? float.NaN : own.BaseY; // the stair: its ramp and landing are floor at any height
-                float fill = CameraCoverage.FrameFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, floorY);
-                worst = Mathf.Max(worst, fill);
-                if (fill >= 0.2f) failures.Add($"{cam.name} ({own.id}): a near wall fills {fill:P0} of the frame");
-            }
-            Debug.Log($"[Act1Tests] the frame rule: {n} cameras, the worst fill {worst:P0}, {failures.Count} fail");
-            Assert.Greater(n, 200, "the cameras of the whole level");
-            Assert.IsEmpty(failures, string.Join("\n", failures));
-        }
+        // The frame rule (round 300) is an edit mode test since step 4: Act1FrameRuleTests (the sight proxies need the meshes of the scene
+        // file; in play a static batch hides them).
 
         /// <summary>
         /// The lens clearance (round 300, step 1): every room camera stands at least CameraCoverage.LensClearance (0.35 m) from any solid,

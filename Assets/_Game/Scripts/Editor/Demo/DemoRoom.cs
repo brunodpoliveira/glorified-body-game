@@ -446,11 +446,18 @@ namespace GlorifiedBody.Editor.Demo
         /// the greybox (Demo.unity keeps its cameras); Act1World fills it.
         /// </summary>
         public static readonly HashSet<string> FrameRule = new HashSet<string>();
-        public const float FrameRuleLimit = 0.2f, FrameRuleGrazing = 0.42f;
+        public const float FrameRuleLimit = 0.15f, FrameRuleGrazing = 0.42f; // round 300, step 4: 0.15 (0.2 let a wall at 2 to 3 m through)
 
         /// <summary>The frame of a pose is clean: the room has no frame rule, or no near wall fills it (world space).</summary>
         public static bool CleanFrame(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid) =>
-            !FrameRule.Contains(roomId) || GlorifiedBody.Automation.CameraCoverage.FrameFill(cam, rotation, fov, solid, GlorifiedBody.Automation.CameraCoverage.WallNear, FloorYOf(roomId)) < FrameRuleLimit;
+            !FrameRule.Contains(roomId) || Fill(roomId, cam, rotation, fov, solid, FrameRuleLimit) < FrameRuleLimit;
+
+        /// <summary>
+        /// The frame rule's measure for a camera of the room (CameraCoverage.FrameFill with the room's floor height and the room itself, so a
+        /// standing thing with the room's floor behind it counts to FreeNear; round 300, step 4). stopAt: the count stops at this share.
+        /// </summary>
+        public static float Fill(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid, float stopAt = 2f) =>
+            GlorifiedBody.Automation.CameraCoverage.FrameFill(cam, rotation, fov, solid, GlorifiedBody.Automation.CameraCoverage.WallNear, FloorYOf(roomId), RoomOf(roomId), stopAt);
 
         /// <summary>
         /// The frame rule's lens test (round 300, step 1): no solid within CameraCoverage.LensClearance of the lens and none in front
@@ -467,9 +474,16 @@ namespace GlorifiedBody.Editor.Demo
         public static float FloorYOf(string roomId)
         {
             if (roomId == DemoWorld.Stair) return float.NaN; // the stair: its ramp and its landing are floor at any height
+            GlorifiedBody.Rooms.Room r = RoomOf(roomId);
+            return r != null ? r.transform.position.y : float.NaN;
+        }
+
+        /// <summary>The Room of the id in the open scene (cached), or null.</summary>
+        public static GlorifiedBody.Rooms.Room RoomOf(string roomId)
+        {
             if (!floorRooms.TryGetValue(roomId, out GlorifiedBody.Rooms.Room r) || r == null)
                 floorRooms[roomId] = r = UnityEngine.Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsSortMode.None).FirstOrDefault(x => x.id == roomId);
-            return r != null ? r.transform.position.y : float.NaN;
+            return r;
         }
 
         private static readonly Dictionary<string, GlorifiedBody.Rooms.Room> floorRooms = new Dictionary<string, GlorifiedBody.Rooms.Room>();

@@ -55,7 +55,7 @@ namespace GlorifiedBody.Rooms
         }
 
         /// <summary>The layers that stop a ray of the scan (and the lens clearance, CameraCoverage.LensClear): all but the moving bodies and the UI.</summary>
-        public static int SolidMask() => ~LayerMask.GetMask("Player", "Enemy", "BodyPart", "Debris", "Ignore Raycast", "UI");
+        public static int SolidMask() => ~LayerMask.GetMask("Player", "Enemy", "BodyPart", "Debris", "Ignore Raycast", "UI") & ~(1 << 30); // 30: the sight proxies of the frame rule (CameraCoverage.MakeSightProxies)
 
         /// <summary>The ceiling of the room: its floor plus its height.</summary>
         public static float CeilingY(Room r) => r.BaseY + r.height;

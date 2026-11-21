@@ -62,6 +62,29 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>Sector C U1 (round 295 review: the rack moved off the lenses of two cell cameras): each camera, Lucy in the middle.</summary>
         public static void U1() => Room("U1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
 
+        /// <summary>
+        /// Every room camera of the slice (round 300, step 4: the frame rule by eye), or those of the rooms in env GB_ROOMS (comma list):
+        /// one 960 x 540 still each to runs/stills/all/&lt;camera&gt;.png, Lucy hidden. Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.All
+        /// </summary>
+        public static void All()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath("runs/stills/all");
+            Directory.CreateDirectory(dir);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            string only = System.Environment.GetEnvironmentVariable("GB_ROOMS");
+            var rooms = new System.Collections.Generic.HashSet<string>((only ?? "").Split(',').Where(x => x.Length > 0));
+            int n = 0;
+            foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                GlorifiedBody.Rooms.Room own = fc.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                if (own == null || fc.followPlayerYaw || (rooms.Count > 0 && !rooms.Contains(own.id))) continue;
+                Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 960, 540);
+                n++;
+            }
+            Debug.Log($"[Act1Stills] {n} stills in {dir}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)
@@ -95,13 +118,12 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] {id}: {n} stills in {dir}");
         }
 
-        private static void Shot(string file, Vector3 at, Quaternion rot, float fov)
+        private static void Shot(string file, Vector3 at, Quaternion rot, float fov, int w = 1280, int h = 720)
         {
-            const int w = 1280, h = 720;
             var go = new GameObject("[Still]");
             Camera cam = go.AddComponent<Camera>();
             cam.transform.SetPositionAndRotation(at, rot);
-            cam.fieldOfView = fov; cam.nearClipPlane = 0.05f; cam.farClipPlane = 200f;
+            cam.fieldOfView = fov; cam.nearClipPlane = GlorifiedBody.Cameras.FixedCamera.NearClip; cam.farClipPlane = 200f;
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;

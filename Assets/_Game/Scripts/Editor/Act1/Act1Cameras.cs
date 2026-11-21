@@ -555,17 +555,20 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>
         /// The frame rule on every camera of the given rooms that is not a cell camera of its room (the greybox cameras of floor 2, the
         /// added ones, the grids; round 300, step 3): a camera whose frame a near wall, wall top or prop fills (DemoRoom.CleanFrame), or whose
-        /// lens is not clear, takes the nearest clean pose: its turn (yaw) kept, its place within 3 m in its room (the nearest first; 0.4 m lower too), its pitch within 20
+        /// lens is not clear, takes the nearest clean pose: its turn (yaw) within 30 degrees (round 300, step 4), its place within 3 m in its room (the nearest first; 0.4 m lower too), its pitch within 20
         /// degrees, one of the three lenses. Of those, the least change that frames at least 90 % of the floor points it framed (its zones);
         /// else the clean pose that frames the most, at least 75 % (the coverage rule then adds a camera for the rest). Returns the moved ones.
         /// </summary>
+        /// <summary>A pose the frame passes pick stays this far under the frame rule's limit.</summary>
+        public const float FrameMargin = 0.03f;
+
         public static List<string> Reframe(IEnumerable<(GameObject Root, string Id)> rooms, string pass)
         {
             Physics.SyncTransforms();
             int solid = 1 << LayerMask.NameToLayer("Default");
             Dictionary<FixedCamera, List<Vector3>> owner = Owned(solid);
             var moved = new List<string>();
-            var steps = new List<(float dx, float dy, float dz, float dp, float fov, float cost)>();
+            var steps = new List<(float dx, float dy, float dz, float dp, float fov, float dyaw, float cost)>();
             float[] pitches = { 0f, 5f, -5f, 10f, -10f, 15f, -15f, 20f, -20f };
             for (float dx = -3f; dx <= 3.01f; dx += 0.25f)
                 for (float dz = -3f; dz <= 3.01f; dz += 0.25f)
@@ -575,15 +578,20 @@ namespace GlorifiedBody.Editor.Act1
                     foreach (float dy in new[] { 0f, -0.4f })
                         foreach (float dp in pitches)
                             foreach (float f in new[] { 0f, 62f, 72f, 84f })
-                                steps.Add((dx, dy, dz, dp, f, d + (dy != 0f ? 0.3f : 0f) + Mathf.Abs(dp) / 20f + (f > 0f ? 0.15f : 0f)));
+                                foreach (float dyaw in new[] { 0f, 15f, -15f, 30f, -30f }) // round 300, step 4: a turn too (the far part of the rule)
+                                    steps.Add((dx, dy, dz, dp, f, dyaw, d + (dy != 0f ? 0.3f : 0f) + Mathf.Abs(dp) / 20f + (f > 0f ? 0.15f : 0f) + Mathf.Abs(dyaw) / 30f));
                 }
             steps.Sort((a, b) => a.cost.CompareTo(b.cost));
+            var wide = new List<(float dx, float dy, float dz, float dp, float fov, float dyaw, float cost)>();
+            foreach (var st in steps.Where(x => x.dyaw == 0f && x.dy == 0f))
+                for (float dyaw = 45f; dyaw < 359f; dyaw += 45f)
+                    wide.Add((st.dx, st.dy, st.dz, st.dp, st.fov, dyaw, st.cost + Mathf.Abs(Mathf.DeltaAngle(0f, dyaw)) / 30f));
+            wide.Sort((a, b) => a.cost.CompareTo(b.cost));
             foreach (var r in rooms)
             {
                 string id = r.Id;
                 if (!DemoRoom.FrameRule.Contains(id)) continue;
                 Room room = r.Root.GetComponent<Room>();
-                float floorY = DemoRoom.FloorYOf(id);
                 foreach (FixedCamera fc in r.Root.GetComponentsInChildren<FixedCamera>(true))
                 {
                     if (fc.followPlayerYaw) continue;
@@ -591,7 +599,7 @@ namespace GlorifiedBody.Editor.Act1
                     Vector3 o = t.position;
                     Quaternion q0 = t.rotation;
                     if (DemoRoom.CleanFrame(id, o, q0, fc.fieldOfView, solid) && DemoRoom.ClearLens(o, q0, fc.fieldOfView)) continue;
-                    float fill0 = CameraCoverage.FrameFill(o, q0, fc.fieldOfView, solid, CameraCoverage.WallNear, floorY);
+                    float fill0 = DemoRoom.Fill(id, o, q0, fc.fieldOfView, solid);
                     List<Vector3> mine = owner.TryGetValue(fc, out var l) ? l : new List<Vector3>();
                     int seen0 = mine.Count(p => CameraCoverage.Sees(o, q0, fc.fieldOfView, p, CameraCoverage.GameRoomNear, solid));
                     Vector3 e = q0.eulerAngles;
@@ -600,23 +608,31 @@ namespace GlorifiedBody.Editor.Act1
                     // The least change that keeps every point wins at once; else the least of the change plus 4 for all the points lost
                     // (at least 75 % kept). The steps come in the order of their change, so the search stops when the change alone is more.
                     (Vector3 p, Quaternion q, float fov, int seen)? pick = null, fallback = null;
-                    float bestScore = float.MaxValue;
-                    foreach (var st in steps)
+                    float margin = DemoRoom.FrameRuleLimit - FrameMargin;
+                    // keep: the least share of its points a fallback keeps. The second search (round 300, step 4) turns the camera any way
+                    // and keeps 40 %: the coverage rule then adds a camera for the rest (better a new camera than a bad frame).
+                    void Find(List<(float dx, float dy, float dz, float dp, float fov, float dyaw, float cost)> list, float keep)
                     {
-                        if (st.cost >= bestScore) break;
-                        Vector3 p = o + new Vector3(st.dx, st.dy, st.dz);
-                        float pitch = Mathf.Clamp(pitch0 + st.dp, 5f, 80f);
-                        Quaternion q = Quaternion.Euler(pitch, e.y, 0f);
-                        float fov = st.fov > 0f ? st.fov : fc.fieldOfView;
-                        if (inside && !RoomSight.InFootprint(room, p, -0.3f)) continue;
-                        if (!tall && DemoRoom.OverATallThing(p, solid)) continue;
-                        if (CameraCoverage.FrameFill(p, q, fov, solid, CameraCoverage.WallNear, floorY) >= DemoRoom.FrameRuleLimit - 0.05f) continue; // a margin under the limit
-                        if (!DemoRoom.ClearLens(p, q, fov)) continue;
-                        int seen = mine.Count(x => CameraCoverage.Sees(p, q, fov, x, CameraCoverage.GameRoomNear, solid));
-                        if (seen >= seen0) { pick = (p, q, fov, seen); break; }
-                        float score = st.cost + 4f * (seen0 - seen) / Mathf.Max(1, seen0);
-                        if (seen >= Mathf.CeilToInt(seen0 * 0.75f) && score < bestScore) { bestScore = score; fallback = (p, q, fov, seen); }
+                        float bestScore = float.MaxValue;
+                        foreach (var st in list)
+                        {
+                            if (st.cost >= bestScore) break;
+                            Vector3 p = o + new Vector3(st.dx, st.dy, st.dz);
+                            float pitch = Mathf.Clamp(pitch0 + st.dp, 5f, 80f);
+                            Quaternion q = Quaternion.Euler(pitch, e.y + st.dyaw, 0f);
+                            float fov = st.fov > 0f ? st.fov : fc.fieldOfView;
+                            if (inside && !RoomSight.InFootprint(room, p, -0.3f)) continue;
+                            if (!tall && DemoRoom.OverATallThing(p, solid)) continue;
+                            if (DemoRoom.Fill(id, p, q, fov, solid, margin) >= margin) continue; // a margin under the limit
+                            if (!DemoRoom.ClearLens(p, q, fov)) continue;
+                            int seen = mine.Count(x => CameraCoverage.Sees(p, q, fov, x, CameraCoverage.GameRoomNear, solid));
+                            if (seen >= seen0) { pick = (p, q, fov, seen); break; }
+                            float score = st.cost + 4f * (seen0 - seen) / Mathf.Max(1, seen0);
+                            if (seen >= Mathf.CeilToInt(seen0 * keep) && score < bestScore) { bestScore = score; fallback = (p, q, fov, seen); }
+                        }
                     }
+                    Find(steps, 0.75f);
+                    if (pick == null && fallback == null) Find(wide, 0.4f);
                     pick ??= fallback;
                     if (pick == null)
                     {
@@ -625,7 +641,7 @@ namespace GlorifiedBody.Editor.Act1
                     }
                     string before = DemoRoom.PoseText(fc);
                     Set(r.Root, fc, pick.Value.p, pick.Value.q, pick.Value.fov);
-                    string line = $"{fc.name} ({id}, {pass}, fill {fill0:P0} to {CameraCoverage.FrameFill(pick.Value.p, pick.Value.q, pick.Value.fov, solid, CameraCoverage.WallNear, floorY):P0}, {seen0} to {pick.Value.seen} points): {before} to {DemoRoom.PoseText(fc)}";
+                    string line = $"{fc.name} ({id}, {pass}, fill {fill0:P0} to {DemoRoom.Fill(id, pick.Value.p, pick.Value.q, pick.Value.fov, solid):P0}, {seen0} to {pick.Value.seen} points): {before} to {DemoRoom.PoseText(fc)}";
                     moved.Add(line);
                     Moves.Add(line);
                     Physics.SyncTransforms();
@@ -689,7 +705,6 @@ namespace GlorifiedBody.Editor.Act1
                         if (now == 0) continue; // an earlier move this round freed it
                         (GameObject root, string id) = ownerOf[fc];
                         Room room = root.GetComponent<Room>();
-                        float floorY = DemoRoom.FloorYOf(id);
                         var mine = points.Where(p => zones.Where(z => z.Contains(p + Vector3.up)).OrderByDescending(z => z.priority).FirstOrDefault()?.fixedCamera == fc).ToList();
                         Vector3 o = t.position;
                         int seen0 = mine.Count(p => CameraCoverage.Sees(o, t.rotation, fc.fieldOfView, p, CameraCoverage.GameRoomNear, solid));
@@ -722,7 +737,7 @@ namespace GlorifiedBody.Editor.Act1
                         {
                             if (pick != null && c.flips > pick.Value.flips) break;
                             if (!tall && DemoRoom.OverATallThing(c.p, solid)) continue;
-                            if (CameraCoverage.FrameFill(c.p, c.q, c.fov, solid, CameraCoverage.WallNear, floorY) >= DemoRoom.FrameRuleLimit - 0.05f) continue;
+                            if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, DemoRoom.FrameRuleLimit - FrameMargin) >= DemoRoom.FrameRuleLimit - FrameMargin) continue;
                             if (!DemoRoom.ClearLens(c.p, c.q, c.fov)) continue;
                             int seen = mine.Count(x => CameraCoverage.Sees(c.p, c.q, c.fov, x, CameraCoverage.GameRoomNear, solid));
                             if (seen >= Mathf.CeilToInt(seen0 * 0.9f)) { pick = (c.p, c.q, c.fov, c.flips, seen); break; }
@@ -756,7 +771,7 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     if (fc.followPlayerYaw || !DemoRoom.FrameRule.Contains(r.Id)) continue;
                     Transform t = fc.transform;
-                    float fill = CameraCoverage.FrameFill(t.position, t.rotation, fc.fieldOfView, solid, CameraCoverage.WallNear, DemoRoom.FloorYOf(r.Id));
+                    float fill = DemoRoom.Fill(r.Id, t.position, t.rotation, fc.fieldOfView, solid);
                     bool clear = DemoRoom.ClearLens(t.position, t.rotation, fc.fieldOfView);
                     if (fill < DemoRoom.FrameRuleLimit && clear) continue;
                     bad++;

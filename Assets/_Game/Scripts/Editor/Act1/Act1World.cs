@@ -151,6 +151,8 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Cameras.DropBlocked(lower); // a lens that a true-size prop blocks goes; the coverage adds one where needed
                 // Round 300, step 2: the frame rule again after the props (the art adds them): the lenses clear, the cell cameras reframed in
                 // their cells, then every camera still unclean takes the nearest clean pose.
+                // Round 300, step 4: the frame rule meets the drawn meshes too (the sheets, the ribs, the props with no collider).
+                Debug.Log($"[FrameRule] floor 1: {GlorifiedBody.Automation.CameraCoverage.MakeSightProxies()} sight proxies");
                 Act1Cameras.ClearLenses(Act1Cameras.Owners(lower.Values), "floor 1, after the props");
                 foreach (DemoRoom r in lower.Values)
                     foreach (string m in r.Reframe()) Act1Cameras.Moves.Add(m + " (floor 1, its cell after the props)");
@@ -167,6 +169,7 @@ namespace GlorifiedBody.Editor.Act1
                 lowerAdded.AddRange(Act1Cameras.AddForCoverage(lower));
                 Act1Cameras.FixFlips(world, Act1Cameras.Owners(lower.Values), "floor 1, again");
                 Act1Cameras.Check(Act1Cameras.Owners(lower.Values), "floor 1");
+                GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); // the rooms move: the proxies would stay behind
                 foreach (DemoRoom r in lower.Values) r.Root.transform.position += DemoWorld.Floor1Offset;
                 Physics.SyncTransforms();
             }
@@ -246,6 +249,7 @@ namespace GlorifiedBody.Editor.Act1
             // Round 300, step 3: the frame rule on floor 2 (the greybox cameras, the grids and the stair): the lenses clear, then the nearest
             // clean pose for each camera still unclean, before the coverage rule adds a camera where the floor needs one.
             var floor2 = Act1Cameras.Owners(rooms.Values, stairRoom);
+            Debug.Log($"[FrameRule] floor 2: {GlorifiedBody.Automation.CameraCoverage.MakeSightProxies()} sight proxies");
             Act1Cameras.ClearLenses(floor2, "floor 2");
             Act1Cameras.Reframe(floor2, "floor 2");
             AddedCameras = Act1Cameras.AddForCoverage(rooms); // after the art: the test's floor points include the art's floor faces
@@ -255,6 +259,7 @@ namespace GlorifiedBody.Editor.Act1
             if (whole) Act1Cameras.FixFlips(world, floor2.Concat(Act1Cameras.Owners(lower.Values)).ToList(), "the whole level, last"); // after the trap and the art of both floors
             AddedCameras.AddRange(lowerAdded);
             Act1Cameras.Check(floor2, "floor 2");
+            GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); // never saved (DontSave), but gone before the save all the same
             foreach (string m in Act1Cameras.Moves) Debug.Log("[FrameMove] " + m);
             Debug.Log($"[FrameMove] {Act1Cameras.Moves.Count} camera moves by the frame passes");
             DemoRoom.FrameRule.Clear();
