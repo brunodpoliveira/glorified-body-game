@@ -61,6 +61,7 @@ namespace GlorifiedBody.Editor.Demo
             r.Sign("Sign_Plate", "HUMAN", new Vector3(70.4f, 0.7f, 2.48f), Vector3.back, new Vector2(1f, 0.25f), 48);
             r.Prop("Glove_Box", new Vector3(68.9f, 0f, 3.9f), new Vector3(0.5f, 0.9f, 0.5f), 0.15f);
             r.Item("Sunglasses", DemoItems.Sunglasses(), new Vector3(68.9f, 0.95f, 3.75f), new Vector3(0.2f, 0.04f, 0.1f));
+            Bed(r, "Rain", GlorifiedBody.Audio.Sfx.X1Rain, 0.6f); // round 303: x1_rain_1
             r.Capsule("Tin_Unknown", DrugType.NalconMind, new Vector3(68.9f, 1f, 4.05f));
             FlagSwitch door = r.Switch("Car_Door", new Vector3(69.4f, 1f, 5.6f), CarDoor, "Get in?", "get in", "");
             door.requiredItem = SunglassesId;
@@ -173,6 +174,7 @@ namespace GlorifiedBody.Editor.Demo
             r.Prop("Booth", new Vector3(84.6f, 0f, 25.3f), new Vector3(1.8f, 2.4f, 1.2f), 0.35f);
             r.Sign("Sign_Booth", DemoPlan.Sign("R3, the booth", "BARRIER OPERATED BY SECURITY ONLY."), new Vector3(84.6f, 1.9f, 24.68f), Vector3.back, new Vector2(1.7f, 0.3f), 24);
             Sent(r, "Switch_Barrier", new Vector3(83f, 0f, 25.5f), BarrierFlag);
+            Bed(r, "Wind", GlorifiedBody.Audio.Sfx.R3Wind, 0.6f); // round 303: r3_wind_1
             r.Capsule("Capsule_R3_A", DrugType.Nalcon, new Vector3(76.8f, 0.15f, 18.6f));
             r.Capsule("Capsule_R3_B", DrugType.NalconMind, new Vector3(77.6f, 0.15f, 18.6f));
             // The navy toll guard, no vest (DEMO_PLAN §3.2, rounds 64, 66; the T49 model, round 179).
@@ -196,7 +198,19 @@ namespace GlorifiedBody.Editor.Demo
             FlagGate gate = MenuLoopSetup.EnsureComponent<FlagGate>(shutter);
             gate.flag = ShutterFlag;
             gate.showWhenRaised = false;
+            gate.sound = GlorifiedBody.Audio.Sfx.ShutterRoll; // round 303: r2_shutter_2, as it opens
+            EditorUtility.SetDirty(gate);
             DemoRoom.Carve(r.Box(shutter, "Shutter", new Vector3(76f, 1.3f, 20f), new Vector3(0.2f, 2.6f, 2f), DemoRoom.Colour("shutter", new Color(0.55f, 0.12f, 0.1f))));
+        }
+
+        /// <summary>The sound bed of the room (round 303): a 2D loop while she is in it (RoomLoop).</summary>
+        private static void Bed(DemoRoom r, string name, string key, float volume)
+        {
+            GameObject bed = MenuLoopSetup.EnsureChild(r.Room, "Sound_" + name);
+            GlorifiedBody.Audio.RoomLoop loop = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.RoomLoop>(bed);
+            loop.key = key;
+            loop.volume = volume;
+            EditorUtility.SetDirty(loop);
         }
 
         private static void Sent(DemoRoom r, string name, Vector3 at, string flag)

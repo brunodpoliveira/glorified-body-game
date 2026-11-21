@@ -48,6 +48,9 @@ namespace GlorifiedBody.Audio
             StepArmour = "step_armour", PaClick = "pa_click", PcFanStart = "pc_fan_start", LightFlare = "light_flare", LightOff = "light_off",
             VentSwell = "vent_swell", CoolantBlast = "coolant_blast", TempAlarm = "temp_alarm", ValveTurn = "valve_turn", DoorLockHeavy = "door_lock_heavy",
             BreakerThrow = "breaker_throw";
+        // Round 303 (Bruno: "rain 1, shutter 2, wind"): the coda sounds. The rain bed of the car park X1 and the wind bed of the toll
+        // yard R3 (RoomLoop), the steel shutter of R2 when it opens (FlagGate.sound). T50 README §14.
+        public const string X1Rain = "x1_rain", R3Wind = "r3_wind", ShutterRoll = "shutter_roll";
         public const string UiMove = "ui_move";
         public const string UiConfirm = "ui_confirm";
         public const string UiBack = "ui_back";
