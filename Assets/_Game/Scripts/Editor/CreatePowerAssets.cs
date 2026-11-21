@@ -52,6 +52,24 @@ namespace GlorifiedBody.Editor
                 p.nalconCost = 75f; p.baseDamage = 0f; p.staggerSeconds = 2f;
             });
 
+            // mk_sargon, the controlled short (CANON, rounds 320 and 322): no MK, no capsule; a full circle starts the short
+            // (ShortController). The charge time and the minimum are PROPOSED; range is the short's shock radius.
+            Power("power_sargon", p =>
+            {
+                p.kind = PowerKind.Sargon; p.displayName = "mk_sargon"; p.drug = DrugType.Red;
+                p.fullChargeTime = 1.2f; p.minCharge = 0.2f; p.range = 6f;
+                p.nalconCost = 0f; p.baseDamage = 0f; p.staggerSeconds = 0f;
+            });
+
+            // mk_estate, the drain of the dead (CANON, rounds 325 to 334): an area power, no aim, no MK. A short full circle (the
+            // charge pose) drains the dead of her room (Estate). The charge time is PROPOSED. Free: no MK, no HP (CANON, round 337).
+            Power("power_estate", p =>
+            {
+                p.kind = PowerKind.Estate; p.displayName = "mk_estate"; p.drug = DrugType.Nalcon;
+                p.fullChargeTime = 0.6f; p.minCharge = 0.2f; p.range = 0f;
+                p.nalconCost = 0f; p.baseDamage = 0f; p.staggerSeconds = 0f;
+            });
+
             Outfit("outfit_nude", o =>
             {
                 o.outfitId = "nude"; o.displayName = "NUDE"; o.maxHp = 100f;
@@ -68,7 +86,7 @@ namespace GlorifiedBody.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[CreatePowerAssets] 4 powers and 2 outfits created or updated.");
+            Debug.Log("[CreatePowerAssets] 6 powers and 2 outfits created or updated.");
         }
 
         private static void EnsureFolder(string parent, string name)

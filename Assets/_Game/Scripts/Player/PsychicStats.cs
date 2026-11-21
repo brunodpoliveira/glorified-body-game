@@ -36,10 +36,12 @@ namespace GlorifiedBody.Player
 
         /// <summary>The power she has selected (PsychicPowers sets it): Nalcon reads its bar.</summary>
         public PowerKind Selected { get; set; } = PowerKind.Blast;
-        /// <summary>The bar of the selected power.</summary>
-        public float Nalcon => bars[(int)Selected];
-        /// <summary>The bar of a power.</summary>
-        public float Mk(PowerKind kind) => bars[(int)kind];
+        /// <summary>The bar of the selected power (0 for mk_sargon: it has no bar).</summary>
+        public float Nalcon => Mk(Selected);
+        /// <summary>The bar of a power. mk_sargon has none (it costs HP, round 320): 0.</summary>
+        public float Mk(PowerKind kind) => HasBar(kind) ? bars[(int)kind] : 0f;
+        /// <summary>The power has an MK bar (every power but mk_sargon).</summary>
+        public bool HasBar(PowerKind kind) => (int)kind >= 0 && (int)kind < bars.Length;
         public float Short { get; private set; }
         public bool IsShortFull => Short >= MaxShort - 0.001f;
         public int Kills { get; private set; }
@@ -174,7 +176,7 @@ namespace GlorifiedBody.Player
         /// <summary>What an amount costs now: SCARCITY doubles it, DEEP WELL halves it.</summary>
         public static float CostOf(float amount) => amount / Mathf.Max(0.01f, Scale(d => d.MkSupplyScale));
 
-        public bool CanSpendMk(PowerKind kind, float amount) => bars[(int)kind] >= CostOf(amount) - 0.001f;
+        public bool CanSpendMk(PowerKind kind, float amount) => HasBar(kind) && bars[(int)kind] >= CostOf(amount) - 0.001f;
 
         /// <summary>A power spends its own bar, and the use fills the SHORT bar.</summary>
         public bool TrySpendMk(PowerKind kind, float amount)
@@ -189,8 +191,35 @@ namespace GlorifiedBody.Player
         /// <summary>The capsule of a power: its bar full. A clip, not a sip (Bruno, 2026-11-06).</summary>
         public void FillMk(PowerKind kind)
         {
+            if (!HasBar(kind)) return;
             bars[(int)kind] = MaxNalcon;
             OnChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// MK shared out to the four bars (mk_estate, CANON round 327: "All bars, shared"; PROPOSED: equal parts, and the part a
+        /// full bar cannot take goes to the bars that are not full). Returns what the bars took; the rest is lost.
+        /// </summary>
+        public float ShareMk(float amount)
+        {
+            float left = Mathf.Max(0f, amount), given = 0f;
+            for (int pass = 0; pass < bars.Length && left > 0.001f; pass++)
+            {
+                int open = 0;
+                for (int i = 0; i < bars.Length; i++) if (bars[i] < MaxNalcon - 0.001f) open++;
+                if (open == 0) break;
+                float part = left / open;
+                for (int i = 0; i < bars.Length; i++)
+                {
+                    if (bars[i] >= MaxNalcon - 0.001f) continue;
+                    float take = Mathf.Min(part, MaxNalcon - bars[i]);
+                    bars[i] += take;
+                    left -= take;
+                    given += take;
+                }
+            }
+            if (given > 0f) OnChanged?.Invoke();
+            return given;
         }
 
         /// <summary>
@@ -220,6 +249,8 @@ namespace GlorifiedBody.Player
 
         public void AddShort(float amount)
         {
+            // With mk_sargon she never shorts again (round 322): the SHORT bar is gone and does not rise.
+            if (PsychicPowers.SargonUnlocked) amount = -Short;
             Short = Mathf.Clamp(Short + amount, 0f, MaxShort);
             OnChanged?.Invoke();
         }
@@ -295,6 +326,7 @@ namespace GlorifiedBody.Player
         /// <summary>Tests and bots: set one bar directly.</summary>
         public void DebugSetMk(PowerKind kind, float value)
         {
+            if (!HasBar(kind)) return;
             bars[(int)kind] = Mathf.Clamp(value, 0f, MaxNalcon);
             OnChanged?.Invoke();
         }

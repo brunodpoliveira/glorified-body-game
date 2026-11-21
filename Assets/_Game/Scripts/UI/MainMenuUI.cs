@@ -246,6 +246,12 @@ namespace GlorifiedBody.UI
         private void OnKitTestClicked() => GameManager.Instance?.LoadLevel(kitTestScene);
         private void OnPhysicsTestClicked() => GameManager.Instance?.LoadLevel(physicsTestScene);
         private void OnBrainTestClicked() => GameManager.Instance?.LoadLevel(BrainTestScene);
+        /// <summary>mk_sargon, the controlled short (round 324: "test it in an isolated room"). Not on the demo route.</summary>
+        public const string SargonTestScene = "SargonTest";
+        private void OnSargonTestClicked() => GameManager.Instance?.LoadLevel(SargonTestScene);
+        /// <summary>mk_estate, the drain of the dead (round 334: "an isolated room to test it, same as sargon").</summary>
+        public const string EstateTestScene = "EstateTest";
+        private void OnEstateTestClicked() => GameManager.Instance?.LoadLevel(EstateTestScene);
         private void OnTrainingClicked() => GameManager.Instance?.LoadGameplay();
         // Inside the glass doors from G2, the hall in front of her (the point of DiningHallTests).
         /// <summary>The real level, act 1 (Scenes/Act1/Act1.unity, round 276): it starts as the demo does, in the frame of H1.</summary>
@@ -592,6 +598,8 @@ namespace GlorifiedBody.UI
             tests.Add(CreateButton(testColumn.transform, "KIT TEST", 280, OnKitTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "BRAIN TEST", 280, OnBrainTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "PHYSICS TEST", 280, OnPhysicsTestClicked, TestButtonHeight, 20));
+            tests.Add(CreateButton(testColumn.transform, "SARGON TEST", 280, OnSargonTestClicked, TestButtonHeight, 20));
+            tests.Add(CreateButton(testColumn.transform, "ESTATE TEST", 280, OnEstateTestClicked, TestButtonHeight, 20));
 
             // ── The keys: left and right along a row (it wraps), down from the main row into the test rooms ──
             firstTestBtn = GameBuild.Dev ? tests[0] : null;

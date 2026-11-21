@@ -79,6 +79,7 @@ namespace GlorifiedBody.Player
         public bool Begin(FeedableBody body)
         {
             if (body == null || IsFeeding || health == null || health.IsDead || Locked) return false;
+            if (PsychicPowers.EstateUnlocked) return false; // mk_estate replaces the feed (round 325)
             if (!body.IsDead || body.Left <= 0.5f || health.CurrentHealth >= health.MaxHealth - 0.5f) return false;
             target = body;
             rate = body.Total / FeedSeconds;

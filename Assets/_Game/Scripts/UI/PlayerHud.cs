@@ -48,6 +48,12 @@ namespace GlorifiedBody.UI
         }
         private Text hpLabel;
         private Image shortFill;
+        private GameObject[] shortRow; // the SHORT label, track and number: hidden with mk_sargon (round 322)
+        private GameObject[] mkRow; // the MK track and number: hidden for a power with no bar (mk_sargon, mk_estate)
+        /// <summary>The MK bar of the selected power is on the HUD (the tests): not for mk_sargon or mk_estate.</summary>
+        public bool MkBarShown => mkRow != null && mkRow[0].activeInHierarchy;
+        /// <summary>The SHORT bar is on the HUD (the tests): not with mk_sargon.</summary>
+        public bool ShortBarShown => shortRow != null && shortRow[0].activeInHierarchy;
         private Text hpValue, mkValue, shortValue;
         // The power symbols (round 257): one square symbol for each power, in its capsule's colour, at the bottom right.
         private sealed class PowerSlot
@@ -58,7 +64,8 @@ namespace GlorifiedBody.UI
             public Text Key;
         }
         private readonly List<PowerSlot> powerSlots = new List<PowerSlot>();
-        private static readonly string[] PowerIconNames = { "warspite", "erebus", "orzabal", "edgar" }; // by PowerKind
+        private RectTransform ruleRect; // the rule over the power list: four slots wide, five with mk_sargon
+        private static readonly string[] PowerIconNames = { "warspite", "erebus", "orzabal", "edgar", "sargon", "estate" }; // by PowerKind
         public const string PowerIconFolder = "UI/Hud/UI_power_";
         private const float SymbolSelected = 56f;
         private const float SymbolOther = 44f;
@@ -180,9 +187,10 @@ namespace GlorifiedBody.UI
             sayAt = Time.time;
         }
         private const int ShortRow = 2;
-        private static readonly string[] MkNames = { "WARSPITE", "EREBUS", "ORZABAL", "EDGAR" }; // by PowerKind
-        // The colours of the capsules (ItemAssets).
-        private static readonly Color[] MkColours = { new Color(0.92f, 0.92f, 0.95f), new Color(1f, 0.6f, 0.15f), new Color(0.3f, 0.85f, 1f), new Color(0.72f, 0.42f, 1f) };
+        private static readonly string[] MkNames = { "WARSPITE", "EREBUS", "ORZABAL", "EDGAR", "SARGON", "ESTATE" }; // by PowerKind
+        // The colours of the capsules (ItemAssets). mk_sargon has no capsule: the yellow of the SHORT bar (round 322). mk_estate:
+        // light red #FF5A5A (round 331).
+        private static readonly Color[] MkColours = { new Color(0.92f, 0.92f, 0.95f), new Color(1f, 0.6f, 0.15f), new Color(0.3f, 0.85f, 1f), new Color(0.72f, 0.42f, 1f), new Color(1f, 0.85f, 0.2f), new Color(1f, 0.353f, 0.353f) };
         public const float HighShortFraction = 0.75f;
         private GameObject hpWarning;
         private GameObject nalconWarning;
@@ -283,7 +291,9 @@ namespace GlorifiedBody.UI
             // row, in the colour of the capsule of the selected power, with its name.
             mkFill = Bar(bars.transform, MkNames[0], 1, MkColours[0], out mkValue);
             mkLabel = bars.transform.Find(MkNames[0]).GetComponent<Text>();
+            mkRow = new[] { bars.transform.Find(MkNames[0] + "Bg").gameObject, mkValue.gameObject };
             shortFill = Bar(bars.transform, "SHORT", ShortRow, ShortColour, out shortValue);
+            shortRow = new[] { bars.transform.Find("SHORT").gameObject, bars.transform.Find("SHORTBg").gameObject, shortValue.gameObject };
 
             // The ladder: a thin green line left of the rows, from the SHORT row up to the level, with a cap at each end.
             float ladderTop = RowHeight + 6f;
@@ -296,6 +306,7 @@ namespace GlorifiedBody.UI
             // at or over the tick (2x damage, 2x charge speed).
             var tick = Line(bars.transform, "BoostTick", new Vector2(LabelWidth + TrackWidth * 0.5f - 1f, -RowHeight - 26f), new Vector2(2f, 26f), new Color(1f, 1f, 1f, 0.9f));
             tick.transform.SetAsLastSibling();
+            mkRow = new[] { mkRow[0], mkRow[1], tick }; // the boost tick goes with its row
             boostText = Label(bars.transform, "Boost", 20, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(ValueX + 58f, -RowHeight), new Vector2(44f, 26f), MenuStyle.Head);
             boostText.color = Color.white;
             boostText.text = "x2";
@@ -342,7 +353,7 @@ namespace GlorifiedBody.UI
             powerListRect.sizeDelta = new Vector2(4f * SlotWidth, 90f);
             for (int i = 0; i < PowerIconNames.Length; i++) powerSlots.Add(MakePowerSlot(powerList.transform, i));
             var rule = Element("PowerRule", readoutObj.transform);
-            var ruleRect = rule.GetComponent<RectTransform>();
+            ruleRect = rule.GetComponent<RectTransform>();
             ruleRect.anchorMin = ruleRect.anchorMax = ruleRect.pivot = new Vector2(1f, 0f);
             ruleRect.anchoredPosition = new Vector2(-48f, 124f);
             ruleRect.sizeDelta = new Vector2(4f * SlotWidth, 2f);
@@ -512,6 +523,8 @@ namespace GlorifiedBody.UI
                 case "dom_broken": return "BROKEN";
                 case "dom_no_switch": return "NOTHING TO SEND IT TO";
                 case "blocked": return "BLOCKED";
+                case "hp_too_low": return "HP TOO LOW"; // mk_sargon at low HP (round 339, PROPOSED words)
+                case "estate_none": return "NO DEAD TO DRAIN"; // mk_estate in a room with no undrained body (PROPOSED words)
                 default: return "";
             }
         }
@@ -664,11 +677,18 @@ namespace GlorifiedBody.UI
             if (stats != null)
             {
                 mkFill.fillAmount = stats.Nalcon / PsychicStats.MaxNalcon;
-                Color capsule = MkColours[(int)stats.Selected];
+                int selectedKind = Mathf.Clamp((int)stats.Selected, 0, MkNames.Length - 1);
+                Color capsule = MkColours[selectedKind];
                 mkFill.color = capsule;
-                mkLabel.text = MkNames[(int)stats.Selected];
-                SetNumber(mkValue, stats.Nalcon);
-                if (boostText != null) boostText.enabled = powers != null && powers.IsBoosted && stats.Selected != PowerKind.Domination; // the boost does not help mk_edgar
+                mkLabel.text = MkNames[selectedKind];
+                // mk_sargon and mk_estate have no MK bar (rounds 320 and 334): the row hides; the power's name stays.
+                bool hasBar = stats.HasBar(stats.Selected);
+                if (mkRow != null && mkRow[0].activeSelf != hasBar) foreach (GameObject part in mkRow) part.SetActive(hasBar);
+                if (hasBar) SetNumber(mkValue, stats.Nalcon);
+                if (boostText != null) boostText.enabled = powers != null && powers.IsBoosted && stats.Selected != PowerKind.Domination && stats.HasBar(stats.Selected); // the boost does not help mk_edgar or mk_sargon
+                // With mk_sargon the SHORT bar is gone (round 322).
+                bool shortRowShown = !PsychicPowers.SargonUnlocked;
+                if (shortRow != null && shortRow[0].activeSelf != shortRowShown) foreach (GameObject part in shortRow) part.SetActive(shortRowShown);
                 shortFill.fillAmount = stats.Short / PsychicStats.MaxShort;
                 shortFill.color = stats.IsShortFull ? ShortFullColour : ShortColour;
                 SetNumber(shortValue, stats.Short);
@@ -750,6 +770,8 @@ namespace GlorifiedBody.UI
             {
                 PowerDefinition p = powers.Powers[i];
                 if (p.kind == PowerKind.Domination && !PsychicPowers.EdgarUnlocked) continue;
+                if (p.kind == PowerKind.Sargon && !PsychicPowers.SargonUnlocked) continue;
+                if (p.kind == PowerKind.Estate && !PsychicPowers.EstateUnlocked) continue;
                 PowerSlot slot = powerSlots[shown];
                 int kind = Mathf.Clamp((int)p.kind, 0, PowerIconNames.Length - 1);
                 bool selected = i == powers.SelectedIndex;
@@ -774,6 +796,7 @@ namespace GlorifiedBody.UI
             // Right-aligned: the last symbol at the right edge.
             for (int i = 0; i < shown; i++) powerSlots[i].Root.anchoredPosition = new Vector2(-(shown - 1 - i) * SlotWidth, 0f);
             PowerSymbolsShown = shown;
+            if (ruleRect != null) ruleRect.sizeDelta = new Vector2(Mathf.Max(4, shown) * SlotWidth, 2f);
         }
 
         /// <summary>A dark plate behind a Text, as its sibling just before it, with the Text's anchor and pivot.</summary>
@@ -884,8 +907,8 @@ namespace GlorifiedBody.UI
         private void UpdateWarnings()
         {
             LowHpWarning = health != null && !health.IsDead && health.MaxHealth > 0f && health.CurrentHealth / health.MaxHealth <= LowHpFraction;
-            LowNalconWarning = stats != null && stats.Nalcon / PsychicStats.MaxNalcon <= LowNalconFraction;
-            HighShortWarning = stats != null && stats.Short / PsychicStats.MaxShort >= HighShortFraction;
+            LowNalconWarning = stats != null && stats.HasBar(stats.Selected) && stats.Nalcon / PsychicStats.MaxNalcon <= LowNalconFraction;
+            HighShortWarning = stats != null && !PsychicPowers.SargonUnlocked && stats.Short / PsychicStats.MaxShort >= HighShortFraction;
             // No blink (round 257): the icon and the word stay on while the warning holds. The three beeps still mark its start.
             SetBadge(hpWarning, LowHpWarning);
             SetBadge(nalconWarning, LowNalconWarning);

@@ -42,6 +42,8 @@ namespace GlorifiedBody.Systems
             MapNextFloor,
             PowerDomination, // key 4: mk_edgar (Bruno, 2026-11-06), once the story unlocks it
             LockNearest, // the lock jumps to the nearest enemy (Bruno, 2026-11-16: "it is very furstrating to keep scrolling")
+            PowerSargon, // key 5: mk_sargon, the controlled short (round 320), once the story unlocks it (end of act 2)
+            PowerEstate, // key 6: mk_estate, the drain of the dead (rounds 325 to 334), once the story unlocks it (end of act 3)
         }
 
         [Serializable]
@@ -66,6 +68,8 @@ namespace GlorifiedBody.Systems
                 GameAction.PowerFire => "Power: mk_erebus (fire)",
                 GameAction.PowerTelekinesis => "Power: mk_orzabal (telekinesis)",
                 GameAction.PowerDomination => "Power: mk_edgar (domination)",
+                GameAction.PowerSargon => "Power: mk_sargon (the short)",
+                GameAction.PowerEstate => "Power: mk_estate (the drain)",
                 GameAction.UseDrug => "Use Drug",
                 GameAction.Interact => "Interact (take, read)",
                 GameAction.Scan => "Psychic Scan",
@@ -100,6 +104,8 @@ namespace GlorifiedBody.Systems
             new KeyBinding { action = GameAction.PowerFire, defaultKey = KeyCode.Alpha2 },
             new KeyBinding { action = GameAction.PowerTelekinesis, defaultKey = KeyCode.Alpha3 },
             new KeyBinding { action = GameAction.PowerDomination, defaultKey = KeyCode.Alpha4 },
+            new KeyBinding { action = GameAction.PowerSargon, defaultKey = KeyCode.Alpha5 },
+            new KeyBinding { action = GameAction.PowerEstate, defaultKey = KeyCode.Alpha6 },
             new KeyBinding { action = GameAction.UseDrug, defaultKey = KeyCode.Q },
             new KeyBinding { action = GameAction.Interact, defaultKey = KeyCode.E },
             new KeyBinding { action = GameAction.Defend, defaultKey = KeyCode.Mouse1 },

@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace GlorifiedBody.Player
 {
-    public enum PowerKind { Blast, Fire, Telekinesis, Domination }
+    /// <summary>The powers. Sargon (mk_sargon, round 320) is the short she starts at will: no MK bar, no capsule, it costs HP.
+    /// Estate (mk_estate, rounds 325 to 334) takes the HP and the MK of the dead in her room: no MK bar, no capsule, no aim.
+    /// New members go at the end: a save holds the MK bars by this order.</summary>
+    public enum PowerKind { Blast, Fire, Telekinesis, Domination, Sargon, Estate }
 
     /// <summary>
     /// The drugs. Each does one thing (PsychicPowers.UseDrug). Nalcon, NalconFire and NalconLift fill the bar of one power

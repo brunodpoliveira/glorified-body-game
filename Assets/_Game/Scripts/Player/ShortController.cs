@@ -83,6 +83,22 @@ namespace GlorifiedBody.Player
         /// <summary>One shock on an enemy: the total over the shocks of a whole short.</summary>
         public float ShockDamage => DamageToOthersTotal / Shocks;
         private int Shocks => Mathf.Max(1, Mathf.RoundToInt(Seconds / shockInterval));
+
+        /// <summary>The shocks a whole short fires, counted as Run counts them (10 s at 0.4 s: 26, as the float steps fall).</summary>
+        public int ShocksInAShort
+        {
+            get
+            {
+                float left = Seconds;
+                int n = 0;
+                while (left > 0f && n < 1000) { n++; left -= shockInterval; }
+                return n;
+            }
+        }
+
+        /// <summary>The HP one whole short takes from her now (the drain of every shock it fires; about half her maximum).
+        /// mk_sargon is refused at or under this (round 339).</summary>
+        public float FullSelfDrain => health != null ? health.MaxHealth * selfHpFraction / Shocks * ShocksInAShort : 0f;
         /// <summary>The start's freeze and pain ran this many times (the tests).</summary>
         public int StartPains { get; private set; }
         public int Zaps { get; private set; }
@@ -254,6 +270,9 @@ namespace GlorifiedBody.Player
             {
                 float self = selfDamage + pendingSelf;
                 pendingSelf = 0f;
+                // mk_sargon never kills her (round 339): with it, every short is hers, and its drain stops at 1 HP (a hit from
+                // an enemy during it can still kill her).
+                if (PsychicPowers.SargonUnlocked) self = Mathf.Min(self, Mathf.Max(0f, health.CurrentHealth - 1f));
                 bool lethal = self >= health.CurrentHealth;
                 if (lethal) GlorifiedBody.UI.DeathMenuUI.LastKillerId = KillerId;
                 if (self > 0f) health.TakeDamage(self);

@@ -34,7 +34,33 @@ namespace GlorifiedBody.Interaction
             range = 1.6f;
         }
 
-        public override bool Available => base.Available && IsDead && Left > 0.5f && !Feeding.Locked;
+        // With mk_estate the feed is gone (round 325): no prompt on any body.
+        public override bool Available => base.Available && IsDead && Left > 0.5f && !Feeding.Locked && !PsychicPowers.EstateUnlocked;
+
+        /// <summary>mk_estate took this body (Estate.Drain): it gives nothing again, to the power or the feed.</summary>
+        public bool Drained { get; private set; }
+
+        /// <summary>mk_estate takes the rest of its HP and marks it. The body greys (a placeholder look, PROPOSED).</summary>
+        public float Drain()
+        {
+            if (Drained) return 0f;
+            float hp = Left;
+            taken = Total;
+            Drained = true;
+            var block = new MaterialPropertyBlock();
+            foreach (Renderer r in GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer || r is LineRenderer) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", DrainedTint);
+                block.SetColor("_Color", DrainedTint);
+                r.SetPropertyBlock(block);
+            }
+            return hp;
+        }
+
+        /// <summary>The grey of a drained body over its colours (PROPOSED).</summary>
+        public static readonly Color DrainedTint = new Color(0.26f, 0.26f, 0.28f, 1f);
 
         public override string Hint => "feed on the body";
 

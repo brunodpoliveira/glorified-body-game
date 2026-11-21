@@ -5,19 +5,23 @@ using GlorifiedBody.Core;
 namespace GlorifiedBody.Player
 {
     /// <summary>
-    /// One pose for every power (DEMO_PLAN §1, CANON 2026-11-05: "she lifts one arm, the palm out. With mk_orzabal the arm
-    /// follows the floater"). Bruno, 2026-11-09, with three stills of a man who stops bullets with one raised hand: "her arm
-    /// is obviously going through her head; she's still doing the rest of the pistol shot pose ... i asked for this type of
-    /// pose". So the whole stance, not one arm over the animation:
+    /// One pose for every power (DEMO_PLAN §2 rule 1, CANON round 320, 2026-11-21: "her pose when charging up should be closer
+    /// to the one the symbol in orzabal does, and the xmen charles xavier ref ... does: that is, the palm extended and the
+    /// other arm is contracter, the index and moiddle finger extended touching the side of her temple"). Before that,
+    /// round of 2026-11-09 (Bruno: "her arm is obviously going through her head"): the aim arm out, the other arm down.
+    /// The stance now:
     ///   the aim arm (the side of the target) reaches out near the height of the shoulder, on its own side of the body, the
     ///     elbow almost straight, the hand bent back with the palm to the target and the fingers open. It follows the aim (the
     ///     held thing, else the locked target, else ahead), but only inside that range: a target high over her (the brain at
     ///     its eye) does not bring the arm over her head;
-    ///   the other arm hangs at her side;
+    ///   the other arm bends up, the elbow out to its side, the fingertips on the side of her head at the temple, the
+    ///     fingers up and the palm to her head (TouchTemple: a two-bone reach on the bones after the humanoid pose). On a rig
+    ///     with finger bones the index and middle fingers stretch and the ring and little fingers curl (TempleFixed); her
+    ///     T49 models have mitten hands with no finger bones, so there the whole hand touches with its tip;
     ///   the spine, the chest, the neck and the head lose the twist and the lean of the animation: she stands square to it.
-    /// The muscles of the humanoid pose (as PleaHands), so the numbers fit every model she wears. A small solver aims each
+    /// The muscles of the humanoid pose (as PleaHands), so the numbers fit every model she wears. A small solver aims the aim
     /// arm each frame (it measures the arm and steps two muscles). It eases in and out over the animation while she charges
-    /// a power or holds a thing in the air. PsychicPowers adds it. PROPOSED.
+    /// a power or holds a thing in the air. PsychicPowers adds it. PROPOSED: the numbers.
     /// </summary>
     [DefaultExecutionOrder(10)]
     public sealed class PowerArm : MonoBehaviour
@@ -42,16 +46,84 @@ namespace GlorifiedBody.Player
             ("Ring 1 Stretched", 0.9f), ("Ring 2 Stretched", 0.9f), ("Ring 3 Stretched", 0.9f), ("Ring Spread", 0f),
             ("Little 1 Stretched", 0.9f), ("Little 2 Stretched", 0.9f), ("Little 3 Stretched", 0.9f), ("Little Spread", 0f),
         };
-        // The other arm, at rest: the forearm a little bent, the hand straight, the fingers relaxed.
-        private static readonly (string muscle, float value)[] RestFixed =
+        // The other arm, to the temple (round 320): the collarbone down (round 340, Bruno: "she should have the shoulders going
+        // down so the forearm can go back to the head without looking weird"; it was a shrug), the forearm bent, the hand
+        // straight. The bone reach (TouchTemple) finishes the arm. On a rig with finger bones: the index and middle fingers out, the ring and
+        // little fingers and the thumb curled (-1 curls a finger in the humanoid muscles, +1 stretches it).
+        private static readonly (string muscle, float value)[] TempleFixed =
         {
-            ("Shoulder Down-Up", 0f), ("Shoulder Front-Back", 0f), ("Arm Twist In-Out", 0f), ("Forearm Stretch", 0.8f),
+            ("Shoulder Down-Up", -0.4f), ("Shoulder Front-Back", 0f), ("Arm Twist In-Out", 0f), ("Forearm Stretch", -0.8f),
             ("Forearm Twist In-Out", 0f), ("Hand Down-Up", 0f), ("Hand In-Out", 0f),
-            ("Index 1 Stretched", 0.3f), ("Index 2 Stretched", 0.3f), ("Index 3 Stretched", 0.3f),
-            ("Middle 1 Stretched", 0.3f), ("Middle 2 Stretched", 0.3f), ("Middle 3 Stretched", 0.3f),
-            ("Ring 1 Stretched", 0.3f), ("Ring 2 Stretched", 0.3f), ("Ring 3 Stretched", 0.3f),
-            ("Little 1 Stretched", 0.3f), ("Little 2 Stretched", 0.3f), ("Little 3 Stretched", 0.3f),
+            ("Thumb 1 Stretched", -0.6f), ("Thumb 2 Stretched", -0.8f), ("Thumb 3 Stretched", -0.8f), ("Thumb Spread", -0.3f),
+            ("Index 1 Stretched", 0.9f), ("Index 2 Stretched", 0.9f), ("Index 3 Stretched", 0.9f), ("Index Spread", 0.1f),
+            ("Middle 1 Stretched", 0.9f), ("Middle 2 Stretched", 0.9f), ("Middle 3 Stretched", 0.9f), ("Middle Spread", -0.1f),
+            ("Ring 1 Stretched", -1f), ("Ring 2 Stretched", -1f), ("Ring 3 Stretched", -1f), ("Ring Spread", 0f),
+            ("Little 1 Stretched", -1f), ("Little 2 Stretched", -1f), ("Little 3 Stretched", -1f), ("Little Spread", 0f),
         };
+        /// <summary>The arm to the temple before the bone reach: the upper arm down and a little out (round 340).</summary>
+        public const float TempleArmDownUp = -0.3f, TempleArmFrontBack = 0.1f;
+
+        /// <summary>The temple on the skin of the head (MeasureHead, once for each model, the T27 Crown included): the height as
+        /// a share of the head's height over the head bone (the mixamo head bone is at the base of the skull), the place from
+        /// the back of the head to the front as a share of its depth, and the gap out from the skin for the fingers. On
+        /// lucy_bare: the head skin is 35 cm over the bone, so the temple is about 19 cm over it, at the side of the Crown.
+        /// PROPOSED.</summary>
+        public const float TemplePad = 0.012f;
+
+        /// <summary>
+        /// The temple arm of one model (round 365, CANON, Bruno: "Own guard fingers"): the contact on the head skin (Height: a
+        /// share of the head's height over the head bone; Depth: from the back of the head to the front), the way the fingers
+        /// point (her frame: up, forward, in), the most the contact may go down the side of the head, and the elbow's line from
+        /// the shoulder (her frame: out, up, forward). PROPOSED: the numbers.
+        /// </summary>
+        [System.Serializable]
+        public struct TempleProfile
+        {
+            public float height, depth, maxDrop;
+            public Vector3 fingers, elbow;
+        }
+
+        /// <summary>lucy_bare and every model with no profile of its own: the round 356 pose (the fingers up and back along the
+        /// slant of the forearm, so the wrist sits in front of and under the contact).</summary>
+        public static readonly TempleProfile BareTemple = new TempleProfile
+        {
+            height = 0.52f, depth = 0.55f, maxDrop = 0.10f,
+            fingers = new Vector3(0.8f, -0.35f, 0.45f), elbow = new Vector3(0.12f, -0.33f, 0.94f),
+        };
+        /// <summary>lucy_guard (round 365): its own fingers and contact, so the hand stays at the temple and the forearm slants.
+        /// From a sweep of 48 profiles (bot templesweep), checked in the test: the fingers less in to the head, the contact
+        /// higher and further toward the front of the side of the helmet, the elbow's line lower, at most 4 cm down.</summary>
+        public static readonly TempleProfile GuardTemple = new TempleProfile
+        {
+            height = 0.62f, depth = 0.70f, maxDrop = 0.04f,
+            fingers = new Vector3(0.8f, -0.35f, 0.15f), elbow = new Vector3(0.12f, -0.6f, 0.94f),
+        };
+        /// <summary>The profile of the model she wears now (by its catalog class, LucyModel.Current).</summary>
+        public static TempleProfile ProfileFor(string modelClass) => modelClass == "lucy_guard" ? GuardTemple : BareTemple;
+
+        private TempleProfile temple = BareTemple;
+        /// <summary>The temple profile in use (the bot's sweep sets it, then Refit).</summary>
+        public TempleProfile Temple { get => temple; set { temple = value; Refit(); } }
+        /// <summary>Measures the head and fits the contact again (a new profile).</summary>
+        public void Refit()
+        {
+            headMeasured = false;
+            right.dropFitted = left.dropFitted = false;
+        }
+        /// <summary>The temple when the model has no head skin to measure, in her frame from the head bone (metres): up,
+        /// forward, out. PROPOSED.</summary>
+        public static readonly Vector3 TempleFallback = new Vector3(0.17f, 0.03f, 0.09f);
+        /// <summary>The way the fingers of the temple hand point (her frame: up, forward, in to the head) and the way its palm
+        /// faces (in to the head, forward). PROPOSED.</summary>
+        // Round 356: the fingers go on up and back along the slant of the forearm, so the wrist sits in front of and under the
+        // contact and the elbow reaches forward and down.
+        public static readonly Vector3 TemplePalm = new Vector3(0.85f, 0.35f, 0f);
+        /// <summary>The temple elbow's pole from the shoulder (her frame: out, up, forward): in front of the body, under the
+        /// shoulder, a little out, so the forearm rises from it to the temple (round 340, CANON, Bruno: "maybe by pointing the
+        /// elbow more forward rather than at a 90 degree angle it'll look more natural", "it'll look more natural in both
+        /// cases"; before, the elbow went out to the side). PROPOSED: the numbers.</summary>
+        public static Vector3 TempleElbow => BareTemple.elbow; // round 356: well forward, a little under and out (the profiles hold it now)
+
         // Square to the target: the twist and the lean of the animation go.
         private static readonly string[] Upright =
         {
@@ -66,11 +138,16 @@ namespace GlorifiedBody.Player
             public int[] aimIndex, restIndex;
             public float[] aimValue, restValue;
             public int downUp, frontBack;
-            public float aimDu = 0.3f, aimFb = -0.6f, restDu = -0.6f, restFb = 0f;
+            public float aimDu = 0.3f, aimFb = -0.6f, restDu = TempleArmDownUp, restFb = TempleArmFrontBack;
             public Transform upperArm, lowerArm, hand;
             public int handDownUp;
             public bool calibrated;
             public Vector3 palmLocal; // the palm's normal in the hand bone's frame, measured once on the model
+            public Vector3 fingersLocal; // the line of the fingers in the hand bone's frame (the wrist straight), measured with it
+            public Vector3 tipLocal; // the hand bone to the fingertip, by the hand bone's turn (world lengths), measured with it
+            public Vector3 templeLocal; // the temple of this side, from the head bone by the head bone's turn (MeasureHead)
+            public float templeDrop; // how far down the side of the head the contact goes on this model (FitTempleDrop), metres
+            public bool dropFitted;
             public float outward; // +1 right, -1 left: the yaw toward this arm's own side
         }
 
@@ -114,7 +191,7 @@ namespace GlorifiedBody.Player
             foreach ((Side side, string name) in new[] { (right, "Right "), (left, "Left ") })
             {
                 Resolve(AimFixed, name, out side.aimIndex, out side.aimValue);
-                Resolve(RestFixed, name, out side.restIndex, out side.restValue);
+                Resolve(TempleFixed, name, out side.restIndex, out side.restValue);
                 side.downUp = System.Array.IndexOf(HumanTrait.MuscleName, name + "Arm Down-Up");
                 side.frontBack = System.Array.IndexOf(HumanTrait.MuscleName, name + "Arm Front-Back");
                 side.handDownUp = System.Array.IndexOf(HumanTrait.MuscleName, name + "Hand Down-Up");
@@ -163,6 +240,9 @@ namespace GlorifiedBody.Player
             right.lowerArm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
             left.lowerArm = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
             right.calibrated = left.calibrated = false; // a new model: measure its palms again
+            right.dropFitted = left.dropFitted = false;
+            headMeasured = false; // and its head
+            temple = ProfileFor(GlorifiedBody.Characters.LucyModel.Current(gameObject)); // round 365: the model's own temple arm
             left.upperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             left.hand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
             return right.upperArm != null && right.hand != null && left.upperArm != null && left.hand != null;
@@ -190,19 +270,30 @@ namespace GlorifiedBody.Player
             System.Array.Copy(pose.muscles, basePose, pose.muscles.Length);
             if (!right.calibrated) Calibrate(right);
             if (!left.calibrated) Calibrate(left);
+            if (!headMeasured)
+            {
+                Compose(1f); // the head square to the body, as in the pose
+                if (hips != null) hips.SetPositionAndRotation(at, turn);
+                MeasureHead();
+            }
+            if (!Other.dropFitted && Other.calibrated)
+            {
+                Compose(1f); // this side as the temple arm, at full weight
+                if (hips != null) hips.SetPositionAndRotation(at, turn);
+                FitTempleDrop(Other);
+            }
 
             // The aim inside the arm's range, then one step of the solver for each arm.
             Vector2 raw = Angles(AimPoint - arm.upperArm.position);
             float yawOut = raw.x * arm.outward;
             AimAngles = new Vector2(Mathf.Clamp(yawOut, YawAcross, YawOut) * arm.outward, Mathf.Clamp(raw.y, PitchDown, PitchUp));
             Solve(arm, true, AimAngles);
-            Side rest = Other;
-            Solve(rest, false, new Vector2(12f * rest.outward, -78f)); // down at her side, a little out and forward
 
             // The pose of this frame, by the weight over the animation.
             Compose(Weight);
             if (hips != null) hips.SetPositionAndRotation(at, turn);
             BendHandUp();
+            TouchTemple(Other);
             AimError = Vector3.Angle(arm.hand.position - arm.upperArm.position, Direction(AimAngles));
         }
 
@@ -304,7 +395,221 @@ namespace GlorifiedBody.Player
             if (hips != null) hips.SetPositionAndRotation(at, turn);
             if (moved.sqrMagnitude < 1e-6f) return;
             s.palmLocal = Quaternion.Inverse(straight) * moved.normalized;
+            s.fingersLocal = fingersLocal;
+            s.tipLocal = MeasureTip(s, fingersLocal);
             s.calibrated = true;
+        }
+
+        /// <summary>The hand bone to the fingertip (the skin point farthest along the fingers), by the hand bone's turn, in world
+        /// lengths. From the skinned meshes bound to the hand bone; with no mesh data, 0.75 of the forearm along the fingers.</summary>
+        private Vector3 MeasureTip(Side s, Vector3 fingersLocal)
+        {
+            float best = float.NegativeInfinity;
+            Vector3 tipWorld = Vector3.zero;
+            foreach (SkinnedMeshRenderer skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Mesh mesh = skin.sharedMesh;
+                Transform[] bones = skin.bones;
+                int bone = bones != null ? System.Array.IndexOf(bones, s.hand) : -1;
+                if (mesh == null || bone < 0 || bone >= mesh.bindposes.Length) continue;
+                Vector3[] vertices;
+                BoneWeight[] weights;
+                try { vertices = mesh.vertices; weights = mesh.boneWeights; }
+                catch (System.Exception) { continue; } // a mesh with no read access in a player
+                if (vertices.Length == 0 || weights.Length != vertices.Length) continue;
+                Matrix4x4 bind = mesh.bindposes[bone];
+                for (int v = 0; v < vertices.Length; v++)
+                {
+                    BoneWeight w = weights[v];
+                    if (w.boneIndex0 != bone || w.weight0 < 0.5f) continue;
+                    Vector3 world = s.hand.TransformPoint(bind.MultiplyPoint3x4(vertices[v]));
+                    float along = Vector3.Dot(Quaternion.Inverse(s.hand.rotation) * (world - s.hand.position), fingersLocal);
+                    if (along > best) { best = along; tipWorld = world; }
+                }
+            }
+            if (best > 0.02f) return Quaternion.Inverse(s.hand.rotation) * (tipWorld - s.hand.position);
+            float forearm = s.lowerArm != null ? Vector3.Distance(s.lowerArm.position, s.hand.position) : 0.25f;
+            return fingersLocal * (0.75f * forearm);
+        }
+
+        private bool headMeasured;
+
+        /// <summary>The head skin in her frame from the head bone: the top, and at the temple's height the sides and the depth.
+        /// Each side's temple goes into the head bone's frame, so it follows the head. With no skin: TempleFallback.</summary>
+        private void MeasureHead()
+        {
+            headMeasured = true;
+            if (head == null) return;
+            Vector3 f = transform.forward, u = transform.up, r = transform.right;
+            var points = new System.Collections.Generic.List<Vector3>();
+            foreach (SkinnedMeshRenderer skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Mesh mesh = skin.sharedMesh;
+                int bone = skin.bones != null ? System.Array.IndexOf(skin.bones, head) : -1;
+                if (mesh == null || bone < 0 || bone >= mesh.bindposes.Length) continue;
+                Vector3[] vertices;
+                BoneWeight[] weights;
+                try { vertices = mesh.vertices; weights = mesh.boneWeights; }
+                catch (System.Exception) { continue; }
+                if (vertices.Length == 0 || weights.Length != vertices.Length) continue;
+                Matrix4x4 bind = mesh.bindposes[bone];
+                for (int v = 0; v < vertices.Length; v++)
+                {
+                    if (weights[v].boneIndex0 != bone || weights[v].weight0 < 0.5f) continue;
+                    Vector3 d = head.TransformPoint(bind.MultiplyPoint3x4(vertices[v])) - head.position;
+                    points.Add(new Vector3(Vector3.Dot(d, r), Vector3.Dot(d, u), Vector3.Dot(d, f)));
+                }
+            }
+            float top = 0f, bottom = 0f, back = float.PositiveInfinity, front = float.NegativeInfinity;
+            foreach (Vector3 p in points) { top = Mathf.Max(top, p.y); bottom = Mathf.Min(bottom, p.y); }
+            HeadBottom = bottom;
+            float y = temple.height * top, band = 0.12f * top;
+            foreach (Vector3 p in points)
+                if (Mathf.Abs(p.y - y) <= band) { back = Mathf.Min(back, p.z); front = Mathf.Max(front, p.z); }
+            foreach (Side s in new[] { right, left })
+            {
+                Vector3 local = new Vector3(TempleFallback.z * s.outward, TempleFallback.x, TempleFallback.y);
+                if (points.Count > 50 && top > 0.1f && front > back)
+                {
+                    float z = Mathf.Lerp(back, front, temple.depth), depth = front - back;
+                    float side = 0f;
+                    foreach (Vector3 p in points)
+                        if (Mathf.Abs(p.y - y) <= band && Mathf.Abs(p.z - z) <= 0.2f * depth) side = Mathf.Max(side, p.x * s.outward);
+                    if (side > 0.03f) local = new Vector3((side + TemplePad) * s.outward, y, z);
+                }
+                s.templeLocal = Quaternion.Inverse(head.rotation) * (r * local.x + u * local.y + f * local.z);
+            }
+            HeadTop = top;
+        }
+
+        /// <summary>
+        /// The temple elbow (round 356, Bruno: "elbow forward and forearm going down and at an angle as well"): the elbow sits
+        /// in front of the chest and under the shoulder, on the line TempleElbow from the shoulder at the length of the upper
+        /// arm; the forearm slants down from the temple to it. A forearm cannot reach that elbow from the temple itself, so the
+        /// contact goes down the side of the head (1 cm steps, up to MaxTempleDrop) to the drop where the reach puts the elbow
+        /// nearest that point. Measured once for each model and side. PROPOSED.
+        /// </summary>
+        public float MaxTempleDrop => temple.maxDrop; // lucy_bare 10 cm (round 356), lucy_guard 4 cm (round 365)
+        /// <summary>The drop of the temple contact on the temple side now, metres (the tests and the bot).</summary>
+        public float TempleDrop => Other.templeDrop;
+        /// <summary>The angle between the temple forearm (elbow to wrist) and straight up, degrees (the tests).</summary>
+        public float TempleForearmFromVertical { get; private set; }
+
+        private void FitTempleDrop(Side s)
+        {
+            s.dropFitted = true;
+            s.templeDrop = 0f;
+            if (s.lowerArm == null || head == null || !s.calibrated) return;
+            float keep = Weight;
+            Weight = 1f;
+            Quaternion upper0 = s.upperArm.localRotation, lower0 = s.lowerArm.localRotation, hand0 = s.hand.localRotation;
+            Vector3 f = transform.forward, u = transform.up, r = transform.right * s.outward;
+            float upper = Vector3.Distance(s.upperArm.position, s.lowerArm.position);
+            Vector3 way = (r * temple.elbow.x + u * temple.elbow.y + f * temple.elbow.z).normalized;
+            float best = float.PositiveInfinity, bestDrop = 0f;
+            for (float drop = 0f; drop <= MaxTempleDrop + 1e-4f; drop += 0.01f)
+            {
+                s.templeDrop = drop;
+                TouchTemple(s);
+                float miss = Vector3.Distance(s.lowerArm.position, s.upperArm.position + way * upper);
+                s.upperArm.localRotation = upper0;
+                s.lowerArm.localRotation = lower0;
+                s.hand.localRotation = hand0;
+                if (miss < best - 0.002f) { best = miss; bestDrop = drop; }
+            }
+            s.templeDrop = bestDrop;
+            Weight = keep;
+        }
+
+        /// <summary>The lowest point of the head skin under the head bone (the helmet's lower edge), metres, negative (the tests).</summary>
+        public float HeadBottom { get; private set; }
+        /// <summary>The fingertip's height over the helmet's lower edge, metres (the tests: the temple, not the jaw or the collar).</summary>
+        public float TempleTipOverHeadBottom => head != null ? Vector3.Dot(TempleTip - head.position, transform.up) - HeadBottom : 0f;
+        /// <summary>The fingertip's height over the head bone as a share of the head's height (the tests: the temple, not the jaw).</summary>
+        public float TempleTipHeightShare => head != null && HeadTop > 0.01f ? Vector3.Dot(TempleTip - head.position, transform.up) / HeadTop : 0f;
+
+        /// <summary>The height of the head skin over the head bone, as measured (the tests).</summary>
+        public float HeadTop { get; private set; }
+
+        /// <summary>The temple hand now (the tests): its fingertip, the temple point it reaches for, and its elbow.</summary>
+        public Vector3 TempleTip { get; private set; }
+        public Vector3 TemplePoint { get; private set; }
+        public Vector3 TempleElbowNow => Other.lowerArm != null ? Other.lowerArm.position : Other.hand.position;
+        public Vector3 TempleShoulder => Other.upperArm.position;
+        /// <summary>The gap between the fingertip and the temple point, in metres (the tests).</summary>
+        public float TempleGap => Vector3.Distance(TempleTip, TemplePoint);
+        /// <summary>The angle between the temple hand's fingers and straight up (the tests).</summary>
+        public float TempleFingersUp { get; private set; } = 180f;
+
+        // The other arm to the temple (round 320): after the humanoid pose, a two-bone reach on the bones puts the fingertip
+        // on the side of her head, the elbow out to its side, the fingers up, the palm to her head. By the weight.
+        private void TouchTemple(Side s)
+        {
+            if (s.lowerArm == null || head == null || !s.calibrated) return;
+            Vector3 f = transform.forward, u = transform.up, r = transform.right * s.outward;
+            float upper = Vector3.Distance(s.upperArm.position, s.lowerArm.position);
+            float lower = Vector3.Distance(s.lowerArm.position, s.hand.position);
+            float size = upper + lower;
+            TemplePoint = head.position + head.rotation * s.templeLocal - u * s.templeDrop;
+
+            // The hand's turn: its fingers and its palm to the wanted ways.
+            Vector3 fingers = (u * temple.fingers.x + f * temple.fingers.y - r * temple.fingers.z).normalized;
+            Vector3 palm = Vector3.ProjectOnPlane(-r * TemplePalm.x + f * TemplePalm.y, fingers).normalized;
+            Vector3 palmLocal = Vector3.ProjectOnPlane(s.palmLocal, s.fingersLocal).normalized;
+            Quaternion hand = Quaternion.LookRotation(fingers, palm) * Quaternion.Inverse(Quaternion.LookRotation(s.fingersLocal, palmLocal));
+            Vector3 wrist = TemplePoint - hand * s.tipLocal;
+
+            Quaternion upper0 = s.upperArm.localRotation, lower0 = s.lowerArm.localRotation, hand0 = s.hand.localRotation;
+            Vector3 pole = s.upperArm.position + (r * temple.elbow.x + u * temple.elbow.y + f * temple.elbow.z) * size;
+            TwoBone(s, upper, lower, wrist, pole);
+            s.hand.rotation = hand;
+            // Half of the hand's twist about the forearm goes to the forearm, so the wrist does not wring.
+            Vector3 axis = (s.hand.position - s.lowerArm.position).normalized;
+            Quaternion twist = Twist(hand * Quaternion.Inverse(s.lowerArm.rotation * hand0), axis); // the turn past a straight wrist
+            s.lowerArm.rotation = Quaternion.Slerp(Quaternion.identity, twist, 0.5f) * s.lowerArm.rotation;
+            s.hand.rotation = hand;
+
+            Quaternion upper1 = s.upperArm.localRotation, lower1 = s.lowerArm.localRotation, hand1 = s.hand.localRotation;
+            s.upperArm.localRotation = Quaternion.Slerp(upper0, upper1, Weight);
+            s.lowerArm.localRotation = Quaternion.Slerp(lower0, lower1, Weight);
+            s.hand.localRotation = Quaternion.Slerp(hand0, hand1, Weight);
+            TempleTip = s.hand.position + s.hand.rotation * s.tipLocal;
+            TempleFingersUp = Vector3.Angle(s.hand.rotation * s.fingersLocal, Vector3.up);
+            TempleForearmFromVertical = Vector3.Angle(s.hand.position - s.lowerArm.position, Vector3.up);
+        }
+
+        /// <summary>The part of a turn about an axis (the swing-twist split).</summary>
+        private static Quaternion Twist(Quaternion q, Vector3 axis)
+        {
+            Vector3 v = new Vector3(q.x, q.y, q.z);
+            Vector3 p = Vector3.Project(v, axis);
+            Quaternion t = new Quaternion(p.x, p.y, p.z, q.w);
+            float m = Mathf.Sqrt(t.x * t.x + t.y * t.y + t.z * t.z + t.w * t.w);
+            if (m < 1e-6f) return Quaternion.identity;
+            if (t.w < 0f) m = -m; // the short way round
+            return new Quaternion(t.x / m, t.y / m, t.z / m, t.w / m);
+        }
+
+        /// <summary>The two-bone reach (as ChokeHold): the elbow bends toward the pole, the wrist goes to the goal.</summary>
+        private static void TwoBone(Side s, float l1, float l2, Vector3 goal, Vector3 pole)
+        {
+            Vector3 a = s.upperArm.position;
+            Vector3 toGoal = goal - a;
+            float d = Mathf.Clamp(toGoal.magnitude, Mathf.Abs(l1 - l2) + 0.01f, l1 + l2 - 0.001f);
+            Vector3 dir = toGoal.sqrMagnitude > 1e-8f ? toGoal.normalized : Vector3.up;
+            Vector3 bend = Vector3.ProjectOnPlane(pole - a, dir);
+            if (bend.sqrMagnitude < 1e-6f) bend = Vector3.ProjectOnPlane(Vector3.down, dir);
+            bend.Normalize();
+            float cosA = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f);
+            Vector3 elbow = a + l1 * (dir * cosA + bend * Mathf.Sqrt(1f - cosA * cosA));
+            AimBone(s.upperArm, s.lowerArm.position - a, elbow - a);
+            AimBone(s.lowerArm, s.hand.position - s.lowerArm.position, a + dir * d - s.lowerArm.position);
+        }
+
+        private static void AimBone(Transform bone, Vector3 now, Vector3 want)
+        {
+            if (now.sqrMagnitude < 1e-8f || want.sqrMagnitude < 1e-8f) return;
+            bone.rotation = Quaternion.FromToRotation(now, want) * bone.rotation;
         }
 
         private void Set(int[] indices, float[] values, float weight)

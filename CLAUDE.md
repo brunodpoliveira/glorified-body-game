@@ -855,6 +855,15 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   later (`SlapContactSeconds`). A slap she lives through throws her as a ragdoll and she gets up (`Player/PlayerKnockdown`, the
   guard `Health.SetDownGuard`, no aim at her while she is down); a fatal one falls with its push (`PlayerDeathFall.PushNext`),
   killer `power_armour_slap`. Barks `slap lands` / `slap kills` (round 311). Tests `SlapTests`; bot `play AiTest Main_Menu slap 300`.
+- 2026-11-21, ROUNDS 320 TO 337, THE XAVIER POSE, MK_SARGON, MK_ESTATE (`devlog-notes/2026-11-21_charge_pose_sargon_estate.md`):
+  `PowerArm` keeps the aim arm and now bends the other arm up, the elbow out, the fingertip on the side of her head
+  (`TouchTemple`, two-bone reach; the temple from the head skin with the Crown, `MeasureHead`). Her models have no finger
+  bones. MK_SARGON: key 5, flag `mk_sargon_unlocked`, a full circle starts the short as built, no MK; with the flag no SHORT
+  bar and no auto short. MK_ESTATE: key 6, flag `mk_estate_unlocked`, a full circle takes the feed HP and 40 MK a body
+  (`PsychicStats.ShareMk`) from the dead in her Room volume (`Player/Estate`), free (round 337), the feed prompt goes. Both
+  flags stay off in the demo. Rooms SARGON TEST, ESTATE TEST (`SargonTestSetup.BuildAll`, `EstateTestSetup.BuildAll`); tests
+  `SargonTests`, `EstateTests`; bots `play TrainingRoom Main_Menu chargepose`, `play SargonTest Main_Menu sargon`,
+  `play EstateTest Main_Menu estate`. A new power: `PowerKind` grows at the end; a power with no bar uses `PsychicStats.HasBar`.
 
 ## Rules
 

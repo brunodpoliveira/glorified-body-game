@@ -104,12 +104,33 @@ namespace GlorifiedBody.Player
         public const string EdgarFlag = "mk_edgar_unlocked";
         public static bool EdgarUnlocked => GlorifiedBody.Saving.StoryFlags.Has(EdgarFlag);
 
+        /// <summary>
+        /// mk_sargon, the controlled short (CANON, rounds 320 and 322): she starts the short at will. A full circle starts it (the
+        /// charge pose of round 320 shows while the circle fills; a release before the full circle fizzles, no cost, PROPOSED);
+        /// then the short runs as built (ShortController: the freeze and the pain, the shocks, about half her HP, the second
+        /// wind, nothing on a boss). It costs no MK, so it works with every bar empty. With it she never shorts again: the
+        /// SHORT bar stays at 0 and hides, and no short starts by itself. It comes at the end of act 2: until this flag, key 5
+        /// does nothing and its symbol stays hidden. The demo never raises it (round 324).
+        /// </summary>
+        public const string SargonFlag = "mk_sargon_unlocked";
+        public static bool SargonUnlocked => GlorifiedBody.Saving.StoryFlags.Has(SargonFlag);
+
+        /// <summary>
+        /// mk_estate (CANON, rounds 325 to 334): an area power, no aim. A full circle (a short one, power_estate) takes all the HP
+        /// and the MK of every dead body in her room (Estate.Drain). It replaces the feed: with this flag the feed prompt goes. It
+        /// comes at the end of act 3: until the flag, key 6 does nothing and its symbol stays hidden. The demo never raises it.
+        /// </summary>
+        public const string EstateFlag = "mk_estate_unlocked";
+        public static bool EstateUnlocked => GlorifiedBody.Saving.StoryFlags.Has(EstateFlag);
+
         public void Select(int index)
         {
             if (powers == null || powers.Length == 0) return;
             index = Mathf.Clamp(index, 0, powers.Length - 1);
             if (index == SelectedIndex) return;
             if (powers[index].kind == PowerKind.Domination && !EdgarUnlocked) return;
+            if (powers[index].kind == PowerKind.Sargon && !SargonUnlocked) return;
+            if (powers[index].kind == PowerKind.Estate && !EstateUnlocked) return;
             SelectedIndex = index;
             stats.Selected = Selected.kind;
             SyncProps();
@@ -134,6 +155,8 @@ namespace GlorifiedBody.Player
             if (GameInput.GetActionDown(InputManager.GameAction.PowerFire, KeyCode.Alpha2)) Select(PowerKind.Fire);
             if (GameInput.GetActionDown(InputManager.GameAction.PowerTelekinesis, KeyCode.Alpha3)) Select(PowerKind.Telekinesis);
             if (GameInput.GetActionDown(InputManager.GameAction.PowerDomination, KeyCode.Alpha4)) Select(PowerKind.Domination);
+            if (GameInput.GetActionDown(InputManager.GameAction.PowerSargon, KeyCode.Alpha5)) Select(PowerKind.Sargon);
+            if (GameInput.GetActionDown(InputManager.GameAction.PowerEstate, KeyCode.Alpha6)) Select(PowerKind.Estate);
             // The drug key opens the drug choice where the room has one (InventoryUI); else it takes a drug.
             if (GameInput.GetActionDown(InputManager.GameAction.UseDrug, KeyCode.Q) && (OpenDrugMenu == null || !OpenDrugMenu())) UseDrug();
 
@@ -212,11 +235,18 @@ namespace GlorifiedBody.Player
             }
 
             bool charging = IsCharging;
+            // mk_sargon at low HP: the circle does not start (round 339).
+            if (charging && !wasCharging && Selected.kind == PowerKind.Sargon && SargonHpTooLow)
+            {
+                Result("hp_too_low", 0f);
+                EndAttackCharge();
+                charging = false;
+            }
             UpdateDomination(ref charging);
             if (charging)
             {
                 float before = Charge;
-                float rate = IsBoosted && Selected.kind != PowerKind.Domination ? BoostMultiplier : 1f; // the MK boost charges 2x as fast
+                float rate = IsBoosted && stats.HasBar(Selected.kind) && Selected.kind != PowerKind.Domination ? BoostMultiplier : 1f; // the MK boost charges 2x as fast
                 Charge = Mathf.Min(1f, Charge + dt * rate / Selected.fullChargeTime);
                 if (!Mathf.Approximately(before, Charge)) OnChanged?.Invoke();
                 if (Charge >= 1f)
@@ -634,6 +664,8 @@ namespace GlorifiedBody.Player
             // The bar filled during the charge (damage taken): the release starts the short, whatever the charge.
             if (TryStartShort(charge)) return false;
             if (power.kind == PowerKind.Domination) return ReleaseDomination(charge);
+            if (power.kind == PowerKind.Sargon) return ReleaseSargon(charge);
+            if (power.kind == PowerKind.Estate) return ReleaseEstate(charge);
             // Telekinesis: with nothing in the air it lifts, at no charge. With a thing in the air a full charge slams it, anything less throws it.
             if (power.kind == PowerKind.Telekinesis) return HeldLift == null ? TryLift() : charge >= 0.999f ? TrySlam() : TryLaunch(charge);
             if (charge < power.minCharge)
@@ -689,13 +721,76 @@ namespace GlorifiedBody.Player
             return true;
         }
 
-        /// <summary>A full SHORT bar starts the short (design §2.8). True when the short started now.</summary>
+        /// <summary>A full SHORT bar starts the short (design §2.8). True when the short started now. Never with mk_sargon.</summary>
         private bool TryStartShort(float charge)
         {
+            if (SargonUnlocked) return false; // round 322: with mk_sargon she never shorts again
             if (shortController == null || shortController.IsActive || !stats.IsShortFull || stats.Health.IsDead) return false;
             Result("short", charge);
             shortController.Begin();
             return shortController.IsActive;
+        }
+
+        /// <summary>
+        /// The release of mk_sargon: a full circle starts the short (SargonFlag). Under a full circle: a fizzle, at no cost. It
+        /// needs no target and no MK. OPEN: a floor of HP under which she may not start it (now she may, and it can kill her,
+        /// as the short as built does).
+        /// </summary>
+        private bool ReleaseSargon(float charge)
+        {
+            if (!SargonUnlocked) return Result("locked", charge);
+            if (SargonHpTooLow) return Result("hp_too_low", charge);
+            if (charge < 0.999f) return Result("fizzle", charge);
+            if (shortController == null || shortController.IsActive || stats.Health.IsDead) return false;
+            Result("sargon", charge);
+            shortController.Begin();
+            if (!shortController.IsActive) return false;
+            OnPowerFired?.Invoke(Selected, charge, lockOn.CurrentTarget);
+            return true;
+        }
+
+        /// <summary>The last use of mk_estate (the tests, the HUD).</summary>
+        public Estate.Haul LastEstate { get; private set; }
+
+        /// <summary>
+        /// The release of mk_estate: a full circle drains the dead of her room (Estate.Drain). Under a full circle: a fizzle. It is
+        /// free (CANON, round 337: "make mk_estate free, no cost"): no MK and no HP. In a room with no undrained dead body it does
+        /// nothing ("estate_none").
+        /// </summary>
+        private bool ReleaseEstate(float charge)
+        {
+            if (!EstateUnlocked) return Result("locked", charge);
+            if (charge < 0.999f) return Result("fizzle", charge);
+            if (stats.Health.IsDead) return false;
+            LastEstate = Estate.Drain(gameObject);
+            if (LastEstate.bodies == 0) return Result("estate_none", charge);
+            LastResult = "estate";
+            LastResultTime = Time.time;
+            RunTelemetry.Event("power_estate", $"bodies={LastEstate.bodies} hp=+{LastEstate.hp:0} mk=+{LastEstate.mk:0}");
+            OnPowerFired?.Invoke(Selected, charge, null);
+            OnChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>mk_estate used now (the tests): the same as the key held to a full circle.</summary>
+        public bool StartEstate()
+        {
+            if (Selected == null || Selected.kind != PowerKind.Estate) return false;
+            return ReleaseEstate(1f);
+        }
+
+        /// <summary>
+        /// mk_sargon is refused at low HP (CANON, round 339: "Refuse at low HP"; it never kills her): at or under the drain of one
+        /// whole short (ShortController.FullSelfDrain, 78 of 150: 26 shocks of 3). Checked when the circle starts and at its release.
+        /// A refused press costs nothing: no HP, no short, no freeze.
+        /// </summary>
+        public bool SargonHpTooLow => shortController != null && stats.Health.CurrentHealth <= shortController.FullSelfDrain + 0.001f;
+
+        /// <summary>mk_sargon started now (the tests): the same as the key held to a full circle.</summary>
+        public bool StartSargon()
+        {
+            if (Selected == null || Selected.kind != PowerKind.Sargon) return false;
+            return ReleaseSargon(1f);
         }
 
         private bool Result(string what, float charge)
@@ -950,7 +1045,7 @@ namespace GlorifiedBody.Player
             var order = new List<DrugType>();
             if (shortNeed) order.Add(DrugType.Red);
             PowerKind selected = Selected != null ? Selected.kind : PowerKind.Blast;
-            order.Add(Capsules.Of(selected));
+            if (stats.HasBar(selected)) order.Add(Capsules.Of(selected)); // mk_sargon and mk_estate have no capsule
             var others = new List<PowerKind> { PowerKind.Blast, PowerKind.Fire, PowerKind.Telekinesis, PowerKind.Domination };
             others.Remove(selected);
             others.Sort((a, b) => stats.Mk(a).CompareTo(stats.Mk(b)));

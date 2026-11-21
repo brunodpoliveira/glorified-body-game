@@ -68,7 +68,7 @@ namespace GlorifiedBody.Tests.PlayMode
             shortController = player.GetComponent<ShortController>();
             Assert.IsNotNull(stats, "PsychicStats");
             Assert.IsNotNull(powers, "PsychicPowers");
-            Assert.AreEqual(4, powers.Powers.Count, "four powers loaded from Resources/Powers");
+            Assert.AreEqual(6, powers.Powers.Count, "six powers loaded from Resources/Powers (mk_sargon, round 320; mk_estate, round 334)");
             dummyA = GameObject.Find("Dummy_A").GetComponent<LockOnTargetable>();
             dummyB = GameObject.Find("Dummy_B").GetComponent<LockOnTargetable>();
 
@@ -274,14 +274,45 @@ namespace GlorifiedBody.Tests.PlayMode
             AssertStance(arm, "the floater");
         }
 
+        [UnityTest]
+        public IEnumerator OnePose_InTheGuardOutfit_TheTempleElbowIsUnderTheShoulderToo()
+        {
+            // Round 340 (Bruno: "Yes, fix guard"): the same stance in lucy_guard.
+            stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual("lucy_guard", GlorifiedBody.Characters.LucyModel.Current(powers.gameObject), "she wears the guard model");
+            PowerArm arm = powers.GetComponent<PowerArm>();
+            powers.Select(PowerKind.Blast);
+            pad.SetHeld(InputManager.GameAction.Charge, true);
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(1f, arm.Weight, 0.01f, "the charge raises the arm");
+            Debug.Log($"[PowersAndBarsTests] the guard outfit: the temple contact {arm.TempleDrop * 100f:0} cm down the side of the head");
+            AssertStance(arm, "the guard outfit");
+            // Round 365 (Bruno: "Own guard fingers"): the hand at the temple, not the jaw; the forearm slants, not level.
+            Debug.Log($"[PowersAndBarsTests] the guard outfit: the fingertip at {arm.TempleTipHeightShare:0.00} of the head's height, {arm.TempleTipOverHeadBottom:0.00} m over the helmet's lower edge (the head from {arm.HeadBottom:0.00} to {arm.HeadTop:0.00} m)");
+            Assert.LessOrEqual(arm.TempleDrop, 0.04f + 1e-4f, "the guard outfit: the contact at most 4 cm down the side of the helmet");
+            Assert.Greater(arm.TempleTipOverHeadBottom, 0.14f, "the guard outfit: the fingertip well over the helmet's lower edge, not at the jaw or the collar");
+            Assert.LessOrEqual(arm.TempleForearmFromVertical, 60f, "the guard outfit: the forearm slants, it does not lie level across the chest");
+            pad.SetHeld(InputManager.GameAction.Charge, false);
+        }
+
         /// <summary>Bruno, 2026-11-09: "her arm is obviously going through her head; she's still doing the rest of the pistol
-        /// shot pose". The aim hand clear of the head and near the shoulder's height, the other hand down at her side.</summary>
+        /// shot pose". The aim hand clear of the head and near the shoulder's height. Round 320 (2026-11-21): "the other arm is
+        /// contracter, the index and moiddle finger extended touching the side of her temple": the other fingertip on the
+        /// temple, the elbow out to its side, the fingers up.</summary>
         public static void AssertStance(PowerArm arm, string when)
         {
             float headGap = Vector3.Distance(arm.AimHand, arm.Head);
             float handOverShoulder = arm.AimHand.y - arm.AimShoulder.y;
-            float restUnderShoulder = arm.AimShoulder.y - arm.RestHand.y;
-            Debug.Log($"[PowerArm] {when}: hand to head {headGap:0.00} m, hand over the shoulder {handOverShoulder:0.00} m, the other hand under it {restUnderShoulder:0.00} m, elbow bend {arm.ElbowBend:0} degrees, reach {arm.Reach:0.00}");
+            Transform root = arm.transform;
+            Vector3 side = arm.LeftArm ? root.right : -root.right; // the side of the temple hand
+            float elbowOut = Vector3.Dot(arm.TempleElbowNow - arm.TempleShoulder, side);
+            float tipOverShoulder = arm.TempleTip.y - arm.TempleShoulder.y;
+            float elbowOverShoulder = arm.TempleElbowNow.y - arm.TempleShoulder.y;
+            float elbowForward = Vector3.Dot(arm.TempleElbowNow - arm.TempleShoulder, root.forward);
+            float forearmSide = Vector3.Dot((arm.TempleElbowNow + arm.RestHand) * 0.5f - arm.Head, side);
+            Debug.Log($"[PowerArm] {when}: hand to head {headGap:0.00} m, hand over the shoulder {handOverShoulder:0.00} m, elbow bend {arm.ElbowBend:0} degrees, reach {arm.Reach:0.00}");
+            Debug.Log($"[PowerArm] {when}: the temple hand: fingertip to the temple {arm.TempleGap * 100f:0.0} cm, fingertip over its shoulder {tipOverShoulder:0.00} m, elbow out {elbowOut:0.00} m, elbow over the shoulder {elbowOverShoulder:0.00} m, elbow forward {elbowForward:0.00} m, the forearm's middle {forearmSide:0.00} m out from the head, the contact {arm.TempleDrop * 100f:0} cm down, the forearm {arm.TempleForearmFromVertical:0} degrees from vertical, fingers {arm.TempleFingersUp:0} degrees from straight up");
             Assert.Less(arm.ElbowBend, 25f, when + ": the arm out, the elbow almost straight");
             Debug.Log($"[PowerArm] {when}: the fingers {Vector3.Angle(arm.Fingers, Vector3.up):0} degrees from straight up");
             Assert.Less(Vector3.Angle(arm.Fingers, Vector3.up), 30f, when + ": the hand bent up, the fingers to the sky");
@@ -292,7 +323,19 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Greater(arm.Reach, 0.85f, when + ": the hand far from the shoulder, not at her chin");
             Assert.Greater(headGap, 0.3f, when + ": the hand is clear of her head");
             Assert.Less(Mathf.Abs(handOverShoulder), 0.35f, when + ": the hand near the shoulder's height");
-            Assert.Greater(restUnderShoulder, 0.4f, when + ": the other arm hangs at her side");
+            Assert.Less(arm.TempleGap, 0.02f, when + ": the other fingertip is on her temple");
+            Assert.Greater(tipOverShoulder, 0.1f, when + ": the temple is over the shoulder");
+            // Round 340: the shoulder down, the elbow under it, a little out and forward; the forearm rises to the head.
+            Assert.Greater(elbowOut, -0.05f, when + ": the temple elbow in front of its shoulder, not drawn across her chest");
+            Assert.Less(elbowOverShoulder, -0.08f, when + ": the temple elbow under the shoulder");
+            // Round 340 (CANON): the elbow forward, in front of the body, not out to the side at 90 degrees.
+            // Round 356: "elbow forward and forearm going down and at an angle as well".
+            Assert.Greater(elbowForward, 0.18f, when + ": the temple elbow well in front of the chest");
+            Assert.Less(elbowForward, 0.4f, when + ": not reaching out in front");
+            Assert.Greater(arm.TempleForearmFromVertical, 25f, when + ": the forearm slants down from the temple to the elbow");
+            Assert.Less(arm.TempleForearmFromVertical, 80f, when + ": not folded flat"); 
+            Assert.Greater(forearmSide, 0.05f, when + ": the forearm stays beside the head, it does not cross her face");
+            Assert.Less(arm.TempleFingersUp, 45f, when + ": the temple fingers point up");
         }
 
         [UnityTest]
