@@ -161,6 +161,50 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] the softlock restore: {n + 1} stills in {dir}; her spot {soft.herSpot.position}, the gurney spot {soft.gurneySpot.position}");
         }
 
+        /// <summary>
+        /// The sinks of round 303 (G6, G15, G11): every camera of each room at 1920 x 1080, with Lucy (1.70 m) beside the first sink
+        /// for the scale, and one close view of the first sink at eye height with its faucet running. Writes runs/stills/sinks/.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Sinks
+        /// </summary>
+        public static void Sinks()
+        {
+            string dir = Path.GetFullPath("runs/stills/sinks");
+            Directory.CreateDirectory(dir);
+            int n = 0;
+            foreach (string id in new[] { "G6", "G15", "G11" })
+            {
+                EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+                GlorifiedBody.Rooms.Room room = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == id);
+                Transform sink = room.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Sink_Unit" || t.name.StartsWith("Sink") && t.name.EndsWith("_Model")).OrderBy(t => t.name).FirstOrDefault();
+                if (sink == null) { Debug.LogError($"[Act1Stills] {id}: no sink model"); continue; }
+                Bounds sb = Act1Audit.Bounds(sink.gameObject);
+                Vector3 face = sink.forward; face.y = 0f; face.Normalize();
+                Vector3 side = Vector3.Cross(Vector3.up, face);
+                float depth = Mathf.Abs(Vector3.Dot(sb.size, new Vector3(Mathf.Abs(face.x), 0f, Mathf.Abs(face.z))));
+                float width = Mathf.Abs(Vector3.Dot(sb.size, new Vector3(Mathf.Abs(side.x), 0f, Mathf.Abs(side.z))));
+                Vector3 floor = new Vector3(sb.center.x, room.BaseY, sb.center.z);
+                if (Vector3.Dot(new Vector3(room.Centre.x, room.BaseY, room.Centre.z) - floor, side) > 0f) side = -side; // she stands on the side toward the middle of the room
+                foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))
+                    p.transform.SetPositionAndRotation(floor + face * (depth * 0.5f + 0.35f) - side * (width * 0.5f + 0.3f), Quaternion.LookRotation(face));
+                var near = new System.Collections.Generic.HashSet<string> { id };
+                if (room.neighbours != null) near.UnionWith(room.neighbours);
+                foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                {
+                    GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                    if (lr != null && !near.Contains(lr.id)) l.enabled = false;
+                }
+                foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.name))
+                { Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 1920, 1080); n++; }
+                foreach (GlorifiedBody.Interaction.Fixture f in room.GetComponentsInChildren<GlorifiedBody.Interaction.Fixture>(true))
+                    if (f.kind == GlorifiedBody.Interaction.Fixture.Kind.Faucet && f.shown != null) f.shown.SetActive(true);
+                Vector3 eye = floor + face * 1.5f + side * 0.4f + Vector3.up * 1.6f, at = floor + Vector3.up * 0.85f;
+                Shot(Path.Combine(dir, id + "_close.png"), eye, Quaternion.LookRotation(at - eye), 50f, 1920, 1080);
+                n++;
+                Debug.Log($"[Act1Stills] {id}: {sink.name} {sb.size.x:0.00} x {sb.size.y:0.00} x {sb.size.z:0.00} m, its top {sb.max.y - room.BaseY:0.00} m over the floor".Replace(',', '.'));
+            }
+            Debug.Log($"[Act1Stills] the sinks: {n} stills in {dir}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)

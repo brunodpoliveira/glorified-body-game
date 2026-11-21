@@ -785,6 +785,7 @@ namespace GlorifiedBody.Editor.Act1
             { "console_cabinet", ("control cabinet (the rack block at console size): 0.9 to 1.1 m", 0.9f, 1.1f) },
             { "radio", ("handheld radio with its antenna: 0.5 to 0.7 m", 0.5f, 0.7f) },
             { Prim + "low_table", ("child's low table: 0.45 to 0.55 m", 0.4f, 0.6f) },
+            { Prim + "wall_basin", ("wall basin (round 303): the rim at 0.85 m, the trap under it from 0.4 m, the tap to 0.97 m", 0.5f, 0.65f) },
             { "monitor_wall", ("a wall of monitors, 2 rows of 0.45 m", 0.85f, 1.0f) },
             { "beanbag_a", ("beanbag: 0.7 to 0.9 m", 0.7f, 0.9f) }, { "beanbag_b", ("beanbag: 0.7 to 0.9 m", 0.7f, 0.9f) },
             { "fern_a", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) }, { "fern_b", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) }, { "fern_c", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) },
@@ -882,7 +883,10 @@ namespace GlorifiedBody.Editor.Act1
             if (id == "G7" && name == "Table") return "cafeteria_table";
             if (id == "G9b" && name.StartsWith("Rack_") && !name.StartsWith("Rack_Led")) return "server_rack";
             if (id == "R1" && name.StartsWith("Shelf")) return "shop_shelf";
-            if ((id == "G6" || id == "G15" || id == "G11") && name.StartsWith("Sink")) return null; // the scrub sink P28a (1.2 m) blocks the way between the stalls at its true size: a question for Bruno (round 287, rule 4)
+            // Round 303 (Bruno: "adjust the sinks and/or the room to make it look good"): the scrub sink P28a is a 1.82 m counter at its
+            // true size and blocked the way between the stalls (round 287, rule 4). The toilets take a white wall basin at the size of
+            // a real one (Act1Primitives.WallBasin); the break room G11 takes the P28a at its true size in a corner (Act1Lower).
+            if ((id == "G6" || id == "G15") && name.StartsWith("Sink")) return Prim + "wall_basin";
             if (id == "B1" && name.StartsWith("Work_Light")) return null; // half sunk in the brain's walls: the fight's own lamps (BrainFight.workLights), no stand model
             if (id == "G13" && name == "Counter") return null; // the admissions counter: a built shape (no stock model fits, the manifest)
             if (id == "R1" && name == "Counter") return null; // the shop counter carries the till: a built shape
@@ -978,6 +982,7 @@ namespace GlorifiedBody.Editor.Act1
                     }
                     nb = RowBounds(model);
                 }
+                else if (thing == Prim + "wall_basin") { } // built on the wall face at the box (Build): no settle against the box, which stood 5 cm into the wall in G15
                 else
                 {
                     shift = Settle(r.Spec, area, nb, t.name, thing);
@@ -1690,8 +1695,58 @@ namespace GlorifiedBody.Editor.Act1
                     Changes.Add($"{id}\t{name}\tthe round restaurant table with a cloth -> a child's low table built at {w:0.00} x {h:0.00} x {d:0.00} m (kept by Bruno, round 287)");
                     return Act1Primitives.LowTable(parent, n, foot, Yaw(r, box, new Vector3(w, 1f, d), name, false), w, d, h);
                 }
+                case "wall_basin":
+                    return WallBasin(id, name, box, r, parent);
             }
             return null;
+        }
+
+        /// <summary>
+        /// A wall basin at a greybox sink box (round 303): on the face of the nearest wall, at the box's place along it, facing into
+        /// the room. A faucet fixture on the box moves onto the basin: its middle over the bowl, its stream from the spout into the
+        /// bowl; its greybox plate, tap, spout and handle hide (the basin's chrome tap shows). It keeps working (Fixture).
+        /// </summary>
+        private static GameObject WallBasin(string id, string name, Bounds box, DemoRoom r, Transform parent)
+        {
+            RoomSpec s = r.Spec;
+            const float w = DemoRoom.Wall * 0.5f;
+            Vector3 c = box.center;
+            float dN = s.Z1 - c.z, dS = c.z - s.Z0, dE = s.X1 - c.x, dW = c.x - s.X0, near = Mathf.Min(dN, dS, dE, dW);
+            Vector3 away = near == dN ? Vector3.back : near == dS ? Vector3.forward : near == dE ? Vector3.left : Vector3.right;
+            Vector3 foot = near == dN ? new Vector3(c.x, 0f, s.Z1 - w) : near == dS ? new Vector3(c.x, 0f, s.Z0 + w)
+                : near == dE ? new Vector3(s.X1 - w, 0f, c.z) : new Vector3(s.X0 + w, 0f, c.z);
+            foot.y = box.min.y;
+            float yaw = Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg;
+            GameObject basin = Act1Primitives.WallBasin(parent, name + "_Model", foot, yaw);
+            Changes.Add($"{id}\t{name}\tthe greybox box -> a white wall basin with a chrome tap, {Act1Primitives.BasinWidth:0.00} m wide, the rim at {Act1Primitives.BasinRim:0.00} m (round 303)".Replace(',', '.'));
+            // The faucet on this box, if any.
+            foreach (GlorifiedBody.Interaction.Fixture f in r.Props.GetComponentsInChildren<GlorifiedBody.Interaction.Fixture>(true))
+            {
+                if (f.kind != GlorifiedBody.Interaction.Fixture.Kind.Faucet) continue;
+                Vector3 p = f.transform.position;
+                if (p.x < box.min.x - 0.1f || p.x > box.max.x + 0.1f || p.z < box.min.z - 0.1f || p.z > box.max.z + 0.1f) continue;
+                f.transform.SetPositionAndRotation(foot + away * Act1Primitives.BowlOut + Vector3.up * Act1Primitives.BasinRim, Quaternion.LookRotation(away, Vector3.up));
+                foreach (string part in new[] { "Basin", "Tap", "Spout", "Handle" })
+                {
+                    Transform pt = f.transform.Find(part);
+                    if (pt != null && pt.GetComponent<Renderer>() != null) pt.GetComponent<Renderer>().enabled = false;
+                }
+                StreamBetween(f, foot + away * Act1Primitives.SpoutOut + Vector3.up * Act1Primitives.SpoutY, Act1Primitives.BowlBottom + 0.03f);
+                Changes.Add($"{id}\t{f.name}\tthe faucet on {name} moved onto the basin: the stream from its spout into the bowl (round 303)");
+            }
+            return basin;
+        }
+
+        /// <summary>A faucet's stream (its shown part): a thin column from the spout's end down to the given height.</summary>
+        public static void StreamBetween(GlorifiedBody.Interaction.Fixture f, Vector3 spout, float bottomY)
+        {
+            Transform stream = f.shown != null ? f.shown.transform : f.transform.Find("Stream");
+            if (stream == null) return;
+            float len = Mathf.Max(0.05f, spout.y - bottomY);
+            stream.position = new Vector3(spout.x, bottomY + len * 0.5f, spout.z);
+            stream.rotation = f.transform.rotation;
+            Vector3 ps = stream.parent != null ? stream.parent.lossyScale : Vector3.one;
+            stream.localScale = new Vector3(0.013f / ps.x, len / ps.y, 0.013f / ps.z);
         }
 
         // ── Light ────────────────────────────────────────────────────

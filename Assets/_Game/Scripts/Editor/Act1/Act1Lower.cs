@@ -98,8 +98,115 @@ namespace GlorifiedBody.Editor.Act1
                     n++;
                 }
                 Act1Art.Changes.Add("G11\tChair_B\tmoved to the east end of the table: it blocked the lane to the door of G15 (round 295 walk)");
+                n += BreakRoomSink(g11, specs["G11"]);
             }
+            // Round 303: the mirrors over the basins of the toilets: a mirror glass in a chrome frame (the greybox mirror was a flat grey box).
+            foreach (string id in new[] { "G6", "G15" })
+                if (rooms.TryGetValue(id, out DemoRoom t)) n += PlainMirror(t);
             Debug.Log($"[Act1Lower] the rooms below the stair: {n} details ({rooms.Count} rooms)");
+        }
+
+        /// <summary>
+        /// The sink of the staff break room G11 (round 303, Bruno: "adjust the sinks and/or the room to make it look good"). The
+        /// greybox sink was a flat plate on the steel bench. Now the stock sink P28a (a sink cabinet with a trough and a swan-neck
+        /// tap, 1.82 x 0.85 m, the rim at 0.89 m) stands at its true size in the north-west corner, along the west wall, beside the
+        /// west end of the bench: the bench, the microwave and the coffee machine do not move. The faucet fixture moves onto it: its
+        /// stream falls from the swan neck into the trough. The cabinet is made solid by Act1Art.SolidProps.
+        /// </summary>
+        private static int BreakRoomSink(DemoRoom r, RoomSpec s)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            GameObject unit = Act1Details.Stock(r.Props, "sink", "Sink_Unit", new Vector3(s.X0 + w + 0.45f, 0f, s.Z1 - w - 0.95f), Quaternion.Euler(0f, 90f, 0f), 0f);
+            if (unit == null) return 0;
+            Bounds b = Act1Audit.Bounds(unit);
+            Vector3 shift = new Vector3(s.X0 + w + 0.01f - b.min.x, 0f, s.Z1 - w - 0.01f - b.max.z);
+            // Clear of the bench: if a bench model reaches the corner, the unit goes south of it.
+            foreach (Transform c in r.Props.transform.Cast<Transform>().Where(x => x.name.StartsWith("Counter_Model")))
+            {
+                Bounds cb = Act1Audit.Bounds(c.gameObject);
+                Bounds nb = b; nb.center += shift;
+                if (cb.min.x < nb.max.x + 0.02f && cb.max.x > nb.min.x && cb.min.z < nb.max.z) shift.z -= nb.max.z - (cb.min.z - 0.02f);
+            }
+            unit.transform.position += shift;
+            b.center += shift;
+            Act1Art.Changes.Add($"G11\tSink_Unit\tthe flat greybox basin on the bench -> the stock sink P28a at scale 1 ({b.size.x:0.00} x {b.size.y:0.00} x {b.size.z:0.00} m) in the north-west corner, along the west wall (round 303)".Replace(',', '.'));
+            // The parts of the model (one mesh, a sub-mesh for each material): the swan neck, the top, the trough.
+            Bounds? neck = null, top = null, trough = null;
+            foreach (MeshRenderer mr in unit.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                MeshFilter mf = mr.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                Material[] ms = mr.sharedMaterials;
+                for (int i = 0; i < ms.Length && i < mf.sharedMesh.subMeshCount; i++)
+                {
+                    if (ms[i] == null) continue;
+                    Bounds wb = World(mr.transform, mf.sharedMesh.GetSubMesh(i).bounds);
+                    if (ms[i].name.EndsWith("material_001")) neck = neck == null ? wb : Grow(neck.Value, wb);
+                    else if (ms[i].name.EndsWith("sink_top")) top = wb;
+                    else if (ms[i].name.EndsWith("sink_inside")) trough = wb;
+                }
+            }
+            GlorifiedBody.Interaction.Fixture faucet = r.Props.GetComponentsInChildren<GlorifiedBody.Interaction.Fixture>(true).FirstOrDefault(f => f.kind == GlorifiedBody.Interaction.Fixture.Kind.Faucet);
+            if (faucet == null || neck == null || top == null) { Debug.LogWarning("[Act1Lower] G11: the sink's faucet or its parts were not found"); return 1; }
+            // The swan neck bends out over the trough: its end is the part of it furthest into the room (+x), about 0.14 m under its top.
+            Vector3 spout = new Vector3(neck.Value.max.x - 0.015f, neck.Value.max.y - 0.14f, neck.Value.center.z);
+            float rim = top.Value.max.y, bottom = trough != null ? trough.Value.min.y + 0.03f : rim - 0.3f;
+            faucet.transform.SetPositionAndRotation(new Vector3(spout.x, rim, spout.z), Quaternion.LookRotation(Vector3.right, Vector3.up));
+            foreach (string part in new[] { "Basin", "Tap", "Spout", "Handle" })
+            {
+                Transform pt = faucet.transform.Find(part);
+                if (pt != null && pt.GetComponent<Renderer>() != null) pt.GetComponent<Renderer>().enabled = false;
+            }
+            Act1Art.StreamBetween(faucet, spout, bottom);
+            Act1Art.Changes.Add($"G11\tFaucet\tmoved from the bench onto the sink P28a: the stream from the swan neck ({spout.y:0.00} m) into the trough ({bottom:0.00} m) (round 303)".Replace(',', '.'));
+            return 2;
+        }
+
+        private static Bounds World(Transform t, Bounds local)
+        {
+            var wb = new Bounds(t.TransformPoint(local.center), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                wb.Encapsulate(t.TransformPoint(local.center + Vector3.Scale(local.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));
+            return wb;
+        }
+
+        private static Bounds Grow(Bounds a, Bounds b) { a.Encapsulate(b); return a; }
+
+        /// <summary>
+        /// The mirror over the basins of a toilet (round 303): the greybox box (a flat grey, unlit) takes a lit mirror glass (a bright
+        /// metal of high gloss: it shows the room's reflection probe) and a thin chrome frame round it, as the long mirror of the W4
+        /// concept. Not the mirrored room of W4 (round 290): these mirrors are seen from high cameras only.
+        /// </summary>
+        private static int PlainMirror(DemoRoom r)
+        {
+            Transform m = r.Props.transform.Find("Mirror");
+            Renderer mr = m != null ? m.GetComponent<Renderer>() : null;
+            if (mr == null) return 0;
+            mr.sharedMaterial = Act1Art.LitColour("mirror_plain", new Color(0.78f, 0.8f, 0.82f), 0.96f, 1f);
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Bounds b = mr.bounds;
+            bool alongX = b.size.x >= b.size.z;
+            Material chrome = Act1Art.LitColour("fixture_chrome", new Color(0.8f, 0.81f, 0.83f), 0.9f, 1f);
+            const float t = 0.025f; // the frame: 2.5 cm wide, 3 cm out from the wall
+            float thin = alongX ? b.size.z : b.size.x, len = alongX ? b.size.x : b.size.z;
+            Vector3 along = alongX ? Vector3.right : Vector3.forward, across = alongX ? Vector3.forward : Vector3.right;
+            Vector3 deep = across * (thin + 0.01f);
+            void Strip(string name, Vector3 centre, float l, bool horizontal)
+            {
+                GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.name = name;
+                g.transform.SetParent(r.Props.transform, true);
+                g.transform.position = centre;
+                g.transform.localScale = horizontal ? along * l + Vector3.up * t + deep : along * t + Vector3.up * l + deep;
+                g.GetComponent<Renderer>().sharedMaterial = chrome;
+            }
+            Strip("Mirror_Frame_Top", b.center + Vector3.up * (b.extents.y + t * 0.5f), len + 2f * t, true);
+            Strip("Mirror_Frame_Bottom", b.center - Vector3.up * (b.extents.y + t * 0.5f), len + 2f * t, true);
+            Strip("Mirror_Frame_A", b.center + along * (len * 0.5f + t * 0.5f), b.size.y, false);
+            Strip("Mirror_Frame_B", b.center - along * (len * 0.5f + t * 0.5f), b.size.y, false);
+            Act1Art.Changes.Add($"{r.Spec.Id}\tMirror\tthe flat grey box -> a mirror glass in a chrome frame, {len:0.00} x {b.size.y:0.00} m (round 303)".Replace(',', '.'));
+            return 1;
         }
 
         /// <summary>A greybox fixture shows a stock model at scale 1 (Act1Details.ReadyModels): the fixture keeps its collider and its part.</summary>
