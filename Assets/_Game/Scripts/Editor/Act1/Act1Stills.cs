@@ -100,6 +100,67 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] {n} stills in {dir}");
         }
 
+        /// <summary>
+        /// The softlock restore of the Hold (DEMO_PLAN §10.6 item 2): she at her spot in the airlock H5 and the gurney at its spot by the
+        /// gap, as the rewind leaves them; every H5 camera, a free view from behind her (cutscene 02c, S9), the floor sign from above,
+        /// and the H5 camera that holds her with the hint card over it. To runs/stills/softlock/.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Softlock
+        /// </summary>
+        public static void Softlock()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath("runs/stills/softlock");
+            Directory.CreateDirectory(dir);
+            GlorifiedBody.Interaction.HoldSoftlock soft = Object.FindFirstObjectByType<GlorifiedBody.Interaction.HoldSoftlock>(FindObjectsInactive.Include);
+            GlorifiedBody.Rooms.Room room = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == "H5");
+            soft.transform.SetPositionAndRotation(soft.gurneySpot.position, soft.gurneySpot.rotation);
+            GameObject her = GameObject.FindGameObjectsWithTag("Player").FirstOrDefault();
+            if (her != null) her.transform.SetPositionAndRotation(soft.herSpot.position, soft.herSpot.rotation);
+            // The glass door open, as at the restore (its leaf slides by its open offset).
+            if (soft.door != null) soft.door.Open(true);
+            foreach (GlorifiedBody.Story.FlagGate g in Object.FindObjectsByType<GlorifiedBody.Story.FlagGate>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (g.flag == soft.openFlag) foreach (Transform c in g.transform) c.gameObject.SetActive(true);  // the door open
+                if (g.flag == soft.unlessFlag) foreach (Transform c in g.transform) c.gameObject.SetActive(false); // the tube pulled back
+            }
+            var near = new System.Collections.Generic.HashSet<string> { "H5" };
+            if (room.neighbours != null) near.UnionWith(room.neighbours);
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                if (lr != null && !near.Contains(lr.id)) l.enabled = false;
+            }
+            Physics.SyncTransforms();
+            int n = 0;
+            FixedCamera best = null;
+            float bestDot = -2f;
+            foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.name))
+            {
+                Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView);
+                n++;
+                Vector3 to = (soft.herSpot.position + Vector3.up - fc.transform.position).normalized;
+                float dot = Vector3.Dot(fc.transform.forward, to);
+                if (dot > bestDot) { bestDot = dot; best = fc; }
+            }
+            Vector3 back = soft.herSpot.position - soft.herSpot.forward * 2.6f + Vector3.up * 1.1f;
+            Shot(Path.Combine(dir, "s9_behind_her.png"), back, Quaternion.LookRotation(soft.herSpot.position + soft.herSpot.forward * 2f + Vector3.up * 0.4f - back), 55f);
+            Transform sign = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Sign_Gap");
+            if (sign != null)
+            {
+                Vector3 eye = sign.position + Vector3.up * 1.6f + Vector3.right * 0.9f;
+                Shot(Path.Combine(dir, "floor_sign.png"), eye, Quaternion.LookRotation(sign.position - eye), 50f);
+                n++;
+            }
+            if (best != null)
+            {
+                GameObject card = GlorifiedBody.UI.SoftlockHintCard.Preview(GlorifiedBody.Interaction.HoldSoftlock.Lesson);
+                Shot(Path.Combine(dir, best.name + "_card.png"), best.transform.position, best.transform.rotation, best.fieldOfView, 1280, 720, card.GetComponent<Canvas>());
+                Object.DestroyImmediate(card);
+                n++;
+            }
+            Debug.Log($"[Act1Stills] the softlock restore: {n + 1} stills in {dir}; her spot {soft.herSpot.position}, the gurney spot {soft.gurneySpot.position}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)
@@ -142,7 +203,7 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] {id}: {n} stills in {dir}");
         }
 
-        private static void Shot(string file, Vector3 at, Quaternion rot, float fov, int w = 1280, int h = 720)
+        private static void Shot(string file, Vector3 at, Quaternion rot, float fov, int w = 1280, int h = 720, Canvas overlay = null)
         {
             var go = new GameObject("[Still]");
             Camera cam = go.AddComponent<Camera>();
@@ -151,6 +212,14 @@ namespace GlorifiedBody.Editor.Act1
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
+            if (overlay != null)
+            {
+                // A screen-space card drawn by this camera (an overlay canvas does not reach a render texture).
+                overlay.renderMode = RenderMode.ScreenSpaceCamera;
+                overlay.worldCamera = cam;
+                overlay.planeDistance = cam.nearClipPlane + 0.05f;
+                Canvas.ForceUpdateCanvases();
+            }
             cam.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);

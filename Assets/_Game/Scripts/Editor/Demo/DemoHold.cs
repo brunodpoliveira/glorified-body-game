@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using GlorifiedBody.Combat;
@@ -426,26 +427,75 @@ namespace GlorifiedBody.Editor.Demo
         /// in the theater, she can throw it at the booth's glass door with mk_orzabal (a lock target, a prop that never breaks),
         /// and she rides it out to the gap (Rideable).
         /// </summary>
-        /// <summary>The softlock's cutscene, a PLACEHOLDER card until the writer makes it (Bruno, 2026-11-16).</summary>
-        private static GlorifiedBody.Story.CutsceneAsset GurneyLostCutscene()
+        public const string SoftlockCutscenePath = ScriptTestSetup.CutscenesFolder + "/cutscene_02c_the_softlock.asset";
+        public const string SoftlockLines = "cutscenes/02c_the_softlock.md";
+
+        /// <summary>
+        /// Cutscene 02c, the softlock (game/cutscenes/02c_the_softlock.md; the story CANON, round 297; the rewind CANON, round 307,
+        /// option C). The first pass of the script: a dark card for each still S1 to S8 with its stage direction as the text, the
+        /// alarm as the only sound, the night nurse's line (round 298, take 8) as a subtitle. Then the rewind: the stills run back fast,
+        /// S8 to S1, a fraction of a second each, and it stops hard on the airlock: S9 is the room itself, she and the gurney at the
+        /// edge of the gap (HoldSoftlock restores them while the cards hide the room). PLACEHOLDER until the stills exist (Nano Banana
+        /// Pro). PROPOSED: the halon horn stands in for the alarm of the Hold, the gas hiss under S4; the backwards alarm of the
+        /// rewind waits for its sound. The asset keeps the file id of the old card cutscene_hold_gurney_lost (round 296).
+        /// </summary>
+        private static GlorifiedBody.Story.CutsceneAsset SoftlockCutscene()
         {
             System.IO.Directory.CreateDirectory(ScriptTestSetup.CutscenesFolder);
-            string path = ScriptTestSetup.CutscenesFolder + "/cutscene_hold_gurney_lost.asset";
-            var asset = AssetDatabase.LoadAssetAtPath<GlorifiedBody.Story.CutsceneAsset>(path);
+            var asset = AssetDatabase.LoadAssetAtPath<GlorifiedBody.Story.CutsceneAsset>(SoftlockCutscenePath);
             if (asset == null)
             {
                 asset = ScriptableObject.CreateInstance<GlorifiedBody.Story.CutsceneAsset>();
-                AssetDatabase.CreateAsset(asset, path);
+                AssetDatabase.CreateAsset(asset, SoftlockCutscenePath);
             }
-            asset.cutsceneId = "hold_gurney_lost";
+            asset.name = System.IO.Path.GetFileNameWithoutExtension(SoftlockCutscenePath);
+            asset.cutsceneId = "02c_the_softlock";
             asset.music = null;
-            asset.shots = new[]
+            Texture2D card = AssetDatabase.LoadAssetAtPath<Texture2D>(DemoScripts.FmvCardPath) ?? TutorialSetup.EnsureScanImage();
+            AudioClip alarm = Resources.LoadAll<AudioClip>("Audio/Sfx/" + GlorifiedBody.Audio.Sfx.HalonHorn).FirstOrDefault();
+            AudioClip gas = Resources.LoadAll<AudioClip>("Audio/Sfx/" + GlorifiedBody.Audio.Sfx.GasHiss).FirstOrDefault();
+            List<(string id, string text)> stills = SoftlockStills();
+            List<(string speaker, string text)> spoken = DemoScripts.Lines(SoftlockLines);
+            var shots = new List<GlorifiedBody.Story.CutsceneAsset.Shot>();
+            GlorifiedBody.Story.CutsceneAsset.Shot Card(string who, string words, float secs, string line = "", AudioClip clip = null) =>
+                new GlorifiedBody.Story.CutsceneAsset.Shot
+                {
+                    still = card, seconds = secs, panFrom = new Vector3(0f, 0f, 1f), panTo = new Vector3(0f, 0f, 1f),
+                    speaker = who, lineId = line, text = words, sound = clip,
+                };
+            foreach ((string id, string text) in stills)
             {
-                new GlorifiedBody.Story.CutsceneAsset.Shot { still = TutorialSetup.EnsureScanImage(), seconds = 4f, lineId = "hold_gurney_lost_1",
-                    text = "PLACEHOLDER (the writer): the gurney falls into the dark under the tube. Later, it is back in the theater." },
-            };
+                if (id == "S9") continue; // S9 is the airlock itself, the way back to play
+                shots.Add(Card("PLACEHOLDER", text, Mathf.Clamp(1.0f + text.Length * 0.02f, 2f, 3f), "", id == "S1" ? alarm : id == "S4" ? gas : null));
+            }
+            int n = 0;
+            foreach ((string speaker, string text) in spoken) shots.Add(Card(speaker, text, 3.5f, $"cs02c_{n++:00}"));
+            // The rewind (round 307, option C): back fast, S8 to S1, then the hard stop on the airlock.
+            for (int i = stills.Count - 1; i >= 0; i--)
+                if (stills[i].id != "S9") shots.Add(Card("PLACEHOLDER", stills[i].id + " (the rewind)", 0.16f));
+            if (stills.Count == 0) Debug.LogWarning("[DemoHold] no stills in " + SoftlockLines + ": cutscene 02c has only its line");
+            asset.shots = shots.ToArray();
             EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[DemoHold] cutscene 02c: {stills.Count} stills in the script, {spoken.Count} spoken line(s), {shots.Count} shots, {shots.Sum(x => x.seconds):0.0} s");
             return asset;
+        }
+
+        /// <summary>The stage directions "(S1. ...)" of the script of 02c, in order.</summary>
+        private static List<(string id, string text)> SoftlockStills()
+        {
+            var stills = new List<(string, string)>();
+            string path = System.IO.Path.Combine(DemoScripts.WriterGame, SoftlockLines);
+            if (!System.IO.File.Exists(path)) return stills;
+            bool inScript = false;
+            foreach (string raw in System.IO.File.ReadAllLines(path))
+            {
+                if (raw.StartsWith("## ")) { inScript = raw.StartsWith("## The script"); continue; }
+                if (!inScript) continue;
+                var m = System.Text.RegularExpressions.Regex.Match(raw.Trim(), @"^\((S\d+)\.\s*(.+)\)$");
+                if (m.Success) stills.Add((m.Groups[1].Value, m.Groups[1].Value + ". " + m.Groups[2].Value.Trim()));
+            }
+            return stills;
         }
 
         private static void Gurney(DemoRoom r, Vector3 at, float yaw)
@@ -494,16 +544,21 @@ namespace GlorifiedBody.Editor.Demo
             so.FindProperty("heavy").boolValue = false;
             so.FindProperty("unbreakable").boolValue = true; // steel: a throw does not break it
             so.ApplyModifiedPropertiesWithoutUndo();
-            // Lost in the gap before EXTEND, with her still on the Hold's side: the softlock (Bruno, 2026-11-16). No death: a cutscene,
-            // then the gurney is back here and she stands in the airlock (his pick: "the gurney comes back").
+            // Lost in the gap before EXTEND, with her still on the Hold's side: the softlock (Bruno, 2026-11-16). No death. Since round 303
+            // (DEMO_PLAN §10.6 item 2): cutscene 02c, the rewind, she and the gurney back in the airlock H5 (HoldSoftlock; its spots,
+            // the glass door and the spare capsule: Wire). Too little MK for the ride in H5 starts it too (round 313).
             LostProp lost = gurney.AddComponent<LostProp>();
             lost.unlessFlag = TubeOut;
             lost.strandedIn = "H1,H2,H2b,H3,H3b,H4,H5,HT";
-            lost.cutscene = GurneyLostCutscene();
-            GameObject spot = MenuLoopSetup.EnsureChild(r.Story, "Gurney_Lost_Spot");
-            spot.transform.SetPositionAndRotation(new Vector3(6.5f, 0f, DoorZ), Quaternion.Euler(0f, 270f, 0f)); // the airlock, facing the glass door
-            lost.herSpot = spot.transform;
+            lost.cutscene = SoftlockCutscene();
             EditorUtility.SetDirty(lost);
+            HoldSoftlock softlock = gurney.AddComponent<HoldSoftlock>();
+            softlock.cutscene = lost.cutscene;
+            softlock.room = "H5";
+            softlock.openFlag = AirlockOpen;
+            softlock.unlessFlag = TubeOut;
+            softlock.rideMk = ride.cost; // round 313: the cost of the ride
+            EditorUtility.SetDirty(softlock);
 
         }
 
@@ -521,6 +576,43 @@ namespace GlorifiedBody.Editor.Demo
 
         // ── H5, the airlock ───────────────────────────────────────────
 
+        public const string SoftlockHerSpot = "Softlock_Her_Spot", SoftlockGurneySpot = "Softlock_Gurney_Spot", SoftlockCheckpoint = "Checkpoint_H5_Airlock";
+        public const string SpareCapsule = "Capsule_H5_Orzabal";
+
+        /// <summary>The floor sign at the gap, its two lines (DEMO_PLAN §7, CANON round 314).</summary>
+        public static string[] GapSignWords() =>
+            DemoPlan.Sign("H5, on the floor", "CAUTION: 100ft DROP\nPLEASE WAIT UNTIL TUNNEL IS FULLY EXTENDED AND LOCKED BEFORE PROCEEDING").Split('\n');
+
+        /// <summary>The small second line of a sign (RoomKit.Sign makes one line): the big words go to the upper part, these under them.</summary>
+        private static void SmallLine(GameObject sign, string words)
+        {
+            if (string.IsNullOrEmpty(words)) return;
+            Transform canvas = sign.transform.Find("Words");
+            UnityEngine.UI.Text big = canvas != null ? canvas.GetComponentInChildren<UnityEngine.UI.Text>() : null;
+            if (big == null) return;
+            RectTransform bigRect = big.rectTransform;
+            bigRect.anchorMin = new Vector2(0f, 0.38f);
+            bigRect.anchorMax = Vector2.one;
+            var obj = new GameObject("Text_Small", typeof(RectTransform));
+            obj.transform.SetParent(canvas, false);
+            RectTransform rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.08f, 0f);
+            rect.anchorMax = new Vector2(0.92f, 0.4f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var small = obj.AddComponent<UnityEngine.UI.Text>();
+            small.font = big.font;
+            small.fontStyle = FontStyle.Bold;
+            small.color = big.color;
+            small.alignment = TextAnchor.MiddleCenter;
+            small.text = words;
+            small.horizontalOverflow = HorizontalWrapMode.Wrap;
+            small.verticalOverflow = VerticalWrapMode.Truncate;
+            small.resizeTextForBestFit = true;
+            small.resizeTextMinSize = 8;
+            small.resizeTextMaxSize = 20;
+            small.fontSize = 20;
+        }
+
         /// <summary>
         /// The airlock (beats 5 and 5c): the outer door opens on the gap (the gurney comes from the theater since 2026-11-15);
         /// the red lamps of the lockdown; a spare ORZABAL capsule (PROPOSED: so the ride cannot be lost to a spent bar);
@@ -530,11 +622,29 @@ namespace GlorifiedBody.Editor.Demo
         private static void H5(DemoRoom r)
         {
             // The edge of the gap (Bruno, 2026-11-15: the camera close to the gap, "to signal really clearly"): a warning on the
-            // floor at the doorway, and a camera high over the edge that looks down into the dark. The words are a PLACEHOLDER.
+            // floor at the doorway, and a camera high over the edge that looks down into the dark. The floor sign (CANON, round 314; the
+            // look: reference/act1_raven/hold_floor_sign_100ft_drop.png): the big line, and under it the small one. The "100ft" is not
+            // literal: the gap stays 12 m (round 316).
             GameObject warning = r.Box(r.Props, "Gap_Warning", new Vector3(TubeX1 + 0.45f, 0.012f, DoorZ), new Vector3(0.7f, 0.01f, TubeWidth - 0.2f), DemoRoom.Colour("warning_yellow", new Color(0.9f, 0.75f, 0.1f)));
             NoCollider(warning);
-            GameObject sign = r.Sign("Sign_Gap", "CAUTION: DROP. WAIT FOR THE TUBE.", new Vector3(TubeX1 + 0.45f, 0.03f, DoorZ), Vector3.back, new Vector2(2.0f, 0.5f), 40);
+            string[] gapWords = GapSignWords();
+            GameObject sign = r.Sign("Sign_Gap", gapWords[0], new Vector3(TubeX1 + 0.45f, 0.03f, DoorZ), Vector3.back, new Vector2(2.0f, 0.62f), 44);
+            SmallLine(sign, gapWords.Length > 1 ? gapWords[1] : "");
             sign.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.left); // flat on the floor, the words read from the airlock
+            // The softlock restore (DEMO_PLAN §10.6 item 2; Wire gives the spots to the gurney's HoldSoftlock): she stands in the airlock
+            // facing the glass door, the gurney beside her at the edge of the gap (cutscene 02c, S9). PROPOSED places.
+            GameObject herSpot = MenuLoopSetup.EnsureChild(r.Story, SoftlockHerSpot);
+            herSpot.transform.SetPositionAndRotation(new Vector3(5.9f, 0f, 35.15f), Quaternion.Euler(0f, 270f, 0f));
+            GameObject gurneySpot = MenuLoopSetup.EnsureChild(r.Story, SoftlockGurneySpot);
+            gurneySpot.transform.SetPositionAndRotation(new Vector3(5.85f, 0f, 36.45f), Quaternion.Euler(0f, 90f, 0f));
+            // The softlock checkpoint (CANON, round 307: in H5; PROPOSED: it saves when the card opens the glass door). A checkpoint box
+            // over the floor at the door, shown by the door's flag: she stands in it as the door opens, so it saves at once. It writes
+            // only the checkpoint slot (round 317, SaveSystem.SaveCheckpoint). A load starts her at her restore spot.
+            GameObject atDoor = MenuLoopSetup.EnsureChild(r.Story, "Gate_Checkpoint_Airlock");
+            FlagGate doorGate = MenuLoopSetup.EnsureComponent<FlagGate>(atDoor);
+            doorGate.flag = AirlockOpen;
+            doorGate.showWhenRaised = true;
+            SaveAssets.Checkpoint(SoftlockCheckpoint, herSpot.transform.position, 270f, new Vector3(3.6f, 2.5f, 4.8f)).transform.SetParent(atDoor.transform, true);
             // The crossing in three shots (Bruno, 2026-11-16, after a film he showed: "after it being unlocked there's an extreme closeup
             // of the 'careful with drop' notice. this will be both dramatic and help the player align the gurney with her feet before she
             // steps on it; then a side angle and front-facing towards the destination. side angle needed to avoid violating 180 rule").
@@ -564,7 +674,7 @@ namespace GlorifiedBody.Editor.Demo
                 DemoPlan.ScanCard("C11", "PLACEHOLDER (C11): a gloved hand in a light blue cuff clips a white card to a lanyard. Behind it, out of focus, the glass of the box and the steel of a treatment bench."),
                 CardScanned);
 
-            r.Capsule("Capsule_H5_Orzabal", DrugType.NalconLift, new Vector3(8.4f, 0.15f, 37.4f));
+            r.Capsule(SpareCapsule, DrugType.NalconLift, new Vector3(8.4f, 0.15f, 37.4f));
             GameObject red = MenuLoopSetup.EnsureChild(r.Story, "Gate_Lockdown");
             FlagGate gate = MenuLoopSetup.EnsureComponent<FlagGate>(red);
             gate.flag = Lockdown;
@@ -728,21 +838,21 @@ namespace GlorifiedBody.Editor.Demo
                 door.openFlag = flag;
                 EditorUtility.SetDirty(door);
             }
-            // Round 297 (CANON): after the softlock the guards drag her back to the frame of H1 (it was the airlock); the gurney goes back
-            // to the Theater (its own start). PROPOSED by the writer: strapped in a hurry, a few presses free her (LostProp.restrapIn).
-            if (rooms.TryGetValue("H1", out DemoRoom h1r))
-            {
-                UprightRestraint frameR = h1r.Props.GetComponentInChildren<UprightRestraint>(true);
-                foreach (DemoRoom roomR in rooms.Values) foreach (LostProp lostR in roomR.Root.GetComponentsInChildren<LostProp>(true))
+            // The softlock restore (rounds 303, 307 and 314; DEMO_PLAN §10.6 item 2): not the frame of H1 (round 297) any more, but the
+            // airlock H5: she at her spot, the gurney by her at the edge of the gap, the glass door kept open, the spare capsule counted.
+            if (rooms.TryGetValue("H5", out DemoRoom h5r))
+                foreach (DemoRoom roomR in rooms.Values) foreach (HoldSoftlock softR in roomR.Root.GetComponentsInChildren<HoldSoftlock>(true))
                 {
-                    if (frameR == null || frameR.point == null) break;
-                    GameObject spotR = MenuLoopSetup.EnsureChild(h1r.Story, "Softlock_Frame_Spot");
-                    spotR.transform.SetPositionAndRotation(new Vector3(frameR.point.position.x + 0.05f, 0f, frameR.point.position.z), Quaternion.Euler(0f, 270f, 0f));
-                    lostR.herSpot = spotR.transform;
-                    lostR.restrapIn = frameR;
-                    EditorUtility.SetDirty(lostR);
+                    softR.herSpot = h5r.Story.transform.Find(SoftlockHerSpot);
+                    softR.gurneySpot = h5r.Story.transform.Find(SoftlockGurneySpot);
+                    softR.door = h5r.Root.GetComponentsInChildren<LockedDoor>(true).FirstOrDefault(d => d.openedFlag == AirlockOpen);
+                    softR.spareCapsule = h5r.Root.GetComponentsInChildren<ItemPickup>(true).FirstOrDefault(p => p.name == SpareCapsule);
+                    LostProp lostR = softR.GetComponent<LostProp>();
+                    if (lostR != null) { lostR.herSpot = softR.herSpot; EditorUtility.SetDirty(lostR); }
+                    EditorUtility.SetDirty(softR);
+                    if (softR.herSpot == null || softR.gurneySpot == null || softR.door == null || softR.spareCapsule == null)
+                        Debug.LogWarning($"[DemoHold] the softlock of {softR.name} misses a part: her spot {softR.herSpot != null}, the gurney spot {softR.gurneySpot != null}, the door {softR.door != null}, the capsule {softR.spareCapsule != null}");
                 }
-            }
             GameObject scientist = rooms["H2"].Figures.transform.Find("Group_Scientist").gameObject;
             GameObject guards = rooms["H3"].Figures.transform.Find("Group_Guards").gameObject;
             GameObject first = guards.transform.GetChild(0).gameObject;

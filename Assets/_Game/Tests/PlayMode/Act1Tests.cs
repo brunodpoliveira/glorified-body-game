@@ -14,9 +14,11 @@ using GlorifiedBody.Cameras;
 using GlorifiedBody.Core;
 using GlorifiedBody.Enemy;
 using GlorifiedBody.Interaction;
+using GlorifiedBody.Player;
 using GlorifiedBody.Saving;
 using GlorifiedBody.Story;
 using GlorifiedBody.Systems;
+using GlorifiedBody.UI;
 
 namespace GlorifiedBody.Tests.PlayMode
 {
@@ -51,6 +53,8 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
             yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
+            GlorifiedBody.UI.SoftlockHintCard.Close();
+            HoldSoftlockTests.Pad.Stop();
             SaveSystem.Folder = null;
             yield return null;
         }
@@ -527,44 +531,106 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         /// <summary>
-        /// Round 297 (CANON): after the softlock (the gurney lost in the gap before EXTEND) the guards drag her back to the frame of H1;
-        /// PROPOSED by the writer: strapped in a hurry, a few presses free her. The gurney is back where it started (the Theater).
+        /// The softlock of the Hold (DEMO_PLAN §10.6 item 2; rounds 296, 297, 303, 307, 313, 314, 316 and 319): the gurney falls into the
+        /// gap before EXTEND. No death and no death screen: cutscene 02c, the rewind, and she is back in the airlock H5 (not in the
+        /// frame of H1, round 303) with the gurney by her at the edge of the gap, the glass door open, the world as it was at the fall
+        /// (the dead stay dead, the Theater stays solved, the voice and 02b do not play again), her mk_orzabal bar filled up to 40 MK
+        /// (a bar above it stays). The hint card shows after the first softlock only, and Interact closes it. HoldSoftlockTests has the
+        /// rest (the checkpoint, the low-MK lift, the Theater, the sign).
         /// </summary>
         [UnityTest]
-        public IEnumerator TheSoftlock_PutsHerBackInTheFrameOfH1_AFewPressesFreeHer()
+        public IEnumerator TheSoftlock_TheGurneyFallsIntoTheGap_02c_SheAndTheGurneyBackInTheAirlock_TheWorldKept_TheCardOnce()
         {
             yield return LoadWorld();
             yield return PastTheWake();
-            LostProp lost = UnityEngine.Object.FindFirstObjectByType<LostProp>();
-            Assert.IsNotNull(lost, "the gurney's softlock");
-            Assert.IsNotNull(lost.restrapIn, "the frame of H1");
-            UprightRestraint frame = lost.restrapIn;
-            Vector3 start = lost.transform.position;
+            HoldSoftlock softlock = HoldSoftlockTests.Gurney();
+            LostProp lost = softlock.GetComponent<LostProp>();
+            Assert.IsNotNull(lost, "the gurney's fall check");
+            yield return HoldSoftlockTests.Prepare(softlock);
+            HoldSoftlockTests.OpenTheDoor(softlock);
+            StoryFlags.Raise(HoldSoftlockTests.TheaterRelease); // the Theater solved before the fall
+            yield return new WaitForSeconds(0.3f);
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
-            GlorifiedBody.Rooms.Room h5 = GlorifiedBody.Rooms.Room.Of("H5");
-            lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(h5.Centre, 0f);
-            yield return new WaitForSeconds(0.3f);
-            Rigidbody body = lost.GetComponent<Rigidbody>();
-            Vector3 drop = lost.transform.position + Vector3.down * 6f;
-            if (body != null) { body.position = drop; body.linearVelocity = Vector3.zero; }
-            lost.transform.position = drop;
-            float t0 = Time.realtimeSinceStartup;
-            while (lost.Returns == 0 && Time.realtimeSinceStartup - t0 < 20f)
+            PsychicStats stats = lucy.GetComponent<PsychicStats>();
+            Health health = lucy.GetComponentInChildren<Health>();
+            int deadBefore = HoldSoftlockTests.DeadInH3();
+            int played = CutscenePlayer.Played, softlocks = HoldSoftlock.Softlocks, cards = SoftlockHintCard.Shown;
+            bool gameOver = false, died = false;
+            var cutscenes = new HashSet<string>();
+            IEnumerator Watch(Func<bool> until, float seconds)
             {
-                if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
-                yield return null;
+                float t0 = Time.realtimeSinceStartup;
+                while (!until() && Time.realtimeSinceStartup - t0 < seconds)
+                {
+                    gameOver |= GameManager.Instance.IsGameOver;
+                    died |= health.IsDead;
+                    if (CutscenePlayer.IsPlaying) cutscenes.Add(CutscenePlayer.Current);
+                    yield return null;
+                }
             }
-            yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual(1, lost.Returns, "the softlock played");
-            Assert.AreEqual("H1", GlorifiedBody.Rooms.RoomTracker.CurrentId, "she wakes in H1");
-            Assert.IsTrue(frame.Holding, "strapped in the frame");
-            Assert.Less(Vector3.Distance(lost.transform.position, start), 0.2f, "the gurney is back where it started");
-            Assert.AreEqual("H4", GlorifiedBody.Rooms.Room.At(lost.transform.position + Vector3.up * 0.1f).id, "the gurney is back in the Theater");
-            int presses = 0;
-            while (frame.Holding && presses < 20) { frame.Confirm(null); presses++; }
-            Debug.Log($"[Act1Tests] the softlock: {presses} presses free her");
-            Assert.IsFalse(frame.Holding, "the presses free her");
-            Assert.LessOrEqual(presses, 5, "a few presses (strapped in a hurry)");
+            IEnumerator Fall()
+            {
+                Rigidbody body = lost.GetComponent<Rigidbody>();
+                Vector3 drop = GlorifiedBody.Rooms.Room.Of("HT").Centre + Vector3.down * 6f;
+                if (body != null) { body.position = drop; body.linearVelocity = Vector3.zero; }
+                lost.transform.position = drop;
+                yield return Watch(() => CutscenePlayer.IsPlaying, 6f);
+                yield return Watch(() => CutscenePlayer.ShotIndex >= 1, 6f);
+                if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
+                yield return Watch(() => !CutscenePlayer.IsPlaying, 5f);
+                yield return Watch(() => SoftlockHintCard.IsShown || !softlock.Busy, 3f);
+            }
+
+            // The first fall, with 25 MK.
+            stats.DebugSetMk(PowerKind.Telekinesis, 25f);
+            yield return Fall();
+            bool card = SoftlockHintCard.IsShown;
+            string words = SoftlockHintCard.Text;
+            bool held = GameManager.Instance.IsReading && Time.timeScale == 0f;
+            GlorifiedBody.Rooms.Room h5 = GlorifiedBody.Rooms.Room.Of("H5");
+            float gapEdge = h5.transform.position.x + h5.rect.x; // the west wall of the airlock: the doorway onto the gap
+            float toHer = HoldSoftlockTests.Flat(lost.transform.position, lucy.transform.position), toEdge = lost.GetComponent<Collider>().bounds.min.x - gapEdge;
+            List<string> cuts = HoldSoftlockTests.Overlaps(lost.gameObject);
+            Debug.Log($"[Act1Tests] the softlock: cutscenes {string.Join(",", cutscenes)}, she is in {GlorifiedBody.Rooms.RoomTracker.CurrentId}, the gurney in {HoldSoftlockTests.RoomOf(lost.transform.position)} " +
+                      $"{toHer:0.00} m from her and {toEdge:0.00} m from the edge of the gap, it cuts [{string.Join(",", cuts)}], the door open {softlock.door.IsOpen}, the bar {stats.Mk(PowerKind.Telekinesis):0.0}, " +
+                      $"the dead of H3 {deadBefore} then {HoldSoftlockTests.DeadInH3()}, the card {card} (the world held {held}), game over {gameOver}, died {died}");
+            Assert.AreEqual(softlocks + 1, HoldSoftlock.Softlocks, "the softlock played");
+            Assert.AreEqual(HoldSoftlock.Cause.Fall, HoldSoftlock.LastCause);
+            Assert.AreEqual(1, lost.Returns, "the gurney came back");
+            CollectionAssert.AreEquivalent(new[] { "02c_the_softlock" }, cutscenes, "cutscene 02c, and no other (no 02b again)");
+            Assert.AreEqual(played + 1, CutscenePlayer.Played, "one cutscene");
+            Assert.IsFalse(gameOver, "no death screen");
+            Assert.IsFalse(died, "she does not die");
+            Assert.AreEqual("H5", GlorifiedBody.Rooms.RoomTracker.CurrentId, "she is back in the airlock (round 307), not in H1");
+            Assert.IsFalse(UnityEngine.Object.FindObjectsByType<UprightRestraint>(FindObjectsSortMode.None).Any(r => r.Holding), "no frame holds her (round 303)");
+            Assert.AreEqual("H5", HoldSoftlockTests.RoomOf(lost.transform.position), "the gurney is in the airlock");
+            Assert.Less(toHer, 2.0f, "the gurney stands by her");
+            Assert.That(toEdge, Is.InRange(-0.05f, 1.5f), "at the edge of the gap");
+            Assert.IsEmpty(cuts, "the gurney stands free on the tile");
+            Assert.IsTrue(softlock.door.IsOpen && StoryFlags.Has(HoldSoftlockTests.AirlockOpen), "the glass door stays open");
+            Assert.AreEqual(40f, stats.Mk(PowerKind.Telekinesis), 0.01f, "round 313: the bar filled up to 40 MK");
+            Assert.AreEqual(deadBefore, HoldSoftlockTests.DeadInH3(), "round 314: the dead stay dead");
+            Assert.Greater(deadBefore, 0, "the guards of H3 were dead before the fall");
+            Assert.IsTrue(StoryFlags.Has(HoldSoftlockTests.TheaterRelease) && StoryFlags.Has(HoldSoftlockTests.VoiceHeard), "the Theater stays solved, the voice stays heard");
+            Assert.IsTrue(card, "the first softlock shows the hint card");
+            Assert.AreEqual(HoldSoftlockTests.Card, words, "round 319: the words of the card");
+            Assert.IsTrue(held, "the world waits under the card");
+            yield return HoldSoftlockTests.CloseTheCard();
+            Assert.IsFalse(SoftlockHintCard.IsShown, "Interact closes it");
+            Assert.IsTrue(GameManager.Instance.IsPlaying, "play goes on");
+
+            // The second fall, with 70 MK: no card, and the bar stays as it is.
+            stats.DebugSetMk(PowerKind.Telekinesis, 70f);
+            yield return Fall();
+            yield return Watch(() => !softlock.Busy, 3f);
+            Debug.Log($"[Act1Tests] the second softlock: the card {SoftlockHintCard.IsShown} ({SoftlockHintCard.Shown - cards} shown in all), the bar {stats.Mk(PowerKind.Telekinesis):0.0}, she is in {GlorifiedBody.Rooms.RoomTracker.CurrentId}, game over {gameOver}");
+            Assert.AreEqual(softlocks + 2, HoldSoftlock.Softlocks, "the second softlock played");
+            Assert.AreEqual(2, lost.Returns);
+            Assert.AreEqual(cards + 1, SoftlockHintCard.Shown, "later softlocks show no text");
+            Assert.IsFalse(SoftlockHintCard.IsShown);
+            Assert.AreEqual(70f, stats.Mk(PowerKind.Telekinesis), 0.01f, "a bar above 40 MK stays as it is");
+            Assert.AreEqual("H5", GlorifiedBody.Rooms.RoomTracker.CurrentId);
+            Assert.IsFalse(gameOver || died, "no death screen, no death");
         }
 
         /// <summary>Logs what a body touches (the diagnosis of the copy that slid off its cart).</summary>

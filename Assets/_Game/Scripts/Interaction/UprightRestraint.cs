@@ -28,7 +28,7 @@ namespace GlorifiedBody.Interaction
         public Vector3 cageFallen;
 
         public bool Holding { get; private set; }
-        /// <summary>The presses that free her this time: PressesNeeded at the wake, fewer after the softlock (Restrap).</summary>
+        /// <summary>The presses that free her this time: PressesNeeded at the wake.</summary>
         public int Needed { get; private set; } = PressesNeeded;
         public bool Broken { get; private set; }
         public int Presses { get; private set; }
@@ -82,23 +82,6 @@ namespace GlorifiedBody.Interaction
             StoryFlags.Raise(freeFlag);
             if (!string.IsNullOrEmpty(lockdownFlag)) StoryFlags.Raise(lockdownFlag);
             RunTelemetry.Event("restraint_broken", name);
-        }
-
-        /// <summary>
-        /// The softlock of the Hold (round 297, CANON: the guards drag her back to the frame of H1; PROPOSED by the writer: strapped in a
-        /// hurry, no drain line, no cage, a few presses free her). Her bars, kills and items stay: the drain line is not on.
-        /// </summary>
-        public void Restrap(GameObject her, int presses)
-        {
-            if (her == null || Holding) return;
-            tank = her.GetComponent<TankController>();
-            tank?.LockMovement(true);
-            foreach (GameObject strap in straps) if (strap != null) strap.SetActive(true);
-            Broken = false;
-            Holding = true;
-            Presses = 0;
-            Needed = Mathf.Max(1, presses);
-            RunTelemetry.Event("restraint_restrap", name);
         }
 
         /// <summary>Tests and bots: every restraint that holds her lets go, as after the last press.</summary>

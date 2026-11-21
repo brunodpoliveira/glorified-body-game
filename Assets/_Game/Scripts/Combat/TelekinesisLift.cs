@@ -95,11 +95,21 @@ namespace GlorifiedBody.Combat
             bounciness = 0f,
         };
 
+        /// <summary>
+        /// Checks that can refuse a lift before it starts (the softlock of the Hold, Interaction.HoldSoftlock: the gurney does not
+        /// rise in the airlock with too little MK). Each gets the thing and the one who lifts; true keeps the thing on the floor,
+        /// and Apply returns null. The owner of a check gives back what the lift cost.
+        /// </summary>
+        public static readonly System.Collections.Generic.List<System.Func<GameObject, GameObject, bool>> Refusals =
+            new System.Collections.Generic.List<System.Func<GameObject, GameObject, bool>>();
+
         public static TelekinesisLift Apply(GameObject victim, GameObject attacker, float liftHeight, float liftSeconds, float holdSeconds, float slamDamage)
         {
             if (victim == null) return null;
             TelekinesisLift lift = victim.GetComponent<TelekinesisLift>();
             if (lift != null && lift.IsLifted) return lift;
+            for (int i = Refusals.Count - 1; i >= 0; i--)
+                if (Refusals[i] != null && Refusals[i](victim, attacker)) return null;
             if (lift == null) lift = victim.AddComponent<TelekinesisLift>();
             lift.attacker = attacker;
             lift.slamDamage = slamDamage;

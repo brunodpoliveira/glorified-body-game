@@ -1,0 +1,178 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b009882ac86ab7df88ae9f6a98ca8d5, type: 3}
+  m_Name: cutscene_02c_the_softlock
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Story.CutsceneAsset
+  cutsceneId: 02c_the_softlock
+  shots:
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 8300000, guid: db76ae7b8b40931f99ba4720deea7a25, type: 3}
+    seconds: 3
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S1. The black hall. An alarm starts, loud, in long pulses. A red light
+      turns over the collar of the tube. The tube is pulled back.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S2. The long control window of the gallery. A scientist in the light blue
+      suit stands at the console and looks down at the box.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 2.52
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S3. His glove lifts the cover of a button and presses it. The alarm goes
+      on.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 8300000, guid: 738774cc6e5315acc850bb3d9215a2a7, type: 3}
+    seconds: 2.34
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S4. The vents in the ceiling of the airlock. A pale gas comes down.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: 'S5. Through the clear wall, far: the gas fills the airlock. She goes down
+      to her knees, then to the tile. She does not move.'
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S6. The landing. Guards in respirators. One presses EXTEND. The tube runs
+      out over the dark to the box.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S7. The airlock, in the last of the gas. Two guards take her by the arms
+      and drag her back through the box.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S8. The cell. Gloved hands pull the straps of the restraint frame tight.
+      A nurse stands in the doorway and looks out at the empty gap.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3.5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: NURSE
+    lineId: cs02c_00
+    text: Hold her still. Somebody worked their last night tonight.
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S8 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S7 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S6 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S5 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S4 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S3 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S2 (the rewind)
+  - still: {fileID: 2800000, guid: ac9c33c1e928167c79fe8e580e38f6ef, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 0.16
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0, y: 0, z: 1}
+    speaker: PLACEHOLDER
+    lineId: 
+    text: S1 (the rewind)
+  music: {fileID: 0}
+  doneFlag: 
