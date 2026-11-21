@@ -154,6 +154,19 @@ run_batch() {  # run_batch <extra unity run args...>  (after -- go editor args)
   return $rc
 }
 
+# Each batch Unity runs in its own systemd scope with a memory limit. The player build got this on 2026-10-31. On
+# 2026-11-20, Act1Tests on the whole level twice ran inside the Claude app's scope, and systemd-oomd killed that scope
+# (6.6 GB peak): the Claude app, its agents and the test went down together. In its own scope, an overrun stops
+# Unity only. The warm-editor modes (w*) talk to an open editor and need no scope. GB_BATCH_MEM sets the limit.
+case "$mode" in
+  compile|exec|build|cmdb|test|sanity|shots|play|record|import)
+    if [ -z "${GB_IN_SCOPE:-}" ] && command -v systemd-run >/dev/null 2>&1; then
+      mem="${GB_BATCH_MEM:-9G}"; [ "$mode" = build ] && mem="${GB_BUILD_MEM:-$mem}"
+      exec systemd-run --user --scope --quiet --unit="gb-$mode-$$" -p MemoryMax="$mem" -p MemorySwapMax=2G \
+        env GB_IN_SCOPE=1 "$0" "$mode" "$@"
+    fi ;;
+esac
+
 case "$mode" in
   compile)
     new_run compile
@@ -167,13 +180,8 @@ case "$mode" in
   build)
     # The player build (2026-10-31): release or dev, linux, windows or web. The shader compile of a first build takes over
     # half an hour, so this mode waits up to GB_BUILD_TIMEOUT (2 h) instead of the 30 min of a batch run.
-    # Its own systemd scope with a memory limit (2026-10-31): the web build's IL2CPP step used 4.7 GB, the kernel killed
-    # it, and systemd's OOMPolicy=stop then stopped the whole unit it ran in: the Devin app and this session with it.
-    # In its own scope, an overrun stops the build only.
-    if [ -z "${GB_IN_SCOPE:-}" ] && command -v systemd-run >/dev/null 2>&1; then
-      exec systemd-run --user --scope --quiet --unit="gb-build-$$" -p MemoryMax="${GB_BUILD_MEM:-9G}" -p MemorySwapMax=2G \
-        env GB_IN_SCOPE=1 "$0" build "$@"
-    fi
+    # Its own systemd scope with a memory limit (2026-10-31, now for every batch mode, see above): the web build's IL2CPP
+    # step used 4.7 GB, the kernel killed it, and systemd's OOMPolicy=stop then stopped the whole unit it ran in.
     kind="${1:-release}"; target="${2:-linux}"
     case "$kind" in release) method=GlorifiedBody.Editor.PlayerBuild.Release ;; dev) method=GlorifiedBody.Editor.PlayerBuild.Dev ;; *) echo "build release|dev [linux|windows|web]"; exit 2 ;; esac
     new_run build "$kind" "$target"
