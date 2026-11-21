@@ -515,6 +515,7 @@ namespace GlorifiedBody.UI
             {
                 case "too_heavy": return "TOO HEAVY";
                 case "no_nalcon": return "NOT ENOUGH MK";
+                case "lift_refused": return "NOT ENOUGH MK"; // a TelekinesisLift.Refusals check (the low-MK lift of the Hold)
                 case "cancel": return "CANCELLED";
                 case "dom_boss": return "IT RESISTS";
                 case "dom_not_hurt": return "NOT WEAK ENOUGH";

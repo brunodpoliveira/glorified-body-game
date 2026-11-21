@@ -58,7 +58,7 @@ namespace GlorifiedBody.Player
         public TelekinesisLift HeldLift => activeLift != null && activeLift.CanLaunch ? activeLift : null;
         private string lastResult = "";
         private const float TooHeavyLineGap = 5f; // s between the armour's "too heavy" lines, PROPOSED
-        /// <summary>The last result: "fired", "slam", "launch:...", "catch...", "drug:...", "too_heavy", "no_nalcon"...</summary>
+        /// <summary>The last result: "fired", "slam", "launch:...", "catch...", "drug:...", "too_heavy", "no_nalcon", "lift_refused"...</summary>
         public string LastResult
         {
             get => lastResult;
@@ -542,7 +542,12 @@ namespace GlorifiedBody.Player
             }
             EnsurePropBody(prop.gameObject);
             activeLift = TelekinesisLift.Apply(prop.gameObject, gameObject, CarryHeight, CarryRise, 0f, power.baseDamage * DamageScale);
-            if (activeLift == null) return false;
+            if (activeLift == null)
+            {
+                Result("lift_refused", 0f); // a TelekinesisLift.Refusals check kept it down: the HUD says why
+                defendAfterCancel = true;
+                return true;
+            }
             activeLift.StaysWhenSheTurns = true;
             carrying = true;
             if (tank != null) tank.LockMovement(true);
@@ -713,6 +718,7 @@ namespace GlorifiedBody.Player
             float scale = DamageScale; // the boost is read before the cost lowers the bar
             if (!stats.TrySpendMk(power.kind, LiftCost)) return Result("no_nalcon", 0f);
             FireAt(power, 1f, target, scale);
+            if (activeLift == null) return false; // refused (lift_refused)
             if (HeldLift != null)
             {
                 HeldLift.StaysWhenSheTurns = true;
@@ -902,6 +908,12 @@ namespace GlorifiedBody.Player
                     }
                     if (target.IsProp) EnsurePropBody(victim);
                     activeLift = TelekinesisLift.Apply(health != null ? health.gameObject : victim, gameObject, power.liftHeight, power.liftSeconds, power.holdSeconds, damage);
+                    // A TelekinesisLift.Refusals check kept it down (the low-MK lift of the Hold): no lift sound, the HUD says why.
+                    if (activeLift == null)
+                    {
+                        Result("lift_refused", charge);
+                        return;
+                    }
                     break;
             }
 
