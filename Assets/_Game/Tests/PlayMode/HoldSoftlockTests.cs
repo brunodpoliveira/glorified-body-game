@@ -212,7 +212,9 @@ namespace GlorifiedBody.Tests.PlayMode
             GlorifiedBody.Rooms.Room h5 = GlorifiedBody.Rooms.Room.Of("H5"), ht = GlorifiedBody.Rooms.Room.Of("HT");
             Transform sign = h5.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Sign_Gap");
             Assert.IsNotNull(sign, "the floor sign at the gap");
-            List<string> words = sign.GetComponentsInChildren<UnityEngine.UI.Text>(true).Select(t => t.text).ToList();
+            // T59 (round 348): the floor sign is a decal with its words in the texture; SignWords holds them (an older scene: the legacy Text).
+            GlorifiedBody.Rooms.SignWords info = sign.GetComponent<GlorifiedBody.Rooms.SignWords>();
+            List<string> words = info != null ? info.Lines.ToList() : sign.GetComponentsInChildren<UnityEngine.UI.Text>(true).Select(t => t.text).ToList();
             float gap = ht.rect.z - ht.rect.x;
             Debug.Log($"[HoldSoftlockTests] the floor sign: {string.Join(" | ", words)}; the gap {gap:0.00} m");
             CollectionAssert.AreEquivalent(new[] { SignBig, SignSmall }, words, "round 314: the two lines of the sign, word for word");

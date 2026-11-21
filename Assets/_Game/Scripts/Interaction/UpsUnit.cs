@@ -16,6 +16,8 @@ namespace GlorifiedBody.Interaction
         public Renderer led;
         [Tooltip("The front display: the label, or the countdown of a fault.")]
         public UnityEngine.UI.Text display;
+        [Tooltip("The front display, the T59 TextMeshPro (an older scene has the legacy Text above).")]
+        public TMPro.TMP_Text displayText;
         [Tooltip("The pitch of its beep: each unit has its own.")]
         public float pitch = 1f;
 
@@ -25,7 +27,7 @@ namespace GlorifiedBody.Interaction
             Red = new Color(1f, 0.08f, 0.05f);
 
         /// <summary>The words on its display now (the tests).</summary>
-        public string DisplayShown => display != null ? display.text : "";
+        public string DisplayShown => displayText != null ? displayText.text : display != null ? display.text : "";
 
         /// <summary>The whole seconds to the restart after a fault, 0 when there is none.</summary>
         private int Countdown => bank != null && bank.Current == UpsBank.State.Alarm ? Mathf.Max(1, Mathf.CeilToInt(bank.SecondsLeft)) : 0;
@@ -69,7 +71,9 @@ namespace GlorifiedBody.Interaction
                 else if (!beeping && beep.isPlaying) beep.Stop();
             }
             int countdown = Countdown;
-            if (display != null) display.text = countdown > 0 ? "FAULT " + countdown : label;
+            string shown = countdown > 0 ? "FAULT " + countdown : label;
+            if (display != null) display.text = shown;
+            if (displayText != null) displayText.text = shown;
             if (led == null) return;
             block ??= new MaterialPropertyBlock();
             led.GetPropertyBlock(block);

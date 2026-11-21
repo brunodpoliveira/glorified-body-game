@@ -51,7 +51,7 @@ namespace GlorifiedBody.Editor.Act1
             normal.y = 0f; normal.Normalize();
             float across = Mathf.Max(b.size.x * Mathf.Abs(normal.z) + b.size.z * Mathf.Abs(normal.x), 0.2f);
             GameObject sign = Words(r, "Sign_Azoth_Nominal", DemoPlan.Sign("G9, one monitor in the wall", "BUILDING SYSTEMS: AZOTH. ALL NOMINAL."),
-                b.center + normal * 0.012f, normal, new Vector2(across * 0.9f, b.size.y * 0.5f), 14);
+                b.center + normal * 0.012f, normal, new Vector2(across * 0.96f, b.size.y * 0.9f), 14); // T59: the CRT plate covers the glass
             Transform label = sign.transform.Find("Label");
             if (label != null) label.GetComponent<Renderer>().enabled = false; // the screen is the plate
             return 1;

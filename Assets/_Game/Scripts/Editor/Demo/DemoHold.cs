@@ -587,30 +587,18 @@ namespace GlorifiedBody.Editor.Demo
         private static void SmallLine(GameObject sign, string words)
         {
             if (string.IsNullOrEmpty(words)) return;
-            Transform canvas = sign.transform.Find("Words");
-            UnityEngine.UI.Text big = canvas != null ? canvas.GetComponentInChildren<UnityEngine.UI.Text>() : null;
+            Transform w = sign.transform.Find("Words");
+            TMPro.TextMeshPro big = w != null ? w.GetComponent<TMPro.TextMeshPro>() : null;
             if (big == null) return;
-            RectTransform bigRect = big.rectTransform;
-            bigRect.anchorMin = new Vector2(0f, 0.38f);
-            bigRect.anchorMax = Vector2.one;
-            var obj = new GameObject("Text_Small", typeof(RectTransform));
-            obj.transform.SetParent(canvas, false);
-            RectTransform rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.08f, 0f);
-            rect.anchorMax = new Vector2(0.92f, 0.4f);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var small = obj.AddComponent<UnityEngine.UI.Text>();
-            small.font = big.font;
-            small.fontStyle = FontStyle.Bold;
-            small.color = big.color;
-            small.alignment = TextAnchor.MiddleCenter;
-            small.text = words;
-            small.horizontalOverflow = HorizontalWrapMode.Wrap;
-            small.verticalOverflow = VerticalWrapMode.Truncate;
-            small.resizeTextForBestFit = true;
-            small.resizeTextMinSize = 8;
-            small.resizeTextMaxSize = 20;
-            small.fontSize = 20;
+            Vector2 box = big.rectTransform.sizeDelta;
+            // The big line in the upper 62 %, the small one in the lower 40 %, 8 % in from each side (as the greybox canvas had it).
+            big.rectTransform.sizeDelta = new Vector2(box.x, box.y * 0.62f);
+            big.transform.localPosition += new Vector3(0f, box.y * 0.19f, 0f);
+            SignText.Fit(big, sign.GetComponent<GlorifiedBody.Rooms.SignWords>().codeFontSize / 400f);
+            TMPro.TextMeshPro small = SignText.Make(sign, "Words_Small", words, new Vector2(box.x * 0.84f, box.y * 0.4f), SignText.Face.RobotoCondensed, big.color, false, false, 20f / 400f);
+            small.transform.localPosition = big.transform.localPosition + new Vector3(0f, -box.y * 0.19f - box.y * 0.3f, 0f);
+            GlorifiedBody.Rooms.SignWords info = sign.GetComponent<GlorifiedBody.Rooms.SignWords>();
+            info.words = info.words + "\n" + words;
         }
 
         /// <summary>
@@ -668,6 +656,9 @@ namespace GlorifiedBody.Editor.Demo
             glassLeaf.gameObject.layer = 2;
             r.Sign("Sign_Card_Door", "SECURITY CARD REQUIRED.", // Bruno, 2026-11-16: "the airlock card is the security card" (the plan says AIRLOCK)
                  new Vector3(TubeX1 + 0.17f, 1.85f, TubeZ0 - 0.75f), Vector3.right, new Vector2(1.1f, 0.24f), 30);
+            // The other side of the outer door (DEMO_PLAN §7, "H5, by the outer door of the airlock"; built for T59, round 348: it had no code).
+            r.Sign("Sign_Tube_Warning", DemoPlan.Sign("H5, by the outer door of the airlock", "TUBE CONTROL IS ON THE LANDING. DO NOT ATTEMPT TO EXTEND FROM THIS SIDE."),
+                 new Vector3(TubeX1 + 0.17f, 1.85f, TubeZ1 + 0.72f), Vector3.right, new Vector2(1.0f, 0.42f), 30);
             GameObject reader = r.Box(r.Props, "Card_Reader_Airlock", new Vector3(TubeX1 + 0.17f, 1.2f, TubeZ0 - 0.75f), new Vector3(0.04f, 0.18f, 0.12f), DemoRoom.Colour("reader", Color.white));
             reader.isStatic = false;
             r.Scan("Scan_C11", reader.transform.position + Vector3.right * 0.05f, "c11_card_reader",

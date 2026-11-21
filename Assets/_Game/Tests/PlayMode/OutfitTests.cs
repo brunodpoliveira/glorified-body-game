@@ -74,8 +74,10 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TheLocker_PutsOnTheUniform_TheModelTheStatsAndTheHud()
         {
             Assert.AreEqual("outfit_test", GlorifiedBody.Audio.MusicDirector.Instance.RoomKey, "the room's music key (RoomMusic loads)");
-            UnityEngine.UI.Text sign = GameObject.Find("Sign_HardDays").GetComponentInChildren<UnityEngine.UI.Text>();
-            Assert.AreEqual("THANK YOU FOR THE HARD DAYS.", sign.text, "the wall sign of W6 (RoomKit.Sign)");
+            GameObject hardDays = GameObject.Find("Sign_HardDays");
+            TMPro.TMP_Text tmp = hardDays.GetComponentInChildren<TMPro.TMP_Text>(); // T59: TextMeshPro; an older scene: the legacy Text
+            string signText = tmp != null ? tmp.text : hardDays.GetComponentInChildren<UnityEngine.UI.Text>().text;
+            Assert.AreEqual("THANK YOU FOR THE HARD DAYS.", signText, "the wall sign of W6 (RoomKit.Sign)");
             Assert.AreEqual(OutfitChange.NudeId, stats.Outfit.outfitId, "she starts bare");
             Assert.AreEqual("lucy_bare", LucyModel.Current(lucy));
             Assert.AreEqual(4, lucy.GetComponent<ItemInventory>().Capacity);

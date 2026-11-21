@@ -163,7 +163,8 @@ namespace GlorifiedBody.Editor.Demo
             system.flames = flames;
             system.ash = ash;
             system.cage = contents;
-            system.panel = display.GetComponentInChildren<UnityEngine.UI.Text>(true);
+            system.panel = null;
+            system.panelText = display.GetComponentInChildren<TMPro.TMP_Text>(true); // T59: the words of a sign are TextMeshPro
             system.lockoutFlag = LockoutFlag;
             system.burnedFlag = BurnedFlag;
             foreach (FireDoor door in Object.FindObjectsByType<FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))

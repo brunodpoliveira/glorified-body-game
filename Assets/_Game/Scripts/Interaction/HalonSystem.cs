@@ -32,7 +32,10 @@ namespace GlorifiedBody.Interaction
         [Tooltip("The cage's contents: they show when the boxes are gone.")]
         public GameObject cage;
         public FireDoor door;
+        [Tooltip("The display of the panel (an older scene: a legacy Text).")]
         public UnityEngine.UI.Text panel;
+        [Tooltip("The display of the panel, the T59 TextMeshPro (it glows: a screen).")]
+        public TMPro.TMP_Text panelText;
         public string lockoutFlag = "halon_lockout";
         public string burnedFlag = "demo_g17_burned";
         public const string KillerId = "halon";
@@ -181,15 +184,20 @@ namespace GlorifiedBody.Interaction
             Show();
         }
 
+        /// <summary>The words on the panel's display now (the tests).</summary>
+        public string PanelShown => panelText != null ? panelText.text : panel != null ? panel.text : "";
+
         private void Show()
         {
-            if (panel == null) return;
-            panel.text = Current switch
+            if (panel == null && panelText == null) return;
+            string words = Current switch
             {
                 State.Horn => $"DISCHARGE IN {Mathf.CeilToInt(SecondsLeft)}",
                 State.Discharged => "DISCHARGED",
                 _ => Spent ? "EMPTY" : StoryFlags.Has(lockoutFlag) ? "LOCKED OUT" : "ARMED",
             };
+            if (panel != null) panel.text = words;
+            if (panelText != null) panelText.text = words;
         }
     }
 }

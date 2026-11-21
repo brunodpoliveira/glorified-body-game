@@ -193,7 +193,7 @@ namespace GlorifiedBody.Editor.Act1
                     tm.alignment = TextAlignment.Center;
                     tm.fontSize = 64;
                     tm.color = new Color(1f, 0.12f, 0.06f);
-                    tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    tm.font = SignText.LedFont(); // CANON (rounds 221 and 348): DSEG7 Classic, the official release v0.46 (SIL OFL 1.1)
                     if (tm.font != null) go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
                     float width = Mathf.Max(size.x * Mathf.Abs(front.z) + size.z * Mathf.Abs(front.x), 0.05f);
                     tm.characterSize = width / 5f / 6.4f; // five characters across the face (a TextMesh character is about 0.64 of fontSize/10 per unit)
@@ -206,32 +206,49 @@ namespace GlorifiedBody.Editor.Act1
 
         // ── The signs ────────────────────────────────────────────────
 
-        /// <summary>The plate of each sign (RoomKit.Sign: a Plate and its Words): the T54 plate fitted to it, the words on its face.</summary>
+        /// <summary>
+        /// The plate of each sign (RoomKit.Sign: a Plate and its Words): the T54 plate fitted to it, the words on its face. The T59 look
+        /// (Act1Signs.Finish, at the end of the build) puts the plate texture of the group on its face, or takes it away for a sign
+        /// with a texture of its own.
+        /// </summary>
         private static int Signs(DemoRoom r)
         {
             int n = 0;
             foreach (Transform sign in r.Root.GetComponentsInChildren<Transform>(true).Where(t => t.Find("Plate") != null && t.Find("Words") != null).ToList())
             {
-                Transform plate = sign.Find("Plate"), words = sign.Find("Words");
-                Vector2 size = new Vector2(plate.localScale.x, plate.localScale.y);
-                string thing = size.x / Mathf.Max(0.01f, size.y) >= 2.4f ? "sign_3x1" : "sign_2x1";
-                GameObject obj = Spawn(thing, sign, "Sign_Plate_Model");
-                if (obj == null) continue;
-                obj.transform.localPosition = Vector3.zero;
-                obj.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // its face (+Z) to the reader's side (the sign's -z)
-                obj.transform.localScale = Vector3.one;
-                // Fit the face to the greybox plate; the depth stays.
-                Bounds lb = LocalBounds(sign, obj);
-                obj.transform.localScale = new Vector3(size.x / Mathf.Max(0.01f, lb.size.x), size.y / Mathf.Max(0.01f, lb.size.y), 1f);
-                lb = LocalBounds(sign, obj);
-                obj.transform.localPosition += new Vector3(-lb.center.x, -lb.center.y, 0.02f - lb.max.z); // its back on the wall
-                lb = LocalBounds(sign, obj);
-                words.localPosition = new Vector3(words.localPosition.x, words.localPosition.y, lb.min.z - 0.003f); // the words on the new face
-                plate.GetComponent<Renderer>().enabled = false;
+                Transform plate = sign.Find("Plate");
+                if (PlateModel(sign, new Vector2(plate.localScale.x, plate.localScale.y)) == null) continue;
                 Rooms.Add(r.Spec.Id);
                 n++;
             }
             return n;
+        }
+
+        /// <summary>The T54 plate (sign_3x1 from a ratio of 2.4, else sign_2x1) fitted to a sign of this size; the greybox plate hidden.</summary>
+        public static Transform PlateModel(Transform sign, Vector2 size)
+        {
+            string thing = size.x / Mathf.Max(0.01f, size.y) >= 2.4f ? "sign_3x1" : "sign_2x1";
+            GameObject obj = Spawn(thing, sign, "Sign_Plate_Model");
+            if (obj == null) return null;
+            FitPlate(sign, obj, size);
+            Transform plate = sign.Find("Plate");
+            if (plate != null) plate.GetComponent<Renderer>().enabled = false;
+            return obj.transform;
+        }
+
+        /// <summary>Fit the face of the T54 plate to the size (its depth stays), its back on the wall, the words on the new face.</summary>
+        public static void FitPlate(Transform sign, GameObject obj, Vector2 size)
+        {
+            obj.transform.localPosition = Vector3.zero;
+            obj.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // its face (+Z) to the reader's side (the sign's -z)
+            obj.transform.localScale = Vector3.one;
+            Bounds lb = LocalBounds(sign, obj);
+            obj.transform.localScale = new Vector3(size.x / Mathf.Max(0.01f, lb.size.x), size.y / Mathf.Max(0.01f, lb.size.y), 1f);
+            lb = LocalBounds(sign, obj);
+            obj.transform.localPosition += new Vector3(-lb.center.x, -lb.center.y, 0.02f - lb.max.z); // its back on the wall
+            lb = LocalBounds(sign, obj);
+            Transform words = sign.Find("Words");
+            if (words != null) words.localPosition = new Vector3(words.localPosition.x, words.localPosition.y, lb.min.z - 0.003f); // the words on the new face
         }
 
         private static Bounds LocalBounds(Transform space, GameObject obj)

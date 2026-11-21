@@ -416,8 +416,9 @@ namespace GlorifiedBody.Editor.Act1
         {
             Transform oldSign = r.Props.transform.Find("Label_L6");
             if (oldSign == null) { log.Add("Label_L6: not in the room"); return; }
-            string words = oldSign.GetComponentInChildren<UnityEngine.UI.Text>(true)?.text ?? "";
-            int font = oldSign.GetComponentInChildren<UnityEngine.UI.Text>(true)?.fontSize ?? 26;
+            GlorifiedBody.Rooms.SignWords old = oldSign.GetComponent<GlorifiedBody.Rooms.SignWords>();
+            string words = old != null ? old.words : "";
+            int font = old != null && old.codeFontSize > 0 ? old.codeFontSize : 26;
             // The plate leans back: its face looks south and up.
             Vector3 facing = Quaternion.AngleAxis(-L6Tilt, Vector3.right) * Vector3.back;
             Vector3 at = corner + L6Plate + facing * 0.02f;

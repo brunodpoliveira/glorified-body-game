@@ -277,11 +277,14 @@ namespace GlorifiedBody.Editor.Act1
             foreach (string m in Act1Cameras.Moves) Debug.Log("[FrameMove] " + m);
             Debug.Log($"[FrameMove] {Act1Cameras.Moves.Count} camera moves by the frame passes");
             DemoRoom.FrameRule.Clear();
+            // T59 (rounds 344 to 348): the plate of each sign's group or its own texture, the lit words, the 14 px rule from the final cameras.
+            if (art) Act1Signs.Finish(world, Act1Art.ReportTag);
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
             EditorSceneManager.SaveScene(scene, scenePath);
             Resight(scenePath);
             if (art && !skipProbes) BakeProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
+            else if (art) ReuseProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
             MenuLoopSetup.CleanBuildSettings();
             if (whole) ExportLayout(layout, stretched, lower);
             AssetDatabase.SaveAssets();
@@ -397,6 +400,34 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {probeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
             if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
+        }
+
+        /// <summary>
+        /// The cubemaps of the last probe bake on the new build's probes (2026-11-21, T59): a build with no probe bake (BuildAll) left every
+        /// Custom probe with no cubemap, so glossy and metal surfaces reflected black until BakeAllProbes ran. A cubemap that exists is set
+        /// again; a room with none is logged. BakeAllProbes still renders them fresh.
+        /// </summary>
+        public static void ReuseProbes(string scenePath, string probeFolder)
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath);
+            int set = 0;
+            var missing = new List<string>();
+            foreach (ReflectionProbe probe in Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (probe.customBakedTexture != null) continue;
+                Room room = probe.GetComponentInParent<Room>(true);
+                string id = room != null ? room.id : probe.gameObject.name;
+                var tex = AssetDatabase.LoadAssetAtPath<Texture>($"{probeFolder}/RP_{id}.exr");
+                if (tex == null) { missing.Add(id); continue; }
+                probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+                probe.customBakedTexture = tex;
+                EditorUtility.SetDirty(probe);
+                set++;
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Act1World] reflection probes: {set} take the cubemap of the last bake in {probeFolder}" + (missing.Count > 0 ? $"; none for {string.Join(", ", missing)}" : "") +
+                      " (run BakeAllProbes for fresh ones)");
         }
 
         /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight).</summary>

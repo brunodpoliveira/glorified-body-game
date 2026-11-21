@@ -99,8 +99,10 @@ namespace GlorifiedBody.Editor
 
         /// <summary>
         /// A sign on a wall (2026-10-31; the demo plan §2.3: "in-world text, cheap, and it does a lot"): a thin dark plate
-        /// with the words on it, a world-space canvas with a legacy Text (no extra package), so the camera reads it from
-        /// its fixed place. The plate stands at the point, its face to the facing (the room side). Size in metres.
+        /// with the words on it, so the camera reads it from its fixed place. The plate stands at the point, its face to the facing
+        /// (the room side). Size in metres. T59 (rounds 344 to 348): the words are a lit TextMeshPro in Roboto Condensed (SignText), at
+        /// one size set here, the largest that fits under the old maximum (fontSize at 400 px a metre); no best fit in play. The words
+        /// are also on SignWords. The Act 1 build gives each sign the plate of its group (Act1Signs).
         /// </summary>
         public static GameObject Sign(GameObject parent, string name, string words, Vector3 point, Vector3 facing, Vector2 size, int fontSize = 64)
         {
@@ -116,35 +118,10 @@ namespace GlorifiedBody.Editor
             plate.transform.localPosition = new Vector3(0f, 0f, 0.01f);
             plate.transform.localScale = new Vector3(size.x, size.y, 0.02f);
             plate.GetComponent<Renderer>().sharedMaterial = ItemAssets.UnlitMaterial("sign_plate", new Color(0.06f, 0.06f, 0.07f));
-            var canvasObj = new GameObject("Words", typeof(RectTransform));
-            canvasObj.transform.SetParent(sign.transform, false);
-            Canvas canvas = canvasObj.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            RectTransform rect = canvasObj.GetComponent<RectTransform>();
-            const float pixelsPerMetre = 400f;
-            rect.sizeDelta = size * pixelsPerMetre * 0.9f;
-            rect.localScale = Vector3.one / pixelsPerMetre;
-            rect.localPosition = new Vector3(0f, 0f, -0.002f);
-            rect.localRotation = Quaternion.identity;
-            var textObj = new GameObject("Text", typeof(RectTransform));
-            textObj.transform.SetParent(canvasObj.transform, false);
-            RectTransform textRect = textObj.GetComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = textRect.offsetMax = Vector2.zero;
-            var text = textObj.AddComponent<UnityEngine.UI.Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.88f, 0.86f, 0.8f);
-            text.text = words;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            // Round 138: the plan's signs are longer (the ward's letter, the halon door): the words shrink to fit the plate.
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 8;
-            text.resizeTextMaxSize = fontSize;
+            SignText.Make(sign, "Words", words, size * 0.9f, SignText.Face.RobotoCondensed, new Color(0.88f, 0.86f, 0.8f), false, false, fontSize / 400f);
+            var info = sign.AddComponent<GlorifiedBody.Rooms.SignWords>();
+            info.words = words;
+            info.codeFontSize = fontSize;
             return sign;
         }
 

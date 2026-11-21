@@ -223,7 +223,7 @@ namespace GlorifiedBody.Tests.PlayMode
             HalonSystem halon = UnityEngine.Object.FindAnyObjectByType<HalonSystem>();
             Assert.AreEqual(HalonSystem.State.Idle, halon.Current);
             Assert.IsTrue(halon.wall.IsHeavy && !halon.wall.IsProp, "a heavy wall: no lift, and the lock takes it");
-            Assert.AreEqual("ARMED", halon.panel.text);
+            Assert.AreEqual("ARMED", halon.PanelShown);
             Assert.IsFalse(halon.cage.activeInHierarchy, "the cage hides behind the boxes");
             Assert.AreEqual(0, halon.door.GetComponentsInChildren<DoorLever>().Length, "no lever: the horn seals it");
 
@@ -278,7 +278,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(halon.HornOn, "the horn");
             Assert.AreEqual(FireDoor.State.Jammed, halon.door.Current, "the door seals");
             Assert.Greater(halon.SecondsLeft, 27f, "30 s");
-            StringAssert.StartsWith("DISCHARGE IN", halon.panel.text);
+            StringAssert.StartsWith("DISCHARGE IN", halon.PanelShown);
             HalonAbort abort = UnityEngine.Object.FindAnyObjectByType<HalonAbort>();
             Assert.AreEqual("halon_abort", abort.Confirm(GameObject.FindGameObjectWithTag("Player").GetComponent<Interactor>()));
             Assert.IsFalse(halon.HornOn, "ABORT stops it");

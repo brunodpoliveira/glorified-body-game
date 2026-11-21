@@ -182,7 +182,8 @@ namespace GlorifiedBody.Editor.Demo
             display.isStatic = false;
             UpsUnit unit = MenuLoopSetup.EnsureComponent<UpsUnit>(body);
             unit.label = label;
-            unit.display = display.GetComponentInChildren<UnityEngine.UI.Text>(true); // the front display: the label, or a fault's countdown
+            unit.display = null;
+            unit.displayText = display.GetComponentInChildren<TMPro.TMP_Text>(true); // the front display: the label, or a fault's countdown (T59: TextMeshPro)
             unit.led = led.GetComponent<Renderer>();
             unit.pitch = Pitches[System.Array.IndexOf(Labels, label)];
             GameObject point = MenuLoopSetup.EnsureChild(body, "Point");

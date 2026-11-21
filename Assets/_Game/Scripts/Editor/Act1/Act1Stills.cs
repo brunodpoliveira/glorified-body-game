@@ -245,6 +245,85 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] the lift car: {n} stills in {dir}");
         }
 
+        /// <summary>
+        /// The signs of T59 (rounds 344 to 348): for every sign of the level (SignWords), a close view straight at it (1280 x 720, the
+        /// plate about 70 % of the frame) and the frame of the camera that shows it best (Act1Signs.Finish measured it; 1920 x 1080),
+        /// with the lights of its room and the rooms next to it. Lucy is hidden. Writes runs/stills/signs/ and signs.tsv (the sign's box
+        /// on the camera frame, for the sheet: tools/t59_signs_sheet.py).
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Signs
+        /// </summary>
+        public static void Signs()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath("runs/stills/signs");
+            Directory.CreateDirectory(dir);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            var cams = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).GroupBy(c => c.name).ToDictionary(g => g.Key, g => g.First());
+            Light[] lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            var tsv = new System.Text.StringBuilder("file\tsign\troom\tgroup\tplate\ttexture\tcamera\tcap_px\tx0\ty0\tx1\ty1\twords\n");
+            int n = 0;
+            var used = new System.Collections.Generic.HashSet<string>();
+            foreach (GlorifiedBody.Rooms.SignWords sw in Object.FindObjectsByType<GlorifiedBody.Rooms.SignWords>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                         .OrderBy(x => x.GetComponentInParent<GlorifiedBody.Rooms.Room>(true)?.id).ThenBy(x => x.name))
+            {
+                GlorifiedBody.Rooms.Room room = sw.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                string id = room != null ? room.id : "none";
+                // A sign behind a story gate (the lockdown's SEALED) shows for the still.
+                var shown = new System.Collections.Generic.List<GameObject>();
+                for (Transform t = sw.transform; t != null; t = t.parent) if (!t.gameObject.activeSelf) { t.gameObject.SetActive(true); shown.Add(t.gameObject); }
+                foreach (TMPro.TMP_Text tmp in sw.GetComponentsInChildren<TMPro.TMP_Text>(true)) tmp.ForceMeshUpdate(true, true);
+                var near = new System.Collections.Generic.HashSet<string> { id };
+                if (room != null && room.neighbours != null) near.UnionWith(room.neighbours);
+                foreach (Light l in lights)
+                {
+                    GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                    l.enabled = lr == null || near.Contains(lr.id);
+                }
+                string stem = $"{id}_{sw.name}";
+                for (int k = 2; used.Contains(stem); k++) stem = $"{id}_{sw.name}_{k}";
+                used.Add(stem);
+                // The close view: straight on, from its front.
+                Renderer[] rs = sw.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled).ToArray();
+                Bounds b = rs.Length > 0 ? rs[0].bounds : new Bounds(sw.transform.position, Vector3.one * 0.3f);
+                foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+                Vector3 normal = -sw.transform.forward, up = sw.transform.up;
+                Vector3 right = sw.transform.right;
+                float w = Mathf.Abs(Vector3.Dot(b.size, new Vector3(Mathf.Abs(right.x), Mathf.Abs(right.y), Mathf.Abs(right.z))));
+                float h = Mathf.Abs(Vector3.Dot(b.size, new Vector3(Mathf.Abs(up.x), Mathf.Abs(up.y), Mathf.Abs(up.z))));
+                const float fov = 40f;
+                float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+                float d = Mathf.Max(0.35f, Mathf.Max(w / (0.7f * 2f * tan * 16f / 9f), h / (0.7f * 2f * tan)));
+                Vector3 eye = b.center + normal * d;
+                Shot(Path.Combine(dir, stem + "_close.png"), eye, Quaternion.LookRotation(-normal, up), fov);
+                n++;
+                string camName = sw.bestCamera ?? "";
+                string box = "\t\t\t";
+                if (camName.Length > 0 && cams.TryGetValue(camName, out FixedCamera fc))
+                {
+                    Shot(Path.Combine(dir, stem + "_cam.png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 1920, 1080);
+                    n++;
+                    // The sign's box on that frame (pixels from the top left), from the corners of its bounds.
+                    float ct = Mathf.Tan(fc.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                    Quaternion inv = Quaternion.Inverse(fc.transform.rotation);
+                    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+                        Vector3 l = inv * (corner - fc.transform.position);
+                        if (l.z <= 0.05f) continue;
+                        float sx = (l.x / (l.z * ct * 16f / 9f) + 1f) * 0.5f * 1920f, sy = (1f - l.y / (l.z * ct)) * 0.5f * 1080f;
+                        x0 = Mathf.Min(x0, sx); x1 = Mathf.Max(x1, sx); y0 = Mathf.Min(y0, sy); y1 = Mathf.Max(y1, sy);
+                    }
+                    box = string.Join("\t", new[] { x0, y0, x1, y1 }.Select(v => Mathf.Clamp(v, 0f, 1920f).ToString("0", System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                tsv.Append(string.Join("\t", stem, sw.name, id, sw.group, sw.plate, sw.texture, camName, sw.capPixels.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), box,
+                    sw.words.Replace("\n", " / ").Replace("\t", " "))).Append('\n');
+                foreach (GameObject g in shown) g.SetActive(false);
+            }
+            File.WriteAllText(Path.Combine(dir, "signs.tsv"), tsv.ToString());
+            Debug.Log($"[Act1Stills] the signs: {n} stills in {dir}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)
