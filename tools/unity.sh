@@ -81,6 +81,7 @@ with_lock() {  # with_lock <slot> <cmd...>
   flock 9
   echo "[unity.sh] got slot '$slot' ($(date +%T))"
   "$@"; local rc=$?
+  [ -n "${GB_IN_SCOPE:-}" ] && [ "$slot" = batch ] && stop_scope_leftovers
   flock -u 9
   return $rc
 }
@@ -166,6 +167,22 @@ case "$mode" in
         env GB_IN_SCOPE=1 "$0" "$mode" "$@"
     fi ;;
 esac
+
+# Unity's C# compiler server (VBCSCompiler, a dotnet process) stays alive after Unity exits. It keeps the run's scope
+# open and holds 0.5 to 1.4 GB. On 2026-11-21, five idle servers held about 3 GB at once while a Blender bake ran.
+# Inside its own scope, with_lock stops the compiler servers left in that scope after the run and BEFORE it frees the
+# lock: every Unity run uses the same pipe name, so the next run could connect to a server that is still alive. Unity
+# starts a new server when it needs one.
+stop_scope_leftovers() {
+  local cg f p
+  cg=$(sed -n 's#^0::##p' /proc/$$/cgroup 2>/dev/null); f="/sys/fs/cgroup$cg/cgroup.procs"
+  [ -n "$cg" ] && [ -r "$f" ] || return 0
+  for p in $(cat "$f"); do
+    [ "$p" = "$$" ] && continue
+    grep -qa VBCSCompiler "/proc/$p/cmdline" 2>/dev/null && kill "$p" 2>/dev/null
+  done
+  return 0
+}
 
 case "$mode" in
   compile)
