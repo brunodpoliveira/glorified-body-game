@@ -1,0 +1,96 @@
+{
+ "parts": [
+  {
+   "node": "heavy_armour_base",
+   "stem": "heavy_armour"
+  },
+  {
+   "node": "power_pack",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_01_chest_blade",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_02_belly",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_14_lower_back",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_15_upper_back_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_16_shoulder_top_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_17_shoulder_top_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_18_upper_back_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_11_shin_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_12_shin_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_05_forearm_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_06_forearm_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_04_shoulder_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_03_shoulder_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_09_knee_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_10_knee_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_07_thigh_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_19_collar_L",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_20_collar_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_21_back_strap_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_08_thigh_R",
+   "stem": "heavy_armour_plates"
+  },
+  {
+   "node": "slab_13_visor",
+   "stem": "heavy_armour_plates"
+  }
+ ]
+}

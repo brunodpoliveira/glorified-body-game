@@ -1,0 +1,163 @@
+{
+ "note": "round 369: Lucy's 23 bones on the suit, rigid weights, the slabs and the pack parented to bones (PROPOSED)",
+ "joints": {
+  "Root": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mixamorig:Hips": [
+   0.0,
+   0.0,
+   1.12
+  ],
+  "mixamorig:Spine": [
+   0.0,
+   0.0,
+   1.28
+  ],
+  "mixamorig:Spine1": [
+   0.0,
+   0.0,
+   1.5
+  ],
+  "mixamorig:Spine2": [
+   0.0,
+   0.0,
+   1.74
+  ],
+  "mixamorig:Neck": [
+   0.0,
+   0.0,
+   2.12
+  ],
+  "mixamorig:Head": [
+   0.0,
+   0.0,
+   2.22
+  ],
+  "mixamorig:LeftUpLeg": [
+   0.3399,
+   0.0579,
+   1.06
+  ],
+  "mixamorig:LeftLeg": [
+   0.3226,
+   -0.0428,
+   0.7
+  ],
+  "mixamorig:LeftFoot": [
+   0.2381,
+   -0.0097,
+   0.14
+  ],
+  "mixamorig:LeftToeBase": [
+   0.2381,
+   -0.1797,
+   0.05
+  ],
+  "mixamorig:LeftShoulder": [
+   0.12,
+   0.0,
+   1.93
+  ],
+  "mixamorig:LeftArm": [
+   0.5598,
+   0.0579,
+   1.93
+  ],
+  "mixamorig:LeftForeArm": [
+   0.5989,
+   0.033,
+   1.52
+  ],
+  "mixamorig:LeftHand": [
+   0.6654,
+   -0.0382,
+   1.0
+  ],
+  "mixamorig:RightUpLeg": [
+   -0.3419,
+   0.0633,
+   1.06
+  ],
+  "mixamorig:RightLeg": [
+   -0.3238,
+   -0.0269,
+   0.7
+  ],
+  "mixamorig:RightFoot": [
+   -0.2469,
+   -0.0109,
+   0.14
+  ],
+  "mixamorig:RightToeBase": [
+   -0.2469,
+   -0.1809,
+   0.05
+  ],
+  "mixamorig:RightShoulder": [
+   -0.12,
+   0.0,
+   1.93
+  ],
+  "mixamorig:RightArm": [
+   -0.5633,
+   0.0488,
+   1.93
+  ],
+  "mixamorig:RightForeArm": [
+   -0.5949,
+   0.0399,
+   1.52
+  ],
+  "mixamorig:RightHand": [
+   -0.6684,
+   -0.041,
+   1.0
+  ]
+ },
+ "vertices_by_bone": {
+  "mixamorig:RightFoot": 261,
+  "mixamorig:RightHand": 223,
+  "mixamorig:RightForeArm": 329,
+  "mixamorig:RightLeg": 345,
+  "mixamorig:RightUpLeg": 642,
+  "mixamorig:Hips": 852,
+  "mixamorig:RightArm": 319,
+  "mixamorig:Spine": 568,
+  "mixamorig:Spine2": 1431,
+  "mixamorig:Neck": 621,
+  "mixamorig:Head": 482,
+  "mixamorig:LeftFoot": 266,
+  "mixamorig:LeftLeg": 342,
+  "mixamorig:LeftUpLeg": 650,
+  "mixamorig:LeftHand": 220,
+  "mixamorig:LeftArm": 327,
+  "mixamorig:LeftForeArm": 335
+ },
+ "slab_bone": {
+  "slab_01_chest_blade": "mixamorig:Spine2",
+  "slab_02_belly": "mixamorig:Spine",
+  "slab_03_shoulder_L": "mixamorig:LeftShoulder",
+  "slab_04_shoulder_R": "mixamorig:RightShoulder",
+  "slab_05_forearm_L": "mixamorig:LeftForeArm",
+  "slab_06_forearm_R": "mixamorig:RightForeArm",
+  "slab_07_thigh_L": "mixamorig:LeftUpLeg",
+  "slab_08_thigh_R": "mixamorig:RightUpLeg",
+  "slab_09_knee_L": "mixamorig:LeftLeg",
+  "slab_10_knee_R": "mixamorig:RightLeg",
+  "slab_11_shin_L": "mixamorig:LeftLeg",
+  "slab_12_shin_R": "mixamorig:RightLeg",
+  "slab_13_visor": "mixamorig:Head",
+  "slab_14_lower_back": "mixamorig:Spine",
+  "slab_15_upper_back_L": "mixamorig:Spine2",
+  "slab_16_shoulder_top_L": "mixamorig:Spine2",
+  "slab_17_shoulder_top_R": "mixamorig:Spine2",
+  "slab_18_upper_back_R": "mixamorig:Spine2",
+  "slab_19_collar_L": "mixamorig:Spine2",
+  "slab_20_collar_R": "mixamorig:Spine2",
+  "slab_21_back_strap_R": "mixamorig:Spine2",
+  "power_pack": "mixamorig:Spine2"
+ }
+}

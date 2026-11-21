@@ -1,0 +1,287 @@
+{
+ "source": "renders/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (round 367 slabs, round 368 pack)",
+ "note": "order = the fall-off order (PROPOSED). center_blender: the origin of the slab in Blender (z up, the front at -y).",
+ "base": {
+  "name": "heavy_armour_base",
+  "tris": 9000
+ },
+ "pack": {
+  "name": "power_pack",
+  "tris": 996
+ },
+ "slabs": [
+  {
+   "name": "slab_01_chest_blade",
+   "source": "slab_01_chest_blade",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.0,
+    -0.3821,
+    1.8132
+   ],
+   "order": 1,
+   "tris": 964
+  },
+  {
+   "name": "slab_02_belly",
+   "source": "slab_02_belly",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.0,
+    -0.2479,
+    1.2545
+   ],
+   "order": 2,
+   "tris": 702
+  },
+  {
+   "name": "slab_03_shoulder_L",
+   "source": "slab_03_shoulder_L",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.5874,
+    -0.1726,
+    1.8301
+   ],
+   "order": 3,
+   "tris": 300
+  },
+  {
+   "name": "slab_04_shoulder_R",
+   "source": "slab_04_shoulder_R",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    -0.5874,
+    -0.1868,
+    1.8301
+   ],
+   "order": 4,
+   "tris": 302
+  },
+  {
+   "name": "slab_05_forearm_L",
+   "source": "slab_05_forearm_L",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.7989,
+    0.0077,
+    1.1695
+   ],
+   "order": 5,
+   "tris": 378
+  },
+  {
+   "name": "slab_06_forearm_R",
+   "source": "slab_06_forearm_R",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    -0.7791,
+    0.0077,
+    1.1695
+   ],
+   "order": 6,
+   "tris": 378
+  },
+  {
+   "name": "slab_07_thigh_L",
+   "source": "slab_07_thigh_L",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.2996,
+    -0.1918,
+    1.0125
+   ],
+   "order": 7,
+   "tris": 228
+  },
+  {
+   "name": "slab_08_thigh_R",
+   "source": "slab_08_thigh_R",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    -0.2956,
+    -0.1918,
+    1.0125
+   ],
+   "order": 8,
+   "tris": 226
+  },
+  {
+   "name": "slab_09_knee_L",
+   "source": "slab_09_knee_L",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.293,
+    -0.2197,
+    0.6397
+   ],
+   "order": 9,
+   "tris": 268
+  },
+  {
+   "name": "slab_10_knee_R",
+   "source": "slab_10_knee_R",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    -0.293,
+    -0.2197,
+    0.6397
+   ],
+   "order": 10,
+   "tris": 268
+  },
+  {
+   "name": "slab_11_shin_L",
+   "source": "slab_11_shin_L",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.293,
+    -0.2101,
+    0.365
+   ],
+   "order": 11,
+   "tris": 394
+  },
+  {
+   "name": "slab_12_shin_R",
+   "source": "slab_12_shin_R",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    -0.2891,
+    -0.2101,
+    0.365
+   ],
+   "order": 12,
+   "tris": 394
+  },
+  {
+   "name": "slab_13_visor",
+   "source": "slab_13_visor",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    -0.0863,
+    -0.1869,
+    2.2907
+   ],
+   "order": 13,
+   "tris": 216
+  },
+  {
+   "name": "slab_14_lower_back",
+   "source": "slab_14_lower_back",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.0,
+    0.3155,
+    1.2545
+   ],
+   "order": 14,
+   "tris": 702
+  },
+  {
+   "name": "slab_15_upper_back_L",
+   "source": "slab_02_belly.001",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.3852,
+    0.2429,
+    1.8953
+   ],
+   "order": 15,
+   "tris": 702
+  },
+  {
+   "name": "slab_16_shoulder_top_L",
+   "source": "slab_02_belly.002",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.3852,
+    0.0807,
+    1.924
+   ],
+   "order": 16,
+   "tris": 702
+  },
+  {
+   "name": "slab_17_shoulder_top_R",
+   "source": "slab_02_belly.003",
+   "mirrored": true,
+   "flipped": false,
+   "center_blender": [
+    -0.3842,
+    0.0807,
+    1.924
+   ],
+   "order": 17,
+   "tris": 702
+  },
+  {
+   "name": "slab_18_upper_back_R",
+   "source": "slab_02_belly.004",
+   "mirrored": true,
+   "flipped": false,
+   "center_blender": [
+    -0.3842,
+    0.2429,
+    1.8953
+   ],
+   "order": 18,
+   "tris": 702
+  },
+  {
+   "name": "slab_19_collar_L",
+   "source": "slab_07_thigh_L.001",
+   "mirrored": false,
+   "flipped": false,
+   "center_blender": [
+    0.4078,
+    -0.0828,
+    2.0274
+   ],
+   "order": 19,
+   "tris": 228
+  },
+  {
+   "name": "slab_20_collar_R",
+   "source": "slab_07_thigh_L.002",
+   "mirrored": true,
+   "flipped": false,
+   "center_blender": [
+    -0.4067,
+    -0.0828,
+    2.0274
+   ],
+   "order": 20,
+   "tris": 228
+  },
+  {
+   "name": "slab_21_back_strap_R",
+   "source": "slab_07_thigh_L.003",
+   "mirrored": true,
+   "flipped": false,
+   "center_blender": [
+    -0.3135,
+    0.2974,
+    1.8176
+   ],
+   "order": 21,
+   "tris": 228
+  }
+ ]
+}

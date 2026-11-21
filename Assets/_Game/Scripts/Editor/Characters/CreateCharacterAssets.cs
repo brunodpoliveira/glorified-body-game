@@ -190,6 +190,8 @@ namespace GlorifiedBody.Editor.Characters
             AssetDatabase.Refresh();
             Debug.Log($"[CreateCharacterAssets] {catalog.entries.Count} of {Classes.Length} classes built ({present} FBX present).");
             BuildPoseClips();
+            // The heavy armour plays lucy_bare.controller (round 369), and BuildController made a new one: link it again.
+            if (File.Exists(HeavyArmourAssets.FbxPath)) HeavyArmourAssets.Build();
 
             MenuLoopSetup.BuildMenuLoopScenes();
         }
