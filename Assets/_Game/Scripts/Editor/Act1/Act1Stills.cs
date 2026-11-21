@@ -246,6 +246,108 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>
+        /// The T62 statues in the slice (CANON round 372): for each room that holds one (the giant Modesty and the four bases of G5, Tuccia
+        /// in G4, Puritas in G12, the Veiled Christ in G3, Modesty in W16), every fixed camera of the room that sees the statue (its middle
+        /// and its top in the frame, no solid on the line) to runs/stills/statues/, and the camera that shows it best (large, near the
+        /// middle of the frame, the face to the lens; G5: the most bases first) at 1920 x 1080 to ~/MEGA/glorified/renders/game/act1_slice/r372_statues/. Lucy is hidden.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Statues
+        /// </summary>
+        public static void Statues()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath("runs/stills/statues");
+            string pick = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/game/act1_slice/r372_statues");
+            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(pick);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            var rooms = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).GroupBy(r => r.id).ToDictionary(g => g.Key, g => g.First());
+            Light[] lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            int n = 0;
+            foreach ((string id, string statue) in new[] { ("G5", "Modesty_Statue"), ("G4", "Copy_Tuccia"), ("G12", "Copy_Puritas"), ("G3", "Copy_Veiled_Christ"), ("W16", "Copy_Modesty") })
+            {
+                if (!rooms.TryGetValue(id, out GlorifiedBody.Rooms.Room room)) { Debug.LogWarning("[Act1Stills] no room " + id); continue; }
+                Transform target = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == statue);
+                if (target == null) { Debug.LogWarning($"[Act1Stills] no {statue} in {id}"); continue; }
+                Transform look = target.Find("Statue") ?? target; // a copy: its statue on the plinth
+                Renderer[] rends = look.GetComponentsInChildren<Renderer>(true);
+                Bounds b = rends[0].bounds;
+                foreach (Renderer x in rends) b.Encapsulate(x.bounds);
+                Transform[] bases = id == "G5" ? room.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Plinth_Base_")).ToArray() : new Transform[0];
+                // Only the lights of the room and its neighbours (as Room above).
+                var near = new System.Collections.Generic.HashSet<string> { id };
+                if (room.neighbours != null) near.UnionWith(room.neighbours);
+                foreach (Light l in lights)
+                {
+                    GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                    l.enabled = lr == null || near.Contains(lr.id);
+                }
+                Physics.SyncTransforms();
+                FixedCamera best = null;
+                float bestScore = 0f;
+                foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).OrderBy(c => c.name))
+                {
+                    Vector3 eye = fc.transform.position;
+                    var cam = new GameObject("[Probe]").AddComponent<Camera>();
+                    cam.transform.SetPositionAndRotation(eye, fc.transform.rotation);
+                    cam.fieldOfView = fc.fieldOfView; cam.aspect = 16f / 9f;
+                    bool Sees(Vector3 p, Transform own)
+                    {
+                        Vector3 v = cam.WorldToViewportPoint(p);
+                        if (v.z <= 0.3f || v.x < 0.03f || v.x > 0.97f || v.y < 0.03f || v.y > 0.97f) return false;
+                        foreach (RaycastHit h in Physics.RaycastAll(eye, (p - eye).normalized, Vector3.Distance(eye, p) - 0.05f, ~0, QueryTriggerInteraction.Ignore))
+                            if (own == null || !h.collider.transform.IsChildOf(own)) return false;
+                        return true;
+                    }
+                    Vector3 mid = b.center, top = new Vector3(b.center.x, b.max.y - b.size.y * 0.1f, b.center.z);
+                    bool seen = Sees(mid, target) && Sees(top, target);
+                    int basesSeen = bases.Count(x => Sees(x.position + Vector3.up * 0.05f, null));
+                    float size = b.size.magnitude / Mathf.Max(0.5f, Vector3.Distance(eye, b.center)) / Mathf.Tan(fc.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                    Vector3 vp = cam.WorldToViewportPoint(b.center);
+                    float centred = 1f - 0.8f * Mathf.Max(Mathf.Abs(vp.x - 0.5f), Mathf.Abs(vp.y - 0.5f)) * 2f; // 1 in the middle of the frame
+                    Vector3 toEye = eye - b.center; toEye.y = 0f;
+                    float facing = Mathf.Max(0f, Vector3.Dot(target.forward, toEye.normalized)); // 1 when the face looks at the lens
+                    Object.DestroyImmediate(cam.gameObject);
+                    Debug.Log($"[Act1Stills] {statue} from {fc.name}: seen {seen}, bases {basesSeen}, size {size:0.00}, centred {centred:0.00}, facing {facing:0.00}");
+                    if (!seen) continue;
+                    Shot(Path.Combine(dir, $"{id}_{fc.name}.png"), eye, fc.transform.rotation, fc.fieldOfView, 960, 540);
+                    n++;
+                    float score = size * Mathf.Max(0.1f, centred) * (0.4f + 0.6f * facing) + basesSeen * 10f;
+                    if (score > bestScore) { bestScore = score; best = fc; }
+                }
+                if (best == null) { Debug.LogWarning($"[Act1Stills] no camera of {id} sees {statue}"); continue; }
+                Shot(Path.Combine(pick, $"{id}_{statue}_{best.name}.png"), best.transform.position, best.transform.rotation, best.fieldOfView, 1920, 1080);
+                Debug.Log($"[Act1Stills] {id}: {statue} from {best.name} (score {bestScore:0.00}), {b.size.x:0.00} x {b.size.y:0.00} x {b.size.z:0.00} m at {b.center.ToString("F2")}, the root's turn {target.eulerAngles.y:0}");
+            }
+            // The solved puzzle, for the size ruling (round 186, OPEN): each copy on its base, facing out of the ring, from the camera of
+            // the foyer that saw the most bases, and from the low north camera. Not saved.
+            GlorifiedBody.Story.PlinthPuzzle puzzle = Object.FindFirstObjectByType<GlorifiedBody.Story.PlinthPuzzle>(FindObjectsInactive.Include);
+            if (puzzle != null && rooms.TryGetValue("G5", out GlorifiedBody.Rooms.Room g5))
+            {
+                Vector3 c = g5.Centre;
+                for (int i = 0; i < puzzle.copies.Length && i < puzzle.bases.Length; i++)
+                {
+                    Vector3 bp = puzzle.bases[i].position, outward = new Vector3(bp.x - c.x, 0f, bp.z - c.z).normalized;
+                    puzzle.copies[i].SetPositionAndRotation(bp + Vector3.up * (puzzle.restHeight - 0.015f), Quaternion.LookRotation(outward));
+                }
+                var nearG5 = new System.Collections.Generic.HashSet<string> { "G5" };
+                if (g5.neighbours != null) nearG5.UnionWith(g5.neighbours);
+                foreach (Light l in lights)
+                {
+                    GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                    l.enabled = lr == null || nearG5.Contains(lr.id);
+                }
+                foreach (string name in new[] { "Cam_G5_add2", "Cam_G5_low_north", "Cam_G5_add0" })
+                {
+                    FixedCamera fc = g5.GetComponentsInChildren<FixedCamera>(true).FirstOrDefault(x => x.name == name);
+                    if (fc == null) continue;
+                    Shot(Path.Combine(pick, $"G5_solved_{name}.png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 1920, 1080);
+                    n++;
+                }
+            }
+            Debug.Log($"[Act1Stills] the statues: {n} stills in {dir}, the picks in {pick}");
+        }
+
+        /// <summary>
         /// The signs of T59 (rounds 344 to 348): for every sign of the level (SignWords), a close view straight at it (1280 x 720, the
         /// plate about 70 % of the frame) and the frame of the camera that shows it best (Act1Signs.Finish measured it; 1920 x 1080),
         /// with the lights of its room and the rooms next to it. Lucy is hidden. Writes runs/stills/signs/ and signs.tsv (the sign's box

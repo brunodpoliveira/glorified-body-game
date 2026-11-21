@@ -950,10 +950,16 @@ namespace GlorifiedBody.Editor.Act1
                 Piece(root, "Statue_Cart", PrimitiveType.Cube, cart + Vector3.up * 0.4f, new Vector3(0.7f, 0.08f, 0.7f), Quaternion.identity, steel);
                 foreach (float dx in new[] { -0.3f, 0.3f }) foreach (float dz in new[] { -0.3f, 0.3f })
                     Rod(root, "Statue_Cart_Leg", cart + new Vector3(dx, 0.05f, dz), cart + new Vector3(dx, 0.4f, dz), 0.04f, steel);
-                Material marble = Lit("statue_marble", new Color(0.93f, 0.92f, 0.9f), 0.6f);
-                Piece(root, "Statue_Copy_Plinth", PrimitiveType.Cube, cart + Vector3.up * 0.55f, new Vector3(0.36f, 0.22f, 0.36f), Quaternion.identity, marble);
-                Piece(root, "Statue_Copy_Body", PrimitiveType.Capsule, cart + Vector3.up * 1.05f, new Vector3(0.3f, 0.4f, 0.24f), Quaternion.LookRotation(Inward(0f)), marble);
-                Piece(root, "Statue_Copy_Head", PrimitiveType.Sphere, cart + Vector3.up * 1.55f, new Vector3(0.16f, 0.19f, 0.17f), Quaternion.identity, marble);
+                // The T62 Modesty (CANON round 372) at her real size on the cart's top, her face to the room's centre. Act1Trap puts the
+                // puzzle's own copy (Copy_Modesty) here in the whole slice and removes this figure (a Statue_Copy_ name).
+                GameObject figure = GlorifiedBody.Editor.Props.Statues.Place(root.transform, "modesty", "Statue_Copy_Figure", cart + Vector3.up * 0.44f, Quaternion.LookRotation(Inward(0f)), 1f);
+                if (figure == null)
+                {
+                    Material marble = Lit("statue_marble", new Color(0.93f, 0.92f, 0.9f), 0.6f);
+                    Piece(root, "Statue_Copy_Plinth", PrimitiveType.Cube, cart + Vector3.up * 0.55f, new Vector3(0.36f, 0.22f, 0.36f), Quaternion.identity, marble);
+                    Piece(root, "Statue_Copy_Body", PrimitiveType.Capsule, cart + Vector3.up * 1.05f, new Vector3(0.3f, 0.4f, 0.24f), Quaternion.LookRotation(Inward(0f)), marble);
+                    Piece(root, "Statue_Copy_Head", PrimitiveType.Sphere, cart + Vector3.up * 1.55f, new Vector3(0.16f, 0.19f, 0.17f), Quaternion.identity, marble);
+                }
             }
             // The coolant lines on the ceiling: from the machine's header out to each pod.
             {

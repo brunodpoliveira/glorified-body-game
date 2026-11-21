@@ -114,6 +114,28 @@ namespace GlorifiedBody.Editor.Act1
             }
         }
 
+        /// <summary>What cuts the line from each camera of a room to her head (1.6 m) over one floor point (round 372: a G5 point).
+        /// Env GB_ROOM (the room id) and GB_POINT ("x,z" world metres). Batch: GB_ROOM=G5 GB_POINT=40,-46.6 tools/unity.sh exec
+        /// GlorifiedBody.Editor.Act1.Act1Audit.PointAt</summary>
+        public static void PointAt()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string id = System.Environment.GetEnvironmentVariable("GB_ROOM");
+            string[] xz = (System.Environment.GetEnvironmentVariable("GB_POINT") ?? "0,0").Split(',');
+            Room room = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == id);
+            Vector3 p = new Vector3(float.Parse(xz[0], CultureInfo.InvariantCulture), room.BaseY, float.Parse(xz[1], CultureInfo.InvariantCulture));
+            Physics.SyncTransforms();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            var on = Physics.OverlapBox(p + Vector3.up * 0.9f, new Vector3(0.3f, 0.8f, 0.3f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+            Debug.Log($"[Act1Audit] point {p}: on it {string.Join(", ", on.Select(c => PathOf(c.transform)))}");
+            foreach (FixedCamera cam in room.GetComponentsInChildren<FixedCamera>(true))
+            {
+                Vector3 head = p + Vector3.up * 1.6f;
+                bool hit = Physics.Linecast(cam.transform.position, head, out RaycastHit h, solid, QueryTriggerInteraction.Ignore);
+                Debug.Log($"[Act1Audit]   {cam.cameraName} at {cam.transform.position}: {(hit ? "cut by " + PathOf(h.collider.transform) + " at " + h.point : "clear")}");
+            }
+        }
+
         /// <summary>The size of every stock prop at scale 1 (its true import size), to natives.tsv in the run folder.</summary>
         public static void Natives()
         {

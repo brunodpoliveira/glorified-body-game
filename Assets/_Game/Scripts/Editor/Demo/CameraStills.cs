@@ -197,11 +197,15 @@ namespace GlorifiedBody.Editor.Demo
             key.intensity = 45f;
             key.shadows = LightShadows.Hard;
             RenderSettings.ambientLight = new Color(0.12f, 0.12f, 0.14f);
-            // Modesty, a placeholder: the plinth, the body under the veil, the head, the veil's fall. 2.6 m tall on the plinth.
+            // Modesty on the plinth: the T62 statue (CANON round 372) at the scale of the built foyer, facing the north-west (base I, by the
+            // lift). With no statue prefab, the old placeholder (2.6 m tall on the plinth).
             Part(PrimitiveType.Cylinder, "Plinth", new Vector3(0f, 0.5f, 0f), new Vector3(1.4f, 0.5f, 1.4f), marble, root);
-            Part(PrimitiveType.Capsule, "Modesty_Body", new Vector3(0f, 2.05f, 0f), new Vector3(0.75f, 1.05f, 0.6f), marble, root);
-            Part(PrimitiveType.Sphere, "Modesty_Head", new Vector3(0f, 3.35f, 0.04f), new Vector3(0.4f, 0.48f, 0.42f), marble, root);
-            Part(PrimitiveType.Cylinder, "Modesty_Veil", new Vector3(0f, 2.9f, -0.05f), new Vector3(0.62f, 0.55f, 0.5f), marble, root);
+            if (GlorifiedBody.Editor.Props.Statues.Place(root, "modesty", "Modesty_Statue", root.TransformPoint(Vector3.up * 1f), Quaternion.Euler(0f, 315f, 0f), DemoPublic.GiantModestyScale) == null)
+            {
+                Part(PrimitiveType.Capsule, "Modesty_Body", new Vector3(0f, 2.05f, 0f), new Vector3(0.75f, 1.05f, 0.6f), marble, root);
+                Part(PrimitiveType.Sphere, "Modesty_Head", new Vector3(0f, 3.35f, 0.04f), new Vector3(0.4f, 0.48f, 0.42f), marble, root);
+                Part(PrimitiveType.Cylinder, "Modesty_Veil", new Vector3(0f, 2.9f, -0.05f), new Vector3(0.62f, 0.55f, 0.5f), marble, root);
+            }
         }
     }
 }

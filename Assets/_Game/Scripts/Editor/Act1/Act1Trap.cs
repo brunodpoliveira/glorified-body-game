@@ -81,8 +81,8 @@ namespace GlorifiedBody.Editor.Act1
             if (all.TryGetValue("W16", out DemoRoom w16)) Trap(w16);
         }
 
-        /// <summary>A free floor point in a room for a copy (0.8 m clear, 1 m from the walls, away from the doors), nearest the room's middle of its far half.</summary>
-        private static Vector3? FreeSpot(DemoRoom r)
+        /// <summary>A free floor point in a room for a copy (its box clear, 0.9 m each side at least; 1 m from the walls, away from the doors), nearest the room's middle of its far half.</summary>
+        private static Vector3? FreeSpot(DemoRoom r, float half = 0.45f)
         {
             RoomSpec s = r.Spec;
             Vector3 o = r.Root.transform.position;
@@ -94,13 +94,22 @@ namespace GlorifiedBody.Editor.Act1
                 {
                     Vector3 p = o + new Vector3(x, 0f, z);
                     if (s.Doors.Any(d => Vector3.Distance(p, o + r.Mouth(d)) < 2f)) continue;
-                    if (Physics.CheckBox(p + Vector3.up * 0.95f, new Vector3(0.45f, 0.9f, 0.45f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
+                    if (Physics.CheckBox(p + Vector3.up * 0.95f, new Vector3(half, 0.9f, half), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
                     spots.Add(p);
                 }
             if (spots.Count == 0) return null;
             // Against a wall (round 295: a copy in the middle of G3 hid the floor behind it from the camera), far from the doors.
             float Wall(Vector3 p) => Mathf.Min(Mathf.Min(p.x - o.x - s.X0, s.X1 - (p.x - o.x)), Mathf.Min(p.z - o.z - s.Z0, s.Z1 - (p.z - o.z)));
             return spots.OrderBy(p => Wall(p)).ThenByDescending(p => s.Doors.Min(d => Vector3.Distance(p, o + r.Mouth(d)))).First();
+        }
+
+        /// <summary>The point is in the frame of the camera (16:9, 5 % in from each edge, 1 m to 20 m away).</summary>
+        private static bool InFrame(GlorifiedBody.Cameras.FixedCamera fc, Vector3 p)
+        {
+            Vector3 local = fc.transform.InverseTransformPoint(p);
+            if (local.z < 1f || local.z > 20f) return false;
+            float tanV = Mathf.Tan(fc.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * 16f / 9f;
+            return Mathf.Abs(local.x / local.z) < tanH * 0.95f && Mathf.Abs(local.y / local.z) < tanV * 0.95f;
         }
 
         private static void Fetch(Dictionary<string, DemoRoom> all)
@@ -112,6 +121,8 @@ namespace GlorifiedBody.Editor.Act1
                 Transform t = g5.Props.transform.Find(copy);
                 if (t == null || !all.TryGetValue(room, out DemoRoom r)) { Debug.LogWarning($"[Act1Trap] the fetch: no {copy} or no {room}"); continue; }
                 Vector3? at;
+                BoxCollider box = t.GetComponent<BoxCollider>();
+                Vector3 face; // where the statue's face looks: into the room (its middle), on the cart to the cold room's centre
                 if (room == "W16")
                 {
                     // On the cart of the cold room, in place of the built copy (its figure goes, the cart stays).
@@ -136,14 +147,26 @@ namespace GlorifiedBody.Editor.Act1
                         sb.size = new Vector3(top.size.x / ls.x, (top.min.y - floorY) / ls.y, top.size.z / ls.z);
                     }
                     at = cart != null ? new Vector3(cart.position.x, cart.GetComponent<Renderer>().bounds.max.y, cart.position.z) : built.position;
+                    face = new Vector3(Act1Details.ColdCentre.x, 0f, Act1Details.ColdCentre.y) - built.position;
                 }
-                else at = FreeSpot(r);
+                else
+                {
+                    at = FreeSpot(r, box != null ? Mathf.Max(0.45f, Mathf.Max(box.size.x, box.size.z) * 0.5f + 0.1f) : 0.45f); // the Veiled Christ's box is 1.3 m long
+                    face = r.Root.transform.position + new Vector3((r.Spec.X0 + r.Spec.X1) * 0.5f, 0f, (r.Spec.Z0 + r.Spec.Z1) * 0.5f) - (at ?? Vector3.zero);
+                }
                 if (at == null) { Debug.LogWarning($"[Act1Trap] the fetch: no free floor in {room} for {copy}"); continue; }
                 t.SetParent(r.Props.transform, true);
                 t.position = at.Value + Vector3.up * 0.9f; // the copy's root is 0.9 m over its foot (DemoPublic.StatueCopy)
-                // Its collider up to the chest only: the camera's line to her head (1.6 m) passes over it (the coverage rule).
-                BoxCollider box = t.GetComponent<BoxCollider>();
-                if (box != null) { box.center = new Vector3(0f, -0.35f, 0f); box.size = new Vector3(0.7f, 1.1f, 0.7f); }
+                // Round 372: the face of the statue to the nearest camera of the room that has the copy in its frame (the cameras of floor 1
+                // stand before the fetch; W16 gets its ring later, so its copy faces the machine). With none, the room's middle.
+                Vector3 chest = at.Value + Vector3.up * 1.2f;
+                GlorifiedBody.Cameras.FixedCamera seer = room == "W16" ? null : r.Root.GetComponentsInChildren<GlorifiedBody.Cameras.FixedCamera>(true)
+                    .Where(fc => InFrame(fc, chest)).OrderBy(fc => Vector3.Distance(fc.transform.position, chest)).FirstOrDefault();
+                if (seer != null) face = seer.transform.position - at.Value;
+                face.y = 0f;
+                if (face.sqrMagnitude > 0.01f) t.rotation = Quaternion.LookRotation(face.normalized, Vector3.up);
+                // Its collider up to the chest only: the camera's line to her head (1.6 m) passes over it (the coverage rule). Its footprint stays.
+                if (box != null) { box.center = new Vector3(0f, -0.35f, 0f); box.size = new Vector3(box.size.x, 1.1f, box.size.z); }
                 Act1Art.Changes.Add($"{room}\t{copy}\tthe statue copy waits here for the fetch quest (sweep item 3; the room PROPOSED{(room == "W16" ? ", CANON for W16" : "")})");
             }
         }

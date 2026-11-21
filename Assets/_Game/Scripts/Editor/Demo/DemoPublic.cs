@@ -290,11 +290,27 @@ namespace GlorifiedBody.Editor.Demo
                 Object.DestroyImmediate(r.Box(r.Room, $"Foyer_Grid_X{g}", c + new Vector3(g * 0.95f, h - 0.1f, 0f), new Vector3(0.06f, 0.05f, 5f), fill).GetComponent<Collider>());
                 Object.DestroyImmediate(r.Box(r.Room, $"Foyer_Grid_Z{g}", c + new Vector3(0f, h - 0.1f, g * 0.95f), new Vector3(5f, 0.05f, 0.06f), fill).GetComponent<Collider>());
             }
-            // Modesty (A8), larger than life, PLACEHOLDER: the plinth, the body under the veil, the head, the veil's fall.
+            // Modesty (A8), larger than life (round 148), on a plinth: the T62 statue (CANON round 372) at GiantModestyScale, facing base I
+            // (round 187: the order runs clockwise from the plinth she faces). Its solid part: one capsule, not the mesh. With no statue
+            // prefab, the old boxes.
             Material marble = DemoRoom.Colour("marble", new Color(0.92f, 0.9f, 0.86f));
             r.Box(r.Props, "Modesty_Plinth", c + Vector3.up * 0.5f, new Vector3(1.4f, 1f, 1.4f), marble);
-            r.Box(r.Props, "Modesty_Body", c + Vector3.up * 2.05f, new Vector3(0.75f, 2.1f, 0.6f), marble);
-            r.Box(r.Props, "Modesty_Head", c + new Vector3(0f, 3.35f, 0.04f), new Vector3(0.4f, 0.48f, 0.42f), marble);
+            Vector3 toFirst = PlinthBases[0] - c;
+            toFirst.y = 0f;
+            GameObject giant = GlorifiedBody.Editor.Props.Statues.Place(r.Props.transform, "modesty", "Modesty_Statue", r.Props.transform.TransformPoint(c + Vector3.up * 1f), r.Props.transform.rotation * Quaternion.LookRotation(toFirst.normalized, Vector3.up), GiantModestyScale);
+            if (giant != null)
+            {
+                CapsuleCollider solid = giant.AddComponent<CapsuleCollider>(); // in the statue's own metres (the root carries the scale)
+                solid.direction = 1;
+                solid.center = new Vector3(0f, 0.8f, 0f);
+                solid.height = 1.6f;
+                solid.radius = 0.3f;
+            }
+            else
+            {
+                r.Box(r.Props, "Modesty_Body", c + Vector3.up * 2.05f, new Vector3(0.75f, 2.1f, 0.6f), marble);
+                r.Box(r.Props, "Modesty_Head", c + new Vector3(0f, 3.35f, 0.04f), new Vector3(0.4f, 0.48f, 0.42f), marble);
+            }
             r.Sign("Sign_Modesty", "MODESTY. AFTER ANTONIO CORRADINI, 1752.", c + new Vector3(0f, 0.55f, -0.72f), Vector3.back, new Vector2(1.2f, 0.18f), 18);
             DemoArt.Place(r, "Art_Modesty", "A8", c + new Vector3(0f, 1.4f, -0.9f), "the statue"); // round 148: her art log on Modesty
             // Two rows of waiting chairs on the south side (the bases of the art puzzle take the room of the old desk).
@@ -328,6 +344,10 @@ namespace GlorifiedBody.Editor.Demo
 
         // ── The art puzzle and the lift (rounds 147 and 148; Bruno, 2026-11-14: "build the art puzzle and the lift too") ──
 
+        /// <summary>The giant Modesty of the foyer: the T62 statue (1.6 m) times this, 2.8 m on its 1 m plinth, the head 1.1 m under the
+        /// skylight (PROPOSED; round 148: larger than the real statue).</summary>
+        public const float GiantModestyScale = 1.75f;
+
         /// <summary>The bases I to IV around Modesty, clockwise from the north-west.</summary>
         public static readonly Vector3[] PlinthBases =
         {
@@ -358,6 +378,16 @@ namespace GlorifiedBody.Editor.Demo
             copies[1] = StatueCopy(r, "Copy_Tuccia", "A7", PlinthBases[3], CopyShape.Sieve).transform;
             copies[2] = StatueCopy(r, "Copy_Modesty", "A8", PlinthBases[1], CopyShape.Standing).transform;
             copies[3] = StatueCopy(r, "Copy_Veiled_Christ", "A9", PlinthBases[0], CopyShape.Lying).transform;
+            // Each copy faces out of the ring, to the walk round it (the face of each T62 statue is at its root's +z), in steps of 90
+            // degrees: a square box turned by 90 degrees is the same box, so the cameras and the coverage of the foyer see the solids they
+            // saw before the statues (a box at 45 degrees moved a coverage camera of the Act1 foyer).
+            foreach (Transform t in copies)
+            {
+                Vector3 outward = t.position - FoyerCentre;
+                outward.y = 0f;
+                float yaw = Mathf.Round(Quaternion.LookRotation(outward.normalized, Vector3.up).eulerAngles.y / 90f) * 90f;
+                t.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
             GameObject holder = MenuLoopSetup.EnsureChild(r.Story, "Plinth_Puzzle");
             holder.transform.position = FoyerCentre;
             PlinthPuzzle puzzle = MenuLoopSetup.EnsureComponent<PlinthPuzzle>(holder);
@@ -369,43 +399,73 @@ namespace GlorifiedBody.Editor.Demo
 
         private enum CopyShape { Bust, Sieve, Standing, Lying }
 
-        /// <summary>A copy on a wheeled plinth: one prop (1.8 m, its centre at 0.9 m) that mk_orzabal carries, and her art log on it.</summary>
+        /// <summary>
+        /// The T62 statue of each copy (CANON round 372: Editor/Props/Statues, PF_Shared_statue_*), its scale and its wheeled plinth
+        /// (x across the face, y high, z deep; a greybox box). The sizes are OPEN (round 186): the real sizes, but the Veiled Christ
+        /// (1.8 m long) is 2/3 (1.2 m) on a 1.3 m plinth, so the copy is not much longer than the 0.9 m brass base and turns through a 1.6 m doorway. The plinth
+        /// heights put the bust at eye height (0.9 m) and keep the standing figures under the 2.3 m doorways at rest (0.3 m: the top
+        /// at 1.9 m). The root, its box and its rest height (0.9 m over the floor, PlinthPuzzle.restHeight) do not change.
+        /// </summary>
+        private static (string thing, float scale, Vector3 plinth) CopyStatue(CopyShape shape) => shape switch
+        {
+            CopyShape.Bust => ("puritas", 1f, new Vector3(0.7f, 0.9f, 0.7f)),
+            CopyShape.Sieve => ("tuccia", 1f, new Vector3(0.7f, 0.3f, 0.7f)),
+            CopyShape.Standing => ("modesty", 1f, new Vector3(0.7f, 0.3f, 0.7f)),
+            _ => ("veiled_christ", 2f / 3f, new Vector3(1.3f, 0.6f, 0.7f)),
+        };
+
+        /// <summary>The box of a copy (the carry, the plinth check): 1.8 m high, its foot 0.9 m under the root; as wide as its plinth.</summary>
+        public static Vector3 CopyBox(string copyName) => copyName == "Copy_Veiled_Christ" ? new Vector3(1.3f, 1.8f, 0.7f) : new Vector3(0.7f, 1.8f, 0.7f);
+
+        /// <summary>
+        /// A copy on a wheeled plinth: one prop (its box 1.8 m high, its centre at 0.9 m) that mk_orzabal carries, and her art log on it.
+        /// The look: the T62 statue (a prefab instance, "Statue") on the plinth, its face to the root's +z. With no statue prefab, the old
+        /// primitive stand-in.
+        /// </summary>
         private static GameObject StatueCopy(DemoRoom r, string name, string logId, Vector3 floorPoint, CopyShape shape)
         {
             GameObject root = MenuLoopSetup.EnsureChild(r.Props, name);
             root.transform.SetPositionAndRotation(floorPoint + Vector3.up * 0.9f, Quaternion.identity);
             BoxCollider box = MenuLoopSetup.EnsureComponent<BoxCollider>(root);
             box.center = Vector3.zero;
-            box.size = new Vector3(0.7f, 1.8f, 0.7f);
+            box.size = CopyBox(name);
             Material marble = DemoRoom.Colour("marble", new Color(0.92f, 0.9f, 0.86f)), wood = DemoRoom.Grey(0.22f);
             void Look(PrimitiveType type, string part, Vector3 local, Vector3 scale, Material m, Vector3 euler)
             {
                 GameObject g = MenuLoopSetup.EnsureChildPrimitive(root, part, type, local, scale);
-                g.transform.rotation = Quaternion.Euler(euler);
+                g.transform.localRotation = Quaternion.Euler(euler);
                 Object.DestroyImmediate(g.GetComponent<Collider>());
                 g.GetComponent<Renderer>().sharedMaterial = m;
             }
-            Look(PrimitiveType.Cube, "Plinth", new Vector3(0f, -0.6f, 0f), new Vector3(0.7f, 0.6f, 0.7f), wood, Vector3.zero);
-            switch (shape)
+            foreach (string old in new[] { "Statue", "Shoulders", "Head", "Body", "Sieve", "Cushion" })
             {
-                case CopyShape.Bust: // Puritas: a veiled bust
-                    Look(PrimitiveType.Capsule, "Shoulders", new Vector3(0f, -0.05f, 0f), new Vector3(0.55f, 0.25f, 0.35f), marble, Vector3.zero);
-                    Look(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.35f, 0f), new Vector3(0.3f, 0.38f, 0.32f), marble, Vector3.zero);
-                    break;
-                case CopyShape.Sieve: // Tuccia: standing, the sieve held up
-                    Look(PrimitiveType.Capsule, "Body", new Vector3(0f, 0.2f, 0f), new Vector3(0.36f, 0.5f, 0.3f), marble, Vector3.zero);
-                    Look(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.78f, 0f), new Vector3(0.18f, 0.22f, 0.19f), marble, Vector3.zero);
-                    Look(PrimitiveType.Cylinder, "Sieve", new Vector3(0.22f, 0.5f, 0.1f), new Vector3(0.26f, 0.02f, 0.26f), marble, new Vector3(70f, 0f, 0f));
-                    break;
-                case CopyShape.Standing: // Modesty: standing, the veil to the feet
-                    Look(PrimitiveType.Capsule, "Body", new Vector3(0f, 0.2f, 0f), new Vector3(0.38f, 0.52f, 0.32f), marble, Vector3.zero);
-                    Look(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.8f, 0f), new Vector3(0.19f, 0.23f, 0.2f), marble, Vector3.zero);
-                    break;
-                case CopyShape.Lying: // the Veiled Christ: lying on a bier, the head on a cushion
-                    Look(PrimitiveType.Capsule, "Body", new Vector3(0f, -0.12f, 0f), new Vector3(0.3f, 0.32f, 0.25f), marble, new Vector3(0f, 0f, 90f));
-                    Look(PrimitiveType.Cube, "Cushion", new Vector3(-0.28f, -0.2f, 0f), new Vector3(0.16f, 0.08f, 0.26f), marble, Vector3.zero);
-                    break;
+                Transform t = root.transform.Find(old);
+                if (t != null) Object.DestroyImmediate(t.gameObject);
             }
+            (string thing, float scale, Vector3 plinth) = CopyStatue(shape);
+            Look(PrimitiveType.Cube, "Plinth", new Vector3(0f, -0.9f + plinth.y * 0.5f, 0f), plinth, wood, Vector3.zero);
+            GameObject statue = GlorifiedBody.Editor.Props.Statues.Place(root.transform, thing, "Statue", root.transform.position + Vector3.up * (plinth.y - 0.9f), root.transform.rotation, scale);
+            if (statue == null)
+                switch (shape)
+                {
+                    case CopyShape.Bust: // Puritas: a veiled bust
+                        Look(PrimitiveType.Capsule, "Shoulders", new Vector3(0f, -0.05f, 0f), new Vector3(0.55f, 0.25f, 0.35f), marble, Vector3.zero);
+                        Look(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.35f, 0f), new Vector3(0.3f, 0.38f, 0.32f), marble, Vector3.zero);
+                        break;
+                    case CopyShape.Sieve: // Tuccia: standing, the sieve held up
+                        Look(PrimitiveType.Capsule, "Body", new Vector3(0f, 0.2f, 0f), new Vector3(0.36f, 0.5f, 0.3f), marble, Vector3.zero);
+                        Look(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.78f, 0f), new Vector3(0.18f, 0.22f, 0.19f), marble, Vector3.zero);
+                        Look(PrimitiveType.Cylinder, "Sieve", new Vector3(0.22f, 0.5f, 0.1f), new Vector3(0.26f, 0.02f, 0.26f), marble, new Vector3(70f, 0f, 0f));
+                        break;
+                    case CopyShape.Standing: // Modesty: standing, the veil to the feet
+                        Look(PrimitiveType.Capsule, "Body", new Vector3(0f, 0.2f, 0f), new Vector3(0.38f, 0.52f, 0.32f), marble, Vector3.zero);
+                        Look(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.8f, 0f), new Vector3(0.19f, 0.23f, 0.2f), marble, Vector3.zero);
+                        break;
+                    case CopyShape.Lying: // the Veiled Christ: lying on a bier, the head on a cushion
+                        Look(PrimitiveType.Capsule, "Body", new Vector3(0f, -0.12f, 0f), new Vector3(0.3f, 0.32f, 0.25f), marble, new Vector3(0f, 0f, 90f));
+                        Look(PrimitiveType.Cube, "Cushion", new Vector3(-0.28f, -0.2f, 0f), new Vector3(0.16f, 0.08f, 0.26f), marble, Vector3.zero);
+                        break;
+                }
             var target = MenuLoopSetup.EnsureComponent<GlorifiedBody.Combat.LockOnTargetable>(root);
             var so = new SerializedObject(target);
             so.FindProperty("fallbackHeight").floatValue = 0f; // the lock point is the centre
