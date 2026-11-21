@@ -205,6 +205,46 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] the sinks: {n} stills in {dir}");
         }
 
+        /// <summary>
+        /// The lift car of G5 (2026-11-21: its walls close it from the west spoke to G13b): Lucy in the car, the cameras that see it
+        /// (the car camera, the foyer's lift camera, the cell camera by the door, the low camera of G13b), and a view from over the car,
+        /// each with the door shut and open. Writes runs/stills/lift/.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Lift
+        /// </summary>
+        public static void Lift()
+        {
+            string dir = Path.GetFullPath("runs/stills/lift");
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Transform car = GameObject.Find("Lift_Car_G5").transform;
+            Transform door = Object.FindObjectsByType<GlorifiedBody.Story.FlagGate>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(g => g.name == "Gate_Lift").transform;
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.transform.SetPositionAndRotation(car.position, car.rotation);
+            var near = new System.Collections.Generic.HashSet<string> { "G5", "G13b" };
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                GlorifiedBody.Rooms.Room lr = l.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                if (lr != null && !near.Contains(lr.id)) l.enabled = false;
+            }
+            int n = 0;
+            foreach (bool open in new[] { false, true })
+            {
+                for (int i = 0; i < door.childCount; i++) door.GetChild(i).gameObject.SetActive(!open);
+                string state = open ? "open" : "shut";
+                foreach (string name in new[] { "Cam_G5_car", "Cam_G5_lift", "Cam_G5_11", "Cam_G13b_03" })
+                {
+                    GameObject cam = GameObject.Find(name);
+                    if (cam == null) { Debug.LogWarning("[Act1Stills] no camera " + name); continue; }
+                    FixedCamera fc = cam.GetComponent<FixedCamera>();
+                    Shot(Path.Combine(dir, $"{name}_{state}.png"), cam.transform.position, cam.transform.rotation, fc.fieldOfView, 1920, 1080);
+                    n++;
+                }
+                Vector3 over = car.position + new Vector3(2.5f, 4.2f, -2.5f);
+                Shot(Path.Combine(dir, $"over_the_car_{state}.png"), over, Quaternion.LookRotation(car.position - over), 60f, 1920, 1080);
+                n++;
+            }
+            Debug.Log($"[Act1Stills] the lift car: {n} stills in {dir}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)

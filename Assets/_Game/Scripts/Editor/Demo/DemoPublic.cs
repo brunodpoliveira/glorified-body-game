@@ -444,15 +444,37 @@ namespace GlorifiedBody.Editor.Demo
             GameObject leaf = r.Box(gateObj, "Lift_Door", mouth + Vector3.up * DemoRoom.DoorHeight * 0.5f, new Vector3(1.8f, DemoRoom.DoorHeight, 0.12f), chrome);
             leaf.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);
             DemoRoom.Carve(leaf);
+            // The car: two side walls and a back wall as high as a lift car, so the door is the only way in (2026-11-21: the corridor of
+            // the west spoke to G13b met the car outside the ring, and she walked round the shut door into the car). No roof: the
+            // cameras under the ceiling see into the car over its walls. The back wall meets the west wall.
+            Vector3 side = Vector3.Cross(Vector3.up, dir); // to the north-east; the west spoke (G13b) is on the other side
+            float carH = DemoRoom.DoorHeight + 0.3f, half = 0.96f, back = 9.72f, t0 = FoyerRadius - 0.06f;
+            foreach (float s in new[] { -1f, 1f })
+            {
+                // Each side wall runs from the ring out to the back wall, or to the middle of the west wall (x = X0).
+                Vector3 p0 = c + side * s * half;
+                float t1 = Mathf.Min(back + 0.06f, (r.Spec.X0 - p0.x) / dir.x);
+                GameObject wall = r.Box(r.Room, s < 0f ? "Lift_Car_Wall_S" : "Lift_Car_Wall_N", p0 + dir * (t0 + t1) * 0.5f + Vector3.up * carH * 0.5f, new Vector3(0.12f, carH, t1 - t0), chrome);
+                wall.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            }
+            float l0 = -0.85f, l1 = half + 0.06f; // the back wall, from the north wall to inside the west wall
+            GameObject backWall = r.Box(r.Room, "Lift_Car_Wall_Back", c + dir * back + side * (l0 + l1) * 0.5f + Vector3.up * carH * 0.5f, new Vector3(l1 - l0, carH, 0.12f), chrome);
+            backWall.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            // The camera of the car: high over the door, down into the car over its walls (the door shut, no camera outside sees its
+            // floor). Its zone is the car, turned with it.
+            r.ExtraCamera("car", c + dir * (FoyerRadius + 0.5f) + Vector3.up * 4.6f, c + dir * 9.3f + Vector3.up * 0.2f, 62f,
+                c + dir * (t0 + back) * 0.5f + Vector3.up * 1.5f, new Vector3(half * 2f - 0.12f, 3f, back - t0 - 0.06f),
+                zoneYaw: Quaternion.LookRotation(dir, Vector3.up).eulerAngles.y);
             r.Sign("Sign_Lift", "LIFT", mouth - dir * 0.08f + Vector3.up * (DemoRoom.DoorHeight + 0.35f), -dir, new Vector2(0.8f, 0.24f), 30);
             // The car: the arrival point (facing the foyer), the reward, the button.
             GameObject arrive = MenuLoopSetup.EnsureChild(r.Story, LiftCarName);
             arrive.transform.SetPositionAndRotation(LiftCar + Vector3.up * 0.05f, Quaternion.LookRotation(-dir, Vector3.up));
-            r.Capsule("Capsule_Lift_Edgar", DrugType.NalconMind, LiftCar + new Vector3(-0.4f, 0.15f, 0.3f));
-            r.Capsule("Capsule_Lift_Warspite", DrugType.Nalcon, LiftCar + new Vector3(-0.1f, 0.15f, 0.5f));
+            // The reward and the button reach only inside the car (needsSight): the Interact key does not go through a car wall.
+            r.Capsule("Capsule_Lift_Edgar", DrugType.NalconMind, LiftCar + new Vector3(-0.4f, 0.15f, 0.3f)).needsSight = true;
+            r.Capsule("Capsule_Lift_Warspite", DrugType.Nalcon, LiftCar + new Vector3(-0.1f, 0.15f, 0.5f)).needsSight = true;
             r.Item("Lift_Delivery_Note", DemoItems.Log("l38_the_copies", "A DELIVERY NOTE",
                 "PLACEHOLDER (the writer): the delivery note of the four copies for the foyer, signed for at the front desk."),
-                LiftCar + new Vector3(0.35f, 0.9f, 0.45f), new Vector3(0.2f, 0.02f, 0.28f));
+                LiftCar + new Vector3(0.35f, 0.9f, 0.45f), new Vector3(0.2f, 0.02f, 0.28f)).needsSight = true;
             GameObject button = MenuLoopSetup.EnsureChild(r.Props, "Lift_Button_G5");
             button.transform.position = LiftCar + dir * 0.6f + Vector3.up * 1.2f;
             LiftRide ride = MenuLoopSetup.EnsureComponent<LiftRide>(button);
@@ -460,6 +482,7 @@ namespace GlorifiedBody.Editor.Demo
             ride.requiredFlag = PlinthsFlag;
             ride.thing = "the lift up";
             ride.range = 1.6f;
+            ride.needsSight = true;
             EditorUtility.SetDirty(ride);
         }
 

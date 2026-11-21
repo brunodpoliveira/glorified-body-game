@@ -105,11 +105,28 @@ namespace GlorifiedBody.Interaction
                 int priority = target.Priority;
                 if (priority < bestPriority || (priority == bestPriority && distance >= bestDistance)) continue;
                 if (distance > 0.3f && Vector3.Angle(forward, to) > FacingCone) continue;
+                if (target.needsSight && WallBetween(target)) continue;
                 best = target;
                 bestDistance = distance;
                 bestPriority = priority;
             }
             return best;
+        }
+
+        private static readonly RaycastHit[] sightHits = new RaycastHit[16];
+
+        /// <summary>A solid between her chest and the point (not her, not the thing itself, no trigger): the key does not reach through it.</summary>
+        private bool WallBetween(Interactable target)
+        {
+            Vector3 from = transform.position + Vector3.up * 1.2f, to = target.Point - from;
+            int mask = ~LayerMask.GetMask("Player", "Enemy", "BodyPart", "Debris", "Ignore Raycast", "UI");
+            int n = Physics.RaycastNonAlloc(from, to.normalized, sightHits, to.magnitude, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                Transform t = sightHits[i].collider.transform;
+                if (!t.IsChildOf(transform) && !t.IsChildOf(target.transform)) return true;
+            }
+            return false;
         }
 
         private void Approach(Interactable target)

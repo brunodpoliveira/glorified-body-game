@@ -357,7 +357,7 @@ namespace GlorifiedBody.Editor.Demo
         /// 2026-11-05). The zone takes priority over the cells, and its floor points must be in this camera's frame.
         /// </summary>
         /// <param name="zoneFlag">The zone shows only once this flag is up (a FlagGate): the close-up of the drop after the glass door opens.</param>
-        public void ExtraCamera(string tag, Vector3 cam, Vector3 look, float fov, Vector3 zoneCentre, Vector3 zoneSize, string zoneFlag = "")
+        public void ExtraCamera(string tag, Vector3 cam, Vector3 look, float fov, Vector3 zoneCentre, Vector3 zoneSize, string zoneFlag = "", float zoneYaw = 0f)
         {
             if (Warp != null)
             {
@@ -382,6 +382,7 @@ namespace GlorifiedBody.Editor.Demo
                     gate.showWhenRaised = true;
                 }
                 MenuLoopSetup.EnsureCameraZone(zoneRoot, $"Zone_{Spec.Id}_{tag}", zoneCentre, zoneSize, fc, 2);
+                if (zoneYaw != 0f) zoneRoot.transform.Find($"Zone_{Spec.Id}_{tag}").rotation = Quaternion.Euler(0f, zoneYaw, 0f); // a zone turned with its part of the room (the lift car of G5)
                 MenuLoopSetup.EnsureShotPoints(new[] { fc });
             });
         }

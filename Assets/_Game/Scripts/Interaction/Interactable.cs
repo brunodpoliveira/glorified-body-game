@@ -24,6 +24,8 @@ namespace GlorifiedBody.Interaction
         [Min(0.3f)] public float range = 1.6f;
         [Tooltip("The point the reach and the facing are measured to. Empty = this transform.")]
         public Transform point;
+        [Tooltip("The key reaches it only with a clear line from her chest to the point: no wall between (the lift car of G5, 2026-11-21).")]
+        public bool needsSight;
 
         private static readonly List<Interactable> all = new List<Interactable>();
         public static IReadOnlyList<Interactable> All => all;
