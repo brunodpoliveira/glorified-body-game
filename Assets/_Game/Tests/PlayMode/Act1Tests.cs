@@ -240,7 +240,8 @@ namespace GlorifiedBody.Tests.PlayMode
 
         /// <summary>
         /// The frame rule (sweep 2026-11-20, the camera rules: no prop or wall that fills a frame): in U1 no camera looks down along a
-        /// near wall (CameraCoverage.WallFill, grazing faces nearer than 2 m: under a fifth of the frame). The rooms of the rule: U1.
+        /// near wall (CameraCoverage.FrameFill: a solid nearer than 2 m that is not its floor, a wall top too, or a solid in front of the near
+        /// plane: under a fifth of the frame). The rooms of the rule: U1.
         /// </summary>
         [UnityTest]
         public IEnumerator TheFrameRule_NoNearWallFillsAFrameOfU1()
@@ -252,7 +253,7 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (FixedCamera cam in GlorifiedBody.Rooms.Room.Of("U1").GetComponentsInChildren<FixedCamera>(true))
             {
                 n++;
-                float fill = CameraCoverage.WallFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, 0.42f);
+                float fill = CameraCoverage.FrameFill(cam.transform.position, cam.transform.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, GlorifiedBody.Rooms.Room.Of("U1").BaseY);
                 Debug.Log($"[Act1Tests] {cam.name}: a near wall fills {fill:P0} of the frame");
                 if (fill >= 0.2f) failures.Add($"{cam.name}: a near wall fills {fill:P0} of the frame");
             }

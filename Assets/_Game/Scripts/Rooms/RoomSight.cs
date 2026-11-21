@@ -18,6 +18,11 @@ namespace GlorifiedBody.Rooms
     {
         public const int Columns = 96, Rows = 54;
         public const float Aspect = 16f / 9f, Reach = 60f;
+        /// <summary>
+        /// The near clip plane of the game camera (m). A wall nearer to the lens than this plane is cut away in the frame, and the room
+        /// behind it shows (sweep 2026-11-20: U1_11 and U1_12 stood 0.2 m from the wall of G8). The scan sees through such a wall too.
+        /// </summary>
+        public const float NearClip = 0.3f;
         /// <summary>A hit this far past the room line still belongs to the room (half a wall and a little).</summary>
         public const float WallMargin = 0.2f;
         /// <summary>The top of a doorway over its floor, with room for the tallest door of the demo.</summary>
@@ -92,9 +97,11 @@ namespace GlorifiedBody.Rooms
                     int n = Physics.RaycastNonAlloc(origin, dir, hits, Mathf.Min(stop, Reach), mask, QueryTriggerInteraction.Ignore);
                     float solid = float.MaxValue, structure = float.MaxValue;
                     Collider solidHit = null, structureHit = null;
+                    float clipped = NearClip / Mathf.Max(0.05f, Vector3.Dot(dir, rotation * Vector3.forward)); // the near plane along this ray
                     for (int k = 0; k < n; k++)
                     {
                         RaycastHit h = hits[k];
+                        if (h.distance < clipped) continue; // in front of the near plane: the camera does not draw it
                         if (h.distance < solid) { solid = h.distance; solidHit = h.collider; }
                         if (!IsStructure(h.collider)) continue;
                         if (h.distance < structure - TieDistance

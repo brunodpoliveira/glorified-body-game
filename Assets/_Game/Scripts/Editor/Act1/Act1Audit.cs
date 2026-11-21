@@ -241,6 +241,44 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[DoorSources] {sources.Count} sources, {markups.Count} markups");
         }
 
+        /// <summary>The cameras of U1: pose, the room's world rect, inside or not, the shot point. Batch: exec ...Act1Audit.U1Probe</summary>
+        public static void U1Probe()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Room u1 = Object.FindObjectsByType<Room>(FindObjectsSortMode.None).First(r => r.id == "U1");
+            Vector3 o = u1.transform.position;
+            Debug.Log($"[U1Probe] U1 rect world x {o.x + u1.rect.x:0.00}..{o.x + u1.rect.z:0.00} z {o.z + u1.rect.y:0.00}..{o.z + u1.rect.w:0.00} floor {o.y:0.00} height {u1.height}");
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Bounds b = r.bounds;
+                if (b.max.x < 26.2f || b.min.x > 26.8f || b.max.z < -56f || b.min.z > -47f || b.max.y < -3.9f || b.min.y > 0.1f || b.size.y < 1f) continue;
+                Room ow = r.GetComponentInParent<Room>(true);
+                Debug.Log($"[U1Probe] near the west wall: {PathOf(r.transform)} ({(ow != null ? ow.id : "-")}) enabled {r.enabled} active {r.gameObject.activeInHierarchy} {b.min.ToString("F2")}..{b.max.ToString("F2")} layer mask {r.renderingLayerMask} face {r.GetComponent<GlorifiedBody.Rendering.RoomFace>() != null}");
+            }
+            foreach (GlorifiedBody.Cameras.FixedCamera cam in u1.GetComponentsInChildren<GlorifiedBody.Cameras.FixedCamera>(true).OrderBy(c => c.name))
+            {
+                Vector3 p = cam.transform.position;
+                bool inside = p.x > o.x + u1.rect.x && p.x < o.x + u1.rect.z && p.z > o.z + u1.rect.y && p.z < o.z + u1.rect.w;
+                var shot = u1.GetComponentsInChildren<GlorifiedBody.Level.Build.ShotPoint>(true).FirstOrDefault(sp => sp.shotName == cam.cameraName);
+                if (cam.name.EndsWith("_11") || cam.name.EndsWith("_12"))
+                {
+                    Debug.Log($"[U1Probe] {cam.name} sees: {string.Join(",", cam.sees ?? new string[0])}");
+                    float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * CameraCoverage.Aspect;
+                    var owners = new Dictionary<string, int>();
+                    for (int i = 0; i < 12; i++) for (int j = 0; j < 7; j++)
+                    {
+                        Vector3 dir = cam.transform.rotation * new Vector3(((i + 0.5f) / 12f * 2f - 1f) * tanH, ((j + 0.5f) / 7f * 2f - 1f) * tanV, 1f).normalized;
+                        if (!Physics.Raycast(p, dir, out RaycastHit h, 30f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        Room ow = h.collider.GetComponentInParent<Room>();
+                        string key = $"{h.collider.name} of {(ow != null ? ow.id : "-")} normal {h.normal.ToString("F1")} rend {(h.collider.GetComponent<Renderer>() != null ? h.collider.GetComponent<Renderer>().enabled.ToString() : "none")}";
+                        owners[key] = owners.TryGetValue(key, out int n) ? n + 1 : 1;
+                    }
+                    foreach (var kv in owners.OrderByDescending(k => k.Value)) Debug.Log($"[U1Probe] {cam.name} rays: {kv.Value} hit {kv.Key}");
+                }
+                Debug.Log($"[U1Probe] {cam.name}: at {p.ToString("F2")} euler {cam.transform.eulerAngles.ToString("F0")} fov {cam.fieldOfView} inside {inside} shot {(shot != null ? shot.transform.position.ToString("F2") : "none")}");
+            }
+        }
+
         /// <summary>The W16 copy and its cart as saved (sweep 2026-11-20). Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Audit.CopyProbe</summary>
         public static void CopyProbe()
         {

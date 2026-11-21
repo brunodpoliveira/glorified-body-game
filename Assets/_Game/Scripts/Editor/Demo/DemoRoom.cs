@@ -450,7 +450,17 @@ namespace GlorifiedBody.Editor.Demo
 
         /// <summary>The frame of a pose is clean: the room has no frame rule, or no near wall fills it (world space).</summary>
         public static bool CleanFrame(string roomId, Vector3 cam, Quaternion rotation, float fov, int solid) =>
-            !FrameRule.Contains(roomId) || GlorifiedBody.Automation.CameraCoverage.WallFill(cam, rotation, fov, solid, GlorifiedBody.Automation.CameraCoverage.WallNear, FrameRuleGrazing) < FrameRuleLimit;
+            !FrameRule.Contains(roomId) || GlorifiedBody.Automation.CameraCoverage.FrameFill(cam, rotation, fov, solid, GlorifiedBody.Automation.CameraCoverage.WallNear, FloorYOf(roomId)) < FrameRuleLimit;
+
+        /// <summary>The floor height of a built room by its id (the frame rule: a hit on its floor is no wall), or NaN.</summary>
+        private static float FloorYOf(string roomId)
+        {
+            if (!floorRooms.TryGetValue(roomId, out GlorifiedBody.Rooms.Room r) || r == null)
+                floorRooms[roomId] = r = UnityEngine.Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsSortMode.None).FirstOrDefault(x => x.id == roomId);
+            return r != null ? r.transform.position.y : float.NaN;
+        }
+
+        private static readonly Dictionary<string, GlorifiedBody.Rooms.Room> floorRooms = new Dictionary<string, GlorifiedBody.Rooms.Room>();
 
         /// <summary>
         /// The 180 rule on a cell camera (Bruno, 2026-11-16: "check the entire demo for 180 violations, and add that as a rule

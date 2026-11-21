@@ -192,6 +192,30 @@ namespace GlorifiedBody.Automation
             return (float)hits / total;
         }
 
+        /// <summary>
+        /// The frame rule's measure (sweep 2026-11-20): the share of a grid of 12 x 7 rays whose first solid is near the lens (nearer
+        /// than near) and is not a floor: a wall face, the top of a wall, the side of a tall thing. A solid in front of the near
+        /// plane (RoomSight.NearClip) counts too, at any face: the camera cuts it away and shows what is behind it.
+        /// </summary>
+        public static float FrameFill(Vector3 camPos, Quaternion rotation, float fieldOfView, int solid, float near = WallNear, float floorY = float.NaN)
+        {
+            float tanV = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * Aspect;
+            Vector3 forward = rotation * Vector3.forward;
+            int hits = 0, total = 0;
+            for (int i = 0; i < 12; i++)
+                for (int j = 0; j < 7; j++)
+                {
+                    float u = (i + 0.5f) / 12f * 2f - 1f, v = (j + 0.5f) / 7f * 2f - 1f;
+                    Vector3 dir = rotation * new Vector3(u * tanH, v * tanV, 1f).normalized;
+                    total++;
+                    if (!Physics.Raycast(camPos, dir, out RaycastHit hit, near, solid, QueryTriggerInteraction.Ignore)) continue;
+                    float clipped = GlorifiedBody.Rooms.RoomSight.NearClip / Mathf.Max(0.05f, Vector3.Dot(dir, forward));
+                    bool floor = hit.normal.y > 0.7f && (float.IsNaN(floorY) || Mathf.Abs(hit.point.y - floorY) < 0.3f);
+                    if (hit.distance < clipped || !floor) hits++;
+                }
+            return (float)hits / total;
+        }
+
         public static bool InFrame(FixedCamera cam, Vector3 point, float margin) =>
             InFrame(cam.transform.position, cam.transform.rotation, cam.fieldOfView, point, margin);
 
