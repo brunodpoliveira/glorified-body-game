@@ -83,7 +83,7 @@ namespace GlorifiedBody.Enemy
         public FireTeam Team { get; private set; }
         private bool boundCalled;
         private const float TeamRange = 8f;          // m: a soldier of a team keeps this far from her, PROPOSED
-        private const float TeamMinRange = 5f;       // m: no spot of a team nearer than this
+        private const float TeamMinRange = 3f;       // m: no spot of a team nearer than this (round 385: one 3 m line with a lone soldier; it was 5)
         /// <summary>The debug rings read these two (round 384): the nearest cover spot, and the nearest spot of a team.</summary>
         public static float MinCoverRange => CoverMinRange;
         public static float MinTeamRange => TeamMinRange;
@@ -119,7 +119,7 @@ namespace GlorifiedBody.Enemy
         private const float FireLineGap = 8f;         // s: one "fires" line in this time at most, PROPOSED
         private const float FireLineChance = 0.35f;   // a shot gives a line this often (the gap allows it), PROPOSED
         private const float ArmedCivilianNerves = 0.35f; // the tremble of an alerted armed civilian, PROPOSED
-        private const float CoverMinRange = 2.5f;    // m from her: closer is no cover
+        private const float CoverMinRange = 3f;      // m from her: closer is no cover; a soldier with a melee attack closes to strike (round 385; it was 2.5)
         private const float CoverExtraRange = 4f;    // m beyond the preferred range
         private const float CoverSearch = 14f;       // m he walks for cover at most
         private const float CoverWalkSeconds = 6f;   // s the walk to cover may take
@@ -1118,6 +1118,15 @@ namespace GlorifiedBody.Enemy
             Vector3 target = TargetPosition;
             if (Rusher) return RushSpot(target);
             if (BatonOut) return NavMesh.SamplePosition(target, out NavMeshHit at, 1.5f, NavMesh.AllAreas) ? at.position : target; // straight at her
+            // Round 385 (Bruno: "3 meters seems better for max distance to take cover vs go for melee attack"): inside CoverMinRange he
+            // seeks no cover; with a melee attack he closes to her and the gun strikes when she is in reach (the move stops in melee range).
+            if (gun.CanMelee && !gun.MeleeOnly && Flat(transform.position, target) < CoverMinRange)
+            {
+                Vector3 toHim = transform.position - target;
+                toHim.y = 0f;
+                Vector3 close = target + (toHim.sqrMagnitude > 0.01f ? toHim.normalized : -transform.forward) * Mathf.Max(0.6f, gun.MeleeRange * 0.6f);
+                return NavMesh.SamplePosition(close, out NavMeshHit closeHit, 1f, NavMesh.AllAreas) ? closeHit.position : close;
+            }
             Vector3 chest = target + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
             Approach style = Style;
             Vector3? side = style == Approach.Flank ? FlankBoard.Claim(this, target) : (Vector3?)null;

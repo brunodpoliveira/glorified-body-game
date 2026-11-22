@@ -61,9 +61,18 @@ namespace GlorifiedBody.Tests.PlayMode
                 $"labels '{rings.RingLabel(0)}' '{rings.RingLabel(1)}', {ActiveLines(rings)} lines");
             Assert.AreEqual(SoldierBrain.MinCoverRange, cover, Tolerance, "the cover ring is the cover range");
             Assert.AreEqual(SoldierBrain.MinTeamRange, team, Tolerance, "the team ring is the team range");
-            Assert.AreEqual(SoldierBrain.MinCoverRange.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m: cover", rings.RingLabel(0));
-            Assert.AreEqual(SoldierBrain.MinTeamRange.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m: team", rings.RingLabel(1));
-            Assert.AreEqual(2 + 2 * rings.MarkerCount, ActiveLines(rings), "two rings, and a spot and a line for each soldier in cover");
+            if (DebugDistanceRings.OneRing)
+            {
+                // Round 385: one 3 m line for a lone soldier and a team: one ring, "3 m: cover / melee".
+                Assert.AreEqual(SoldierBrain.MinCoverRange.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m: cover / melee", rings.RingLabel(0));
+                Assert.AreEqual("", rings.RingLabel(1), "the team ring is the same line: no second label");
+            }
+            else
+            {
+                Assert.AreEqual(SoldierBrain.MinCoverRange.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m: cover", rings.RingLabel(0));
+                Assert.AreEqual(SoldierBrain.MinTeamRange.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " m: team", rings.RingLabel(1));
+            }
+            Assert.AreEqual((DebugDistanceRings.OneRing ? 1 : 2) + 2 * rings.MarkerCount, ActiveLines(rings), "the rings (one since round 385: 3 m cover / melee), and a spot and a line for each soldier in cover");
 
             // Around her: she moves, the rings follow.
             lucy.transform.position += new Vector3(4f, 0f, 1f);

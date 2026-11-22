@@ -8,8 +8,8 @@ namespace GlorifiedBody.DebugTools
 {
     /// <summary>
     /// The distance ruler (Bruno, rounds 383 and 384: "Debug rings"). F11 shows and hides two rings flat on the floor around
-    /// Lucy: the nearest cover spot (SoldierBrain.MinCoverRange, 2.5 m) and the nearest spot of a team (SoldierBrain.MinTeamRange,
-    /// 5 m). The radii come from SoldierBrain each frame: when the rules change, the rings follow. Each soldier that holds or
+    /// Lucy: the nearest cover spot (SoldierBrain.MinCoverRange) and the nearest spot of a team (SoldierBrain.MinTeamRange). Since
+    /// round 385 both are 3 m, the line between cover and melee: then one ring, "3 m: cover / melee". The radii come from SoldierBrain each frame: when the rules change, the rings follow. Each soldier that holds or
     /// walks to a cover spot gets a small ring on that spot, a thin line from him to it, and a label (low or corner, and the
     /// distance from her). LineRenderers and TextMeshes, unlit, no shadow, no collider: the fixed cameras see them, and they
     /// change no physics, NavMesh or camera rule. Off at start. Only in dev (GameBuild.Dev): a release build makes no ruler.
@@ -40,6 +40,8 @@ namespace GlorifiedBody.DebugTools
         public int MarkerCount { get; private set; }
         public static float CoverRadius => SoldierBrain.MinCoverRange;
         public static float TeamRadius => SoldierBrain.MinTeamRange;
+        /// <summary>The two ranges are one line (round 385: 3 m): one ring, "3 m: cover / melee".</summary>
+        public static bool OneRing => Mathf.Abs(CoverRadius - TeamRadius) < 0.01f;
 
         private Transform root;
         private LineRenderer[] rings;
@@ -100,7 +102,9 @@ namespace GlorifiedBody.DebugTools
         public bool Toggle()
         {
             SetVisible(!Visible);
-            Debug.Log($"[DebugDistanceRings] F11: the rings are {(Visible ? "on" : "off")} ({CoverRadius:0.##} m cover, {TeamRadius:0.##} m team).");
+            string what = OneRing ? CoverRadius.ToString("0.##", CultureInfo.InvariantCulture) + " m cover / melee"
+                : CoverRadius.ToString("0.##", CultureInfo.InvariantCulture) + " m cover, " + TeamRadius.ToString("0.##", CultureInfo.InvariantCulture) + " m team";
+            Debug.Log($"[DebugDistanceRings] F11: the rings are {(Visible ? "on" : "off")} ({what}).");
             return Visible;
         }
 
@@ -161,10 +165,13 @@ namespace GlorifiedBody.DebugTools
 
             float[] radii = { CoverRadius, TeamRadius };
             string[] names = { "cover", "team" };
+            // Round 385: one 3 m line for a lone soldier and a team, the line between cover and melee: one ring.
+            bool one = OneRing;
             for (int i = 0; i < rings.Length; i++)
             {
                 PlaceCircle(rings[i], centre, radii[i]);
-                ringLabels[i].text = radii[i].ToString("0.##", CultureInfo.InvariantCulture) + " m: " + names[i]; // "2.5", whatever the PC's locale
+                rings[i].enabled = !(one && i == 1);
+                ringLabels[i].text = one && i == 1 ? "" : radii[i].ToString("0.##", CultureInfo.InvariantCulture) + " m: " + (one ? "cover / melee" : names[i]); // "2.5", whatever the PC's locale
                 PlaceLabel(ringLabels[i].transform, LabelSpot(cam, centre, radii[i]), cam);
             }
             DrawMarkers(cam);
