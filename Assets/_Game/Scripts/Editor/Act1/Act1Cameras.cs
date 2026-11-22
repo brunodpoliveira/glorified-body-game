@@ -555,8 +555,29 @@ namespace GlorifiedBody.Editor.Act1
                 return list;
             }
 
-            // 1. The frames over their limit.
+            // 0. A camera whose subject the frame passes left in a corner takes the pose that centres it (the red pass of 2026-11-22:
+            //    Cam_G5_car, moved to a steep view with the car in the lower right). The rules of every move hold.
             Dictionary<FixedCamera, List<Vector3>> owned = Owned(solid);
+            foreach (FixedCamera fc in world.GetComponentsInChildren<FixedCamera>(true).Where(c => Recentred.Contains(c.name)).ToList())
+            {
+                Room room = RoomOfCam(fc);
+                DemoRoom dr = DemoOf(room);
+                if (dr == null) continue;
+                List<CameraZone> zs = ZonesOf(fc);
+                if (zs.Count == 0) continue;
+                Vector3 target = zs[0].GetComponent<BoxCollider>().bounds.center;
+                target.y = room.transform.position.y + 1f;
+                Vector3 p0 = fc.transform.position; Quaternion q0 = fc.transform.rotation; float f0 = fc.fieldOfView;
+                float fill0 = DemoRoom.Fill(room.id, p0, q0, f0, solid);
+                string res = Recentre(dr, fc, target, owned, ShownBy(fc), solid, ref flips0, out float off0, out float off1);
+                if (res == null) { lines.Add($"centre: {fc.name} ({room.id}): its subject {off0:0.00} off the middle of the frame; {LastBestTry}"); continue; }
+                float fill1 = DemoRoom.Fill(room.id, fc.transform.position, fc.transform.rotation, fc.fieldOfView, solid);
+                MoveRows.Add(Row(fc, room.id, "moved", p0, q0, f0, fill0, fill1));
+                lines.Add($"centre: {fc.name} ({room.id}): its subject {off0:0.00} to {off1:0.00} off the middle of the frame (1 = the edge), fill {fill0:P0} to {fill1:P0}: {res}");
+            }
+            owned = Owned(solid);
+
+            // 1. The frames over their limit.
             foreach (FixedCamera fc in world.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).OrderBy(c => c.name, System.StringComparer.Ordinal).ToList())
             {
                 Room room = RoomOfCam(fc);
@@ -638,7 +659,114 @@ namespace GlorifiedBody.Editor.Act1
                     }
                     lines.Add($"exit: {label}: " + (ExitShows(world, room, exit, solid) ? done : "NOT FIXED" + (done != null ? $" ({done})" : "") + ": " + string.Join(" | ", tries)));
                 }
+            // 4. The floor points still out of the frame of their camera (the coverage rule, CameraCoverage.Check): a camera of the room
+            //    whose zone is near takes the point; else a camera of the next room through the doorway; else its camera moves to frame it.
+            foreach (var miss in Missed(solid).Where(m => m.owner == null || !m.owner.followPlayerYaw))
+            {
+                Vector3 p = miss.p;
+                Room room = miss.owner != null ? RoomOfCam(miss.owner) : all.FirstOrDefault(r => RoomSight.InFootprint(r, p, 0f));
+                DemoRoom dr = DemoOf(room);
+                string label = $"floor point {p.x:0.0} {p.z:0.0} ({room?.id}, {(miss.owner != null ? miss.owner.name : "no camera")})";
+                if (dr == null) { lines.Add($"coverage: {label}: no room builder"); continue; }
+                var box = new Bounds(new Vector3(p.x, room.transform.position.y + 1.5f, p.z), new Vector3(0.5f, 3f, 0.5f));
+                var inBox = new List<Vector3> { p };
+                if (Patch(dr, box, inBox, miss.owner, solid, out string line, 3f)) { lines.Add($"coverage: {label}: {line}"); continue; }
+                if (PatchAcross(dr, box, inBox, solid, out line)) { lines.Add($"coverage: {label}: {line}"); continue; }
+                if (miss.owner != null && RoomOfCam(miss.owner) == room)
+                {
+                    FixedCamera fc = miss.owner;
+                    Vector3 p0 = fc.transform.position; Quaternion q0 = fc.transform.rotation; float f0 = fc.fieldOfView;
+                    float fill0 = DemoRoom.Fill(room.id, p0, q0, f0, solid);
+                    flips0 = Mathf.Min(flips0, FlipsNow(solid));
+                    if (Search(dr, fc, null, Owned(solid), ShownBy(fc), solid, 3f, 45f, ref flips0, out float fill1, inBox))
+                    {
+                        MoveRows.Add(Row(fc, room.id, "moved", p0, q0, f0, fill0, fill1));
+                        lines.Add($"coverage: {label}: {fc.name} moved to frame it, fill {fill0:P0} to {fill1:P0}: {PoseText(p0, q0, f0)} to {DemoRoom.PoseText(fc)}");
+                        continue;
+                    }
+                }
+                lines.Add($"coverage: {label}: NOT FIXED: no camera of the room or the next one frames it; {LastBestTry}");
+            }
             return lines;
+        }
+
+        /// <summary>The cameras whose subject (the middle of their zone, 1 m over the floor) the last pass centres in the frame.</summary>
+        public static readonly HashSet<string> Recentred = new HashSet<string> { "Cam_G5_car" };
+
+        /// <summary>
+        /// The pose (up to 1.5 m off, down to 0.6 m lower, turned to the target within 30 degrees, four lenses) that puts the target nearest
+        /// the middle of the frame and keeps every rule of Search (its floor, its exits, the frame rule with a margin, a clear lens, the room,
+        /// no tall thing under it, no new flip). Applied when it centres the target better by 0.1 of the half frame or more. Returns the new pose.
+        /// </summary>
+        private static string Recentre(DemoRoom r, FixedCamera fc, Vector3 target, Dictionary<FixedCamera, List<Vector3>> keep, List<(Room room, Room.Exit e)> exits,
+            int solid, ref int flips0, out float off0, out float off1)
+        {
+            LastBestTry = "";
+            string id = r.Spec.Id;
+            Room room = r.Root.GetComponent<Room>();
+            Transform t = fc.transform;
+            Vector3 o = t.position;
+            Quaternion q0 = t.rotation;
+            float fov0 = fc.fieldOfView;
+            float Off(Vector3 p, Quaternion q, float f)
+            {
+                Vector3 l = Quaternion.Inverse(q) * (target - p);
+                if (l.z <= 0.1f) return 9f;
+                float tan = Mathf.Tan(f * 0.5f * Mathf.Deg2Rad);
+                return Mathf.Max(Mathf.Abs(l.x / (l.z * tan * CameraCoverage.Aspect)), Mathf.Abs(l.y / (l.z * tan)));
+            }
+            off0 = Off(o, q0, fov0);
+            off1 = off0;
+            List<Vector3> must = (keep.TryGetValue(fc, out var mine) ? mine : new List<Vector3>()).Where(p => CameraCoverage.Sees(o, q0, fov0, p, CameraCoverage.GameRoomNear, solid)).ToList();
+            bool inside = room != null && RoomSight.InFootprint(room, o, -0.05f), tall = DemoRoom.OverATallThing(o, solid);
+            float limit = DemoRoom.LimitOf(id, fc.name) - FrameMargin;
+            var cands = new List<(Vector3 p, Quaternion q, float fov, float cost)>();
+            for (float dx = -1.5f; dx <= 1.51f; dx += 0.25f)
+                for (float dz = -1.5f; dz <= 1.51f; dz += 0.25f)
+                    foreach (float dy in new[] { 0f, -0.3f, -0.6f })
+                    {
+                        if (dx * dx + dz * dz > 1.5f * 1.5f + 0.01f) continue;
+                        Vector3 p = o + new Vector3(dx, dy, dz);
+                        Quaternion look = Quaternion.LookRotation((target - p).normalized, Vector3.up);
+                        float lp = Mathf.DeltaAngle(0f, look.eulerAngles.x), ly = look.eulerAngles.y;
+                        for (float dyaw = -30f; dyaw <= 30.1f; dyaw += 5f)
+                            foreach (float dp in new[] { 0f, 5f, -5f, 10f, -10f })
+                                foreach (float f in new[] { fov0, 62f, 72f, 84f }.Distinct())
+                                {
+                                    Quaternion q = Quaternion.Euler(Mathf.Clamp(lp + dp, 5f, 85f), ly + dyaw, 0f);
+                                    float off = Off(p, q, f);
+                                    if (off > off0 - 0.1f) continue;
+                                    cands.Add((p, q, f, off + Mathf.Sqrt(dx * dx + dz * dz) * 0.05f + Mathf.Abs(dy) * 0.05f));
+                                }
+                    }
+            int tries = 0;
+            string why = "no pose centres it better";
+            foreach (var c in cands.OrderBy(c => c.cost))
+            {
+                if (inside && !RoomSight.InFootprint(room, c.p, -0.3f)) continue;
+                if (!tall && DemoRoom.OverATallThing(c.p, solid)) continue;
+                if (!exits.All(x => CameraCoverage.SeesExit(c.p, c.q, c.fov, x.room.transform.position + x.e.mouth, x.e.outward, x.e.width, solid))) { why = "its exits"; continue; }
+                if (!DemoRoom.ClearLens(c.p, c.q, c.fov)) { why = "a clear lens"; continue; }
+                if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, limit) >= limit) { why = "the frame rule"; continue; }
+                if (!must.All(p => CameraCoverage.Sees(c.p, c.q, c.fov, p, CameraCoverage.GameRoomNear, solid))) { why = "its floor"; continue; }
+                Set(r.Root, fc, c.p, c.q, c.fov);
+                Physics.SyncTransforms();
+                int flips = FlipsNow(solid);
+                if (flips > flips0)
+                {
+                    why = "the 180 rule";
+                    Set(r.Root, fc, o, q0, fov0);
+                    Physics.SyncTransforms();
+                    if (++tries >= 8) break;
+                    continue;
+                }
+                flips0 = flips;
+                off1 = Off(c.p, c.q, c.fov);
+                Moves.Add($"centre {fc.name} ({id}): {PoseText(o, q0, fov0)} to {DemoRoom.PoseText(fc)}");
+                return $"{PoseText(o, q0, fov0)} to {DemoRoom.PoseText(fc)}";
+            }
+            LastBestTry = $"{cands.Count} better poses, the last stopped by: {why}";
+            return null;
         }
 
         private static string PoseText(Vector3 p, Quaternion q, float fov) =>

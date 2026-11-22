@@ -330,7 +330,7 @@ namespace GlorifiedBody.Editor.Demo
             gate.flag = Released;
             gate.showWhenRaised = false;
             r.Box(sheet, "Sheeting", new Vector3(20f, 1.2f, -16.1f), new Vector3(1.8f, 2.4f, 0.1f), DemoRoom.Colour("sheeting", new Color(0.7f, 0.72f, 0.7f)));
-            r.Sign("Sign_Sector_C", DemoPlan.Sign("U1, the sheeted door", "SECTOR C. CONSTRUCTION. ACCESS: SECURITY OFFICE."), new Vector3(20f, 2.7f, -15.83f), Vector3.forward, new Vector2(2.6f, 0.35f), 32);
+            r.Sign("Sign_Sector_C", DemoPlan.Sign("U1, the sheeted door", "SECTOR C. CONSTRUCTION. ACCESS: SECURITY OFFICE."), new Vector3(20f, 2.7f, -15.83f), Vector3.forward, new Vector2(1.8f, 0.35f), 32); // 1.8 m: its recess between the foyer fills is 2 m (the red pass, 2026-11-22)
             r.Capsule("Capsule_G5", DrugType.Nalcon, new Vector3(17.3f, 0.15f, -3.2f));
             // The cameras of the foyer (Bruno, 2026-11-14: "at ground level looking up, at least one angle to better emphasize both the
             // statue at the center + the skylight on top"). Two on the floor, on the spokes of G2 and U1, looking up at Modesty with the

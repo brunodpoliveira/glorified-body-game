@@ -106,7 +106,7 @@ namespace GlorifiedBody.Editor.Act1
             Own("Sign_Riser_Note", null, "HAND", "G16_riser_note", Surface.Paper, 0.45f, 0.6f, decal: true),
             // BACK
             Code("Sign_Temperature", null, "BACK", Plate.Safety),
-            Code("Sign_Sector_C", null, "BACK", Plate.Safety), // T59 phase 4, fault 4: the construction door of sector C (G5 took brass from the room rule)
+            Code("Sign_Sector_C", null, "BACK", Plate.Safety, fix: true), // T59 phase 4, fault 4: the construction door of sector C (G5 took brass from the room rule); its size fits the 2 m recess (the red pass)
             Code("Sign_Vent_Valve", null, "BACK", Plate.Safety, fix: true),
             Code("Sign_Fuse_Lock", null, "BACK", Plate.Safety, fix: true), // T59 phase 4, fault 3: its own size (it grew 1.5 times over the door frame)
             Code("Sign_Fuse_Box", null, "BACK", Plate.Safety, fix: true),
@@ -361,6 +361,11 @@ namespace GlorifiedBody.Editor.Act1
             Transform sign = info.transform;
             Transform face = sign.Find("Face");
             if (face != null) Object.DestroyImmediate(face.gameObject);
+            foreach (string w in new[] { "Warning_Triangle", "Warning_Mark" })
+            {
+                Transform old = sign.Find(w);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
             Transform plate = sign.Find("Plate") ?? sign.Find("Label");
             Transform model = sign.Find("Sign_Plate_Model");
             bool t54 = row.Plate == Plate.Ward || row.Plate == Plate.Brass || row.Plate == Plate.Safety || row.Plate == Plate.Hold || row.Plate == Plate.Coda || row.Plate == Plate.Lcd;
@@ -436,12 +441,54 @@ namespace GlorifiedBody.Editor.Act1
             if (tmp == null) tmp = SignText.Make(sign.gameObject, "Words", info.words, faceSize * 0.8f, SignText.Face.RobotoCondensed, Color.white, false, false, 0.1f);
             tmp.text = info.words;
             (Vector2 box, Vector2 centre) = TextBox(row.Plate, faceSize, key);
+            if (row.Plate == Plate.Hold && HoldWarnings.Contains(row.Name))
+            {
+                // The black warning triangle on the left (BRIEF §3), a pale mark in it; the words take the rest of the box.
+                float side = Mathf.Min(box.y * 0.95f, faceSize.y * 0.7f), gap = side * 0.3f;
+                Vector3 at = new Vector3(faceCentre.x + centre.x - box.x * 0.5f + side * 0.5f, faceCentre.y + centre.y, faceZ - 0.001f);
+                var tri = new GameObject("Warning_Triangle");
+                tri.transform.SetParent(sign, false);
+                tri.transform.localPosition = at;
+                tri.transform.localRotation = Quaternion.identity;
+                tri.transform.localScale = Vector3.one * side;
+                tri.layer = sign.gameObject.layer;
+                tri.AddComponent<MeshFilter>().sharedMesh = TriangleMesh();
+                MeshRenderer tr = tri.AddComponent<MeshRenderer>();
+                tr.sharedMaterial = Act1Art.LitColour("sign_warning_black", new Color(0.04f, 0.04f, 0.04f), 0.2f);
+                tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                TextMeshPro mark = SignText.Make(sign.gameObject, "Warning_Mark", "!", new Vector2(side * 0.6f, side * 0.7f), SignText.Face.RobotoCondensed, new Color(0.93f, 0.95f, 0.97f), false, false, 0.1f);
+                mark.transform.localPosition = new Vector3(at.x, at.y - side * 0.1f, faceZ - 0.002f);
+                mark.transform.localRotation = Quaternion.identity;
+                mark.gameObject.isStatic = false;
+                SignText.Fit(mark, side * 0.55f);
+                box.x -= side + gap;
+                centre.x += (side + gap) * 0.5f;
+            }
             SignText.Style(tmp, FaceOf(row.Plate, info.words), Ink(row.Plate), Glows(row.Plate), row.Plate == Plate.Hold);
             tmp.rectTransform.sizeDelta = box;
             tmp.transform.localPosition = new Vector3(faceCentre.x + centre.x, faceCentre.y + centre.y, faceZ - 0.0015f);
             tmp.transform.localRotation = Quaternion.identity;
             tmp.gameObject.isStatic = false;
             SignText.Fit(tmp, box.y * 0.72f);
+        }
+
+        /// <summary>A unit triangle that points up (side 1, its centre at the origin), drawn from both sides; saved with the sign meshes.</summary>
+        private static Mesh TriangleMesh()
+        {
+            if (meshes.TryGetValue("warning_triangle", out Mesh m) && m != null) return m;
+            float h = Mathf.Sqrt(3f) * 0.5f;
+            m = new Mesh { name = "SM_sign_warning_triangle" };
+            m.vertices = new[] { new Vector3(-0.5f, -h / 3f, 0f), new Vector3(0f, h * 2f / 3f, 0f), new Vector3(0.5f, -h / 3f, 0f) };
+            m.triangles = new[] { 1, 2, 0, 1, 0, 2 };
+            m.normals = new[] { Vector3.back, Vector3.back, Vector3.back };
+            m.RecalculateBounds();
+            if (!string.IsNullOrEmpty(meshFolder))
+            {
+                Directory.CreateDirectory(meshFolder);
+                AssetDatabase.CreateAsset(m, $"{meshFolder}/SM_sign_warning_triangle.asset");
+            }
+            meshes["warning_triangle"] = m;
+            return m;
         }
 
         /// <summary>The face of the T54 model (its "sign_face" sub-mesh) in the sign's space.</summary>
@@ -688,6 +735,12 @@ namespace GlorifiedBody.Editor.Act1
             return (best, bestName);
         }
 
+        /// <summary>A hit of the sight line this near the sign does not hide it (T59 phase 4, item 8: the linecast hit the mount).</summary>
+        public const float NearTolerance = 0.25f;
+
+        /// <summary>The Hold warnings (BRIEF §3: "a black warning triangle on the left for warnings"; T59 phase 4, item 9).</summary>
+        public static readonly HashSet<string> HoldWarnings = new HashSet<string> { "Sign_Sealed", "Sign_Card_Door" };
+
         public static float CapPixels(Vector3 eye, Quaternion rot, float fov, Vector3 centre, Vector3 up, Vector3 normal, float height, int solid)
         {
             Vector3 to = eye - centre;
@@ -698,7 +751,8 @@ namespace GlorifiedBody.Editor.Act1
             if (l.z <= FixedCamera.NearClip) return 0f;
             float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
             if (Mathf.Abs(l.x / (l.z * tan * Aspect)) > 1f || Mathf.Abs(l.y / (l.z * tan)) > 1f) return 0f;
-            if (Physics.Linecast(eye, centre + normal * 0.03f, solid, QueryTriggerInteraction.Ignore)) return 0f;
+            // T59 phase 4, item 8: a hit within NearTolerance of the sign is its own mount or the frame round it, not a wall between.
+            if (Physics.Linecast(eye, centre + normal * 0.03f, out RaycastHit hit, solid, QueryTriggerInteraction.Ignore) && Vector3.Distance(hit.point, centre) > NearTolerance) return 0f;
             Vector3 a = inv * (centre + up * height * 0.5f - eye), b = inv * (centre - up * height * 0.5f - eye);
             if (a.z <= 0f || b.z <= 0f) return 0f;
             Vector2 d = new Vector2(a.x / a.z - b.x / b.z, a.y / a.z - b.y / b.z);

@@ -1657,6 +1657,41 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log("[DemoTests] the hall's squad then: " + string.Join("; ", UnityEngine.Object.FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None).Where(b => !b.name.StartsWith("Soldier_Pair"))
                 .Select(b => $"{b.name} {b.Current} alerted={b.Alerted} postHeld={b.PostHeld} team={(b.Team != null ? b.Team.GetHashCode().ToString() : "none")} room={GlorifiedBody.Rooms.Room.At(b.transform.position + Vector3.up * 0.1f)?.id}"))
                 + " | the pairs' team " + string.Join(",", pairs.Select(b => b.Team != null ? b.Team.GetHashCode().ToString() + ":" + b.Team.GetType().Name : "none")));
+            if (ducking == null)
+            {
+                // The red pass of 2026-11-22: which rule of SoldierBrain.TryCoverSpot leaves each soldier with no spot (the same filters, in order).
+                Vector3 herChest = lucy.transform.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+                int blockers = LayerMask.GetMask("Default");
+                foreach (SoldierBrain b in pairs)
+                {
+                    int near = 0, ranged = 0, facing = 0, fireClear = 0, hidden = 0, walk = 0;
+                    foreach (CoverSpot o in CoverMap.Spots)
+                    {
+                        if (!o.Usable) continue;
+                        Vector3 fire = o.FirePoint;
+                        if (Mathf.Abs(fire.y - b.transform.position.y) > 1.5f) continue;
+                        Vector3 flat = fire - b.transform.position;
+                        flat.y = 0f;
+                        if (flat.magnitude > 14f) continue;
+                        near++;
+                        Vector3 away = fire - lucy.transform.position;
+                        away.y = 0f;
+                        float range = away.magnitude;
+                        if (range < 2.5f || range > b.Gun.Range) continue;
+                        ranged++;
+                        if (Vector3.Dot(o.Facing, -away / range) < 0.5f) continue;
+                        facing++;
+                        if (Physics.Linecast(fire + Vector3.up * GlorifiedBody.Characters.Body.MuzzleHeight, herChest, blockers, QueryTriggerInteraction.Ignore)) continue;
+                        fireClear++;
+                        float hideHeight = o.Low ? 0.7f : GlorifiedBody.Characters.Body.ChestHeight;
+                        if (!Physics.Linecast(o.Position + Vector3.up * hideHeight, herChest, blockers, QueryTriggerInteraction.Ignore)) continue;
+                        hidden++;
+                        var np = new UnityEngine.AI.NavMeshPath();
+                        if (UnityEngine.AI.NavMesh.CalculatePath(b.transform.position, fire, UnityEngine.AI.NavMesh.AllAreas, np) && np.status == UnityEngine.AI.NavMeshPathStatus.PathComplete) walk++;
+                    }
+                    Debug.Log($"[DemoTests] cover for {b.name} at {b.transform.position} (her {lucy.transform.position}): {CoverMap.Spots.Count} spots, {near} within 14 m, {ranged} in range, {facing} facing her, {fireClear} with a line to fire, {hidden} that hide him, {walk} on a full path; style {b.Style}, team {b.Team != null}, gun range {b.Gun.Range:0.0}");
+                }
+            }
             Assert.IsNotNull(ducking, "a soldier takes cover in the fight, and hides between shots");
             SoldierBrain[] hall = GameObject.Find("Hall_Team").GetComponentsInChildren<SoldierBrain>();
             Assert.AreEqual(6, hall.Length, "the six of the Dining Hall are in the scene");
