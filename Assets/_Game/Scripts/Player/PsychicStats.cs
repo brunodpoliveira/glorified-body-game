@@ -140,6 +140,7 @@ namespace GlorifiedBody.Player
             }
             else ApplyOutfit();
             GlorifiedBody.Characters.LucyModel.Wear(gameObject, profile.modelClass);
+            ArmourPlates.Wear(gameObject, profile); // after the model: the plates are the new model's slabs (round 377)
             RunTelemetry.Event("outfit", profile.outfitId);
             OnChanged?.Invoke();
         }

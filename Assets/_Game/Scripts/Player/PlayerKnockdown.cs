@@ -75,6 +75,9 @@ namespace GlorifiedBody.Player
             if (her == null) return null;
             Health health = her.GetComponentInChildren<Health>();
             GameObject root = health != null && health.CompareTag("Player") ? health.gameObject : her.transform.root.gameObject;
+            // The heavy armour is not thrown (round 320: it does not stagger her). The slap's damage still lands.
+            PsychicStats stats = root.GetComponent<PsychicStats>();
+            if (stats != null && stats.Outfit != null && stats.Outfit.staggerProof) return null;
             if (!root.TryGetComponent(out PlayerKnockdown k)) k = root.AddComponent<PlayerKnockdown>(); // no ?? on Unity objects
             return k.Throw(push, point) ? k : null;
         }

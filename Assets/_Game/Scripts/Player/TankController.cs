@@ -19,6 +19,8 @@ namespace GlorifiedBody.Player
     /// Movement locks (the circle charge, a stun) stop the walk but keep the facing control of others.
     /// The slow walk (the short, Bruno 2026-10-20): walk and back step at slowWalkScale, no run, no dodge.
     /// Tunings are PROPOSED (2026-10-20): Bruno decides after the first playtest.
+    /// The outfit scales the speeds and the dodge (OutfitProfile, round 376: the heavy armour walks and runs at x0.7, and
+    /// its dodge covers x0.6 of the distance with x1.5 of the recovery). The properties give the scaled values.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class TankController : MonoBehaviour
@@ -49,6 +51,7 @@ namespace GlorifiedBody.Player
 
         private CharacterController controller;
         private Health health;
+        private PsychicStats stats;
         private float verticalVelocity;
         private float dodgeTimer;
         private float dodgeCooldownTimer;
@@ -79,11 +82,15 @@ namespace GlorifiedBody.Player
         public bool DodgeReady => dodgeCooldownTimer <= 0f && !IsDodging && !SlowWalk;
         public float Yaw => transform.eulerAngles.y;
         public Vector3 PlanarVelocity { get; private set; }
-        public float WalkSpeed => walkSpeed;
-        public float RunSpeed => runSpeed;
+        private OutfitProfile Outfit => stats != null ? stats.Outfit : null;
+        /// <summary>The outfit's scale of the walk, back and run speeds (1 without an outfit).</summary>
+        public float MoveSpeedScale => Outfit != null ? Outfit.moveSpeedScale : 1f;
+        public float WalkSpeed => walkSpeed * MoveSpeedScale;
+        public float BackSpeed => backSpeed * MoveSpeedScale;
+        public float RunSpeed => runSpeed * MoveSpeedScale;
         public float TurnSpeed => turnSpeed;
-        public float DodgeDistance => dodgeDistance;
-        public float DodgeCooldown => dodgeCooldown;
+        public float DodgeDistance => dodgeDistance * (Outfit != null ? Outfit.dodgeDistanceScale : 1f);
+        public float DodgeCooldown => dodgeCooldown * (Outfit != null ? Outfit.dodgeRecoveryScale : 1f);
         public float DoubleTapWindow => doubleTapWindow;
         public float DodgeAimWindow => dodgeAimWindow;
         public float DodgeBufferTime => dodgeBufferTime;
@@ -99,6 +106,7 @@ namespace GlorifiedBody.Player
             // default minMoveDistance drops such steps and she stands still. Zero keeps every step.
             controller.minMoveDistance = 0f;
             health = GetComponent<Health>() ?? GetComponentInChildren<Health>();
+            stats = GetComponent<PsychicStats>();
         }
 
         /// <summary>A lock stops the walk and the turn keys. Nested locks count. The charge uses this.</summary>
@@ -159,7 +167,7 @@ namespace GlorifiedBody.Player
         {
             if (!DodgeReady || MovementLocked) return false;
             dodgeTimer = dodgeDuration;
-            dodgeCooldownTimer = dodgeCooldown;
+            dodgeCooldownTimer = DodgeCooldown;
             dodgeStartTime = Time.time;
             SetDodgeDirection(direction);
 
@@ -289,7 +297,7 @@ namespace GlorifiedBody.Player
             if (IsDodging)
             {
                 dodgeTimer -= dt;
-                planar = dodgeDirection * (dodgeDistance / dodgeDuration);
+                planar = dodgeDirection * (DodgeDistance / dodgeDuration);
             }
             else if (MovementLocked)
             {
@@ -299,7 +307,7 @@ namespace GlorifiedBody.Player
             {
                 float turnRate = IsRunning ? runTurnSpeed : turnSpeed;
                 transform.Rotate(0f, TurnInput * turnRate * dt + (MouseTurnPaused ? 0f : MouseTurnDegrees()), 0f, Space.World);
-                float speed = MoveInput > 0f ? (IsRunning ? runSpeed : walkSpeed) : MoveInput < 0f ? -backSpeed : 0f;
+                float speed = MoveInput > 0f ? (IsRunning ? RunSpeed : WalkSpeed) : MoveInput < 0f ? -BackSpeed : 0f;
                 if (SlowWalk) speed *= slowWalkScale;
                 planar = transform.forward * speed;
             }

@@ -15,7 +15,8 @@
 #    Assets/_Game/Characters/HeavyArmour/, with the FBX and heavy_armour.slabs.json (the slab names and the fall-off order).
 # 3. Unity: GlorifiedBody.Editor.Characters.HeavyArmourAssets.Build (the import, a Humanoid with the rig, two materials,
 #    the prefab Assets/_Game/Characters/Prefabs/heavy_armour.prefab with Lucy's controller), then .Shots (front, back,
-#    side, the line-up: renders/T63_heavy_armour/unity_import/shots/) and .AnimShots (idle, walk, run: shots/anim/).
+#    side, the line-up: renders/T63_heavy_armour/unity_import/shots/), .AnimShots (idle, walk, run: shots/anim/) and
+#    HeavyArmourMeasure.Report (round 374: the lean, the pace, the shoulder gaps, the close shots: shots/<-gbTag>/).
 # No catalog row, no outfit, no scene: no gameplay hook yet (round 368).
 set -u
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +34,9 @@ TGB_MEM="${TGB_MEM:-5G}" bash "$RUNNER" -b "$WORK/source_copy.blend" -P "$TOP/to
 grep -E "^\[heavy_armour|PEAK_RSS" "$WORK/blender.log" | grep -v "baked\|slab slab"
 grep -q "DONE" "$WORK/blender.log" || { echo "[heavy_armour] the Blender step failed (see the log)"; tail -20 "$WORK/blender.log"; exit 1; }
 rm -f "$WORK/source_copy.blend"
+# The base atlas (round 374, fault 5): the islands and the texel use, and a picture of the layout.
+mkdir -p "$WORK/uv"
+TGB_MEM=3G bash "$RUNNER" -b "$WORK/heavy_armour_game.blend" -P "$TOP/tools/heavy_armour_uv_report.py" -- "$WORK/uv/uv_report" 2>&1 | grep "uv_report"
 python3 -I "$TOP/tools/characters_basecolor.py" "$WORK/heavy_armour_game.glb" "$DST/heavy_armour_basecolor" --maps || exit 1
 fi
 cp -f "$WORK/heavy_armour.slabs.json" "$DST/"

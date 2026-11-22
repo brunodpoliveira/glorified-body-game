@@ -142,35 +142,35 @@ ModelImporter:
     - boneName: mixamorig:Spine
       humanName: Spine
       limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
+        min: {x: -40, y: -40, z: -16}
+        max: {x: 40, y: 40, z: 16}
         value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+        length: 0.0022000002
+        modified: 1
     - boneName: mixamorig:Spine1
       humanName: Chest
       limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
+        min: {x: -40, y: -40, z: -16}
+        max: {x: 40, y: 40, z: 16}
         value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+        length: 0.0024
+        modified: 1
     - boneName: mixamorig:Neck
       humanName: Neck
       limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
+        min: {x: -40, y: -40, z: -16}
+        max: {x: 40, y: 40, z: 16}
         value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+        length: 0.0010000014
+        modified: 1
     - boneName: mixamorig:Head
       humanName: Head
       limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
+        min: {x: -40, y: -40, z: -16}
+        max: {x: 40, y: 40, z: 16}
         value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+        length: 0.0010000014
+        modified: 1
     - boneName: mixamorig:LeftShoulder
       humanName: LeftShoulder
       limit:
@@ -254,11 +254,11 @@ ModelImporter:
     - boneName: mixamorig:Spine2
       humanName: UpperChest
       limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
+        min: {x: -20, y: -20, z: -8}
+        max: {x: 20, y: 20, z: 8}
         value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+        length: 0.0037999987
+        modified: 1
     skeleton:
     - name: heavy_armour(Clone)
       parentName: 

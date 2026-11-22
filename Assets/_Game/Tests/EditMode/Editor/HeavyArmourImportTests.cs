@@ -186,8 +186,25 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.IsFalse(animator.applyRootMotion);
             var lucy = AssetDatabase.LoadAssetAtPath<GameObject>(CreateCharacterAssets.PrefabsFolder + "/lucy_bare.prefab");
             Assert.IsNotNull(lucy);
-            Assert.AreSame(lucy.GetComponentInChildren<Animator>().runtimeAnimatorController, animator.runtimeAnimatorController,
-                "Lucy's controller (after CreateCharacterAssets.BuildAll the suit is built again)");
+            // Round 374: the suit plays its own copy of Lucy's controller (her clips, the suit's pace); her controller stays hers.
+            var lucyController = lucy.GetComponentInChildren<Animator>().runtimeAnimatorController as UnityEditor.Animations.AnimatorController;
+            var suitController = animator.runtimeAnimatorController as UnityEditor.Animations.AnimatorController;
+            Assert.IsNotNull(suitController);
+            Assert.AreEqual(HeavyArmourAssets.SuitControllerPath, AssetDatabase.GetAssetPath(suitController), "the suit's copy");
+            Assert.AreNotSame(lucyController, suitController, "not Lucy's own controller");
+            foreach (float threshold in new[] { 0f, 0.5f, 1f })
+            {
+                Motion lucyClip = HeavyArmourMeasure.Locomotion(lucyController).children.First(c => Mathf.Approximately(c.threshold, threshold)).motion;
+                Motion its = HeavyArmourMeasure.Locomotion(suitController).children.First(c => Mathf.Approximately(c.threshold, threshold)).motion;
+                if (threshold < 0.25f) Assert.AreSame(lucyClip, its, "Lucy's idle");
+                else
+                {
+                    // The walk and the run: the suit's copies of hers with half the body pitch (HeavyArmourAssets.LeanClips).
+                    Assert.AreEqual("heavy_armour_" + lucyClip.name, its.name, $"the copy of Lucy's clip at Speed {threshold}");
+                    Assert.AreEqual($"{HeavyArmourAssets.Folder}/heavy_armour_{lucyClip.name}.anim", AssetDatabase.GetAssetPath(its));
+                    StringAssert.EndsWith(".fbx", AssetDatabase.GetAssetPath(lucyClip), "Lucy's own clip stays in her FBX");
+                }
+            }
             // Lucy's map (HeavyArmourAssets.MapLikeLucy): her 22 human bones, no eye (Unity's own map took the visor slab as an eye).
             var lucyImporter = (ModelImporter)AssetImporter.GetAtPath(CreateCharacterAssets.ModelsFolder + "/lucy_bare.fbx");
             HumanBone[] mine = importer.humanDescription.human, hers = lucyImporter.humanDescription.human;
@@ -215,14 +232,182 @@ namespace GlorifiedBody.Tests.EditMode
             }
         }
 
+        // ---- Round 374 (Bruno: "do the fixes and test them"): the five faults of the rig, measured on the prefab.
+
+        private static HeavyArmourMeasure.Result measured;
+
+        private static HeavyArmourMeasure.Result Measured()
+        {
+            if (!HeavyArmourAssets.Rigged) Assert.Ignore("no rig yet (heavy_armour.rig.json)");
+            if (measured == null)
+            {
+                measured = HeavyArmourMeasure.Measure(Prefab());
+                Debug.Log("[HeavyArmourTests] " + HeavyArmourMeasure.Describe(measured));
+            }
+            return measured;
+        }
+
+        /// <summary>
+        /// Fault 1: Lucy's run bent the suit's upper chest 30 degrees over its belly (her own body: 26), and her body pitch
+        /// leaned the whole suit forward. The suit keeps 0.4 of the spine and nod range and half of the body pitch.
+        /// </summary>
         [Test]
-        public void TheSuit_HasNoGameplayHookYet()
+        public void TheRun_KeepsTheSuitNearlyUpright()
+        {
+            HeavyArmourMeasure.Result r = Measured();
+            Assert.Less(r.runChestBendMax, 15f, "the upper chest against the hips in the run (degrees)");
+            Assert.Less(r.runChestBendMax, 0.6f * r.lucyRunChestBendMax, "well under Lucy's own bend");
+            Assert.Less(Mathf.Abs(r.runHeadBendMax), 15f, "the head against the upper chest (degrees)");
+            // The body pitch of the run (the suit's copy of her run, HeavyArmourAssets.BodyLeanScale): well under hers.
+            Assert.Less(r.runTorsoPitchMax, 0.8f * r.lucyRunTorsoPitchMax, "the upper chest against the world in the run");
+        }
+
+        /// <summary>
+        /// Fault 2: at Lucy's pace the planted foot slid in the run (HeavyArmourMeasure: the travel of the planted foot in
+        /// each stance, summed over a cycle). The suit's own pace: under 3 cm a cycle, and less than at Lucy's pace.
+        /// </summary>
+        [Test]
+        public void ThePlantedFoot_DoesNotSlide_AtTheSuitsPace()
+        {
+            HeavyArmourMeasure.Result r = Measured();
+            Assert.Less(r.walkSlide, 0.03f, "the walk: the slide of the planted foot in one cycle (m)");
+            Assert.Less(r.runSlide, 0.03f, "the run: the slide of the planted foot in one cycle (m)");
+            Assert.Less(r.runSlide, r.lucyPaceRunSlide, "the run slides less than at Lucy's pace");
+        }
+
+        /// <summary>
+        /// Fault 3: the cap rode the upper arm and the pad the clavicle, so a high swing pushed the cap into the pad. Now both
+        /// ride the clavicle: the gap stays as it is at rest, in the walk, the run and a high swing (70 forward, 45 back, 60 out).
+        /// </summary>
+        [Test]
+        public void TheShoulderCap_StaysOutOfThePad()
+        {
+            HeavyArmourMeasure.Result r = Measured();
+            Assert.Greater(r.capPadWalk, r.capPadRest - 0.002f, "the walk (m)");
+            Assert.Greater(r.capPadRun, r.capPadRest - 0.002f, "the run (m)");
+            Assert.Greater(r.capPadSwing, r.capPadRest - 0.002f, "the high swing (m)");
+            Assert.Greater(r.armPadWalk, -0.005f, "the upper arm under the pad in the walk (m)");
+            Assert.Greater(r.armPadRun, -0.005f, "the upper arm under the pad in the run (m)");
+        }
+
+        /// <summary>
+        /// Fault 4: white specks on the plates, texels the bake did not reach (smoothness 1 in the _ms map). Now a dilate pass
+        /// fills them: no triangle of a plate has a texel at its centre with a smoothness over 0.97 (the lens is 0.95).
+        /// </summary>
+        [Test]
+        public void ThePlates_HaveNoUnbakedTexels()
+        {
+            foreach (string stem in new[] { "heavy_armour_plates", "heavy_armour" })
+            {
+                var map = new Texture2D(2, 2);
+                map.LoadImage(System.IO.File.ReadAllBytes($"{HeavyArmourAssets.Folder}/{stem}_ms.png"));
+                int bad = 0, total = 0;
+                foreach (Part p in Parts(Prefab()).Values)
+                {
+                    bool plate = p.name != "heavy_armour_base";
+                    if (plate != (stem == "heavy_armour_plates")) continue;
+                    Vector2[] uv = p.sharedMesh.uv;
+                    int[] t = p.sharedMesh.triangles;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Vector2 c = (uv[t[i]] + uv[t[i + 1]] + uv[t[i + 2]]) / 3f;
+                        if (map.GetPixelBilinear(c.x, c.y).a > 0.97f) bad++;
+                        total++;
+                    }
+                }
+                Debug.Log($"[HeavyArmourTests] {stem}: {bad} of {total} triangles on an unbaked texel");
+                Assert.AreEqual(0, bad, stem + ": triangles whose centre texel the bake did not reach");
+                Object.DestroyImmediate(map);
+            }
+        }
+
+        /// <summary>
+        /// Fault 5: Smart UV gave the base 1,482 islands and used 33 % of the atlas. Now the islands are pieces by axis: few,
+        /// large, and most of the atlas in use. An island: the triangles joined through vertices with the same UV.
+        /// </summary>
+        [Test]
+        public void TheBaseAtlas_HasFewLargeIslands()
+        {
+            Mesh m = Parts(Prefab())["heavy_armour_base"].sharedMesh;
+            Vector2[] uv = m.uv;
+            int[] t = m.triangles;
+            var parent = new Dictionary<Vector2Int, Vector2Int>();
+            Vector2Int Key(Vector2 u) => new Vector2Int(Mathf.RoundToInt(u.x * 65536f), Mathf.RoundToInt(u.y * 65536f));
+            Vector2Int Find(Vector2Int k)
+            {
+                if (!parent.TryGetValue(k, out Vector2Int p)) { parent[k] = k; return k; }
+                if (p == k) return k;
+                Vector2Int r = Find(p);
+                parent[k] = r;
+                return r;
+            }
+            double area = 0;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector2Int a = Find(Key(uv[t[i]])), b = Find(Key(uv[t[i + 1]])), c = Find(Key(uv[t[i + 2]]));
+                parent[b] = a;
+                parent[Find(c)] = a;
+                Vector2 e1 = uv[t[i + 1]] - uv[t[i]], e2 = uv[t[i + 2]] - uv[t[i]];
+                area += Mathf.Abs(e1.x * e2.y - e1.y * e2.x) * 0.5f;
+            }
+            int islands = parent.Keys.ToList().Select(Find).Distinct().Count();
+            Debug.Log($"[HeavyArmourTests] the base atlas: {islands} islands, UV area {area:P1}");
+            Assert.Less(islands, 150, "islands (Smart UV: 1,482)");
+            Assert.Greater(area, 0.5, "the share of the atlas the triangles cover (Smart UV: 33 %)");
+        }
+
+        /// <summary>Round 376: the outfit outfit_heavy_armour wears the class heavy_armour, so the suit has one catalog row (LucyModel.Wear).</summary>
+        [Test]
+        public void TheSuit_HasOneCatalogRow_AndNoScripts()
         {
             GameObject prefab = Prefab();
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(CreateCharacterAssets.CatalogPath);
-            if (catalog != null)
-                Assert.IsFalse(catalog.entries.Any(e => e != null && (e.prefab == prefab || e.id == "heavy_armour")), "no catalog row (round 368)");
+            Assert.IsNotNull(catalog, "the catalog");
+            CharacterEntry[] rows = catalog.entries.Where(e => e != null && e.id == HeavyArmourAssets.OutfitId).ToArray();
+            Assert.AreEqual(1, rows.Length, "one catalog row heavy_armour (HeavyArmourAssets.CatalogRow)");
+            Assert.AreSame(prefab, rows[0].prefab, "the row holds the suit's prefab");
+            Assert.AreEqual(CharacterRole.Player, rows[0].role, "a Lucy class");
+            Assert.AreEqual(HeavyArmourAssets.OutfitId, rows[0].outfitId);
             Assert.AreEqual(0, prefab.GetComponentsInChildren<MonoBehaviour>(true).Length, "no scripts on the prefab (the Animator is not a script)");
+        }
+
+        /// <summary>Round 376: the outfit numbers. The suit x0.7 walk and run, x0.6 dodge distance, x1.5 dodge recovery; the other outfits x1.</summary>
+        [Test]
+        public void TheOutfits_ScaleTheMovement_OnlyInTheSuit()
+        {
+            var suit = AssetDatabase.LoadAssetAtPath<GlorifiedBody.Player.OutfitProfile>(HeavyArmourAssets.OutfitPath);
+            Assert.IsNotNull(suit, HeavyArmourAssets.OutfitPath + " (CreatePowerAssets.CreateAll)");
+            Assert.AreEqual(HeavyArmourAssets.OutfitId, suit.outfitId);
+            Assert.AreEqual(HeavyArmourAssets.OutfitId, suit.modelClass, "the outfit wears the suit's class");
+            Assert.AreEqual(0.7f, suit.moveSpeedScale, 1e-5f, "walk and run x0.7 (round 376)");
+            Assert.AreEqual(0.6f, suit.dodgeDistanceScale, 1e-5f, "dodge distance x0.6 (round 376)");
+            Assert.AreEqual(1.5f, suit.dodgeRecoveryScale, 1e-5f, "dodge recovery x1.5 (round 376)");
+            Assert.AreEqual(250f, suit.maxHp, 1e-3f, "more HP instead of a damage cut (round 377)");
+            Assert.AreEqual(150f, suit.armourHp, 1e-3f, "the plates hold the 150 HP above the nude 100");
+            Assert.IsTrue(suit.staggerProof, "no stagger in the suit (round 320)");
+            Assert.AreEqual("nude", suit.armourGoneOutfit, "at zero plates she is nude (round 355)");
+            foreach (string id in new[] { "nude", "guard" })
+            {
+                var o = AssetDatabase.LoadAssetAtPath<GlorifiedBody.Player.OutfitProfile>($"Assets/_Game/Resources/Outfits/outfit_{id}.asset");
+                Assert.IsNotNull(o, id);
+                Assert.AreEqual(1f, o.moveSpeedScale, 1e-5f, id + ": her own speeds");
+                Assert.AreEqual(1f, o.dodgeDistanceScale, 1e-5f, id + ": her own dodge");
+                Assert.AreEqual(1f, o.dodgeRecoveryScale, 1e-5f, id + ": her own recovery");
+                Assert.AreEqual(0f, o.armourHp, 1e-5f, id + ": no plates");
+                Assert.IsFalse(o.staggerProof, id + ": she flinches");
+            }
+        }
+
+        /// <summary>Round 376: the suit's clips play at the pace of its own speeds (x0.7), so the run cycle is longer than at Lucy's speeds.</summary>
+        [Test]
+        public void TheSuitsPace_FollowsItsSlowerSpeeds()
+        {
+            (float walk, float run, _) = HeavyArmourAssets.SuitSpeeds();
+            Assert.AreEqual(1.12f, walk, 1e-3f, "the suit's walk, m/s");
+            Assert.AreEqual(2.52f, run, 1e-3f, "the suit's run, m/s");
+            var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(HeavyArmourAssets.SuitControllerPath);
+            (float runPace, float runLength) = HeavyArmourMeasure.Child(HeavyArmourMeasure.Locomotion(controller), 1f);
+            Assert.Greater(runLength / runPace, 0.95f, $"the run cycle at the suit's speed (0.76 s at Lucy's speed): {runLength / runPace:0.00} s");
         }
     }
 }

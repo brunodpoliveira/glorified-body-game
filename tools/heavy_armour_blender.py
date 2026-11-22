@@ -23,6 +23,7 @@ import sys
 import time
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -199,8 +200,99 @@ def unwrap(objs, margin):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+def unwrap_by_axis(obj, margin, min_faces=30, passes=3):
+    """Round 374, fault 5: Smart UV on the decimated base gave 1,482 islands (1,244 of them under 8 triangles) and used
+    33 % of the atlas. Here each triangle takes the nearest of the six axis directions of its normal, three passes of a
+    majority vote over its neighbours smooth the groups, a group piece under min_faces triangles joins the group around it,
+    and each piece is one island, projected flat along its axis (the suit is boxy: the projection is near true size).
+    The cuts between the pieces are the seams."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
+    axes = [Vector(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+    lab = [max(range(6), key=lambda k: f.normal.dot(axes[k])) for f in bm.faces]
+    nb = [[g.index for e in f.edges for g in e.link_faces if g.index != f.index] for f in bm.faces]
+    for _ in range(passes):
+        new = list(lab)
+        for i, ns in enumerate(nb):
+            if not ns:
+                continue
+            votes = {}
+            for j in ns:
+                votes[lab[j]] = votes.get(lab[j], 0) + 1
+            best = max(votes, key=votes.get)
+            if votes[best] * 2 > len(ns):
+                new[i] = best
+        lab = new
+
+    def pieces():
+        comp = [-1] * len(lab)
+        n = 0
+        for i in range(len(lab)):
+            if comp[i] >= 0:
+                continue
+            stack = [i]
+            comp[i] = n
+            while stack:
+                k = stack.pop()
+                for j in nb[k]:
+                    if comp[j] < 0 and lab[j] == lab[k]:
+                        comp[j] = n
+                        stack.append(j)
+            n += 1
+        return comp, n
+
+    for _ in range(10):
+        comp, n = pieces()
+        size = [0] * n
+        for c in comp:
+            size[c] += 1
+        small = {}
+        for i, c in enumerate(comp):
+            if size[c] < min_faces:
+                small.setdefault(c, []).append(i)
+        changed = 0
+        for c, faces in small.items():
+            votes = {}
+            for i in faces:
+                for j in nb[i]:
+                    if comp[j] != c:
+                        votes[lab[j]] = votes.get(lab[j], 0) + 1
+            if votes:
+                best = max(votes, key=votes.get)
+                for i in faces:
+                    lab[i] = best
+                changed += 1
+        if not changed:
+            break
+    comp, n = pieces()
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        k = lab[f.index]
+        for loop in f.loops:
+            c = loop.vert.co
+            if k // 2 == 0:
+                loop[uv].uv = (c.y if k == 0 else -c.y, c.z)
+            elif k // 2 == 1:
+                loop[uv].uv = (-c.x if k == 2 else c.x, c.z)
+            else:
+                loop[uv].uv = (c.x, c.y if k == 4 else -c.y)
+    for e in bm.edges:
+        e.seam = len(e.link_faces) != 2 or comp[e.link_faces[0].index] != comp[e.link_faces[1].index]
+    bm.to_mesh(obj.data)
+    bm.free()
+    select_only([obj])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(margin=margin, rotate=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    log("base unwrap by axis:", n, "islands")
+
+
+unwrap_by_axis(base, 0.003)
 # Small margins: the decimated bolts give thousands of small islands, and a wide margin took most of the atlas.
-unwrap([base], 0.002)
 unwrap([low for _, low in plates], 0.002)
 log("uv done")
 
@@ -237,10 +329,43 @@ def add_target(mat, img):
 
 
 def new_image(name, noncolor):
-    img = bpy.data.images.new(name, RES, RES, alpha=False, float_buffer=False)
+    # RGBA, cleared to alpha 0: a texel the bake writes gets alpha 1, so dilate() can find the texels no bake reached.
+    img = bpy.data.images.new(name, RES, RES, alpha=True, float_buffer=False)
+    img.generated_color = (0.0, 0.0, 0.0, 0.0)
     if noncolor:
         img.colorspace_settings.name = "Non-Color"
     return img
+
+
+def dilate(img, steps=32):
+    """Round 374, fault 4 (white specks on the plates): every texel the bake did not reach (alpha 0: a gap between the
+    islands, or a ray that missed inside one) takes the mean of its baked neighbours, step by step, up to 32 texels out.
+    A baked texel never changes. Then the whole image is opaque. Returns the share of texels the bake reached."""
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    known = px[..., 3] > 0.5
+    reached = float(known.mean())
+    if reached < 0.01:
+        raise SystemExit(f"{img.name}: the bake wrote no alpha ({reached:.4f}): dilate cannot find the baked texels")
+    rgb = px[..., :3] * known[..., None]
+    for _ in range(steps):
+        if known.all():
+            break
+        acc = np.zeros_like(rgb)
+        cnt = np.zeros(known.shape, np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            k = np.roll(np.roll(known, dy, 0), dx, 1)
+            acc += np.roll(np.roll(rgb, dy, 0), dx, 1) * k[..., None]
+            cnt += k
+        grow = (~known) & (cnt > 0)
+        rgb[grow] = acc[grow] / cnt[grow][:, None]
+        known = known | grow
+    px[..., :3] = rgb
+    px[..., 3] = 1.0
+    img.pixels.foreach_set(px.ravel())
+    return reached
 
 
 def socket_or_constant(nt, bsdf, name):
@@ -284,8 +409,6 @@ def bake_set(pairs, mat, stem, extrusion, ray, margin):
     bk.margin = margin
     for kind, noncolor in (("basecolor", False), ("metalrough", True), ("normal", True)):
         img = new_image(f"{stem}_{kind}", noncolor)
-        if kind == "normal":
-            img.generated_color = (0.5, 0.5, 1.0, 1.0)
         target = add_target(mat, img)
         for high, low in pairs:
             for slot in high.material_slots:
@@ -298,9 +421,11 @@ def bake_set(pairs, mat, stem, extrusion, ray, margin):
                 bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT")
             else:
                 bpy.ops.object.bake(type="EMIT")
+        reached = dilate(img)
         img.filepath_raw = os.path.join(OUT, f"{stem}_{kind}.png")
         img.file_format = "PNG"
         img.save()
+        log("dilated", stem, kind, "the bake reached %.1f %% of the texels" % (reached * 100))
         mat.node_tree.nodes.remove(target)
         images[kind] = img
         log("baked", stem, kind)

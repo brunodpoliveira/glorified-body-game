@@ -20,3 +20,9 @@ MonoBehaviour:
   drugSlotsPerType: 4
   itemSlots: 8
   modelClass: lucy_guard
+  moveSpeedScale: 1
+  dodgeDistanceScale: 1
+  dodgeRecoveryScale: 1
+  armourHp: 0
+  staggerProof: 0
+  armourGoneOutfit: 

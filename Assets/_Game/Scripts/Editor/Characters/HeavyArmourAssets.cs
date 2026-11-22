@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GlorifiedBody.Automation;
+using GlorifiedBody.Characters;
 using GlorifiedBody.Editor.Automation;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -85,6 +87,21 @@ namespace GlorifiedBody.Editor.Characters
         public const string PrefabPath = CreateCharacterAssets.PrefabsFolder + "/heavy_armour.prefab";
         public const string RigJsonPath = Folder + "/heavy_armour.rig.json";
         public const string ControllerPath = CreateCharacterAssets.AnimFolder + "/lucy_bare.controller";
+        /// <summary>The suit's own copy of Lucy's controller (round 374): her clips and states, the pace of the suit's legs.</summary>
+        public const string SuitControllerPath = Folder + "/heavy_armour.controller";
+        /// <summary>
+        /// Round 374, fault 1: the share of Lucy's forward-back and nod muscle range that the suit's spine, chest, upper chest,
+        /// neck and head keep. Lucy's run bent the suit's upper chest 30 degrees over its belly (her own body: 26), and the
+        /// head stayed up, so it sank into the collar. PROPOSED.
+        /// </summary>
+        public const float LeanScale = 0.4f;
+        private static readonly string[] LeanBones = { "Spine", "Chest", "UpperChest", "Neck", "Head" };
+        /// <summary>
+        /// Round 374, fault 1, the second half: the muscle limits bend the spine less, but the whole body of Lucy's run still
+        /// pitches forward (the body rotation of her clip, RootQ). The suit's controller plays copies of her walk and run
+        /// (Folder/heavy_armour_&lt;clip&gt;.anim) with that pitch at BodyLeanScale. Her own clips do not change. PROPOSED.
+        /// </summary>
+        public const float BodyLeanScale = 0.5f;
         public const int TextureSize = 1024;
         public const float Height = 2.7f;
 
@@ -125,12 +142,11 @@ namespace GlorifiedBody.Editor.Characters
                 Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<Avatar>().FirstOrDefault();
                 if (avatar == null || !avatar.isValid || !avatar.isHuman)
                     throw new Exception("[HeavyArmour] the FBX has no valid Humanoid avatar: " + FbxPath);
-                var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
-                if (controller == null) throw new Exception("[HeavyArmour] no Lucy controller at " + ControllerPath);
+                RuntimeAnimatorController controller = SuitController();
                 Animator animator = instance.GetComponent<Animator>();
                 if (animator == null) animator = instance.AddComponent<Animator>();
                 animator.avatar = avatar;
-                animator.runtimeAnimatorController = controller; // Lucy's: her idle, walk, run and the Invector placeholders
+                animator.runtimeAnimatorController = controller; // a copy of Lucy's: her idle, walk, run and the Invector placeholders
                 animator.applyRootMotion = false;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 avatarNote = $"Humanoid avatar {avatar.name}, controller {controller.name}";
@@ -152,6 +168,206 @@ namespace GlorifiedBody.Editor.Characters
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
             Debug.Log($"[HeavyArmour] {PrefabPath}: {parts} meshes, materials {string.Join(", ", materials.Keys)}, {avatarNote}");
+            if (Rigged)
+            {
+                LeanClips();
+                TunePace();
+                CatalogRow();
+            }
+        }
+
+        public const string OutfitId = "heavy_armour";
+        public const string OutfitPath = "Assets/_Game/Resources/Outfits/outfit_heavy_armour.asset";
+
+        /// <summary>
+        /// Round 376: the outfit outfit_heavy_armour (CreatePowerAssets) wears the class heavy_armour, so the suit has a row in
+        /// the catalog (LucyModel.Wear finds the prefab there). CreateCharacterAssets.BuildAll clears the catalog and then calls
+        /// Build, so the row comes back after every BuildAll. No scene and no locker gives the outfit yet.
+        /// </summary>
+        private static void CatalogRow()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(CreateCharacterAssets.CatalogPath);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (catalog == null || prefab == null) throw new Exception("[HeavyArmour] no catalog or no prefab for the catalog row");
+            catalog.entries.RemoveAll(e => e != null && e.id == OutfitId);
+            catalog.entries.Add(new CharacterEntry
+            {
+                id = OutfitId, displayName = "Lucy (heavy armour)", prefab = prefab, height = 2.71f, outfitId = OutfitId, role = CharacterRole.Player
+            });
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[HeavyArmour] the catalog row {OutfitId}: {PrefabPath}");
+        }
+
+        /// <summary>The suit's speeds: Lucy's TankController speeds at the outfit's moveSpeedScale (round 376: x0.7).</summary>
+        public static (float walk, float run, float back) SuitSpeeds()
+        {
+            (float walk, float run, float back) = HeavyArmourMeasure.LucySpeeds();
+            var outfit = AssetDatabase.LoadAssetAtPath<GlorifiedBody.Player.OutfitProfile>(OutfitPath);
+            float k = outfit != null ? outfit.moveSpeedScale : 1f;
+            return (walk * k, run * k, back * k);
+        }
+
+        /// <summary>The outfit (CreatePowerAssets), then the suit's prefab, pace and catalog row. Batch: tools/unity.sh exec GlorifiedBody.Editor.Characters.HeavyArmourAssets.BuildOutfit</summary>
+        public static void BuildOutfit()
+        {
+            GlorifiedBody.Editor.CreatePowerAssets.CreateAll();
+            Build();
+        }
+
+        /// <summary>The walk and the run of the suit's controller: copies of Lucy's with the forward pitch of the body at BodyLeanScale.</summary>
+        private static void LeanClips()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(SuitControllerPath);
+            BlendTree tree = HeavyArmourMeasure.Locomotion(controller);
+            var copies = new Dictionary<Motion, AnimationClip>();
+            ChildMotion[] children = tree.children;
+            for (int i = 0; i < children.Length; i++)
+            {
+                if (children[i].threshold < 0.25f || !(children[i].motion is AnimationClip clip)) continue;
+                if (!copies.TryGetValue(clip, out AnimationClip copy)) copies[clip] = copy = LeanedClip(clip);
+                children[i].motion = copy;
+            }
+            tree.children = children;
+            foreach (AnimatorState state in controller.layers[0].stateMachine.states.Select(x => x.state))
+                if (state.name == "WalkBack" && state.motion != null && copies.TryGetValue(state.motion, out AnimationClip back)) state.motion = back;
+            EditorUtility.SetDirty(tree);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static AnimationClip LeanedClip(AnimationClip source)
+        {
+            string path = $"{Folder}/heavy_armour_{source.name}.anim";
+            if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+            AnimationClip copy = Object.Instantiate(source);
+            copy.name = "heavy_armour_" + source.name;
+            var bindings = new[] { "RootQ.x", "RootQ.y", "RootQ.z", "RootQ.w" }.Select(n => EditorCurveBinding.FloatCurve("", typeof(Animator), n)).ToArray();
+            AnimationCurve[] curves = bindings.Select(b => AnimationUtility.GetEditorCurve(copy, b)).ToArray();
+            if (curves.Any(c => c == null))
+            {
+                Debug.LogWarning($"[HeavyArmour] {source.name}: no RootQ curves, the copy keeps the body pitch");
+            }
+            else
+            {
+                var times = new SortedSet<float>(curves.SelectMany(c => c.keys.Select(k => k.time)));
+                var lean = new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve(), new AnimationCurve() };
+                float before = 0f, after = 0f;
+                foreach (float t in times)
+                {
+                    var q = new Quaternion(curves[0].Evaluate(t), curves[1].Evaluate(t), curves[2].Evaluate(t), curves[3].Evaluate(t));
+                    q.Normalize();
+                    Vector3 e = q.eulerAngles;
+                    float pitch = Mathf.DeltaAngle(0f, e.x);
+                    Quaternion r = Quaternion.Euler(pitch * BodyLeanScale, e.y, e.z);
+                    before = Mathf.Max(before, Mathf.Abs(pitch));
+                    after = Mathf.Max(after, Mathf.Abs(pitch * BodyLeanScale));
+                    lean[0].AddKey(t, r.x);
+                    lean[1].AddKey(t, r.y);
+                    lean[2].AddKey(t, r.z);
+                    lean[3].AddKey(t, r.w);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    for (int k = 0; k < lean[i].length; k++) lean[i].SmoothTangents(k, 0f);
+                    AnimationUtility.SetEditorCurve(copy, bindings[i], lean[i]);
+                }
+                Debug.Log($"[HeavyArmour] {copy.name}: the body pitch of Lucy's {source.name} at x{BodyLeanScale} (the largest {before:F1} -> {after:F1} deg, {times.Count} keys)");
+            }
+            AssetDatabase.CreateAsset(copy, path);
+            return copy;
+        }
+
+        /// <summary>A fresh copy of Lucy's controller (her file does not change): the suit's own pace goes into the copy.</summary>
+        private static AnimatorController SuitController()
+        {
+            if (AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath) == null)
+                throw new Exception("[HeavyArmour] no Lucy controller at " + ControllerPath);
+            if (File.Exists(SuitControllerPath)) AssetDatabase.DeleteAsset(SuitControllerPath);
+            if (!AssetDatabase.CopyAsset(ControllerPath, SuitControllerPath)) throw new Exception("[HeavyArmour] the copy of " + ControllerPath + " failed");
+            return AssetDatabase.LoadAssetAtPath<AnimatorController>(SuitControllerPath);
+        }
+
+        /// <summary>
+        /// Round 374, fault 2: Lucy's controller plays her walk and run at her pace (ApplyPace, 1.70 m), and on the 2.71 m suit
+        /// the planted foot slid (the run 15 cm a cycle). The pace of the suit: Lucy's TankController speed over the speed of
+        /// the suit's planted foot at x1, measured on the saved prefab (HeavyArmourMeasure.Feet), in the suit's controller copy.
+        /// </summary>
+        private static void TunePace()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(SuitControllerPath);
+            BlendTree tree = HeavyArmourMeasure.Locomotion(controller);
+            // Round 376: the suit moves at its outfit's speeds (x0.7), so the clips play at the pace of those speeds.
+            (float walk, float run, float back) = SuitSpeeds();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            float walkFoot = 0f, runFoot = 0f;
+            // Two rounds: the planted frames change a little with the pace, so the second round measures at the new pace.
+            for (int round = 0; round < 2; round++)
+            {
+                GameObject figure = Object.Instantiate(prefab);
+                try
+                {
+                    Animator animator = figure.GetComponentInChildren<Animator>();
+                    (float walkPace, float walkLength) = HeavyArmourMeasure.Child(tree, 0.5f);
+                    (float runPace, float runLength) = HeavyArmourMeasure.Child(tree, 1f);
+                    walkFoot = HeavyArmourMeasure.Feet(figure, animator, 0.5f, walk, walkLength / walkPace).footSpeed / walkPace;
+                    runFoot = HeavyArmourMeasure.Feet(figure, animator, 1f, run, runLength / runPace).footSpeed / runPace;
+                }
+                finally
+                {
+                    Object.DestroyImmediate(figure);
+                }
+                if (walkFoot < 0.05f || runFoot < 0.05f) throw new Exception($"[HeavyArmour] no planted foot speed (walk {walkFoot}, run {runFoot})");
+                ChildMotion[] children = tree.children;
+                for (int i = 0; i < children.Length; i++)
+                {
+                    if (Mathf.Approximately(children[i].threshold, 0.5f)) children[i].timeScale = walk / walkFoot;
+                    else if (Mathf.Approximately(children[i].threshold, 1f)) children[i].timeScale = run / runFoot;
+                }
+                tree.children = children;
+                EditorUtility.SetDirty(tree);
+                Debug.Log($"[HeavyArmour] pace round {round + 1}: walk x{walk / walkFoot:F3}, run x{run / runFoot:F3}");
+            }
+            // Then the pace with the least slide near it (each stance's travel counts, HeavyArmourMeasure.Feet): the mean speed
+            // of the planted foot does not cancel a left stance that is a little longer than the right one.
+            foreach (float threshold in new[] { 0.5f, 1f })
+            {
+                float speed = threshold < 0.75f ? walk : run;
+                (float pace0, float length) = HeavyArmourMeasure.Child(tree, threshold);
+                float best = pace0, bestSlide = float.MaxValue;
+                for (float k = 0.94f; k <= 1.0601f; k += 0.01f)
+                {
+                    SetPace(tree, threshold, pace0 * k);
+                    GameObject figure = Object.Instantiate(prefab);
+                    try
+                    {
+                        float slide = HeavyArmourMeasure.Feet(figure, figure.GetComponentInChildren<Animator>(), threshold, speed, length / (pace0 * k)).slide;
+                        if (slide < bestSlide) { bestSlide = slide; best = pace0 * k; }
+                    }
+                    finally
+                    {
+                        Object.DestroyImmediate(figure);
+                    }
+                }
+                SetPace(tree, threshold, best);
+                if (threshold < 0.75f) walkFoot = walk / best;
+                else runFoot = run / best;
+                Debug.Log($"[HeavyArmour] the least slide at Speed {threshold}: x{best:F3}, {bestSlide * 100f:F1} cm a cycle");
+            }
+            AnimatorState walkBack = controller.layers[0].stateMachine.states.Select(x => x.state).FirstOrDefault(x => x.name == "WalkBack");
+            if (walkBack != null) walkBack.speed = -back / walkFoot;
+            EditorUtility.SetDirty(tree);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[HeavyArmour] the suit's pace: walk x{walk / walkFoot:F2} (planted foot x1 {walkFoot:F2} m/s, body {walk} m/s), run x{run / runFoot:F2} ({runFoot:F2} m/s, {run} m/s), back x{back / walkFoot:F2}");
+        }
+
+        private static void SetPace(BlendTree tree, float threshold, float pace)
+        {
+            ChildMotion[] children = tree.children;
+            for (int i = 0; i < children.Length; i++)
+                if (Mathf.Approximately(children[i].threshold, threshold)) children[i].timeScale = pace;
+            tree.children = children;
         }
 
         /// <summary>
@@ -171,14 +387,46 @@ namespace GlorifiedBody.Editor.Characters
             HumanBone[] map = want.Where(h => nodes.Contains(h.boneName)).ToArray();
             if (map.Length != want.Length)
                 throw new Exception($"[HeavyArmour] the suit lacks {want.Length - map.Length} of Lucy's human bones");
+            for (int i = 0; i < map.Length; i++) map[i] = Leaned(map[i], map, description.skeleton);
             bool same = description.human != null && description.human.Length == map.Length &&
-                        map.All(w => description.human.Any(h => h.humanName == w.humanName && h.boneName == w.boneName));
+                        map.All(w => description.human.Any(h => h.humanName == w.humanName && h.boneName == w.boneName && SameLimit(h.limit, w.limit)));
             if (same) return;
             description.human = map;
             importer.humanDescription = description;
             importer.SaveAndReimport();
             Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<Avatar>().FirstOrDefault();
-            Debug.Log($"[HeavyArmour] the Humanoid map is Lucy's: {map.Length} bones, valid={(avatar != null && avatar.isValid)}, human={(avatar != null && avatar.isHuman)}");
+            Debug.Log($"[HeavyArmour] the Humanoid map is Lucy's: {map.Length} bones, the spine, neck and head forward-back range x{LeanScale}, valid={(avatar != null && avatar.isValid)}, human={(avatar != null && avatar.isHuman)}");
+        }
+
+        private static bool SameLimit(HumanLimit a, HumanLimit b) =>
+            a.useDefaultValues == b.useDefaultValues && (a.useDefaultValues || (Vector3.Distance(a.min, b.min) < 0.01f && Vector3.Distance(a.max, b.max) < 0.01f));
+
+        /// <summary>
+        /// The bone's limit with the forward-back (spine, chest, upper chest) or nod (neck, head) range at LeanScale of
+        /// Lucy's range (her limit when she has one, else Unity's default). The other two axes keep her range.
+        /// </summary>
+        private static HumanBone Leaned(HumanBone h, HumanBone[] map, SkeletonBone[] skeleton)
+        {
+            if (!LeanBones.Contains(h.humanName)) return h;
+            int bone = Array.IndexOf(HumanTrait.BoneName, h.humanName);
+            Vector3 min = Vector3.zero, max = Vector3.zero;
+            for (int d = 0; d < 3; d++)
+            {
+                int m = HumanTrait.MuscleFromBone(bone, d);
+                if (m < 0) continue;
+                float lo = h.limit.useDefaultValues ? HumanTrait.GetMuscleDefaultMin(m) : h.limit.min[d];
+                float hi = h.limit.useDefaultValues ? HumanTrait.GetMuscleDefaultMax(m) : h.limit.max[d];
+                string name = HumanTrait.MuscleName[m];
+                if (name.Contains("Front-Back") || name.Contains("Nod Down-Up")) { lo *= LeanScale; hi *= LeanScale; }
+                min[d] = lo;
+                max[d] = hi;
+            }
+            // The bone length: the offset of the next bone of the chain in the suit's skeleton (the head: the neck's length).
+            string next = h.humanName switch { "Spine" => "Chest", "Chest" => "UpperChest", "UpperChest" => "Neck", _ => "Head" };
+            string nextBone = map.FirstOrDefault(x => x.humanName == next).boneName;
+            float length = skeleton?.FirstOrDefault(sb => sb.name == nextBone).position.magnitude ?? 0f;
+            h.limit = new HumanLimit { useDefaultValues = false, min = min, max = max, center = Vector3.zero, axisLength = length };
+            return h;
         }
 
         /// <summary>One batch session for tools/heavy_armour.sh: Build, Shots and, with the rig, AnimShots.</summary>
@@ -186,7 +434,11 @@ namespace GlorifiedBody.Editor.Characters
         {
             Build();
             Shots();
-            if (Rigged) AnimShots();
+            if (Rigged)
+            {
+                AnimShots();
+                HeavyArmourMeasure.Report();
+            }
         }
 
         [Serializable] private sealed class Stem { public string node, stem; }

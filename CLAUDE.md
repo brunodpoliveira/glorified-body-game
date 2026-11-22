@@ -1076,3 +1076,9 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   Tests `HeavyArmourImportTests`; proof `HeavyArmourAssets.AnimShots` (renders/T63_heavy_armour/unity_import/shots/).
   A BATCH EDIT-MODE RENDER DOES NOT SKIN AGAIN: set `forceMatrixRecalculationPerRender`, or the body stays at rest while
   its bone children move.
+- 2026-11-21, THE HEAVY ARMOUR RIG FIXES (round 374, `devlog-notes/2026-11-21_heavy_armour_rig_fixes_r374.md`; Bruno: "do
+  the fixes and test them. run no bake probes"): the suit plays its OWN controller copy `HeavyArmour/heavy_armour.controller`
+  (Build copies `lucy_bare.controller`, `LeanClips` puts half-pitch copies of her walk and run in it, `TunePace` sets the
+  pace with the least foot slide); its avatar keeps `LeanScale` 0.4 of her spine and nod range; the shoulder caps ride the
+  clavicles; the bakes are dilated; the base atlas is pieces by axis (`tools/heavy_armour_uv_report.py`). Measures:
+  `HeavyArmourMeasure.Report -gbTag <tag>`. Lucy's model, clips and controller do not change.

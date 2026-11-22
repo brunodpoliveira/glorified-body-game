@@ -20,5 +20,21 @@ namespace GlorifiedBody.Player
         [Min(1)] public int itemSlots = 4;
         /// <summary>Her model in this outfit: a class of the character catalog (2026-10-31, the outfit change).</summary>
         public string modelClass = "lucy_bare";
+
+        [Header("Movement (TankController)")]
+        /// <summary>The walk, back and run speeds in this outfit (round 376: the heavy armour x0.7).</summary>
+        [Range(0.1f, 2f)] public float moveSpeedScale = 1f;
+        /// <summary>The distance of the dodge in this outfit (round 376: the heavy armour x0.6).</summary>
+        [Range(0.1f, 2f)] public float dodgeDistanceScale = 1f;
+        /// <summary>The recovery after a dodge (the cooldown) in this outfit (round 376: the heavy armour x1.5).</summary>
+        [Range(0.1f, 4f)] public float dodgeRecoveryScale = 1f;
+
+        [Header("Armour (ArmourPlates)")]
+        /// <summary>The HP of the welded plates, part of maxHp (round 377: the heavy armour 150 of its 250). 0 = no plates.</summary>
+        [Min(0f)] public float armourHp = 0f;
+        /// <summary>No stagger in this outfit (round 320): no hit flinch, and the slap of the power armour does not throw her.</summary>
+        public bool staggerProof = false;
+        /// <summary>The outfit she is in when the last plate falls (round 355: at zero plates the armour is gone).</summary>
+        public string armourGoneOutfit = "";
     }
 }

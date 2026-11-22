@@ -20,3 +20,9 @@ MonoBehaviour:
   drugSlotsPerType: 2
   itemSlots: 4
   modelClass: lucy_bare
+  moveSpeedScale: 1
+  dodgeDistanceScale: 1
+  dodgeRecoveryScale: 1
+  armourHp: 0
+  staggerProof: 0
+  armourGoneOutfit: 

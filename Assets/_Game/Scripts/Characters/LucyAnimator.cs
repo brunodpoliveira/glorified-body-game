@@ -30,6 +30,7 @@ namespace GlorifiedBody.Characters
         private Health health;
         private Animator animator;
         private GlorifiedBody.Player.Feeding feeding;
+        private PsychicStats stats;
         private bool hasFeeding;
 
         public Animator Animator => animator;
@@ -48,6 +49,7 @@ namespace GlorifiedBody.Characters
             lockOn = GetComponent<LockOnController>();
             health = GetComponent<Health>() ?? GetComponentInChildren<Health>();
             feeding = GetComponent<GlorifiedBody.Player.Feeding>();
+            stats = GetComponent<PsychicStats>();
         }
 
         private void OnEnable()
@@ -72,6 +74,7 @@ namespace GlorifiedBody.Characters
             if (hit == null || hit.Victim == null || hit.WasFatal || hit.DamageAmount <= 0.01f) return;
             if (hit.Victim != gameObject && !hit.Victim.transform.IsChildOf(transform)) return;
             if (animator == null || !animator.isActiveAndEnabled || (health != null && health.IsDead) || Time.time < nextHit) return;
+            if (stats != null && stats.Outfit != null && stats.Outfit.staggerProof) return; // the heavy armour does not flinch (round 320)
             if (checkedAnimator != animator)
             {
                 checkedAnimator = animator;

@@ -151,24 +151,28 @@ log("bones", len(arm_data.bones))
 #    the radius of the part (the torso about 0.42 m on each side, a limb 0.17 m), so a triangle on the forearm goes to the
 #    arm and one on the hip to the torso. Then to a bone of that part by the same planes: the pelvis to the hips, the belly
 #    band to Spine, the whole upper box from the waist ring to the neck ring to Spine2 (rigid; Spine1 bends it at the waist
-#    ring). The clavicles and the toes take no vertices (the shoulder caps follow the arm, the foot is one block).
+#    ring), the shoulder caps above the cap plane to the clavicles with the pads (round 374). The toes take no vertices (the foot is one block).
 #    Two passes of a majority vote over the neighbour triangles remove single stray triangles.
 # 3. The mesh is cut along the edges between two bones. Every vertex then follows ONE bone (weight 1), so no triangle
 #    stretches: at a bent joint the two pieces turn against each other, as metal parts do.
 import bmesh  # noqa: E402
 
+# "cap" (round 374, fault 3): the shoulder cap above it rides the clavicle with the shoulder pad (slabs 3 and 4), so the
+# cap no longer pushes into the pad when the arm swings; the upper arm below it turns under the cap. The same height as
+# HeavyArmourMeasure.CapHeight.
 PLANES = {"ankle": Z["ankle"] + 0.03, "knee": Z["knee"], "hip": 1.03, "spine": Z["spine"], "waist": Z["spine1"],
-          "elbow": Z["elbow"], "wrist": Z["wrist"], "neck": Z["neck"], "head": Z["head"] - 0.03}
+          "elbow": Z["elbow"], "wrist": Z["wrist"], "neck": Z["neck"], "head": Z["head"] - 0.03, "cap": 1.86}
 TORSO = (Vector((0.0, 0.0, 0.9)), Vector((0.0, 0.0, Z["head_top"])))
 LIMBS = {}
 for side in ("Left", "Right"):
     p = f"mixamorig:{side}"
     LIMBS[(side, "arm")] = ([p + "Arm", p + "ForeArm", p + "Hand"], 0.17)
+    SHOULDERS = [f"mixamorig:{x}Shoulder" for x in ("Left", "Right")]
     LIMBS[(side, "leg")] = ([p + "UpLeg", p + "Leg", p + "Foot"], 0.18)
 BONES = ["mixamorig:Hips", "mixamorig:Spine", "mixamorig:Spine2", "mixamorig:Neck", "mixamorig:Head"] + \
-    [b for bones, _ in LIMBS.values() for b in bones]
+    [b for bones, _ in LIMBS.values() for b in bones] + SHOULDERS
 groups = {name: base.vertex_groups.new(name=name) for name in BONES}
-segments = {name: (J[name], tail_of(name)) for name in BONES}
+segments = {name: (J[name], tail_of(name)) for name in BONES if name not in SHOULDERS}
 
 
 def seg_dist(v, a, b):
@@ -207,6 +211,8 @@ def bone_in(part, v):
     side, kind = part
     p = f"mixamorig:{side}"
     if kind == "arm":
+        if v.z >= PLANES["cap"] and not os.environ.get("HA_CAP_ON_ARM"):  # HA_CAP_ON_ARM=1: the round 369 rig, for a comparison
+            return p + "Shoulder"
         return p + ("Arm" if v.z >= PLANES["elbow"] else "ForeArm" if v.z >= PLANES["wrist"] else "Hand")
     return p + ("UpLeg" if v.z >= PLANES["knee"] else "Leg" if v.z >= PLANES["ankle"] else "Foot")
 

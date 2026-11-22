@@ -124,17 +124,19 @@
   "mixamorig:RightLeg": 345,
   "mixamorig:RightUpLeg": 642,
   "mixamorig:Hips": 852,
-  "mixamorig:RightArm": 319,
+  "mixamorig:RightArm": 284,
+  "mixamorig:RightShoulder": 180,
   "mixamorig:Spine": 568,
-  "mixamorig:Spine2": 1431,
+  "mixamorig:Spine2": 1695,
   "mixamorig:Neck": 621,
   "mixamorig:Head": 482,
   "mixamorig:LeftFoot": 266,
   "mixamorig:LeftLeg": 342,
   "mixamorig:LeftUpLeg": 650,
   "mixamorig:LeftHand": 220,
-  "mixamorig:LeftArm": 327,
-  "mixamorig:LeftForeArm": 335
+  "mixamorig:LeftArm": 294,
+  "mixamorig:LeftForeArm": 335,
+  "mixamorig:LeftShoulder": 176
  },
  "slab_bone": {
   "slab_01_chest_blade": "mixamorig:Spine2",
