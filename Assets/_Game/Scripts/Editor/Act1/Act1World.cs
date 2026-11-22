@@ -271,6 +271,8 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Cameras.FixFlips(world, everyOwner, "the whole level, last", keepAll: true);
                 Act1Cameras.Check(Act1Cameras.Owners(lower.Values), "floor 1, in its place");
             }
+            // The exit rule with no camera move (the Act1 faults of 2026-11-21, item 4): a camera of the room that shows an exit takes the floor in front of it.
+            foreach (string line in Act1Cameras.ExitPatches(world)) Debug.Log("[Act1Exits] " + line);
             AddedCameras.AddRange(lowerAdded);
             Act1Cameras.Check(floor2, "floor 2");
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); // never saved (DontSave), but gone before the save all the same

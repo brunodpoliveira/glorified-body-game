@@ -193,7 +193,10 @@ namespace GlorifiedBody.Editor.Demo
             r.Prop("Treatment_Bed", new Vector3(20.3f, 0f, 37.1f), new Vector3(2f, 0.6f, 1f), 0.55f);
             r.Prop("Sleeper_Under_Sheet", new Vector3(20.3f, 0.6f, 37.1f), new Vector3(1.7f, 0.22f, 0.6f), 0.75f);
             r.Prop("Dressing_Cart", new Vector3(21.2f, 0f, 37.6f), new Vector3(0.5f, 0.9f, 0.4f), 0.45f);
-            r.Prop("Privacy_Screen", new Vector3(21.9f, 0f, 36.9f), new Vector3(0.06f, 1.8f, 2.1f), 0.65f);
+            // H1 is the quiet room (CANON, round 118): the screen stands on the line from the H1 doorway to the scientist (z 35.8 to 36.3 at x 21.9).
+            // The box is the true size of the screen and clear of the north wall: a 2.1 m box set the 1.27 m model back on that wall, off the line
+            // (the Act1 faults of 2026-11-21, item 5).
+            r.Prop("Privacy_Screen", new Vector3(21.9f, 0f, 36.15f), new Vector3(0.06f, 1.8f, 1.3f), 0.65f);
             r.Prop("Bench", new Vector3(20.5f, 0f, 33.45f), new Vector3(2.4f, 0.9f, 0.5f), 0.4f);
             r.Item("L35_Recorder", DemoItems.L35(), new Vector3(21.2f, 0.95f, 33.45f), new Vector3(0.16f, 0.06f, 0.1f));
 
@@ -658,7 +661,7 @@ namespace GlorifiedBody.Editor.Demo
                  new Vector3(TubeX1 + 0.17f, 1.85f, TubeZ0 - 0.75f), Vector3.right, new Vector2(1.1f, 0.24f), 30);
             // The other side of the outer door (DEMO_PLAN §7, "H5, by the outer door of the airlock"; built for T59, round 348: it had no code).
             r.Sign("Sign_Tube_Warning", DemoPlan.Sign("H5, by the outer door of the airlock", "TUBE CONTROL IS ON THE LANDING. DO NOT ATTEMPT TO EXTEND FROM THIS SIDE."),
-                 new Vector3(TubeX1 + 0.17f, 1.85f, TubeZ1 + 0.72f), Vector3.right, new Vector2(1.0f, 0.42f), 30);
+                 new Vector3(TubeX1 + 0.17f, 2.3f, TubeZ1 + 0.62f), Vector3.right, new Vector2(1.0f, 0.42f), 30); // T59 phase 4, fault 1: over Sign_Sealed, clear of the tube collar
             GameObject reader = r.Box(r.Props, "Card_Reader_Airlock", new Vector3(TubeX1 + 0.17f, 1.2f, TubeZ0 - 0.75f), new Vector3(0.04f, 0.18f, 0.12f), DemoRoom.Colour("reader", Color.white));
             reader.isStatic = false;
             r.Scan("Scan_C11", reader.transform.position + Vector3.right * 0.05f, "c11_card_reader",

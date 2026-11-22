@@ -53,7 +53,9 @@ namespace GlorifiedBody.Editor.Act1
         {
             Door door = s.Doors.FirstOrDefault(d => d.To == "W11");
             float at = door != null ? door.At : 5.25f, half = door != null ? door.Width * 0.5f : 0.8f;
-            return (at - half - 0.1f, at + half + 0.1f, 42f);
+            // The east side meets the ring at 36 degrees (it was 42): the entry is 1.5 m across at its narrowest, so the NavMesh of a 0.5 m agent
+            // runs through it (the Act1 faults of 2026-11-21, item 1: at 42 it was 1.26 m and the bake cut W16 off from the W11 door).
+            return (at - half - 0.1f, at + half + 0.1f, 36f);
         }
 
         private static void ColdRoom(DemoRoom r, RoomSpec s, DemoRoom w11)

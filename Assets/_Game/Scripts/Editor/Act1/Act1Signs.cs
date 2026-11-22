@@ -70,7 +70,7 @@ namespace GlorifiedBody.Editor.Act1
             Own("Sign_Booth_Door", "H4", "HOLD", "H4_booth_door", Surface.Vinyl, 1.0f, 0.424f),
             Own("Sign_Gap", "H5", "HOLD", "H5_floor_decal", Surface.Vinyl, 2.0f, 0.86f, decal: true, fix: true),
             Code("Sign_Card_Door", "H5", "HOLD", Plate.Hold),
-            Code("Sign_Sealed", "H5", "HOLD", Plate.Hold),
+            Code("Sign_Sealed", "H5", "HOLD", Plate.Hold, fix: true), // T59 phase 4, fault 1: its own size (it grew under the tube warning)
             Own("Sign_Tube_Warning", "H5", "HOLD", "H5_tube_warning", Surface.Vinyl, 1.0f, 0.424f),
             Code("Sign_Tube_Control", null, "HOLD", Plate.Hold),
             Code("Sign_Extend", null, "HOLD", Plate.Hold, fix: true),
@@ -106,8 +106,9 @@ namespace GlorifiedBody.Editor.Act1
             Own("Sign_Riser_Note", null, "HAND", "G16_riser_note", Surface.Paper, 0.45f, 0.6f, decal: true),
             // BACK
             Code("Sign_Temperature", null, "BACK", Plate.Safety),
+            Code("Sign_Sector_C", null, "BACK", Plate.Safety), // T59 phase 4, fault 4: the construction door of sector C (G5 took brass from the room rule)
             Code("Sign_Vent_Valve", null, "BACK", Plate.Safety, fix: true),
-            Code("Sign_Fuse_Lock", null, "BACK", Plate.Safety),
+            Code("Sign_Fuse_Lock", null, "BACK", Plate.Safety, fix: true), // T59 phase 4, fault 3: its own size (it grew 1.5 times over the door frame)
             Code("Sign_Fuse_Box", null, "BACK", Plate.Safety, fix: true),
             Code("Sign_Breaker", null, "BACK", Plate.Safety, fix: true),
             Own("Sign_Riser", null, "BACK", "G16_riser", Surface.Safety, 3.4f, 0.8f),
@@ -305,9 +306,51 @@ namespace GlorifiedBody.Editor.Act1
             Transform old = parent.Find("Sign_Riser_Note");
             if (old != null) Object.DestroyImmediate(old.gameObject);
             Vector2 size = PlateSize(riser.transform);
-            Vector3 at = riser.transform.position + riser.transform.right * (Mathf.Max(size.x, 3.4f) * 0.5f + 0.08f + 0.225f);
+            // T59 phase 4, fault 2: on the LEFT of the printed sign (on its right it covered the breaker label and the panel).
+            Vector3 at = riser.transform.position - riser.transform.right * (Mathf.Max(size.x, 3.4f) * 0.5f + 0.08f + 0.225f);
             GameObject obj = RoomKit.Sign(parent.gameObject, "Sign_Riser_Note", note, at, -riser.transform.forward, new Vector2(0.45f, 0.6f), 20);
             obj.isStatic = riser.gameObject.isStatic;
+        }
+
+        /// <summary>
+        /// The places of the T59 phase 4 fixes in the saved scenes, as the builder now makes them (Act1Details.SealedBack,
+        /// Act1Trap.FuseSignOff), for scenes built before those numbers. A move only: the size and the dress stay.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Signs.PlaceFixes
+        /// </summary>
+        public static void PlaceFixes()
+        {
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
+            {
+                UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                var lines = new List<string>();
+                foreach (Room room in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (room.id == "H5")
+                    {
+                        Transform sealedSign = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Sign_Sealed");
+                        if (sealedSign != null)
+                        {
+                            float z = room.transform.position.z + room.rect.w - GlorifiedBody.Editor.Demo.DemoRoom.Wall * 0.5f - Act1Details.SealedBack;
+                            lines.Add($"Sign_Sealed z {sealedSign.position.z:0.00} to {z:0.00}");
+                            sealedSign.position = new Vector3(sealedSign.position.x, sealedSign.position.y, z);
+                        }
+                    }
+                    if (room.id == "G3")
+                    {
+                        Transform fuse = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Sign_Fuse_Lock");
+                        Transform door = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Door_G2");
+                        if (fuse != null && door != null)
+                        {
+                            float z = door.position.z + Act1Trap.FuseSignOff;
+                            lines.Add($"Sign_Fuse_Lock z {fuse.position.z:0.00} to {z:0.00}");
+                            fuse.position = new Vector3(fuse.position.x, fuse.position.y, z);
+                        }
+                    }
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[Act1Signs] {path}: {string.Join("; ", lines)}");
+            }
         }
 
         // ── One sign ────────────────────────────────────────────────

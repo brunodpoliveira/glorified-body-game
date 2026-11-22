@@ -452,7 +452,62 @@ namespace GlorifiedBody.Editor.Act1
             MenuLoopSetup.EnsureCameraZone(camRoot, "Zone_" + RoomId + "_add0", (zMin + zMax) * 0.5f, zMax - zMin, fc, 3);
             Act1Cameras.ShotPointFor(fc, r.Root);
             log.Add($"{name}: at {Add0At.x:0.00} {Add0At.y:0.00} {Add0At.z:0.00}, yaw {fc.transform.eulerAngles.y:0}, the south half of the room (priority 3)");
+            // Her first step into the sector is the brain's eye (Bruno, 2026-11-08: "we're seeing it from the brain's pov"; the Act1 faults of
+            // 2026-11-21, item 7): a zone of the eye over the add0 zone from Entry_B1 (9, 1.5) straight north to the eye's main zone. Its floor
+            // starts 0.4 m in front of the eye: the floor under the lens (z 0.95) stays with add0, where the eye turned straight down would show
+            // mostly the wall behind it.
+            FixedCamera eyeCam = r.Root.GetComponentsInChildren<FixedCamera>(true).FirstOrDefault(c => c.name == "Cam_B1_eye");
+            if (eyeCam != null)
+            {
+                Vector3 eMin = corner + EyeEntryMin, eMax = corner + EyeEntryMax;
+                MenuLoopSetup.EnsureCameraZone(camRoot, "Zone_" + RoomId + "_eye_entry", (eMin + eMax) * 0.5f, eMax - eMin, eyeCam, 4);
+                log.Add($"Zone_{RoomId}_eye_entry: Cam_B1_eye from {EyeEntryMin.x:0.00} {EyeEntryMin.z:0.00} to {EyeEntryMax.x:0.00} {EyeEntryMax.z:0.00} (priority 4, over add0)");
+            }
         }
+
+        /// <summary>
+        /// For a scene built before the Missed fix of 2026-11-21: the add0 patches that a coverage pass laid inside the eye's entry zone go,
+        /// and the entry zone stands over every zone it overlaps, as a new build makes it. Saves Act1.unity.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Growth.RaiseEyeEntry
+        /// </summary>
+        public static void RaiseEyeEntry()
+        {
+            UnityEngine.SceneManagement.Scene scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            CameraZone entry = Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None).FirstOrDefault(q => q.name == "Zone_" + RoomId + "_eye_entry");
+            if (entry == null) { Debug.LogError("[Act1Growth] no Zone_B1_eye_entry"); return; }
+            // Its box as Add0 makes it now (EyeEntryMin, EyeEntryMax).
+            Room b1 = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(x => x.id == RoomId);
+            Vector3 corner = b1.transform.position + new Vector3(b1.rect.x, 0f, b1.rect.y);
+            Vector3 eMin = corner + EyeEntryMin, eMax = corner + EyeEntryMax;
+            MenuLoopSetup.EnsureCameraZone(entry.transform.parent.gameObject, entry.name, (eMin + eMax) * 0.5f, eMax - eMin, entry.fixedCamera, entry.priority);
+            Physics.SyncTransforms();
+            Bounds eb = entry.GetComponent<BoxCollider>().bounds;
+            eb.Expand(0.02f);
+            foreach (CameraZone z in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None).Where(q => q != entry && q.name.StartsWith("Zone_" + RoomId + "_add0_patch")).ToList())
+            {
+                Bounds zb = z.GetComponent<BoxCollider>().bounds;
+                if (!eb.Contains(new Vector3(zb.min.x, eb.center.y, zb.min.z)) || !eb.Contains(new Vector3(zb.max.x, eb.center.y, zb.max.z))) continue;
+                Debug.Log($"[Act1Growth] {z.name} ({z.fixedCamera?.name}, priority {z.priority}) lay inside the eye's entry zone: it goes");
+                Object.DestroyImmediate(z.gameObject);
+            }
+            Physics.SyncTransforms();
+            int priority = 4;
+            foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
+            {
+                BoxCollider ob = other.GetComponent<BoxCollider>();
+                if (other != entry && ob != null && other.priority >= priority && ob.bounds.Intersects(entry.GetComponent<BoxCollider>().bounds)) priority = other.priority + 1;
+            }
+            entry.priority = priority;
+            EditorUtility.SetDirty(entry);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Act1Growth] Zone_B1_eye_entry: priority {priority}; {Act1World.ScenePath} saved");
+        }
+
+        /// <summary>The zone of the brain's eye round Entry_B1 (local metres of the room, the entry at 9, 1.5; the eye at 9, 5.4, 0.8).</summary>
+        /// Only the middle column in front of the eye, up to its main zone: a floor point to the side, close under the lens, turned the eye
+        /// 69 degrees (yaw and pitch) and the near walls filled 40 % of its frame (the eye's limit is 35 %, Act1FrameRuleTests).
+        private static readonly Vector3 EyeEntryMin = new Vector3(8.7f, 0f, 1.2f), EyeEntryMax = new Vector3(9.25f, 3f, 6.9f);
 
         /// <summary>
         /// A check of the model with no build: it opens Act1.unity, puts the model in B1 as Build does (not saved), and logs the markers, the

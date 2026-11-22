@@ -192,8 +192,10 @@ namespace GlorifiedBody.Editor.Demo
             Microwave(r, "Microwave", new Vector3(30.2f, 0.9f, 13.65f), Vector3.back);
             CoffeeMachine(r, "Coffee_Machine", new Vector3(31.5f, 0.9f, 13.65f), Vector3.back);
             r.Prop("Fridge", new Vector3(33.3f, 0f, 13.4f), new Vector3(0.8f, 1.8f, 0.7f), 0.6f);
-            r.Prop("Table", new Vector3(29f, 0f, 11f), new Vector3(1.8f, 0.75f, 0.9f), 0.3f);
-            foreach ((string tag, float x, float z) in new[] { ("A", 28.4f, 10.2f), ("B", 29.6f, 10.2f), ("C", 28.4f, 11.8f), ("D", 29.6f, 11.8f) })
+            // The table and its chairs 0.4 m south (the Act1 faults of 2026-11-21, item 2): at true size they filled the room from the south wall
+            // to 1.2 m from the counter, and the NavMesh did not pass them to the east end. Now 1.6 m stays clear on the counter side.
+            r.Prop("Table", new Vector3(29f, 0f, 10.6f), new Vector3(1.8f, 0.75f, 0.9f), 0.3f);
+            foreach ((string tag, float x, float z) in new[] { ("A", 28.4f, 9.8f), ("B", 29.6f, 9.8f), ("C", 28.4f, 11.4f), ("D", 29.6f, 11.4f) })
                 r.Prop("Chair_" + tag, new Vector3(x, 0f, z), new Vector3(0.4f, 0.45f, 0.4f), 0.2f);
             r.Prop("Bin", new Vector3(25f, 0f, 13.5f), new Vector3(0.4f, 0.6f, 0.4f), 0.35f);
             r.Sign("Sign_Wash", DemoPlan.Sign("W15, over the sink", "WASH YOUR CUP."), new Vector3(27f, 1.7f, 13.83f), Vector3.back, new Vector2(1f, 0.22f), 36);
@@ -351,7 +353,8 @@ namespace GlorifiedBody.Editor.Demo
             r.ExtraCamera("side", new Vector3(27.2f, 1.0f, -17f), new Vector3(36f, 1.0f, -19.5f), 52f, new Vector3(35.25f, 1.5f, -19f), new Vector3(4.5f, 3f, 5.4f));
             // The last slide: the white gear on black (a plain square for now), FAMILY OBSERVATION. V3. THANK YOU.
             r.Sign("Screen_Slide", "FAMILY OBSERVATION. V3. THANK YOU.", new Vector3(26.17f, 1.75f, -19f), Vector3.right, new Vector2(2.4f, 1.3f), 52);
-            Piece(r.Props, "Slide_Gear", new Vector3(26.19f, 2.12f, -19f), new Vector3(0.02f, 0.5f, 0.5f), DemoRoom.Grey(0.92f), false);
+            // T59 phase 4, fault 6: the gear mark smaller and higher, in the top margin of the slide (0.5 m at y 2.12 covered "OBSERVATION").
+            Piece(r.Props, "Slide_Gear", new Vector3(26.19f, 2.22f, -19f), new Vector3(0.02f, 0.28f, 0.28f), DemoRoom.Grey(0.92f), false);
             Label(r, "CONFERENCE ROOM", new Vector3(29.2f, 2.3f, -16.17f), Vector3.back, 1.8f);
         }
 

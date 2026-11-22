@@ -621,7 +621,7 @@ namespace GlorifiedBody.Editor.Act1
                 RoomSpec a = s["H5"];
                 if (gate != null)
                 {
-                    GameObject sign = GlorifiedBody.Editor.RoomKit.Sign(gate.gameObject, "Sign_Sealed", "SEALED. LOCKDOWN IN EFFECT.", new Vector3(a.X0 + w + 0.02f, 1.7f, a.Z1 - w - 0.5f), Vector3.right, new Vector2(0.75f, 0.2f), 32); // beside the door to the tube
+                    GameObject sign = GlorifiedBody.Editor.RoomKit.Sign(gate.gameObject, "Sign_Sealed", "SEALED. LOCKDOWN IN EFFECT.", new Vector3(a.X0 + w + 0.02f, 1.7f, a.Z1 - w - SealedBack), Vector3.right, new Vector2(0.75f, 0.2f), 32); // beside the door to the tube
                     n++;
                 }
             }
@@ -844,11 +844,30 @@ namespace GlorifiedBody.Editor.Act1
         /// W14 (W14 v3, round 96): the numbers in crayon on the wall UNDER the door with the one red dot. The numbers are the code of
         /// the game, 8 6 7 5 3 0 9 (CANON, rounds 113 and 172; the concept wrote 5 2 8 1).
         /// </summary>
+        /// <summary>
+        /// The middle of Sign_Sealed from the north wall face of H5 (T59 phase 4, fault 1): at 0.5 m the tube collar hid its first letters at
+        /// 1.7 m; at 0.38 m the 0.75 m sign ends at the corner, clear of the collar.
+        /// </summary>
+        public const float SealedBack = 0.38f;
+
         private static void DayRoomCode(DemoRoom r)
         {
             Transform sign = r.Props.transform.Find("Sign_Code"), door = r.Props.transform.Find("Drawing_Door");
             if (sign == null || door == null) return;
             sign.position = new Vector3(sign.position.x, door.position.y - 0.42f, sign.position.z);
+            // T59 phase 4, fault 5: the code between two ribs (Act1Art.DayRoom: a frame each 1.75 m, the foam pads 0.52 m wide, 0.9 m high),
+            // so no pad hides its digits; the door with the red dot moves with it and stays over it.
+            RoomSpec s = r.Spec;
+            int frames = Mathf.Max(4, Mathf.RoundToInt(s.Width / 1.75f));
+            var ribs = Enumerable.Range(0, frames).Select(i => s.X0 + s.Width * (i + 0.5f) / frames).ToList();
+            float west = ribs.LastOrDefault(x => x <= sign.position.x), east = ribs.FirstOrDefault(x => x > sign.position.x);
+            if (ribs.Any(x => x <= sign.position.x) && ribs.Any(x => x > sign.position.x))
+            {
+                float dx = (west + east) * 0.5f - sign.position.x;
+                foreach (Transform t in new[] { sign, door, r.Props.transform.Find("Drawing_Door_Dot") })
+                    if (t != null) t.position += new Vector3(dx, 0f, 0f);
+                Act1Art.Changes.Add($"W14\tSign_Code\tthe crayon code and the door over it {dx:0.00} m along the wall, between the ribs at {west:0.00} and {east:0.00} (T59 phase 4)");
+            }
         }
 
         /// <summary>W3 (W01, the closest look for a patient room): the cabinet by the bed, the camera in the corner.</summary>

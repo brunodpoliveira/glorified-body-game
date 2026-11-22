@@ -28,6 +28,12 @@ namespace GlorifiedBody.Editor.Act1
 
         // ── At the plan place (before the rooms below the stair move down) ──
 
+        /// <summary>
+        /// Sign_Fuse_Lock from the middle of the wall to the G3 side (T59 phase 4, fault 3): the wall face is 0.15 m from the middle, so at
+        /// 0.12 m the sign stood 3 cm inside the wall and only its part over the doorway showed. 0.17 m: 2 cm in front of the face.
+        /// </summary>
+        public const float FuseSignOff = 0.17f;
+
         /// <summary>The fuse room G16 and the fuse door of G3 (plan metres: run from Act1Lower, before the move).</summary>
         public static void PlanPhase(Dictionary<string, DemoRoom> lower)
         {
@@ -39,7 +45,7 @@ namespace GlorifiedBody.Editor.Act1
                     GameObject door = g3.LockedLeaf(d, FuseId, "power: the lock has no fuse");
                     LockedDoor ld = door.GetComponent<LockedDoor>();
                     ld.openedFlag = "g3_fuse_door_open";
-                    RoomKit.Sign(g3.Props, "Sign_Fuse_Lock", "ELECTRIC LOCK. NO FUSE.", door.transform.position + new Vector3(0.95f, 1.6f, 0f) + Vector3.forward * 0.12f, Vector3.forward, new Vector2(0.7f, 0.16f), 26);
+                    RoomKit.Sign(g3.Props, "Sign_Fuse_Lock", "ELECTRIC LOCK. NO FUSE.", door.transform.position + new Vector3(d.Width * 0.5f + 0.55f, 1.6f, 0f) + Vector3.forward * FuseSignOff, Vector3.forward, new Vector2(0.7f, 0.16f), 26);
                 }
             }
             if (!lower.TryGetValue("G16", out DemoRoom g16)) return;

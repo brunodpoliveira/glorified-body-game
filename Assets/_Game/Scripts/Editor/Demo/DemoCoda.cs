@@ -80,7 +80,10 @@ namespace GlorifiedBody.Editor.Demo
             r.Item("Sunglasses", DemoItems.Sunglasses(), new Vector3(68.9f, 0.95f, 3.75f), new Vector3(0.2f, 0.04f, 0.1f));
             Bed(r, "Rain", GlorifiedBody.Audio.Sfx.X1Rain, 0.6f); // round 303: x1_rain_1
             r.Capsule("Tin_Unknown", DrugType.NalconMind, new Vector3(68.9f, 1f, 4.05f));
-            FlagSwitch door = r.Switch("Car_Door", new Vector3(69.4f, 1f, 5.6f), CarDoor, "Get in?", "get in", "");
+            // The door 0.8 m north of the car's middle, as on the greybox car, with the car where Act1 puts it: the true-size coupe stands 1.45 m
+            // south of its box (out of the hatchback north of it), so the door at z 5.6 was at its front end, in a 0.9 m gap between two cars
+            // (the Act1 faults of 2026-11-21, item 9).
+            FlagSwitch door = r.Switch("Car_Door", new Vector3(69.4f, 1f, 4.15f), CarDoor, "Get in?", "get in", "");
             door.requiredItem = SunglassesId;
             EditorUtility.SetDirty(door);
             List<ScriptStep> lines = DemoScripts.Steps(File, "cs11");
@@ -190,7 +193,8 @@ namespace GlorifiedBody.Editor.Demo
             r.Box(r.Room, "Rail", new Vector3(81f, 0.5f, rail), new Vector3(10f, 1f, 0.3f), DemoRoom.Grey(0.3f));
             r.Prop("Booth", new Vector3(84.6f, 0f, 25.3f), new Vector3(1.8f, 2.4f, 1.2f), 0.35f);
             r.Sign("Sign_Booth", DemoPlan.Sign("R3, the booth", "BARRIER OPERATED BY SECURITY ONLY."), new Vector3(84.6f, 1.9f, 24.68f), Vector3.back, new Vector2(1.7f, 0.3f), 24);
-            Sent(r, "Switch_Barrier", new Vector3(83f, 0f, 25.5f), BarrierFlag);
+            // 0.65 m west (the Act1 faults of 2026-11-21, item 6): the true-size toll booth (2.96 m wide) covered the stand point of the switch.
+            Sent(r, "Switch_Barrier", new Vector3(82.35f, 0f, 25.5f), BarrierFlag);
             Bed(r, "Wind", GlorifiedBody.Audio.Sfx.R3Wind, 0.6f); // round 303: r3_wind_1
             r.Capsule("Capsule_R3_A", DrugType.Nalcon, new Vector3(76.8f, 0.15f, 18.6f));
             r.Capsule("Capsule_R3_B", DrugType.NalconMind, new Vector3(77.6f, 0.15f, 18.6f));

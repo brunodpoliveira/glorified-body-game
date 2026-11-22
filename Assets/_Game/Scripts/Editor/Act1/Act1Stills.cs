@@ -352,10 +352,12 @@ namespace GlorifiedBody.Editor.Act1
         /// plate about 70 % of the frame) and the frame of the camera that shows it best (Act1Signs.Finish measured it; 1920 x 1080),
         /// with the lights of its room and the rooms next to it. Lucy is hidden. Writes runs/stills/signs/ and signs.tsv (the sign's box
         /// on the camera frame, for the sheet: tools/t59_signs_sheet.py).
-        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Signs
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Signs; only some signs: -gbSigns Name1,Name2 (a small job).
         /// </summary>
         public static void Signs()
         {
+            string only = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbSigns", "");
+            var wanted = new System.Collections.Generic.HashSet<string>(only.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries));
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
             string dir = Path.GetFullPath("runs/stills/signs");
             Directory.CreateDirectory(dir);
@@ -368,6 +370,7 @@ namespace GlorifiedBody.Editor.Act1
             foreach (GlorifiedBody.Rooms.SignWords sw in Object.FindObjectsByType<GlorifiedBody.Rooms.SignWords>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                          .OrderBy(x => x.GetComponentInParent<GlorifiedBody.Rooms.Room>(true)?.id).ThenBy(x => x.name))
             {
+                if (wanted.Count > 0 && !wanted.Contains(sw.name)) continue;
                 GlorifiedBody.Rooms.Room room = sw.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
                 string id = room != null ? room.id : "none";
                 // A sign behind a story gate (the lockdown's SEALED) shows for the still.

@@ -23,3 +23,10 @@ runs/20261121-214746-test-playmode-495798 (the 13 failures again, with logs).
 | 11 | DemoTests.TheLogsOfTheSeason | l28_law_flyer in G11 is out of reach | At (11.17, -2.7, -51.2), range 1.6 m. The nearest floor mesh is 2.04 m away. |
 
 Also: DemoTests.R1_ThePosterBeat runs close to its 180 s limit (the news 104 s, the choice 27 s). It timed out once.
+
+## Status after the fix job (2026-11-22)
+
+Fixed and tested: 1, 2, 5, 6, 7, 8, 9, 10, 11. Item 4 partly: 6 exits now show (G2-G3, G4-G2, G5-G13b, H3-H3b,
+H7-H6, W11-W9); 16 to 18 of 125 still out of view, and they need a camera move under the frame rule. Item 3 open
+(the statues session). New red: Act1FrameRuleTests Cam_H4_01 fills 20 % (limit 15 %), not in H4 code;
+DemoTests.ASoldier_TakesCover ("cover=none" in G2), cause not found. A full DemoTests run needs GB_BATCH_TIMEOUT=5400.

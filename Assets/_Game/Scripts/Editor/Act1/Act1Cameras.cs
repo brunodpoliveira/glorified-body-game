@@ -414,6 +414,83 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The most added cameras (Cam_&lt;Id&gt;_add&lt;n&gt;) a room gets (round 300, step 5: the lead, "every new camera is a new cut").</summary>
         public const int MaxAdded = 2;
 
+        /// <summary>
+        /// The exit rule (Bruno, 2026-11-05: "i also need to see the exits"; the Act1 faults of 2026-11-21, item 4), with no camera move (the
+        /// frame rule, round 300). For each exit whose camera (the one for the floor 0.7 m in front of it, CameraCoverage.ExitsOutOfView) does
+        /// not show it, a camera of the same room that shows it takes a zone over the floor in front of the exit (its width, 0.2 to 1.2 m in).
+        /// The zone stays only when that camera frames every floor point in it (the coverage rule), it makes no new flip (the 180 rule), and
+        /// every other exit whose floor it takes still shows. Call it last, after every camera pass. Returns one line for each exit it saw.
+        /// </summary>
+        public static List<string> ExitPatches(GameObject world)
+        {
+            var lines = new List<string>();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Physics.SyncTransforms();
+            List<Vector3> all = Points(solid);
+            Room[] rooms = world.GetComponentsInChildren<Room>(true);
+            int flips0 = FlipsNow(solid);
+            FixedCamera CameraAt(Vector3 stand)
+            {
+                CameraZone best = null;
+                foreach (CameraZone z in LiveZones(world))
+                    if (z.Contains(stand + Vector3.up) && (best == null || z.priority >= best.priority)) best = z;
+                return best != null ? best.fixedCamera : null;
+            }
+            bool Shows(FixedCamera c, Vector3 mouth, Room.Exit e) =>
+                c != null && CameraCoverage.SeesExit(c.transform.position, c.transform.rotation, c.fieldOfView, mouth, e.outward, e.width, solid);
+            foreach (Room room in rooms.OrderBy(r => r.id, System.StringComparer.Ordinal))
+                foreach (Room.Exit exit in room.exits)
+                {
+                    if (exit.noShot) continue;
+                    Vector3 mouth = room.transform.position + exit.mouth;
+                    FixedCamera now = CameraAt(mouth - exit.outward * 0.7f);
+                    if (Shows(now, mouth, exit)) continue;
+                    Vector3 side = new Vector3(exit.outward.z, 0f, -exit.outward.x), centre = mouth - exit.outward * 0.7f;
+                    float across = Mathf.Max(1f, exit.width);
+                    var box = new Bounds(new Vector3(centre.x, room.transform.position.y + 1.5f, centre.z),
+                        new Vector3(Mathf.Abs(side.x) * across + Mathf.Abs(exit.outward.x) * 1f, 3f, Mathf.Abs(side.z) * across + Mathf.Abs(exit.outward.z) * 1f));
+                    List<Vector3> inBox = all.Where(q => Mathf.Abs(q.y - room.transform.position.y) < 1.5f && box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
+                    string made = null;
+                    foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => c != now && !c.followPlayerYaw).OrderBy(c => c.name, System.StringComparer.Ordinal))
+                    {
+                        Transform t = fc.transform;
+                        if (!Shows(fc, mouth, exit)) continue;
+                        if (!inBox.All(q => CameraCoverage.Sees(t.position, t.rotation, fc.fieldOfView, q, CameraCoverage.GameRoomNear, solid))) continue;
+                        int priority = 3;
+                        foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
+                        {
+                            BoxCollider ob = other.GetComponent<BoxCollider>();
+                            if (ob != null && other.priority >= priority && ob.bounds.Intersects(box)) priority = other.priority + 1;
+                        }
+                        GameObject camRoot = MenuLoopSetup.EnsureChild(room.gameObject, "[Cameras]");
+                        string name = $"Zone_{room.id}_exit_{exit.to}";
+                        MenuLoopSetup.EnsureCameraZone(camRoot, name, box.center, box.size, fc, priority);
+                        Physics.SyncTransforms();
+                        // Every other exit whose floor the zone takes now: its new camera still shows it.
+                        bool others = true;
+                        foreach (Room r2 in rooms)
+                            foreach (Room.Exit e2 in r2.exits)
+                            {
+                                if (e2.noShot || (r2 == room && e2.to == exit.to)) continue;
+                                Vector3 m2 = r2.transform.position + e2.mouth, s2 = m2 - e2.outward * 0.7f;
+                                if (!box.Contains(new Vector3(s2.x, box.center.y, s2.z)) || Mathf.Abs(s2.y - room.transform.position.y) > 1.5f) continue;
+                                if (!Shows(CameraAt(s2), m2, e2)) others = false;
+                            }
+                        if (!others || FlipsNow(solid) > flips0)
+                        {
+                            Object.DestroyImmediate(camRoot.transform.Find(name).gameObject);
+                            Physics.SyncTransforms();
+                            continue;
+                        }
+                        made = $"{name} to {fc.name} (priority {priority}, {inBox.Count} floor points, was {(now != null ? now.name : "no camera")})";
+                        break;
+                    }
+                    lines.Add(made != null ? $"{room.id} to {exit.to}: {made}"
+                        : $"{room.id} to {exit.to}: not fixed: no other camera of the room shows it, frames the floor in front of it and keeps the 180 rule ({(now != null ? now.name : "no camera")}); it needs a camera move");
+                }
+            return lines;
+        }
+
         private static int AddedIn(DemoRoom r) => r.Root.GetComponentsInChildren<FixedCamera>(true).Count(c => c.name.Contains("_add"));
 
         private static readonly List<string> patched = new List<string>();
@@ -1186,7 +1263,10 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 if (best == null) { missed.Add((p, null)); continue; }
                 Transform t = best.fixedCamera.transform;
-                if (!CameraCoverage.Sees(t.position, t.rotation, best.fixedCamera.fieldOfView, p, CameraCoverage.GameRoomNear, solid)) missed.Add((p, best.fixedCamera));
+                // A camera that turns to her (the brain's eye) turns to the point, as CameraCoverage.Check sees it (2026-11-21: without the
+                // turn this pass laid an add0 patch over the eye's zone at Entry_B1, and the eye was not her first view of the sector).
+                Quaternion look = best.fixedCamera.followPlayerYaw ? CameraCoverage.TurnedTo(best.fixedCamera, p) : t.rotation;
+                if (!CameraCoverage.Sees(t.position, look, best.fixedCamera.fieldOfView, p, CameraCoverage.GameRoomNear, solid)) missed.Add((p, best.fixedCamera));
             }
             return missed;
         }

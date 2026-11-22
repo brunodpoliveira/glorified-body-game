@@ -169,7 +169,9 @@ namespace GlorifiedBody.Editor.Demo
             r.Box(r.Props, "Gear", new Vector3(c.x - 3.4f, 2.6f, c.z), new Vector3(0.04f, 1.0f, 1.0f), DemoRoom.Grey(0.9f));
             r.Sign("Sign_Verse", DemoPlan.Sign("G4, the chapel, under the gear", "IT IS SOWN IN WEAKNESS. IT IS RAISED IN POWER."), new Vector3(c.x - 3.38f, 1.7f, c.z), Vector3.right, new Vector2(1.5f, 0.4f), 40);
             DemoArt.Place(r, "Art_Verse", "A3", new Vector3(c.x - 3.0f, 1.4f, c.z), "the verse");
-            r.Capsule("Capsule_G4", DrugType.NalconLift, c + Quaternion.Euler(0f, 320f, 0f) * Vector3.forward * 3.0f + Vector3.up * 0.15f);
+            // Inside the ring at the door (the Act1 faults of 2026-11-21, item 8): at 320 degrees it lay in a 0.4 m gap between the panels and
+            // the true-size altar (4.4 m across, a size Bruno checks), off the floor anyone walks.
+            r.Capsule("Capsule_G4", DrugType.NalconLift, c + Quaternion.Euler(0f, 180f, 0f) * Vector3.forward * 3.3f + Vector3.up * 0.15f);
             // The nurse kneels behind the pew of 100 degrees, facing the altar.
             Vector3 kneel = Quaternion.Euler(0f, 100f, 0f) * Vector3.forward;
             EnemySpawn nurse = r.Figure("Praying_Nurse", "nurse", c + kneel * 2.65f, 280f, variant: 0);

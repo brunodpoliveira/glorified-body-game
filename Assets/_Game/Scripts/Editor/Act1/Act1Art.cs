@@ -1586,6 +1586,7 @@ namespace GlorifiedBody.Editor.Act1
                     if (t.name.Contains("_Model") || t.name.Contains("Curtain") || t.name.EndsWith("_Machine")) continue;
                     if (t.name.StartsWith("Sign") || t.name.StartsWith("Label") || t.name.StartsWith("Hub_Display") || t.name.StartsWith("Drawing") || t.name == "Yard") continue; // words on a wall, the yard outside the W9 window // a greybox box's model (the box is the solid part), cloth, a ring machine hung from the roof
                     if (t.GetComponentInChildren<GlorifiedBody.Interaction.Interactable>(true) != null) continue; // a pickup, a switch, a door: its own collider
+                    if (t.name == "Box_Ash") continue; // the ash of the burnt boxes of G17 (0.16 m): she stands on it at the reserve cage (DemoTests.TheHalon)
                     if (t.GetComponentsInChildren<Collider>(true).Any(c => c.enabled && !c.isTrigger)) continue;
                     Renderer[] shown = t.GetComponentsInChildren<Renderer>(false).Where(x => x.enabled && !(x is ParticleSystemRenderer)).ToArray();
                     if (shown.Length == 0) continue;

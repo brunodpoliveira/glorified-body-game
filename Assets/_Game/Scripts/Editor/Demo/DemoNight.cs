@@ -219,7 +219,7 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>L28 taped to the lockers of G11.</summary>
-        public static void G11Flyer(DemoRoom r) => r.Item("L28_Law_Flyer", L28(), new Vector3(-1.33f, 1.3f, -20.2f), new Vector3(0.01f, 0.28f, 0.21f));
+        public static void G11Flyer(DemoRoom r) => r.Item("L28_Law_Flyer", L28(), new Vector3(-1.33f, 1.3f, -19.6f), new Vector3(0.01f, 0.28f, 0.21f)); // 0.6 m north on the lockers: the floor in front of the table end is in reach (the Act1 faults of 2026-11-21, item 11)
 
         /// <summary>L29, the duty roster on the north wall of G9.</summary>
         public static void G9Roster(DemoRoom r) => r.Item("L29_Holiday_Roster", L29(), new Vector3(29.6f, 1.5f, -9.14f), new Vector3(0.21f, 0.3f, 0.01f));
