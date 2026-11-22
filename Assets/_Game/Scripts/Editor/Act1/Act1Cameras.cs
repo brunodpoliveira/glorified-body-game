@@ -429,13 +429,7 @@ namespace GlorifiedBody.Editor.Act1
             List<Vector3> all = Points(solid);
             Room[] rooms = world.GetComponentsInChildren<Room>(true);
             int flips0 = FlipsNow(solid);
-            FixedCamera CameraAt(Vector3 stand)
-            {
-                CameraZone best = null;
-                foreach (CameraZone z in LiveZones(world))
-                    if (z.Contains(stand + Vector3.up) && (best == null || z.priority >= best.priority)) best = z;
-                return best != null ? best.fixedCamera : null;
-            }
+            FixedCamera CameraAt(Vector3 stand) => TopCameras(world, stand).FirstOrDefault();
             bool Shows(FixedCamera c, Vector3 mouth, Room.Exit e) =>
                 c != null && CameraCoverage.SeesExit(c.transform.position, c.transform.rotation, c.fieldOfView, mouth, e.outward, e.width, solid);
             foreach (Room room in rooms.OrderBy(r => r.id, System.StringComparer.Ordinal))
@@ -444,14 +438,14 @@ namespace GlorifiedBody.Editor.Act1
                     if (exit.noShot) continue;
                     Vector3 mouth = room.transform.position + exit.mouth;
                     FixedCamera now = CameraAt(mouth - exit.outward * 0.7f);
-                    if (Shows(now, mouth, exit)) continue;
+                    if (ExitShows(world, room, exit, solid)) continue;
                     Vector3 side = new Vector3(exit.outward.z, 0f, -exit.outward.x), centre = mouth - exit.outward * 0.7f;
                     float across = Mathf.Max(1f, exit.width);
                     var box = new Bounds(new Vector3(centre.x, room.transform.position.y + 1.5f, centre.z),
                         new Vector3(Mathf.Abs(side.x) * across + Mathf.Abs(exit.outward.x) * 1f, 3f, Mathf.Abs(side.z) * across + Mathf.Abs(exit.outward.z) * 1f));
                     List<Vector3> inBox = all.Where(q => Mathf.Abs(q.y - room.transform.position.y) < 1.5f && box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
                     string made = null;
-                    foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => c != now && !c.followPlayerYaw).OrderBy(c => c.name, System.StringComparer.Ordinal))
+                    foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).OrderBy(c => c == now ? 0 : 1).ThenBy(c => c.name, System.StringComparer.Ordinal))
                     {
                         Transform t = fc.transform;
                         if (!Shows(fc, mouth, exit)) continue;
@@ -474,7 +468,7 @@ namespace GlorifiedBody.Editor.Act1
                                 if (e2.noShot || (r2 == room && e2.to == exit.to)) continue;
                                 Vector3 m2 = r2.transform.position + e2.mouth, s2 = m2 - e2.outward * 0.7f;
                                 if (!box.Contains(new Vector3(s2.x, box.center.y, s2.z)) || Mathf.Abs(s2.y - room.transform.position.y) > 1.5f) continue;
-                                if (!Shows(CameraAt(s2), m2, e2)) others = false;
+                                if (!ExitShows(world, r2, e2, solid)) others = false;
                             }
                         if (!others || FlipsNow(solid) > flips0)
                         {
@@ -489,6 +483,322 @@ namespace GlorifiedBody.Editor.Act1
                         : $"{room.id} to {exit.to}: not fixed: no other camera of the room shows it, frames the floor in front of it and keeps the 180 rule ({(now != null ? now.name : "no camera")}); it needs a camera move");
                 }
             return lines;
+        }
+
+        /// <summary>
+        /// The cameras of the zones of the highest priority at a point (her foot plus 1 m, as CameraCoverage). Two or more: a tie, and the
+        /// scene's order picks one, not the same in the editor and in play (2026-11-22: why the count of exits out of view changed by 2).
+        /// </summary>
+        public static List<FixedCamera> TopCameras(GameObject world, Vector3 stand)
+        {
+            int top = int.MinValue;
+            var cams = new List<FixedCamera>();
+            foreach (CameraZone z in LiveZones(world))
+            {
+                if (!z.Contains(stand + Vector3.up)) continue;
+                if (z.priority > top) { top = z.priority; cams.Clear(); }
+                if (z.priority == top && !cams.Contains(z.fixedCamera)) cams.Add(z.fixedCamera);
+            }
+            return cams;
+        }
+
+        /// <summary>The exit shows (CameraCoverage.SeesExit) in every camera that the floor 0.7 m in front of it can get.</summary>
+        public static bool ExitShows(GameObject world, Room room, Room.Exit exit, int solid)
+        {
+            Vector3 mouth = room.transform.position + exit.mouth;
+            List<FixedCamera> cams = TopCameras(world, mouth - exit.outward * 0.7f);
+            return cams.Count > 0 && cams.All(c => CameraCoverage.SeesExit(c.transform.position, c.transform.rotation, c.fieldOfView, mouth, exit.outward, exit.width, solid));
+        }
+
+        /// <summary>The rows of devlog-notes/2026-11-21_r300_camera_moves.tsv for the moves of the last ExitsAndFrames (the build log prints them).</summary>
+        public static readonly List<string> MoveRows = new List<string>();
+
+        private static string Row(FixedCamera fc, string room, string change, Vector3 p0, Quaternion q0, float fov0, float fill0, float fill1)
+        {
+            string F(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            string Pose(Vector3 p, Quaternion q, float f) => string.Join("\t", F(p.x), F(p.y), F(p.z), F(q.eulerAngles.y), F(Mathf.DeltaAngle(0f, q.eulerAngles.x)), F(f));
+            Transform t = fc.transform;
+            return string.Join("\t", fc.name, room, change, change == "added" ? "\t\t\t\t\t" : Pose(p0, q0, fov0), change == "added" ? "" : F(fill0), Pose(t.position, t.rotation, fc.fieldOfView), F(fill1));
+        }
+
+        /// <summary>
+        /// The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs (their faces are in the sight proxies of the frame rule):
+        /// 1. every camera whose frame a near wall or thing fills over its limit (Act1FrameRuleTests) takes the nearest pose under it;
+        /// 2. the zone patches of ExitPatches (a camera of the room that shows the exit takes the floor in front of it);
+        /// 3. for each exit still out of view: its camera moves to show it; else another camera of the room moves to show it and takes the
+        ///    floor in front of it; else a new camera does.
+        /// Every move keeps the frame rule (limit less FrameMargin), the lens clear, the camera in its room and off a tall thing, every floor
+        /// point the camera frames, every exit it shows, and makes no new flip (the 180 rule). Returns the log lines; MoveRows the tsv rows.
+        /// </summary>
+        public static List<string> ExitsAndFrames(Dictionary<string, DemoRoom> rooms, GameObject world)
+        {
+            var lines = new List<string>();
+            MoveRows.Clear();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Physics.SyncTransforms();
+            int flips0 = FlipsNow(solid);
+            Room[] all = world.GetComponentsInChildren<Room>(true);
+            Room RoomOfCam(FixedCamera fc) => fc.GetComponentInParent<Room>(true);
+            DemoRoom DemoOf(Room room) => room != null && rooms.TryGetValue(room.id, out DemoRoom d) && d.Root == room.gameObject ? d : null;
+            // The exits a camera shows now as the camera of the floor in front of them: a move must keep them.
+            List<(Room room, Room.Exit e)> ShownBy(FixedCamera fc)
+            {
+                var list = new List<(Room, Room.Exit)>();
+                foreach (Room r2 in all)
+                    foreach (Room.Exit e2 in r2.exits)
+                    {
+                        if (e2.noShot) continue;
+                        Vector3 m2 = r2.transform.position + e2.mouth;
+                        if (!TopCameras(world, m2 - e2.outward * 0.7f).Contains(fc)) continue;
+                        if (CameraCoverage.SeesExit(fc.transform.position, fc.transform.rotation, fc.fieldOfView, m2, e2.outward, e2.width, solid)) list.Add((r2, e2));
+                    }
+                return list;
+            }
+
+            // 1. The frames over their limit.
+            Dictionary<FixedCamera, List<Vector3>> owned = Owned(solid);
+            foreach (FixedCamera fc in world.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).OrderBy(c => c.name, System.StringComparer.Ordinal).ToList())
+            {
+                Room room = RoomOfCam(fc);
+                DemoRoom dr = DemoOf(room);
+                if (room == null || dr == null) continue;
+                Transform t = fc.transform;
+                float limit = DemoRoom.LimitOf(room, fc.name);
+                float fill = DemoRoom.Fill(room.id, t.position, t.rotation, fc.fieldOfView, solid);
+                if (fill < limit) continue;
+                Vector3 p0 = t.position; Quaternion q0 = t.rotation; float f0 = fc.fieldOfView;
+                bool ok = Search(dr, fc, null, owned, ShownBy(fc), solid, 1.0f, 15f, ref flips0, out float fill1);
+                lines.Add(ok ? $"frame: {fc.name} ({room.id}) fill {fill:P0} to {fill1:P0} (limit {limit:P0}): {PoseText(p0, q0, f0)} to {DemoRoom.PoseText(fc)}"
+                             : $"frame: {fc.name} ({room.id}) fill {fill:P0} (limit {limit:P0}): no pose under the limit keeps its floor, its exits and the 180 rule");
+                if (ok) MoveRows.Add(Row(fc, room.id, "moved", p0, q0, f0, fill, fill1));
+            }
+
+            // 2. The patches.
+            lines.AddRange(ExitPatches(world));
+            flips0 = Mathf.Min(flips0, FlipsNow(solid));
+
+            // 3. The moves for the exits still out of view.
+            List<Vector3> points = Points(solid);
+            foreach (Room room in all.OrderBy(r => r.id, System.StringComparer.Ordinal))
+                foreach (Room.Exit exit in room.exits)
+                {
+                    if (exit.noShot || ExitShows(world, room, exit, solid)) continue;
+                    DemoRoom dr = DemoOf(room);
+                    Vector3 mouth = room.transform.position + exit.mouth;
+                    string label = $"{room.id} to {exit.to}";
+                    if (dr == null) { lines.Add($"exit: {label}: no room builder (not moved)"); continue; }
+                    owned = Owned(solid);
+                    List<FixedCamera> now = TopCameras(world, mouth - exit.outward * 0.7f);
+                    string done = null;
+                    // a. Its own camera (a tie: each one in turn, the others then must show it too, so the patch of b follows).
+                    foreach (FixedCamera fc in now.Where(c => c != null && !c.followPlayerYaw && RoomOfCam(c) == room))
+                    {
+                        Transform t = fc.transform;
+                        Vector3 p0 = t.position; Quaternion q0 = t.rotation; float f0 = fc.fieldOfView;
+                        float fill0 = DemoRoom.Fill(room.id, p0, q0, f0, solid);
+                        if (!Search(dr, fc, (mouth, exit), owned, ShownBy(fc), solid, 1.5f, 45f, ref flips0, out float fill1)) continue;
+                        MoveRows.Add(Row(fc, room.id, "moved", p0, q0, f0, fill0, fill1));
+                        done = $"{fc.name} moved, fill {fill0:P0} to {fill1:P0}: {PoseText(p0, q0, f0)} to {DemoRoom.PoseText(fc)}";
+                        break;
+                    }
+                    if (done != null && !ExitShows(world, room, exit, solid)) done += "; a tie stays, the patch follows";
+                    if (done == null || !ExitShows(world, room, exit, solid))
+                    {
+                        // b. Another camera of the room moves to show it, and takes the floor in front of it.
+                        Bounds box = ExitBox(room, exit);
+                        List<Vector3> inBox = points.Where(q => Mathf.Abs(q.y - room.transform.position.y) < 1.5f && box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
+                        foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).OrderBy(c => now.Contains(c) ? 0 : 1).ThenBy(c => c.name, System.StringComparer.Ordinal).ToList())
+                        {
+                            Transform t = fc.transform;
+                            Vector3 p0 = t.position; Quaternion q0 = t.rotation; float f0 = fc.fieldOfView;
+                            float fill0 = DemoRoom.Fill(room.id, p0, q0, f0, solid);
+                            bool moved = !(CameraCoverage.SeesExit(p0, q0, f0, mouth, exit.outward, exit.width, solid) && inBox.All(q => CameraCoverage.Sees(p0, q0, f0, q, CameraCoverage.GameRoomNear, solid)));
+                            if (moved && !Search(dr, fc, (mouth, exit), owned, ShownBy(fc), solid, 1.5f, 60f, ref flips0, out float _, inBox)) continue;
+                            if (!PatchWith(world, room, exit, box, fc, solid, ref flips0, out string zone)) { if (moved) Set(dr.Root, fc, p0, q0, f0); Physics.SyncTransforms(); continue; }
+                            float fill1 = DemoRoom.Fill(room.id, t.position, t.rotation, fc.fieldOfView, solid);
+                            if (moved) MoveRows.Add(Row(fc, room.id, "moved", p0, q0, f0, fill0, fill1));
+                            done = (done != null ? done + "; then " : "") + $"{fc.name} {(moved ? $"moved (fill {fill0:P0} to {fill1:P0}, {PoseText(p0, q0, f0)} to {DemoRoom.PoseText(fc)})" : "as it stands")} takes {zone}";
+                            break;
+                        }
+                    }
+                    if (!ExitShows(world, room, exit, solid))
+                    {
+                        // c. A new camera for the floor in front of the exit.
+                        if (NewExitCamera(dr, room, exit, points, solid, ref flips0, out FixedCamera nc, out string zone))
+                        {
+                            float fill1 = DemoRoom.Fill(room.id, nc.transform.position, nc.transform.rotation, nc.fieldOfView, solid);
+                            MoveRows.Add(Row(nc, room.id, "added", Vector3.zero, Quaternion.identity, 0f, 0f, fill1));
+                            done = (done != null ? done + "; then " : "") + $"new {nc.name} {DemoRoom.PoseText(nc)} (fill {fill1:P0}) takes {zone}";
+                        }
+                    }
+                    lines.Add($"exit: {label}: " + (ExitShows(world, room, exit, solid) ? done : "NOT FIXED" + (done != null ? $" ({done})" : "") + ": no pose keeps the frame rule, the floor and the 180 rule"));
+                }
+            return lines;
+        }
+
+        private static string PoseText(Vector3 p, Quaternion q, float fov) =>
+            $"({p.x:0.00} {p.y:0.00} {p.z:0.00}, yaw {q.eulerAngles.y:0}, pitch {Mathf.DeltaAngle(0f, q.eulerAngles.x):0}, fov {fov:0})";
+
+        /// <summary>The floor in front of an exit: its width (1 m at least), from 0.2 to 1.2 m in, 3 m high.</summary>
+        private static Bounds ExitBox(Room room, Room.Exit exit)
+        {
+            Vector3 mouth = room.transform.position + exit.mouth;
+            Vector3 side = new Vector3(exit.outward.z, 0f, -exit.outward.x), centre = mouth - exit.outward * 0.7f;
+            float across = Mathf.Max(1f, exit.width);
+            return new Bounds(new Vector3(centre.x, room.transform.position.y + 1.5f, centre.z),
+                new Vector3(Mathf.Abs(side.x) * across + Mathf.Abs(exit.outward.x) * 1f, 3f, Mathf.Abs(side.z) * across + Mathf.Abs(exit.outward.z) * 1f));
+        }
+
+        /// <summary>A zone for the camera over the floor in front of the exit, over every zone it meets; it stays when the exit shows, every other exit whose floor it takes still shows, and no new flip comes.</summary>
+        private static bool PatchWith(GameObject world, Room room, Room.Exit exit, Bounds box, FixedCamera fc, int solid, ref int flips0, out string name)
+        {
+            int priority = 3;
+            foreach (CameraZone other in Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None))
+            {
+                BoxCollider ob = other.GetComponent<BoxCollider>();
+                if (ob != null && other.priority >= priority && ob.bounds.Intersects(box)) priority = other.priority + 1;
+            }
+            GameObject camRoot = MenuLoopSetup.EnsureChild(room.gameObject, "[Cameras]");
+            name = $"Zone_{room.id}_exit_{exit.to}";
+            Transform old = camRoot.transform.Find(name);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            MenuLoopSetup.EnsureCameraZone(camRoot, name, box.center, box.size, fc, priority);
+            Physics.SyncTransforms();
+            bool ok = ExitShows(world, room, exit, solid);
+            if (ok)
+                foreach (Room r2 in world.GetComponentsInChildren<Room>(true))
+                    foreach (Room.Exit e2 in r2.exits)
+                    {
+                        if (e2.noShot) continue;
+                        Vector3 s2 = r2.transform.position + e2.mouth - e2.outward * 0.7f;
+                        if (box.Contains(new Vector3(s2.x, box.center.y, s2.z)) && Mathf.Abs(s2.y - room.transform.position.y) < 1.5f && !ExitShows(world, r2, e2, solid)) ok = false;
+                    }
+            int flips = ok ? FlipsNow(solid) : 0;
+            if (!ok || flips > flips0)
+            {
+                Object.DestroyImmediate(camRoot.transform.Find(name).gameObject);
+                Physics.SyncTransforms();
+                return false;
+            }
+            name += $" (priority {priority})";
+            return true;
+        }
+
+        /// <summary>
+        /// The nearest pose of the camera (up to radius m on the level, yawSpan degrees of turn, -10 to 20 degrees of tilt, four lenses) that
+        /// shows the exit (when one is given), frames every floor point it owns in keep, shows every exit in exits, keeps the frame rule with
+        /// a margin, the lens clear, the room and no tall thing under it, and makes no new flip. Applied when found.
+        /// </summary>
+        private static bool Search(DemoRoom r, FixedCamera fc, (Vector3 mouth, Room.Exit e)? exit, Dictionary<FixedCamera, List<Vector3>> keep,
+            List<(Room room, Room.Exit e)> exits, int solid, float radius, float yawSpan, ref int flips0, out float fillOut, List<Vector3> extra = null)
+        {
+            fillOut = 0f;
+            string id = r.Spec.Id;
+            Room room = r.Root.GetComponent<Room>();
+            Transform t = fc.transform;
+            Vector3 o = t.position;
+            Quaternion q0 = t.rotation;
+            float fov0 = fc.fieldOfView;
+            List<Vector3> mine = keep.TryGetValue(fc, out var l) ? l : new List<Vector3>();
+            // The points it must frame: the ones of its zones it frames now, and for a patch the floor in front of the exit (extra).
+            List<Vector3> must = mine.Where(p => CameraCoverage.Sees(o, q0, fov0, p, CameraCoverage.GameRoomNear, solid)).ToList();
+            if (extra != null) must.AddRange(extra);
+            float pitch0 = Mathf.DeltaAngle(0f, q0.eulerAngles.x), yaw0 = q0.eulerAngles.y;
+            bool inside = room != null && RoomSight.InFootprint(room, o, -0.05f), tall = DemoRoom.OverATallThing(o, solid);
+            float limit = DemoRoom.LimitOf(id, fc.name) - FrameMargin;
+            var cands = new List<(Vector3 p, Quaternion q, float fov, float cost)>();
+            for (float dx = -radius; dx <= radius + 0.01f; dx += 0.25f)
+                for (float dz = -radius; dz <= radius + 0.01f; dz += 0.25f)
+                {
+                    float d = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (d > radius + 0.01f) continue;
+                    for (float dyaw = -yawSpan; dyaw <= yawSpan + 0.01f; dyaw += 5f)
+                        foreach (float dp in new[] { 0f, 5f, -5f, 10f, -10f, 15f, 20f })
+                            foreach (float f in new[] { fov0, 62f, 72f, 84f }.Distinct())
+                                cands.Add((o + new Vector3(dx, 0f, dz), Quaternion.Euler(Mathf.Clamp(pitch0 + dp, 5f, 80f), yaw0 + dyaw, 0f), f,
+                                    d + Mathf.Abs(dp) / 10f + Mathf.Abs(dyaw) / 10f + (f != fov0 ? 0.15f : 0f)));
+                }
+            int tries = 0;
+            foreach (var c in cands.OrderBy(c => c.cost))
+            {
+                if (exit != null && !CameraCoverage.SeesExit(c.p, c.q, c.fov, exit.Value.mouth, exit.Value.e.outward, exit.Value.e.width, solid)) continue;
+                if (inside && !RoomSight.InFootprint(room, c.p, -0.3f)) continue;
+                if (!tall && DemoRoom.OverATallThing(c.p, solid)) continue;
+                if (!exits.All(x => CameraCoverage.SeesExit(c.p, c.q, c.fov, x.room.transform.position + x.e.mouth, x.e.outward, x.e.width, solid))) continue;
+                if (!DemoRoom.ClearLens(c.p, c.q, c.fov)) continue;
+                if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, limit) >= limit) continue;
+                if (!must.All(p => CameraCoverage.Sees(c.p, c.q, c.fov, p, CameraCoverage.GameRoomNear, solid))) continue;
+                Set(r.Root, fc, c.p, c.q, c.fov);
+                Physics.SyncTransforms();
+                int flips = FlipsNow(solid);
+                if (flips > flips0)
+                {
+                    Set(r.Root, fc, o, q0, fov0);
+                    Physics.SyncTransforms();
+                    if (++tries >= 6) break;
+                    continue;
+                }
+                flips0 = flips;
+                fillOut = DemoRoom.Fill(id, c.p, c.q, c.fov, solid);
+                Moves.Add($"exit/frame move {fc.name} ({id}): {PoseText(o, q0, fov0)} to {DemoRoom.PoseText(fc)}");
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>A new camera for the floor in front of an exit: on a 0.5 m grid of the room at the height of its cameras, turned to the exit.</summary>
+        private static bool NewExitCamera(DemoRoom r, Room room, Room.Exit exit, List<Vector3> points, int solid, ref int flips0, out FixedCamera fc, out string zone)
+        {
+            fc = null; zone = null;
+            string id = r.Spec.Id;
+            Vector3 o = room.transform.position, mouth = o + exit.mouth;
+            Bounds box = ExitBox(room, exit);
+            List<Vector3> inBox = points.Where(q => Mathf.Abs(q.y - o.y) < 1.5f && box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
+            FixedCamera[] own = room.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).ToArray();
+            float camY = own.Length > 0 ? own.Average(c => c.transform.position.y) : o.y + Mathf.Min(r.Spec.Height - 0.4f, 2.6f);
+            float limit = DemoRoom.LimitOf(id, "Cam_" + id + "_exit") - FrameMargin;
+            var cands = new List<(Vector3 p, Quaternion q, float fov, float cost)>();
+            for (float x = room.rect.x + 0.4f; x <= room.rect.z - 0.4f; x += 0.5f)
+                for (float z = room.rect.y + 0.4f; z <= room.rect.w - 0.4f; z += 0.5f)
+                {
+                    var p = new Vector3(o.x + x, camY, o.z + z);
+                    Vector3 to = mouth + Vector3.up * 1.1f - p;
+                    if (Vector3.Dot(p - mouth, exit.outward) >= -0.5f) continue;
+                    foreach (float dyaw in new[] { 0f, 10f, -10f, 20f, -20f })
+                        foreach (float dp in new[] { 0f, 5f, 10f, -5f })
+                            foreach (float f in new[] { 62f, 72f, 84f })
+                            {
+                                Quaternion look = Quaternion.LookRotation(to.normalized, Vector3.up);
+                                Quaternion q = Quaternion.Euler(Mathf.Clamp(Mathf.DeltaAngle(0f, look.eulerAngles.x) + dp, 5f, 80f), look.eulerAngles.y + dyaw, 0f);
+                                cands.Add((p, q, f, Mathf.Abs(Vector3.Distance(new Vector3(p.x, 0f, p.z), new Vector3(mouth.x, 0f, mouth.z)) - 4f) + Mathf.Abs(dyaw) / 20f + Mathf.Abs(dp) / 20f));
+                            }
+                }
+            GameObject camRoot = MenuLoopSetup.EnsureChild(r.Root, "[Cameras]");
+            int k = 0;
+            while (camRoot.transform.Find($"Cam_{id}_exit{k}") != null) k++;
+            string name = $"Cam_{id}_exit{k}";
+            int tries = 0;
+            foreach (var c in cands.OrderBy(c => c.cost))
+            {
+                if (!CameraCoverage.SeesExit(c.p, c.q, c.fov, mouth, exit.outward, exit.width, solid)) continue;
+                if (!RoomSight.InFootprint(room, c.p, -0.3f) || DemoRoom.OverATallThing(c.p, solid) || !DemoRoom.ClearLens(c.p, c.q, c.fov)) continue;
+                if (!inBox.All(q => CameraCoverage.Sees(c.p, c.q, c.fov, q, CameraCoverage.GameRoomNear, solid))) continue;
+                if (DemoRoom.Fill(id, c.p, c.q, c.fov, solid, limit) >= limit) continue;
+                fc = MenuLoopSetup.EnsureFixedCamera(camRoot, name, c.p, c.p + c.q * Vector3.forward, c.fov);
+                fc.transform.rotation = c.q;
+                r.Cameras.Add(fc);
+                ShotPointFor(fc, r.Root);
+                Physics.SyncTransforms();
+                if (PatchWith(r.Root.transform.root.gameObject, room, exit, box, fc, solid, ref flips0, out zone)) return true;
+                r.Cameras.Remove(fc);
+                string shotName = "ShotPoint_" + fc.cameraName;
+                foreach (Transform sp in r.Root.GetComponentsInChildren<Transform>(true).Where(x => x.name == shotName).ToList()) Object.DestroyImmediate(sp.gameObject);
+                Object.DestroyImmediate(fc.gameObject);
+                fc = null;
+                Physics.SyncTransforms();
+                if (++tries >= 6) break;
+            }
+            return false;
         }
 
         private static int AddedIn(DemoRoom r) => r.Root.GetComponentsInChildren<FixedCamera>(true).Count(c => c.name.Contains("_add"));

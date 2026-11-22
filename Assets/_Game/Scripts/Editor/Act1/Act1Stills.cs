@@ -429,6 +429,34 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] the signs: {n} stills in {dir}");
         }
 
+        /// <summary>
+        /// The old and the new view of each camera a build pass moved or added (rows of the camera moves tsv, the format of
+        /// devlog-notes/2026-11-21_r300_camera_moves.tsv): runs/stills/camera_moves/&lt;camera&gt;_old.png and _new.png (960 x 540), Lucy hidden.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.CameraMoves -gbMoves &lt;tsv file&gt;
+        /// </summary>
+        public static void CameraMoves()
+        {
+            string file = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbMoves", "");
+            if (!File.Exists(file)) { Debug.LogError("[Act1Stills] no moves file: " + file); return; }
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath("runs/stills/camera_moves");
+            Directory.CreateDirectory(dir);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            int n = 0;
+            foreach (string line in File.ReadAllLines(file))
+            {
+                string[] c = line.Split('\t');
+                if (c.Length < 17 || c[0] == "camera") continue;
+                float F(int i) => float.Parse(c[i], inv);
+                Quaternion Q(int yaw, int pitch) => Quaternion.Euler(F(pitch), F(yaw), 0f);
+                if (c[3].Length > 0) { Shot(Path.Combine(dir, c[0] + "_old.png"), new Vector3(F(3), F(4), F(5)), Q(6, 7), F(8), 960, 540); n++; }
+                Shot(Path.Combine(dir, c[0] + "_new.png"), new Vector3(F(10), F(11), F(12)), Q(13, 14), F(15), 960, 540);
+                n++;
+            }
+            Debug.Log($"[Act1Stills] camera moves: {n} stills in {dir}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)

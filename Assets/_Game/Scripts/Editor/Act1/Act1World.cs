@@ -271,8 +271,6 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Cameras.FixFlips(world, everyOwner, "the whole level, last", keepAll: true);
                 Act1Cameras.Check(Act1Cameras.Owners(lower.Values), "floor 1, in its place");
             }
-            // The exit rule with no camera move (the Act1 faults of 2026-11-21, item 4): a camera of the room that shows an exit takes the floor in front of it.
-            foreach (string line in Act1Cameras.ExitPatches(world)) Debug.Log("[Act1Exits] " + line);
             AddedCameras.AddRange(lowerAdded);
             Act1Cameras.Check(floor2, "floor 2");
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); // never saved (DontSave), but gone before the save all the same
@@ -281,6 +279,13 @@ namespace GlorifiedBody.Editor.Act1
             DemoRoom.FrameRule.Clear();
             // T59 (rounds 344 to 348): the plate of each sign's group or its own texture, the lit words, the 14 px rule from the final cameras.
             if (art) Act1Signs.Finish(world, Act1Art.ReportTag);
+            // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
+            // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
+            GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
+            var camRooms = rooms.Concat(lower.Where(kv => !rooms.ContainsKey(kv.Key))).ToDictionary(kv => kv.Key, kv => kv.Value);
+            foreach (string line in Act1Cameras.ExitsAndFrames(camRooms, world)) Debug.Log("[Act1Exits] " + line);
+            foreach (string row in Act1Cameras.MoveRows) Debug.Log("[Act1ExitsTsv]\t" + row);
+            GlorifiedBody.Automation.CameraCoverage.DropSightProxies();
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
             EditorSceneManager.SaveScene(scene, scenePath);
