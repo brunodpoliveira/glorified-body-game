@@ -265,6 +265,7 @@ namespace GlorifiedBody.Editor.Demo
             {
                 float deg = i * 7.5f;
                 if (SpokeNear(deg, 8.5f)) continue;
+                if (i == 17) deg -= 0.5f / FoyerRadius * Mathf.Rad2Deg; // round 379: 0.5 m along the ring, off the line from Cam_G5_add5 to the floor by the G8 door
                 Vector3 dir = Quaternion.Euler(0f, deg, 0f) * Vector3.forward;
                 GameObject piece = r.Box(r.Room, $"Foyer_Panel_{i:00}", c + dir * FoyerRadius + Vector3.up * h * 0.5f, new Vector3(1.0f, h, 0.12f), panel);
                 piece.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);

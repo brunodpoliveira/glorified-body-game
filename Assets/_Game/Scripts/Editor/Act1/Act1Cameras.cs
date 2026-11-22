@@ -654,12 +654,20 @@ namespace GlorifiedBody.Editor.Act1
                     if (!ExitShows(world, room, exit, solid))
                     {
                         // c. A new camera for the floor in front of the exit.
-                        if (!NewExitCamera(dr, room, exit, points, solid, ref flips0, out FixedCamera nc, out string zone)) tries.Add("a new camera: " + LastBestTry);
-                        else
+                        // c. A new camera for the floor in front of the exit; else (round 379) a new camera on the far side that looks at the exit
+                        //    and takes the part of the room near it (a split across the way to the exit: her walk over the cut goes into the
+                        //    depth of both frames, so the cut makes no flip).
+                        foreach (float split in new[] { 0f, 0.5f, 0.4f, 0.6f })
                         {
+                            if (!NewExitCamera(dr, room, exit, points, solid, ref flips0, out FixedCamera nc, out string zone, split))
+                            {
+                                tries.Add((split > 0f ? $"a new camera for {split:P0} of the room: " : "a new camera: ") + LastBestTry);
+                                continue;
+                            }
                             float fill1 = DemoRoom.Fill(room.id, nc.transform.position, nc.transform.rotation, nc.fieldOfView, solid);
                             MoveRows.Add(Row(nc, room.id, "added", Vector3.zero, Quaternion.identity, 0f, 0f, fill1));
-                            done = (done != null ? done + "; then " : "") + $"new {nc.name} {DemoRoom.PoseText(nc)} (fill {fill1:P0}) takes {zone}";
+                            done = (done != null ? done + "; then " : "") + $"new {nc.name} {DemoRoom.PoseText(nc)} (fill {fill1:P0}) takes {zone}" + (split > 0f ? $", {split:P0} of the room by the exit" : "");
+                            break;
                         }
                     }
                     lines.Add($"exit: {label}: " + (ExitShows(world, room, exit, solid) ? done : "NOT FIXED" + (done != null ? $" ({done})" : "") + ": " + string.Join(" | ", tries)));
@@ -929,12 +937,24 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>A new camera for the floor in front of an exit: on a 0.5 m grid of the room at the height of its cameras, turned to the exit.</summary>
-        private static bool NewExitCamera(DemoRoom r, Room room, Room.Exit exit, List<Vector3> points, int solid, ref int flips0, out FixedCamera fc, out string zone)
+        private static bool NewExitCamera(DemoRoom r, Room room, Room.Exit exit, List<Vector3> points, int solid, ref int flips0, out FixedCamera fc, out string zone, float split = 0f)
         {
             fc = null; zone = null;
             string id = r.Spec.Id;
             Vector3 o = room.transform.position, mouth = o + exit.mouth;
             Bounds box = ExitBox(room, exit);
+            float depth = 0f;
+            if (split > 0f)
+            {
+                // The part of the room by the exit: its full width, split across the way in to the exit.
+                Vector3 rmin = o + new Vector3(room.rect.x, 0f, room.rect.y), rmax = o + new Vector3(room.rect.z, 0f, room.rect.w);
+                depth = Mathf.Abs(exit.outward.x) > 0.5f ? rmax.x - rmin.x : rmax.z - rmin.z;
+                Vector3 far = mouth - exit.outward * depth * split;
+                Vector3 bmin = Vector3.Min(rmin, rmax), bmax = Vector3.Max(rmin, rmax);
+                if (Mathf.Abs(exit.outward.x) > 0.5f) { bmin.x = Mathf.Min(mouth.x, far.x); bmax.x = Mathf.Max(mouth.x, far.x); }
+                else { bmin.z = Mathf.Min(mouth.z, far.z); bmax.z = Mathf.Max(mouth.z, far.z); }
+                box = new Bounds(new Vector3((bmin.x + bmax.x) * 0.5f, o.y + 1.5f, (bmin.z + bmax.z) * 0.5f), new Vector3(bmax.x - bmin.x, 3f, bmax.z - bmin.z));
+            }
             List<Vector3> inBox = points.Where(q => Mathf.Abs(q.y - o.y) < 1.5f && box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
             FixedCamera[] own = room.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).ToArray();
             float camY = own.Length > 0 ? own.Average(c => c.transform.position.y) : o.y + Mathf.Min(r.Spec.Height - 0.4f, 2.6f);
@@ -960,6 +980,7 @@ namespace GlorifiedBody.Editor.Act1
                         var p = new Vector3(o.x + x, camY + dy, o.z + z);
                         Vector3 to = mouth + Vector3.up * 1.1f - p;
                         if (Vector3.Dot(p - mouth, exit.outward) >= -0.5f) continue;
+                        if (split > 0f && Vector3.Dot(mouth - p, exit.outward) < depth * split * 0.8f) continue; // on the far side of its part
                         foreach (float dyaw in new[] { 0f, 10f, -10f, 20f, -20f, 30f, -30f })
                             foreach (float dp in new[] { 0f, 5f, 10f, -5f, 15f })
                                 foreach (float f in new[] { 62f, 72f, 84f })
@@ -975,6 +996,7 @@ namespace GlorifiedBody.Editor.Act1
             int k = 0;
             while (camRoot.transform.Find($"Cam_{id}_exit{k}") != null) k++;
             string name = $"Cam_{id}_exit{k}";
+            if (split > 0f) inBox = points.Where(q => Mathf.Abs(q.y - o.y) < 1.5f && box.Contains(new Vector3(q.x, box.center.y, q.z))).ToList();
             int tries = 0;
             foreach (var c in cands.OrderBy(c => c.cost))
             {

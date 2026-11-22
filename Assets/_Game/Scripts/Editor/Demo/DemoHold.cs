@@ -809,7 +809,9 @@ namespace GlorifiedBody.Editor.Demo
             r.Prop("Photo_Face_Down", new Vector3(4.6f, 0.75f, 16.8f), new Vector3(0.15f, 0.02f, 0.2f), 0.2f);
             r.Prop("Printer", new Vector3(6.4f, 0f, 18.4f), new Vector3(0.5f, 0.9f, 0.4f), 0.35f);
             r.Item("L1_Printout", DemoItems.Plan(), new Vector3(6.4f, 0.95f, 18.4f), new Vector3(0.24f, 0.02f, 0.32f));
-            r.Prop("Lacquer_Panel", new Vector3(2.2f, 0f, 18.8f), new Vector3(1.6f, 2.6f, 0.1f), 0.05f);
+            // Round 379 (Bruno: "slightly changing the room itself to make it more readable"): 1.2 m high (it was 2.6): the tall panel by the
+            // door to H8 filled the frame of the camera that shows that door.
+            r.Prop("Lacquer_Panel", new Vector3(2.2f, 0f, 18.8f), new Vector3(1.6f, 1.2f, 0.1f), 0.05f);
             r.Beat("H9_Shut", "demo_h9_shut", Vector3.zero, Vector3.zero, ScriptStep.Wait(1.2f), ScriptStep.Raise(OfficeShut));
         }
 
