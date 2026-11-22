@@ -85,11 +85,11 @@ namespace GlorifiedBody.Editor
             });
             // The heavy armour (round 376): x0.7 walk and run, x0.6 dodge distance, x1.5 dodge recovery. Round 377: more HP instead
             // of a damage cut, 250 (PROPOSED), the 150 above the nude 100 held by the welded plates (ArmourPlates); no stagger; at
-            // zero plates she is nude. The slots and the bars are the nude outfit's (PROPOSED).
+            // zero plates she is nude. The bars are the nude outfit's (PROPOSED). The slots: 14 (round 378, CANON: it carries a lot more than the guard).
             Outfit("outfit_heavy_armour", o =>
             {
                 o.outfitId = "heavy_armour"; o.displayName = "HEAVY ARMOUR"; o.maxHp = 250f;
-                o.nalconRegenPerSecond = 0f; o.shortDecayPerSecond = 1f; o.drugSlotsPerType = 2; o.itemSlots = 4;
+                o.nalconRegenPerSecond = 0f; o.shortDecayPerSecond = 1f; o.drugSlotsPerType = 2; o.itemSlots = 14; // round 378: "a lot more items than guard", 14 PROPOSED
                 o.modelClass = "heavy_armour";
                 o.moveSpeedScale = 0.7f; o.dodgeDistanceScale = 0.6f; o.dodgeRecoveryScale = 1.5f;
                 o.armourHp = 150f; o.staggerProof = true; o.armourGoneOutfit = "nude";

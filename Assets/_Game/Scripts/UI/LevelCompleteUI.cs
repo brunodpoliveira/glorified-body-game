@@ -17,7 +17,7 @@ namespace GlorifiedBody.UI
         protected override string FrameIcon => "start";
         protected override string FrameStatus => "";
         protected override bool ShouldShow =>
-            GameManager.Instance != null && GameManager.Instance.IsLevelComplete;
+            GameManager.Instance != null && GameManager.Instance.IsLevelComplete && !GlorifiedBody.Story.ChallengeMode.Active; // the challenge: ChallengeResultUI
 
         protected override void Update()
         {

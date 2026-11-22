@@ -202,6 +202,7 @@ namespace GlorifiedBody.Saving
         public static bool SaveManual(int slot, string spot)
         {
             if (slot < 1 || slot > ManualSlots) return false;
+            if (GlorifiedBody.Story.ChallengeMode.Active) return false; // a challenge run writes no save (round 378)
             SaveData data = Capture(spot);
             if (data == null) return false;
             Write(slot, data);
@@ -215,6 +216,7 @@ namespace GlorifiedBody.Saving
         /// <summary>A checkpoint point: the checkpoint slot only.</summary>
         public static bool SaveCheckpoint(string spot)
         {
+            if (GlorifiedBody.Story.ChallengeMode.Active) return false; // a challenge run writes no save (round 378)
             SaveData data = Capture(spot);
             if (data == null) return false;
             Write(CheckpointSlot, data);

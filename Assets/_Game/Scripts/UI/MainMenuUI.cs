@@ -8,7 +8,7 @@ namespace GlorifiedBody.UI
 {
     /// <summary>
     /// The main menu (T46, round 173, after Ace Combat 3 Electrosphere): the Memorial background, the red-striped logo,
-    /// one row of minimal symbols. START (CONTINUE when a save exists), LOAD, ADVANCED, EXIT. ADVANCED is a second row:
+    /// one row of minimal symbols. START (CONTINUE when a save exists), LOAD, CHALLENGE (round 378), ADVANCED, EXIT. ADVANCED is a second row:
     /// NEW GAME (with a save only), DIFFICULTY, OPTIONS, TUTORIAL, HOW TO PLAY, CREDITS, BACK. The art loads from
     /// Resources/UI/Menu and the fonts from Resources/UI/Fonts (production/ASSET_NAMES.md §6b).
     /// START goes to the demo (Bruno, 2026-10-31). The test rooms (dev only) keep their own column on the right.
@@ -21,6 +21,7 @@ namespace GlorifiedBody.UI
         [SerializeField] private CreditsUI creditsUI;
         [SerializeField] private HowToPlayUI howToPlayUI;
         [SerializeField] private DifficultyMenuUI difficultyMenu;
+        [SerializeField] private ChallengeMenuUI challengeMenu; // round 378: the challenge screens
 
         [SerializeField] private string tutorialScene = "Tutorial"; // the therapy gym demonstration (Bruno, 2026-10-22)
         [SerializeField] private string aiTestScene = "AiTest";     // the FSM soldiers' hall (Bruno, 2026-10-23)
@@ -67,6 +68,7 @@ namespace GlorifiedBody.UI
         private Button advancedDefaultBtn;
         private Button modifiersBtn;
         private Button optionsBtn, howToBtn, creditsBtn;
+        private Button challengeBtn;
         private Button firstTestBtn;
         private EventSystem eventSystem;
 
@@ -106,6 +108,12 @@ namespace GlorifiedBody.UI
             // The "intro" bot (tools/unity.sh play Main_Menu Main_Menu intro 120): START after the menu shot, the intro,
             // its checks (RunIntroBot); no level loads.
             if (IntroBot) StartCoroutine(RunIntroBot());
+            // Quit from a challenge run comes back to the challenge screens (round 378, PROPOSED).
+            if (GlorifiedBody.Story.ChallengeMode.ReturnToMenu)
+            {
+                GlorifiedBody.Story.ChallengeMode.ReturnToMenu = false;
+                OpenChallenge();
+            }
             // The "menu" bot (tools/unity.sh play Main_Menu Main_Menu menu 120): shots of the ADVANCED row and of the
             // START prompt, then its checks (RunMenuBot); no level loads.
             if (MenuBot) StartCoroutine(RunMenuBot());
@@ -155,6 +163,12 @@ namespace GlorifiedBody.UI
                 difficultyMenu = GetComponent<DifficultyMenuUI>();
                 if (difficultyMenu == null) difficultyMenu = gameObject.AddComponent<DifficultyMenuUI>();
             }
+
+            if (challengeMenu == null)
+            {
+                challengeMenu = GetComponent<ChallengeMenuUI>();
+                if (challengeMenu == null) challengeMenu = gameObject.AddComponent<ChallengeMenuUI>();
+            }
         }
 
         void Update()
@@ -164,7 +178,8 @@ namespace GlorifiedBody.UI
             bool subMenu = (optionsMenu != null && optionsMenu.IsVisible)
                         || (creditsUI != null && creditsUI.IsVisible)
                         || (howToPlayUI != null && howToPlayUI.IsVisible)
-                        || (difficultyMenu != null && difficultyMenu.IsVisible);
+                        || (difficultyMenu != null && difficultyMenu.IsVisible)
+                        || (challengeMenu != null && challengeMenu.IsVisible);
             bool prompt = tutorialPrompt != null && tutorialPrompt.activeSelf;
             bool showMain = !subMenu && !prompt && !advancedOpen;
             bool showAdvanced = !subMenu && !prompt && advancedOpen;
@@ -368,6 +383,20 @@ namespace GlorifiedBody.UI
             Select(focus);
         }
 
+        /// <summary>
+        /// CHALLENGE (Bruno, round 378: "look into creating challenge maps: re3's mercenaries mode"): the map, the outfit and the
+        /// loadout screens, then START (ChallengeMenuUI, GlorifiedBody.Story.ChallengeMode).
+        /// </summary>
+        public void OpenChallenge()
+        {
+            if (challengeMenu == null) return;
+            HideRows();
+            challengeMenu.Show(() => ShowRow(challengeBtn));
+        }
+
+        /// <summary>The challenge screens (tests and the bot).</summary>
+        public ChallengeMenuUI ChallengeMenu => challengeMenu;
+
         private void OnModifiersClicked()
         {
             if (difficultyMenu == null) return;
@@ -533,6 +562,9 @@ namespace GlorifiedBody.UI
                 : CreateSymbol(menuPanel.transform, "START", "start", OnStartClicked);
             main.Add(startBtn);
             main.Add(CreateSymbol(menuPanel.transform, "LOAD", "load", OnLoadClicked));
+            // Round 378: the timed combat mode, after LOAD (PROPOSED: the name CHALLENGE and its place on the row).
+            challengeBtn = CreateSymbol(menuPanel.transform, "CHALLENGE", "challenge", OpenChallenge);
+            main.Add(challengeBtn);
             advancedBtn = CreateSymbol(menuPanel.transform, "ADVANCED", "advanced", OnAdvancedClicked);
             main.Add(advancedBtn);
             Button exitBtn = CreateSymbol(menuPanel.transform, "EXIT", "exit", OnQuitClicked);
@@ -543,7 +575,7 @@ namespace GlorifiedBody.UI
                 exitBtn.gameObject.SetActive(false);
                 main.Remove(exitBtn);
             }
-            LayRow(main, 230f);
+            LayRow(main, 220f);
 
             // ── The ADVANCED row ──
             advancedPanel = CreateUIElement("AdvancedPanel", safeAreaRoot);

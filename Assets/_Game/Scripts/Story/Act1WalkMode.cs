@@ -55,37 +55,60 @@ namespace GlorifiedBody.Story
                     Transform figures = room.transform.Find("[Figures]");
                     if (figures != null && figures.gameObject.activeSelf) { Figures += figures.childCount; figures.gameObject.SetActive(false); }
                 }
-                foreach (MonoBehaviour b in root.GetComponentsInChildren<MonoBehaviour>(true))
-                {
-                    if (b is ScriptedSequence || b is ScriptTrigger || b is GlorifiedBody.Interaction.FireAlarm || b is GlorifiedBody.Interaction.LostProp
-                        || b is CodeRotation || b is FirstFeed || b is ColdTrap || b is GlorifiedBody.Interaction.FuseLock) // round 295: the trap and the fuse room wait
-                    {
-                        if (b.enabled) Scripts++;
-                        b.enabled = false;
-                    }
-                }
                 foreach (UnityEngine.AI.NavMeshAgent agent in root.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true))
                     if (!agent.CompareTag("Player") && agent.GetComponentInParent<GlorifiedBody.Player.TankController>() == null) { agent.gameObject.SetActive(false); Figures++; }
             }
+            Scripts = StopScripts(scene);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Ambient;
             var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
             sh.AddAmbientLight(Ambient);
             RenderSettings.ambientProbe = sh; // no lighting data: the renderers read the ambient probe, not the colour
-            GlorifiedBody.Saving.StoryFlags.Raise("hold_tube_out"); // the tube out: she walks over the gap (DemoHold.TubeOut)
-            foreach (GlorifiedBody.Interaction.FireDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open("walk", true); Doors++; }
-            foreach (GlorifiedBody.Interaction.LockedDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.LockedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); Doors++; }
-            foreach (GlorifiedBody.Interaction.GlassDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.GlassDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); Doors++; }
-            // Round 295: the gates of the puzzles below the stair stand open in the walk (the sheet of sector C, the shutter of the service
-            // bay, the wall of the brain sector that tears open at its death).
-            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                if ((t.name == "Gate_Sheeting" || t.name == "Gate_Shutter" || t.name == "Exit_Leaf") && t.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null) { t.gameObject.SetActive(false); Doors++; }
+            Doors = OpenDoors();
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             if (lucy != null) lucy.GetComponentInChildren<GlorifiedBody.Core.Health>()?.SetInvulnerable(true);
             var review = new GameObject("[Act1WalkReview]");
             SceneManager.MoveGameObjectToScene(review, scene);
             review.AddComponent<Act1WalkReview>(); // the room and camera label, the Insert key (round 281)
             Debug.Log($"[Act1Walk] the walk mode: {Figures} figures off, {Scripts} scripts off, {Doors} doors open, the tube out, the ambient {Ambient}");
+        }
+
+        /// <summary>
+        /// The scripts of the story stop (the walk mode, and the challenge mode of round 378): every sequence, trigger, alarm, lost prop,
+        /// code rotation, first feed, cold trap and fuse lock is disabled before its Start. Returns how many were on.
+        /// </summary>
+        public static int StopScripts(Scene scene)
+        {
+            int stopped = 0;
+            foreach (GameObject root in scene.GetRootGameObjects())
+                foreach (MonoBehaviour b in root.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (b is ScriptedSequence || b is ScriptTrigger || b is GlorifiedBody.Interaction.FireAlarm || b is GlorifiedBody.Interaction.LostProp
+                        || b is CodeRotation || b is FirstFeed || b is ColdTrap || b is GlorifiedBody.Interaction.FuseLock) // round 295: the trap and the fuse room wait
+                    {
+                        if (b.enabled) stopped++;
+                        b.enabled = false;
+                    }
+                }
+            return stopped;
+        }
+
+        /// <summary>
+        /// Every door of the level open (the walk mode, and the challenge mode of round 378): the tube of the Hold out, every fire door,
+        /// locked door and glass door open, and the gates of the puzzles below the stair gone. Returns how many.
+        /// </summary>
+        public static int OpenDoors()
+        {
+            int doors = 0;
+            GlorifiedBody.Saving.StoryFlags.Raise("hold_tube_out"); // the tube out: she walks over the gap (DemoHold.TubeOut)
+            foreach (GlorifiedBody.Interaction.FireDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open("walk", true); doors++; }
+            foreach (GlorifiedBody.Interaction.LockedDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.LockedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); doors++; }
+            foreach (GlorifiedBody.Interaction.GlassDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.GlassDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); doors++; }
+            // Round 295: the gates of the puzzles below the stair stand open in the walk (the sheet of sector C, the shutter of the service
+            // bay, the wall of the brain sector that tears open at its death).
+            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if ((t.name == "Gate_Sheeting" || t.name == "Gate_Shutter" || t.name == "Exit_Leaf") && t.GetComponentInParent<GlorifiedBody.Rooms.Room>() != null) { t.gameObject.SetActive(false); doors++; }
+            return doors;
         }
     }
 }

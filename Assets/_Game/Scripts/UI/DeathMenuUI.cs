@@ -186,7 +186,8 @@ namespace GlorifiedBody.UI
         public int RestartedFromSlot { get; private set; } = -1;
         protected override UnityEngine.Color AccentColor => new UnityEngine.Color(1f, 0.35f, 0.35f);
         protected override Vector2 PanelSize => new Vector2(560f, 380f);
-        protected override bool ShouldShow => GameManager.Instance != null && GameManager.Instance.IsGameOver;
+        // The challenge mode (round 378) shows its result screen at her death (ChallengeResultUI).
+        protected override bool ShouldShow => GameManager.Instance != null && GameManager.Instance.IsGameOver && !GlorifiedBody.Story.ChallengeMode.Active;
 
         protected override void Update()
         {

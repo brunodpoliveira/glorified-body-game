@@ -18,7 +18,7 @@ MonoBehaviour:
   nalconRegenPerSecond: 0
   shortDecayPerSecond: 1
   drugSlotsPerType: 2
-  itemSlots: 4
+  itemSlots: 14
   modelClass: heavy_armour
   moveSpeedScale: 0.7
   dodgeDistanceScale: 0.6

@@ -58,6 +58,12 @@ namespace GlorifiedBody.Player
         private bool secondWindByDefault;
         private bool oneHitApplied;
 
+        /// <summary>The challenge mode (round 378: "no short"): the SHORT bar stays at 0. GlorifiedBody.Story.ChallengeMode sets it at each load.</summary>
+        public static bool NoShort;
+
+        /// <summary>The MK her powers spent since the scene loaded (the result of a challenge run, round 378).</summary>
+        public float MkSpent { get; private set; }
+
         /// <summary>While true the bars stop their passive change (a short, a cutscene).</summary>
         public bool RegenPaused { get; set; }
 
@@ -185,6 +191,7 @@ namespace GlorifiedBody.Player
             if (!CanSpendMk(kind, amount)) return false;
             float cost = CostOf(amount);
             bars[(int)kind] = Mathf.Max(0f, bars[(int)kind] - cost);
+            MkSpent += cost;
             AddShort(cost * ShortPerMkPoint * Scale(d => d.ShortGainScale));
             return true;
         }
@@ -251,7 +258,7 @@ namespace GlorifiedBody.Player
         public void AddShort(float amount)
         {
             // With mk_sargon she never shorts again (round 322): the SHORT bar is gone and does not rise.
-            if (PsychicPowers.SargonUnlocked) amount = -Short;
+            if (PsychicPowers.SargonUnlocked || NoShort) amount = -Short; // the challenge mode has no SHORT either (round 378)
             Short = Mathf.Clamp(Short + amount, 0f, MaxShort);
             OnChanged?.Invoke();
         }

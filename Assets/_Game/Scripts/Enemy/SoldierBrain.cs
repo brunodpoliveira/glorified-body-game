@@ -413,6 +413,9 @@ namespace GlorifiedBody.Enemy
             return point;
         }
 
+        /// <summary>The story flag a held figure waits for (ScriptHoldUntil), or empty (the challenge mode raises it, round 378).</summary>
+        public string HoldFlag => holdFlag;
+
         private bool passive;
         private Vector3? scriptWalk;
         private bool scriptFacesHer;
