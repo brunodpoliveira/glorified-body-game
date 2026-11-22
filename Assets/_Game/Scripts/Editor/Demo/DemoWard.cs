@@ -13,7 +13,7 @@ namespace GlorifiedBody.Editor.Demo
     /// Floor 2 of the demo, the ward (the demo plan §3.1): the Hold (DemoHold, map v3) and W2 to W12, in greybox. The plan coordinates (metres, x east,
     /// z north) put the rooms side by side as the map shows them. The way: the Hold (H1 to H9), W2, W5, W7, W8, W9, W11, back to W9, W12,
     /// down. Side rooms: W3, W4, W6, W10, and since 2026-11-05 W13 to W17 (DemoV2, the floorplan v2). The beats of §4 (1 to 16) run as sequences; the cutscenes play as subtitles
-    /// from the writers' scripts. Batch: tools/unity.sh exec GlorifiedBody.Editor.Demo.DemoWard.BuildAll
+    /// from the writers' scripts. Act1World builds these rooms into the act 1 level (the Demo scene is retired, 2026-11-21).
     /// </summary>
     public static class DemoWard
     {
@@ -50,9 +50,6 @@ namespace GlorifiedBody.Editor.Demo
             spec.Doors.AddRange(doors);
             return spec;
         }
-
-        /// <summary>The ward is a part of the world scene: this builds the whole world (DemoWorld.BuildAll).</summary>
-        public static void BuildAll() => DemoWorld.BuildAll();
 
         // ── The rooms ─────────────────────────────────────────────────
 

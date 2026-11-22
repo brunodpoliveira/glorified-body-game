@@ -16,7 +16,7 @@ namespace GlorifiedBody.Editor.Act1
     /// <summary>
     /// The cameras of the real level are the cameras of the greybox (Bruno, round 279: "the greybox room has the cameras set
     /// up on the angle i want mostly. use them. the idea here is to setup the lighting and props just right so we can bake the
-    /// best lighting for that specific angle setup"). Each camera of Demo.unity on floor 2 keeps its turn (yaw and pitch), its
+    /// best lighting for that specific angle setup"). Each greybox camera of floor 2 (Demo.unity's, kept in GreyboxJsonPath since 2026-11-21) keeps its turn (yaw and pitch), its
     /// height and its lens; its place moves with its corner of the stretched room (the warp: a camera near a wall keeps its
     /// distance to it). Its zone: a cell zone grows with the room (its corners through the warp), a zone placed by hand keeps
     /// its size and reaches the walls it reached. Where the stretched floor falls out of every frame, the coverage rule ADDS a
@@ -24,6 +24,7 @@ namespace GlorifiedBody.Editor.Act1
     /// </summary>
     public static class Act1Cameras
     {
+        [System.Serializable]
         public sealed class Zone
         {
             public string Name;
@@ -33,39 +34,40 @@ namespace GlorifiedBody.Editor.Act1
             public bool ShowWhenRaised;
         }
 
+        [System.Serializable]
         public sealed class Cam
         {
             public string Room, Name;
             public Vector3 Position;
             public Quaternion Rotation;
             public float Fov;
-            public readonly List<Zone> Zones = new List<Zone>();
+            public List<Zone> Zones = new List<Zone>();
         }
 
-        /// <summary>The cameras of the greybox rooms of floor 2 and the stair, read from Demo.unity (opened alone; the caller opens its own scene after).</summary>
+        [System.Serializable]
+        private sealed class CamFile
+        {
+            public string Source;
+            public List<Cam> Cameras = new List<Cam>();
+        }
+
+        /// <summary>
+        /// The greybox cameras of floor 2 and the stair, as Demo.unity held them on 2026-11-21. Bruno retired the Demo scene that
+        /// day ("make START load Act1 and retire the Demo scene"), so the builder reads this copy and not the scene.
+        /// </summary>
+        public const string GreyboxJsonPath = Act1World.Folder + "/act1_greybox_cameras.json";
+
+        /// <summary>
+        /// The cameras of the greybox rooms of floor 2 and the stair, read from the copy of the Demo.unity cameras (GreyboxJsonPath).
+        /// Act1Cameras.ExportGreybox wrote it from the Demo scene on 2026-11-21 (81 cameras, 81 zones, read back equal); the scene
+        /// and the export left git that day.
+        /// </summary>
         public static List<Cam> ReadGreybox(ICollection<string> ids)
         {
-            var list = new List<Cam>();
-            Scene demo = EditorSceneManager.OpenScene(DemoWorld.ScenePath, OpenSceneMode.Single);
-            CameraZone[] zones = demo.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<CameraZone>(true)).ToArray();
-            foreach (FixedCamera fc in demo.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<FixedCamera>(true)))
-            {
-                Room own = fc.GetComponentInParent<Room>(true);
-                if (own == null || !ids.Contains(own.id)) continue;
-                var cam = new Cam { Room = own.id, Name = fc.name, Position = fc.transform.position, Rotation = fc.transform.rotation, Fov = fc.fieldOfView };
-                foreach (CameraZone z in zones.Where(z => z.fixedCamera == fc))
-                {
-                    BoxCollider box = z.GetComponent<BoxCollider>();
-                    FlagGate gate = z.GetComponentInParent<FlagGate>(true);
-                    cam.Zones.Add(new Zone
-                    {
-                        Name = z.name, Centre = z.transform.TransformPoint(box.center), Size = Vector3.Scale(box.size, z.transform.lossyScale), Priority = z.priority,
-                        Flag = gate != null ? gate.flag : "", ShowWhenRaised = gate == null || gate.showWhenRaised,
-                    });
-                }
-                list.Add(cam);
-            }
-            Debug.Log($"[Act1Cameras] read {list.Count} greybox cameras of {ids.Count} rooms from {DemoWorld.ScenePath}");
+            if (!System.IO.File.Exists(GreyboxJsonPath)) throw new System.IO.FileNotFoundException("the greybox cameras: " + GreyboxJsonPath);
+            CamFile file = JsonUtility.FromJson<CamFile>(System.IO.File.ReadAllText(GreyboxJsonPath));
+            List<Cam> list = file.Cameras.Where(c => ids.Contains(c.Room)).ToList();
+            Debug.Log($"[Act1Cameras] read {list.Count} greybox cameras of {ids.Count} rooms from {GreyboxJsonPath}");
             return list;
         }
 

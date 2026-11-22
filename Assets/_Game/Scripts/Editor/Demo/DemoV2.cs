@@ -613,7 +613,7 @@ namespace GlorifiedBody.Editor.Demo
         /// </summary>
         public static void NavMeshReport()
         {
-            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(DemoWorld.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Act1.Act1World.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single); // the act 1 level (the Demo scene is retired, 2026-11-21); not saved
             var surface = Object.FindFirstObjectByType<Unity.AI.Navigation.NavMeshSurface>();
             if (surface == null || surface.navMeshData == null) { Debug.LogError("[NavMeshReport] no NavMeshSurface with data"); return; }
             UnityEngine.AI.NavMesh.RemoveAllNavMeshData();

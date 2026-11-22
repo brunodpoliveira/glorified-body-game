@@ -74,7 +74,7 @@ namespace GlorifiedBody.Tests.EditMode
             foreach (string id in new[] { "l25_winter_schedule", "l26_gene_birthday", "l27_the_25th", "l28_law_flyer", "l29_holiday_roster", "l37_union_sheet", "l38_v1_end_of_support", "l39_occupancy_sensing" })
             {
                 var item = Resources.Load<GlorifiedBody.Interaction.ItemDefinition>("Items/item_" + id);
-                Assert.IsNotNull(item, id + " is built (DemoWorld.BuildAll)");
+                Assert.IsNotNull(item, id + " is built (Act1World.BuildAll)");
                 string flat = Regex.Replace(item.logText.ToLowerInvariant(), @"[^a-z ]", "");
                 foreach (string sentence in item.logText.Split('.', '\n').Select(x => Regex.Replace(x.ToLowerInvariant(), @"[^a-z ]", "").Trim()).Where(x => x.Length > 24 && !Regex.IsMatch(x, @"^(from|to|date|subject|re)\b")).Distinct()) // an email thread repeats its headers
                     if (Regex.Matches(flat, Regex.Escape(sentence)).Count > 1) twice.Add(id + ": " + sentence);

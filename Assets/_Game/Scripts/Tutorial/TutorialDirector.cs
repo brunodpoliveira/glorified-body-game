@@ -666,7 +666,7 @@ namespace GlorifiedBody.Tutorial
             {
                 // She chose the tutorial at START: the game starts now.
                 TutorialRecord.StartGameAfter = false;
-                GameManager.Instance?.LoadLevel(MainMenuUI.DemoScene);
+                GameManager.Instance?.LoadLevel(MainMenuUI.Act1Scene); // the act 1 level (Bruno, 2026-11-21: "make START load Act1")
                 return;
             }
             GameManager.Instance?.CompleteLevel();

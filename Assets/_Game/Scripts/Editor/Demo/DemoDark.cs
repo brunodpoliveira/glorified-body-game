@@ -21,7 +21,7 @@ namespace GlorifiedBody.Editor.Demo
         public const string DarkFlag = "demo_g9_dark", UnitsUp = "demo_g9_units_up";
         public static readonly string[] Order = { "NET", "REC", "ACCESS" };
 
-        /// <summary>After every room is built (DemoWorld.BuildAll): the office and the closet go dark together.</summary>
+        /// <summary>After every room is built (Act1World.BuildAll): the office and the closet go dark together.</summary>
         public static void Wire(Dictionary<string, DemoRoom> rooms)
         {
             if (!rooms.TryGetValue("G9", out DemoRoom office) || !rooms.TryGetValue("G9b", out DemoRoom closet)) return;

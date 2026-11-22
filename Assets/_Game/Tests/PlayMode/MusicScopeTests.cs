@@ -28,7 +28,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// </summary>
     public class MusicScopeTests
     {
-        private const string World = "Demo";
+        private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
 
         [UnitySetUp]
         public IEnumerator SetUp()

@@ -11,7 +11,7 @@ namespace GlorifiedBody.Editor
     /// folder (DemoScripts.WriterGame). Build copies it to Resources/Barks/barks.csv, which BarkBook reads in play (a player
     /// build has no access to the writers' folder). Run it after the writer changes the file:
     ///   tools/unity.sh exec GlorifiedBody.Editor.BarkBookSetup.Build
-    /// DemoWorld.BuildAll runs it too. The room builders take their scripted lines with Scripted.
+    /// Act1World.BuildAll runs it too. The room builders take their scripted lines with Scripted.
     /// </summary>
     public static class BarkBookSetup
     {

@@ -25,11 +25,11 @@ namespace GlorifiedBody.Tests.PlayMode
     /// scientists and the cower, the guards who open the door, the booth with two solutions, the tape L36 that unlocks
     /// the feed, the ride on the gurney, EXTEND, the scan C11 and the card, the voice in the airlock (the urge or the
     /// other line), the first feed as cutscene 02b, the gallery, the save room, the hidden door into H9 and W2.
-    /// Each test prints its numbers ("[HoldTests]"). The world: DemoWorld.BuildAll. Batch: tools/unity.sh test playmode HoldTests.
+    /// Each test prints its numbers ("[HoldTests]"). The world: the act 1 level, Act1.unity (Act1World.BuildAll; the Demo scene until 2026-11-21). Batch: tools/unity.sh test playmode HoldTests.
     /// </summary>
     public class HoldTests
     {
-        private const string World = "Demo";
+        private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -573,9 +573,24 @@ namespace GlorifiedBody.Tests.PlayMode
             TankController tank = lucy.GetComponent<TankController>();
             PitReturn pit = GameObject.Find("Pit_Return").GetComponent<PitReturn>(); // the gap of the tube (G16 has one too)
             Assert.IsNull(GameObject.Find("Tube_Floor"), "the tube is pulled back: no floor over the gap");
-            tank.Teleport(new Vector3(-8.9f, 0f, 33.6f), 90f);
-            yield return null;
             FlagSwitch extend = GameObject.Find("Extend_Button").GetComponent<FlagSwitch>();
+            // Act1 (2026-11-21): the button stands where the level put it (the greybox spot was (-8.9, 33.6)): she stands on the floor
+            // of its room, 0.7 m from it, on the first side where her Interact key reaches it.
+            Room buttonRoom = Room.At(extend.transform.position + Vector3.down * 0.5f) ?? Room.At(new Vector3(extend.transform.position.x, 0.1f, extend.transform.position.z));
+            Assert.IsNotNull(buttonRoom, "the button stands in a room");
+            bool reached = false;
+            Vector3 stood = Vector3.zero;
+            for (int k = 0; k < 8 && !reached; k++)
+            {
+                Vector3 side = Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward;
+                Vector3 at = new Vector3(extend.transform.position.x, buttonRoom.BaseY, extend.transform.position.z) + side * 0.7f;
+                if (Room.At(at + Vector3.up * 0.1f) != buttonRoom) continue;
+                tank.Teleport(at, Quaternion.LookRotation(-side).eulerAngles.y);
+                yield return null;
+                stood = lucy.transform.position;
+                reached = lucy.GetComponent<Interactor>().FindFocus() == extend;
+            }
+            Debug.Log($"[HoldTests] EXTEND at {extend.transform.position} in {buttonRoom.id}: reached from {stood} {reached}");
             Assert.AreSame(extend, lucy.GetComponent<Interactor>().FindFocus(), "EXTEND in reach on the landing");
             extend.Confirm(lucy.GetComponent<Interactor>());
             yield return null;

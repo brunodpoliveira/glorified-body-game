@@ -27,7 +27,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// the cameras frame every floor point, the rooms behind the doorways exist, her room changes at a doorway with no
     /// scene load, the far rooms are not drawn, she walks down the stair to floor 1, a RETRY puts her at the doorway of
     /// her room; the story starts in the Hold (H1); the end beat in U1 shows the bulletin and goes back to the menu.
-    /// The world: DemoWorld.BuildAll. Batch: tools/unity.sh test playmode DemoTests.
+    /// The world: the act 1 level, Act1.unity (Act1World.BuildAll; the Demo scene until 2026-11-21). Batch: tools/unity.sh test playmode DemoTests.
     /// </summary>
     public class DemoTests
     {
@@ -45,7 +45,7 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             return GlorifiedBody.Saving.StoryFlags.Has("demo_h1_wake");
         }
-        private const string World = "Demo";
+        private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
         private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
             "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10)
         private static readonly string[] MainWay = { "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12", "S1", "G1", "G2", "G5", "G9", "G5", "U1" };
@@ -77,7 +77,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(Rooms.Length, GlorifiedBody.Rooms.Room.All.Count, "every room of both floors and the stair in one scene");
             Assert.AreEqual(1, GameObject.FindGameObjectsWithTag("Player").Length, "one Lucy");
             Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<FixedCameraDirector>(FindObjectsSortMode.None).Length, "one camera director");
-            Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Count(l => l.type == LightType.Directional), "one sun");
+            Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Count(l => l.type == LightType.Directional), "no sun indoors (Act1Art, the standing pick; the Demo scene had one sun)");
             Assert.AreEqual(0, GlorifiedBody.Enemy.EnemySpawn.Missing, "every figure's prefab is there");
             var failures = new List<string>();
             foreach (string id in Rooms)
@@ -143,7 +143,7 @@ namespace GlorifiedBody.Tests.PlayMode
             // Bruno, 2026-11-03: fire doors "in selected chokepoints"; his pick: W2 to W5, W5 to W7, G2 to G5.
             yield return LoadWorld();
             var names = GlorifiedBody.Interaction.FireDoor.All.Select(d => d.name).OrderBy(n => n).ToArray();
-            CollectionAssert.AreEqual(new[] { "FireDoor_G12_G17", "FireDoor_G17b_G17", "FireDoor_G2_G5", "FireDoor_G9b_G19", "FireDoor_H2_H2b", "FireDoor_H2b_H3", "FireDoor_H3b_H4", "FireDoor_H7_H8", "FireDoor_H8_H9", "FireDoor_W2_W5", "FireDoor_W5_W7", "FireDoor_W5_W9", "FireDoor_W6_W14" }, names, "the fire doors (the Hold: H2 to the stores the runner's door, the stores to H3 the guard post opens it, the scrub room to H4 the theater's door that shuts behind her, H7 to H8, H8 to H9 the hidden door; W5 to W9: the route switch, §10.5; G19 to G9b: the service exit; G17: the halon door, §10.4; the shortcuts S1 G17 to G12 and S3 W14 to W6)");
+            CollectionAssert.AreEqual(new[] { "FireDoor_G12_G17", "FireDoor_G17b_G17", "FireDoor_G2_G5", "FireDoor_G9b_G19", "FireDoor_H2_H2b", "FireDoor_H2b_H3", "FireDoor_H3b_H4", "FireDoor_H7_H8", "FireDoor_H8_H9", "FireDoor_W11_W16", "FireDoor_W2_W5", "FireDoor_W5_W7", "FireDoor_W5_W9", "FireDoor_W6_W14" }, names, "the fire doors (the Hold: H2 to the stores the runner's door, the stores to H3 the guard post opens it, the scrub room to H4 the theater's door that shuts behind her, H7 to H8, H8 to H9 the hidden door; W5 to W9: the route switch, §10.5; G19 to G9b: the service exit; G17: the halon door, §10.4; the shortcuts S1 G17 to G12 and S3 W14 to W6; Act1: W11 to W16, the cold room's door with its lever in W11, §10.5c)");
             var failures = new List<string>();
             int solid = LayerMask.GetMask("Default");
             foreach (GlorifiedBody.Interaction.FireDoor door in GlorifiedBody.Interaction.FireDoor.All)
@@ -160,7 +160,7 @@ namespace GlorifiedBody.Tests.PlayMode
                     else rooms.Add(room.id);
                     if (Physics.Linecast(front, lever.transform.position + lever.transform.forward * 0.05f, solid, QueryTriggerInteraction.Ignore)) failures.Add($"{door.name}/{lever.name}: buried");
                 }
-                int sides = door.name == "FireDoor_G17b_G17" || door.name == "FireDoor_H2_H2b" || door.name == "FireDoor_H2b_H3" || door.name == "FireDoor_H3b_H4" ? 0 : door.name == "FireDoor_W5_W9" || door.name == "FireDoor_G9b_G19" || door.name == "FireDoor_H8_H9" || door.name == "FireDoor_G12_G17" || door.name == "FireDoor_W6_W14" ? 1 : 2; // one lever: the route switch (W9 side), the service exit (G19 side), the hidden door (H8 side), the shortcuts (G17 side, W14 side); none: the halon door, the runner's door, the guard post's door, the theater's door
+                int sides = door.name == "FireDoor_G17b_G17" || door.name == "FireDoor_H2_H2b" || door.name == "FireDoor_H2b_H3" || door.name == "FireDoor_H3b_H4" ? 0 : door.name == "FireDoor_W5_W9" || door.name == "FireDoor_G9b_G19" || door.name == "FireDoor_H8_H9" || door.name == "FireDoor_G12_G17" || door.name == "FireDoor_W6_W14" || door.name == "FireDoor_W11_W16" ? 1 : 2; // one lever (Act1: the cold room's lever in W11): the route switch (W9 side), the service exit (G19 side), the hidden door (H8 side), the shortcuts (G17 side, W14 side); none: the halon door, the runner's door, the guard post's door, the theater's door
                 if (rooms.Count != sides) failures.Add($"{door.name}: its levers in {rooms.Count} rooms ({string.Join(",", rooms)})");
                 // The open leaf lies in its wall pocket: a line to it from each side meets the wall.
                 Vector3 leafCentre = door.leaf.position + Vector3.up * 1.1f;
@@ -258,6 +258,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Physics.SyncTransforms();
             Vector3 shelf = halon.cage.transform.parent.Find("Reserve_Cage/Cage_Shelf").position;
             Vector3 stand = new Vector3(shelf.x, GlorifiedBody.Rooms.Room.Of("G17").BaseY, shelf.z + 0.9f);
+            Debug.Log($"[DemoTests] halon stand {stand}, shelf {shelf}: in the way {string.Join(", ", Physics.OverlapCapsule(stand + Vector3.up * 0.4f, stand + Vector3.up * 1.4f, 0.3f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore).Select(c => PathOf(c.transform) + " " + c.bounds.center))}");
             Assert.IsFalse(Physics.CheckCapsule(stand + Vector3.up * 0.4f, stand + Vector3.up * 1.4f, 0.3f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore), "room to stand where the boxes were");
             foreach (ItemPickup item in halon.cage.GetComponentsInChildren<ItemPickup>())
             {
@@ -455,7 +456,10 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (log.item.kind != ItemKind.Log) failures.Add(id + ": not a log");
                 // She can reach it: a floor point of its room within its range, seen from above.
                 if (!UnityEngine.AI.NavMesh.SamplePosition(new Vector3(log.transform.position.x, GlorifiedBody.Rooms.Room.Of(room).BaseY, log.transform.position.z), out _, log.range + 0.3f, UnityEngine.AI.NavMesh.AllAreas))
+                {
                     failures.Add(id + ": out of her reach");
+                    Debug.Log($"[DemoTests] {id} at {log.transform.position} ({PathOf(log.transform)}), range {log.range}: {Nearest(new Vector3(log.transform.position.x, GlorifiedBody.Rooms.Room.Of(room).BaseY, log.transform.position.z))}");
+                }
             }
             Assert.IsEmpty(failures, string.Join("; ", failures));
         }
@@ -814,6 +818,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(fight, "the brain of B1 (DemoBrain)");
             yield return WaitUntil(() => fight.Current == GlorifiedBody.Boss.BrainFight.Phase.Fighting, 3f);
             Assert.AreEqual(GlorifiedBody.Boss.BrainFight.Phase.Fighting, fight.Current, "her first step into the sector");
+            if (fight.eye != FixedCameraDirector.Instance.Current)
+                Debug.Log($"[DemoTests] B1: she stands at {lucy.transform.position}; the camera {FixedCameraDirector.Instance.Current.name}; the zones there: {string.Join(", ", UnityEngine.Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None).Where(z => z.GetComponent<BoxCollider>() != null && z.GetComponent<BoxCollider>().bounds.Contains(lucy.transform.position + Vector3.up * 0.5f)).Select(z => $"{z.name} ({z.fixedCamera?.name}, priority {z.priority})"))}");
             Assert.AreSame(fight.eye, FixedCameraDirector.Instance.Current, "the camera is the brain's eye");
             Assert.IsTrue(fight.exitLeaf.activeSelf, "the way out is shut while it lives");
             fight.trackSpeed = 0f;
@@ -840,6 +846,7 @@ namespace GlorifiedBody.Tests.PlayMode
             bool Way(Vector3 from, Vector3 to, string what)
             {
                 Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(from, out UnityEngine.AI.NavMeshHit a, 0.6f, UnityEngine.AI.NavMesh.AllAreas), what + ": the start stands on the floor");
+                if (!UnityEngine.AI.NavMesh.SamplePosition(to, out _, 1.2f, UnityEngine.AI.NavMesh.AllAreas)) Debug.Log($"[DemoTests] coda {what}: the end {to}: {Nearest(to)}");
                 Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(to, out UnityEngine.AI.NavMeshHit b, 1.2f, UnityEngine.AI.NavMesh.AllAreas), what + ": the end stands by the floor");
                 var path = new UnityEngine.AI.NavMeshPath();
                 return UnityEngine.AI.NavMesh.CalculatePath(a.position, b.position, UnityEngine.AI.NavMesh.AllAreas, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete;
@@ -1244,14 +1251,18 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(3f);
             Assert.IsFalse(CutscenePlayer.IsPlaying, "the poster beat waits for the news");
             Assert.IsFalse(lucy.GetComponent<TankController>().MovementLocked, "she walks while it plays");
+            float r1t = Time.realtimeSinceStartup;
             yield return WaitUntil(() => StoryFlags.Has("demo_r1_news_done"), 200f);
+            Debug.Log($"[DemoTests] R1: the news done {StoryFlags.Has("demo_r1_news_done")} after {Time.realtimeSinceStartup - r1t:0.0} s, spoken {news.Spoken}, band {news.Band}");
             Assert.IsTrue(news.Done, "the report ends");
             Assert.AreEqual("low", news.Band, "no kill in this test: the low band");
             StringAssert.StartsWith("Police are asking citizens", news.LastText, "cut off");
             Assert.IsTrue(news.closing.Any(l => l.picture.StartsWith("PLACEHOLDER") && l.picture.Contains("ID photo")), "round 145: her ID photo on the TV (a placeholder until the picture exists)");
             Assert.IsTrue(news.lines.Length >= 6 && news.closing.Length >= 4, "the writer's N1b: the report, then the description");
             // The choice (round 137): the mk_edgar key takes him (branch A).
+            r1t = Time.realtimeSinceStartup;
             yield return WaitUntil(() => ChoicePrompt().Contains("take his mind"), 60f);
+            Debug.Log($"[DemoTests] R1: the choice after {Time.realtimeSinceStartup - r1t:0.0} s: '{ChoicePrompt()}'");
             Assert.IsFalse(PsychicPowers.EdgarUnlocked, "no mk_edgar before the choice");
             StoryFlags.Raise("demo_r1_take");
             yield return WaitUntil(() => CutscenePlayer.IsPlaying, 40f);
@@ -1323,7 +1334,14 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.IsNull(Domination.Refusal(lockable, lucy.transform.position, powers.Selected.range, true));
             Domination.Take(guard.GetComponent<IDominable>(), lucy);
-            Assert.IsTrue(Domination.Current.SendToSwitch(lucy.transform.position, powers.Selected.range));
+            foreach (GlorifiedBody.Interaction.SentSwitch sw in GlorifiedBody.Interaction.SentSwitch.All)
+            {
+                var route = new UnityEngine.AI.NavMeshPath();
+                bool on = UnityEngine.AI.NavMesh.SamplePosition(guard.transform.position, out UnityEngine.AI.NavMeshHit g, 1f, UnityEngine.AI.NavMesh.AllAreas);
+                bool got = on && UnityEngine.AI.NavMesh.CalculatePath(g.position, sw.Point, UnityEngine.AI.NavMesh.AllAreas, route);
+                Debug.Log($"[DemoTests] R3 switch {PathOf(sw.transform)} at {sw.transform.position}, point {sw.Point}, used {sw.Used}, {Vector3.Distance(lucy.transform.position, sw.transform.position):0.0} m from her (reach {powers.Selected.range} x 2.5); the guard at {guard.transform.position} on the mesh {on}, the route {(got ? route.status.ToString() : "none")}; the point's mesh: {Nearest(sw.Point)}");
+            }
+            Assert.IsTrue(Domination.Current.SendToSwitch(lucy.transform.position, powers.Selected.range), "the switch is in reach");
             yield return WaitUntil(() => StoryFlags.Has("demo_r3_barrier"), 15f);
             Assert.IsTrue(StoryFlags.Has("demo_r3_barrier"), $"he reached the switch; he stands at {guard.transform.position}");
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Main_Menu", 20f);
@@ -1419,6 +1437,11 @@ namespace GlorifiedBody.Tests.PlayMode
                     checkedPoints++;
                     if (!Physics.Linecast(from, hisChest, solid, QueryTriggerInteraction.Ignore)) openLines.Add($"({x},{z})");
                 }
+            if (openLines.Count > 0)
+            {
+                Vector3 probe = new Vector3(26f, GlorifiedBody.Characters.Body.ChestHeight, 35.5f);
+                Debug.Log($"[DemoTests] H1 quiet room: him at {knife.transform.position}; open lines {openLines.Count} of {checkedPoints}: {string.Join(" ", openLines)}; from {probe}, the things on the line: {string.Join(", ", Physics.RaycastAll(probe, hisChest - probe, Vector3.Distance(probe, hisChest), ~0, QueryTriggerInteraction.Ignore).Select(h => PathOf(h.collider.transform) + " layer " + h.collider.gameObject.layer))}");
+            }
             Assert.IsEmpty(openLines, $"no line to him from {checkedPoints} points of H1: she cannot lock on or wake him from the quiet room");
 
             foreach (Vector3 point in new[] { new Vector3(25.6f, 0f, 34f), new Vector3(25.6f, 0f, 37.4f), new Vector3(25.4f, 0f, 35.5f), new Vector3(28f, 0f, 33.6f), new Vector3(30.5f, 0f, 37.4f) })
@@ -2096,6 +2119,8 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.IsNotNull(GlorifiedBody.Rooms.Room.At(pickup.transform.position), pickup.name + " lies in a room");
                 Vector3 floor = pickup.transform.position;
                 floor.y = GlorifiedBody.Rooms.Room.At(floor).BaseY; // one lies on a cabinet
+                if (!UnityEngine.AI.NavMesh.SamplePosition(floor, out _, 1.2f, UnityEngine.AI.NavMesh.AllAreas))
+                    Debug.Log($"[DemoTests] {pickup.name} at {pickup.transform.position} ({PathOf(pickup.transform)}): {Nearest(floor)}");
                 Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(floor, out UnityEngine.AI.NavMeshHit hit, 1.2f, UnityEngine.AI.NavMesh.AllAreas), pickup.name + " lies by the floor she walks");
             }
             Debug.Log($"[DemoTests] capsules: {string.Join(", ", counts.Select(c => $"{c.Key} {c.Value}"))}");
@@ -2179,10 +2204,17 @@ namespace GlorifiedBody.Tests.PlayMode
                 Renderer leaf = door.leaf.GetComponent<Renderer>();
                 Assert.IsFalse(leaf.isPartOfStaticBatch, $"{door.name}: a static batch draws the leaf at its first place");
                 Vector3 before = leaf.bounds.center;
+                Vector3 leafBefore = door.leaf.position;
+                // Act1 (2026-11-21): the fuse room's door (G16, Act1Trap) stands open at the start and shuts when she takes the fuse:
+                // Open does nothing on an open door, so only a shut door is checked.
+                if (door.IsOpen) { Debug.Log($"[DemoTests] card door {PathOf(door.transform)}: open at the start, not checked"); continue; }
                 door.Open(instant: true);
+                Debug.Log($"[DemoTests] card door {PathOf(door.transform)}: leaf {PathOf(door.leaf)} {leafBefore} to {door.leaf.position}, drawn {before} to {leaf.bounds.center}, offset {door.openOffset}, renderer {leaf.GetType().Name} static {door.leaf.gameObject.isStatic}");
                 Assert.AreEqual(0f, Vector3.Distance(before + door.openOffset, leaf.bounds.center), 0.01f, $"{door.name}: the drawn leaf slides with the door");
             }
         }
+
+        private static readonly string[] HoldBox = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5" };
 
         [UnityTest]
         public IEnumerator TheCull_DrawsOnlyTheRoomsTheCameraSees_AndHers()
@@ -2195,10 +2227,14 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 GlorifiedBody.Rooms.Room own = cam.GetComponentInParent<GlorifiedBody.Rooms.Room>();
                 if (own == null) continue;
-                var now = GlorifiedBody.Rooms.RoomSight.Scan(cam, own, rooms).Seen.Select(r => r.id).OrderBy(id => id, StringComparer.Ordinal);
+                IEnumerable<string> scan = GlorifiedBody.Rooms.RoomSight.Scan(cam, own, rooms).Seen.Select(r => r.id);
+                // Act1 (Act1World.Resight): the box of the Hold has clear walls (§5.0), so its cameras and the gallery's draw the box,
+                // the tube and the landing too.
+                if (HoldBox.Contains(own.id) || own.id == "H6" || own.id == "H7" || own.id == "HT") scan = scan.Concat(new[] { own.id }).Concat(HoldBox).Concat(new[] { "HT", "H6", "H7" });
+                var now = scan.Distinct().OrderBy(id => id, StringComparer.Ordinal);
                 if (cam.sees == null || !now.SequenceEqual(cam.sees)) stale.Add($"{cam.name}: stored [{string.Join(",", cam.sees ?? new string[0])}], now [{string.Join(",", now)}]");
             }
-            Assert.IsEmpty(stale, "each camera holds its sight list (DemoWorld.Sight): " + string.Join("\n", stale.Take(5)));
+            Assert.IsEmpty(stale, "each camera holds its sight list (DemoWorld.Sight, Act1World.Resight): " + string.Join("\n", stale.Take(5)));
 
             // Each camera of three rooms on both floors: only its rooms and hers draw.
             TankController tank = GameObject.FindGameObjectWithTag("Player").GetComponent<TankController>();
@@ -2435,12 +2471,24 @@ namespace GlorifiedBody.Tests.PlayMode
             }
         }
 
+        /// <summary>The scene path of a transform (the diagnostics of the Act1 port, 2026-11-21).</summary>
+        private static string PathOf(Transform t)
+        {
+            string p = t.name;
+            for (Transform q = t.parent; q != null; q = q.parent) p = q.name + "/" + p;
+            return p;
+        }
+
+        /// <summary>The nearest NavMesh point within 5 m and its distance (a read-only check).</summary>
+        private static string Nearest(Vector3 p) => UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit h, 5f, UnityEngine.AI.NavMesh.AllAreas)
+            ? $"the nearest mesh {h.position}, {Vector3.Distance(p, h.position):0.00} m (flat {Vector2.Distance(new Vector2(p.x, p.z), new Vector2(h.position.x, h.position.z)):0.00} m)" : "no mesh within 5 m";
+
         private static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
             yield return null;
-            Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the world scene is in the build (DemoWorld.BuildAll)");
+            Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the act 1 level is in the build (Act1World.BuildAll)");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
             yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.Current != null, 3f);

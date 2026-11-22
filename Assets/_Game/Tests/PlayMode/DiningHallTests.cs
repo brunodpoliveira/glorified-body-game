@@ -26,7 +26,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// </summary>
     public class DiningHallTests
     {
-        private const string World = "Demo";
+        private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
         private const string ArmourFlag = "demo_g18_armour";
 
         [UnitySetUp]

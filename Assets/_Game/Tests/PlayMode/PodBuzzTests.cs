@@ -133,8 +133,8 @@ namespace GlorifiedBody.Tests.PlayMode
         [UnityTest]
         public IEnumerator TheDiningHallArmour_HasTheBuzz_AndItPlaysInItsBurst()
         {
-            GameManager.Instance.LoadLevel("Demo");
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Demo" && GameManager.Instance.IsPlaying, 30f);
+            GameManager.Instance.LoadLevel("Act1"); // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Act1" && GameManager.Instance.IsPlaying, 30f);
             yield return null;
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             lucy.GetComponentInChildren<Health>().SetInvulnerable(true);

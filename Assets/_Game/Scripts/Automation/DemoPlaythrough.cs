@@ -21,7 +21,7 @@ namespace GlorifiedBody.Automation
     /// room and saves a 1080p shot, so Bruno sees each room with its people in place. Lucy cannot be hurt during the
     /// tour. Active only when BotArgs.Bot == "demo". Writes playthrough.json and shots/demo_&lt;camera&gt;.png to
     /// BotArgs.RunDir.
-    /// Batch: tools/unity.sh play Demo Main_Menu demo 900
+    /// The act 1 level since 2026-11-21 (the Demo scene is retired). Batch: tools/unity.sh play Act1 Main_Menu demo 900
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public class DemoPlaythrough : MonoBehaviour
@@ -117,10 +117,12 @@ namespace GlorifiedBody.Automation
                 GlorifiedBody.Interaction.UprightRestraint.FreeAll();
                 yield return new WaitForSecondsRealtime(0.6f);
                 ShotRenderer.Render(Camera.main, Path.Combine(shotsDir, "demo_meet_0a_free.png"), ShotWidth, ShotHeight, useTargetTexture: true);
-                lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(new Vector3(25.5f, 0f, 35.5f), 270f);
+                // The doorway of H1 to H2 (in the act 1 level since 2026-11-21: the Demo world's (25.5, 35.5) and (24.1, 35.5)).
+                (Vector3 near, Vector3 across, float yaw) = Doorway("H1", "H2", 0.5f, 0.9f);
+                lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(near, yaw);
                 yield return new WaitForSecondsRealtime(0.4f);
                 ShotRenderer.Render(Camera.main, Path.Combine(shotsDir, "demo_meet_0b_the_doorway.png"), ShotWidth, ShotHeight, useTargetTexture: true);
-                lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(new Vector3(24.1f, 0f, 35.5f), 270f);
+                lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(across, yaw);
                 yield return new WaitForSecondsRealtime(1.5f);
                 ShotRenderer.Render(Camera.main, Path.Combine(shotsDir, "demo_meet_1_he_comes.png"), ShotWidth, ShotHeight, useTargetTexture: true);
                 t2 = Time.realtimeSinceStartup;
@@ -171,7 +173,21 @@ namespace GlorifiedBody.Automation
             Finish();
         }
 
-        private const string World = "Demo";
+        private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
+
+        /// <summary>The doorway of a room to the next one: a point before it in the room, a point after it, the turn that faces through it.</summary>
+        private static (Vector3 near, Vector3 across, float yaw) Doorway(string from, string to, float before, float after)
+        {
+            GlorifiedBody.Rooms.Room room = GlorifiedBody.Rooms.Room.Of(from);
+            foreach (GlorifiedBody.Rooms.Room.Exit e in room != null ? room.exits : new GlorifiedBody.Rooms.Room.Exit[0])
+                if (e.to == to)
+                {
+                    Vector3 mouth = room.transform.position + e.mouth, way = new Vector3(e.outward.x, 0f, e.outward.z).normalized;
+                    return (mouth - way * before, mouth + way * after, Quaternion.LookRotation(way).eulerAngles.y);
+                }
+            Debug.LogWarning($"[DemoPlaythrough] no doorway {from} to {to}");
+            return (room != null ? room.Centre : Vector3.zero, room != null ? room.Centre : Vector3.zero, 270f);
+        }
 
         /// <summary>A floor point of the room clear of its props, nearest its middle (a ramp too: the ray finds the floor).</summary>
         private static Vector3 FreePoint(GlorifiedBody.Rooms.Room room)

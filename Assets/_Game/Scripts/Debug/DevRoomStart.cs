@@ -9,22 +9,22 @@ using GlorifiedBody.Systems;
 namespace GlorifiedBody.DebugTools
 {
     /// <summary>
-    /// A manual test from one room of the demo (Bruno, 2026-11-15: "get the player dragged to the dining hall so i won't have
-    /// to test the whole level"). It loads the demo, skips the opening (the wake, the frame), refills her as F7 does, and puts
+    /// A manual test from one room of the act 1 level (Bruno, 2026-11-15: "get the player dragged to the dining hall so i won't
+    /// have to test the whole level"; the Act1 scene since 2026-11-21, when the Demo scene was retired). It loads Act1, skips the opening (the wake, the frame), refills her as F7 does, and puts
     /// her at the point in that room. Every figure outside that room is parked (inactive): with the rooms before it still full,
     /// the gunfire of the hall called G2's four, and G2's gunfire called G5's four (Bruno, 2026-11-16: "at least 12 enemies").
     /// Dev only: the TEST ROOMS column of the main menu.
     /// </summary>
     public sealed class DevRoomStart : MonoBehaviour
     {
-        public const string World = "Demo";
+        public const string World = GlorifiedBody.UI.MainMenuUI.Act1Scene; // the act 1 level (2026-11-21: the Demo scene is retired)
         public const string WakeFlag = "demo_h1_wake";
 
         private string roomId;
         private Vector3 local;
         private float yaw;
 
-        /// <summary>Loads the demo and puts her in the room, at the point in plan metres (the same as DiningHallTests).</summary>
+        /// <summary>Loads Act1 and puts her in the room, at the point in metres from the room's origin (the same as DiningHallTests).</summary>
         public static void Begin(string roomId, Vector3 planPoint, float yaw)
         {
             var go = new GameObject("[DevRoomStart]");
@@ -42,7 +42,7 @@ namespace GlorifiedBody.DebugTools
             float t0 = Time.realtimeSinceStartup;
             while (!(SceneManager.GetActiveScene().name == World && GameManager.Instance != null && GameManager.Instance.IsPlaying))
             {
-                if (Time.realtimeSinceStartup - t0 > 60f) { Fail("the demo did not load"); yield break; }
+                if (Time.realtimeSinceStartup - t0 > 60f) { Fail("the act 1 level did not load"); yield break; }
                 yield return null;
             }
             yield return null;
@@ -66,7 +66,7 @@ namespace GlorifiedBody.DebugTools
             Vector3 at = room.transform.position + local;
             lucy.GetComponent<TankController>().Teleport(at, yaw);
             yield return null;
-            // A checkpoint here (2026-11-16: Restart loads only checkpoints, and with none the demo starts over at H1). A load
+            // A checkpoint here (2026-11-16: Restart loads only checkpoints, and with none the level starts over at H1). A load
             // brings the parked figures back, so this object stays for the session and parks them again after each load.
             SaveSystem.SaveCheckpoint(SaveSystem.PoseSpot(at, yaw));
             SceneManager.sceneLoaded += OnLoaded;

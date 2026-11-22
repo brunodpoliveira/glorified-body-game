@@ -81,7 +81,7 @@ namespace GlorifiedBody.Editor.Act1
             string scenePath = whole ? ScenePath : WardScenePath, navPath = whole ? NavPath : WardNavPath;
             Directory.CreateDirectory(Folder);
             List<RoomSpec> lowerSpecs = whole ? LowerRooms() : new List<RoomSpec>();
-            // The cameras of the greybox, first (round 279: "use them"): Demo.unity opens alone, then the new scene.
+            // The cameras of the greybox, first (round 279: "use them"): the copy of the Demo.unity cameras (Act1Cameras.GreyboxJsonPath).
             var ids = new HashSet<string>(DemoWard.Rooms().Select(r => r.Id)) { DemoWorld.Stair };
             List<Act1Cameras.Cam> greyCams = Act1Cameras.ReadGreybox(ids);
             BarkBookSetup.Build();
@@ -430,7 +430,7 @@ namespace GlorifiedBody.Editor.Act1
                       " (run BakeAllProbes for fresh ones)");
         }
 
-        /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight).</summary>
+        /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight did before the Demo scene was retired).</summary>
         public static void Resight() => Resight(ScenePath);
 
         public static void Resight(string scenePath)

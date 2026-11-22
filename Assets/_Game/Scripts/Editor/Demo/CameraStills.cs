@@ -9,8 +9,8 @@ namespace GlorifiedBody.Editor.Demo
 {
     /// <summary>
     /// The stills of the odd cameras for Bruno's pick (rounds 147 and 148, DEMO_PLAN §10.5b item 4): W14 low and looking up,
-    /// G3 with the donor wall framed alone, and the foyer with Modesty seen through the columns. The demo scene opens, a
-    /// camera renders at each pose, nothing is saved. The foyer is not built: a greybox of it stands in an empty scene
+    /// G3 with the donor wall framed alone, and the foyer with Modesty seen through the columns. The act 1 level opens (the
+    /// Demo scene until 2026-11-21, when Bruno retired it), a camera renders at each pose, nothing is saved. The foyer is not built: a greybox of it stands in an empty scene
     /// (the circular wall, eight chrome columns, the skylight with its cross grid, Modesty larger than life on a plinth).
     /// Run: tools/unity.sh exec GlorifiedBody.Editor.Demo.CameraStills.Run
     /// The stills: ~/MEGA/glorified/renders/game/round148/.
@@ -23,18 +23,14 @@ namespace GlorifiedBody.Editor.Demo
         public static void Run()
         {
             Directory.CreateDirectory(Folder);
-            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Demo/Demo.unity", OpenSceneMode.Single);
-            // W14, the children's day room: from the floor by the west wall, looking up at the room and the TV (low, a child's eye).
-            Shot("cam_w14_low_looking_up.png", new Vector3(-4.6f, 0.3f, 9.4f), new Vector3(-2.0f, 2.4f, 13.9f), 64f);
-            // The same room as the corner camera sees it today, for the comparison.
-            Shot("cam_w14_today_corner.png", new Vector3(-9.6f, 2.7f, 9.3f), new Vector3(-3f, 0.6f, 12.5f), 60f);
-            // G3, the donor wall: straight on and level, the wall alone in the frame (the cherry tree of hands when it is drawn).
-            Shot("cam_g3_donor_wall_alone.png", new Vector3(24.5f, -2.35f, -24.55f), new Vector3(24.5f, -2.3f, -19.17f), 50f);
+            EditorSceneManager.OpenScene(Act1.Act1World.ScenePath, OpenSceneMode.Single);
+            // The three hand-placed poses of round 148 (W14 low, W14's old corner, G3's donor wall) were Demo world metres; their
+            // stills stay in the round148 folder. The built cameras below carry them in the level.
             // The built cameras of 2026-11-14: the foyer's entry view, the main entrance down its axis, the conference table (Network).
             foreach (string name in new[] { "Cam_G5_low_north", "Cam_G5_low_south", "Cam_G5_lift", "Cam_G13b_axis", "Cam_G12_table", "Cam_G12_side", "Cam_W14_low", "Cam_G3_wall", "Cam_W9_lamp", "Cam_G4_candles", "Cam_G10_cake", "Cam_G18_north_aisle" })
             {
                 GameObject built = GameObject.Find(name);
-                if (built == null) { Debug.LogWarning("[CameraStills] no camera " + name + ": run DemoWorld.BuildAll"); continue; }
+                if (built == null) { Debug.LogWarning("[CameraStills] no camera " + name + " in " + Act1.Act1World.ScenePath); continue; }
                 var fixedCam = built.GetComponent<GlorifiedBody.Cameras.FixedCamera>();
                 float fov = fixedCam != null ? fixedCam.fieldOfView : 60f;
                 Shot("built_" + name.ToLowerInvariant() + ".png", built.transform.position, built.transform.position + built.transform.forward * 10f, fov);
@@ -50,19 +46,27 @@ namespace GlorifiedBody.Editor.Demo
             Debug.Log("[CameraStills] the stills in " + Folder);
         }
 
-        /// <summary>The shortcut doors (2026-11-14): each door from both sides, shut (as at the start), then open. World metres (floor 1 at DemoWorld.Floor1Offset).</summary>
+        /// <summary>
+        /// The shortcut doors (2026-11-14): each door from both sides, shut (as at the start), then open. In the act 1 level
+        /// (2026-11-21): each view stands at its offset from the door's shut leaf (the offsets of the Demo world's views).
+        /// </summary>
         public static void Shortcuts()
         {
             Directory.CreateDirectory(Folder);
-            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Demo/Demo.unity", OpenSceneMode.Single);
-            Vector3 f1 = DemoWorld.Floor1Offset;
-            Vector3 s1 = new Vector3(38f, 1.1f, -20.4f) + f1, s3 = new Vector3(-1.5f, 1.1f, 9f);
+            EditorSceneManager.OpenScene(Act1.Act1World.ScenePath, OpenSceneMode.Single);
+            Vector3 Leaf(string door)
+            {
+                foreach (GlorifiedBody.Interaction.FireDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (d.name == door) return d.leaf != null ? d.leaf.position : d.transform.position;
+                throw new System.InvalidOperationException("[CameraStills] no door " + door + " in " + Act1.Act1World.ScenePath);
+            }
+            Vector3 s1 = Leaf("FireDoor_G12_G17"), s3 = Leaf("FireDoor_W6_W14");
             var views = new (string file, Vector3 at, Vector3 look)[]
             {
-                ("s1_from_g12", new Vector3(33.2f, 1.7f, -17.4f) + f1, s1),
-                ("s1_from_g17", new Vector3(43.5f, 1.7f, -18.2f) + f1, s1),
-                ("s3_from_w14", new Vector3(-3.6f, 1.7f, 12.8f), s3),
-                ("s3_from_w6", new Vector3(-4.8f, 1.7f, 4.2f), s3),
+                ("s1_from_g12", s1 + new Vector3(-4.8f, 0.6f, 3.0f), s1),
+                ("s1_from_g17", s1 + new Vector3(5.5f, 0.6f, 2.2f), s1),
+                ("s3_from_w14", s3 + new Vector3(-2.1f, 0.6f, 3.8f), s3),
+                ("s3_from_w6", s3 + new Vector3(-3.3f, 0.6f, -4.8f), s3),
             };
             foreach ((string file, Vector3 at, Vector3 look) in views) Shot("shortcut_" + file + "_shut.png", at, look, 60f);
             foreach (GlorifiedBody.Interaction.FireDoor door in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))

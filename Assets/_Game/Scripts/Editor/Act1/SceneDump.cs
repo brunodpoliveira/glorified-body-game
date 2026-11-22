@@ -11,13 +11,11 @@ namespace GlorifiedBody.Editor.Act1
 {
     /// <summary>
     /// A text dump of a scene (every object: its path, place, turn, scale, active state and component types, sorted), to prove
-    /// that a builder change leaves a scene the same (round 276: Demo.unity must not change with the Act1 warp in the room code).
-    /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.SceneDump.DumpDemo (writes runs/demo_dump.txt).
+    /// that a builder change leaves a scene the same (round 276; the Demo scene it checked first is retired since 2026-11-21).
+    /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.SceneDump.DumpAct1 (writes runs/act1_dump.txt).
     /// </summary>
     public static class SceneDump
     {
-        public static void DumpDemo() => Dump(GlorifiedBody.Editor.Demo.DemoWorld.ScenePath, Path.GetFullPath("runs/demo_dump.txt"));
-
         /// <summary>The same dump of the Act1 slice (round 294: the names and places of a room's things before a rebuild). Writes runs/act1_dump.txt.</summary>
         public static void DumpAct1() => Dump(Act1World.ScenePath, Path.GetFullPath("runs/act1_dump.txt"));
 

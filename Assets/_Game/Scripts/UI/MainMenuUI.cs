@@ -28,8 +28,6 @@ namespace GlorifiedBody.UI
         [SerializeField] private string physicsTestScene = "PhysicsTest"; // the carry and the boxes (2026-11-06)
         public const string BrainTestScene = "BrainTest"; // the brain fight (2026-11-08)
         private const float TestButtonHeight = 32f;
-        /// <summary>START: the demo, one world scene with every room (2026-11-02; a scene per room since 2026-10-31).</summary>
-        public const string DemoScene = "Demo";
 
         // The art (T46).
         public const string ArtFolder = "UI/Menu/";
@@ -254,10 +252,11 @@ namespace GlorifiedBody.UI
         private void OnEstateTestClicked() => GameManager.Instance?.LoadLevel(EstateTestScene);
         private void OnTrainingClicked() => GameManager.Instance?.LoadGameplay();
         // Inside the glass doors from G2, the hall in front of her (the point of DiningHallTests).
-        /// <summary>The real level, act 1 (Scenes/Act1/Act1.unity, round 276): it starts as the demo does, in the frame of H1.</summary>
+        /// <summary>
+        /// START, SKIP TUTORIAL and the tutorial's end: the real level, act 1 (Scenes/Act1/Act1.unity, round 276; Bruno, 2026-11-21:
+        /// "make START load Act1 and retire the Demo scene"). It starts in the frame of H1.
+        /// </summary>
         public const string Act1Scene = "Act1";
-
-        private void OnAct1Clicked() => PlayNewGameIntro(Act1Scene);
 
         /// <summary>The walk mode of the slice (GlorifiedBody.Story.Act1WalkMode, round 280).</summary>
         private void OnAct1WalkClicked()
@@ -280,7 +279,7 @@ namespace GlorifiedBody.UI
                 ShowTutorialPrompt();
                 return;
             }
-            PlayNewGameIntro(DemoScene);
+            PlayNewGameIntro(Act1Scene);
         }
 
         private GameObject tutorialPrompt;
@@ -345,7 +344,7 @@ namespace GlorifiedBody.UI
             PlayNewGameIntro(tutorialScene); // a new game that starts with the tutorial
         }
 
-        private void OnSkipTutorial() => PlayNewGameIntro(DemoScene);
+        private void OnSkipTutorial() => PlayNewGameIntro(Act1Scene);
 
         private void OnTutorialPromptBack()
         {
@@ -587,11 +586,10 @@ namespace GlorifiedBody.UI
             var tests = new List<Button>();
             // The training room is dev only (Bruno, 2026-11-02: "remove the training room, or set it to dev only").
             tests.Add(CreateButton(testColumn.transform, "TRAINING ROOM", 280, OnTrainingClicked, TestButtonHeight, 20));
-            // The demo from the Dining Hall (Bruno, 2026-11-15: "get the player dragged to the dining hall").
-            tests.Add(CreateButton(testColumn.transform, "DEMO: DINING HALL", 280, OnDiningHallClicked, TestButtonHeight, 20));
+            // The level from the Dining Hall (Bruno, 2026-11-15: "get the player dragged to the dining hall"; in Act1 since 2026-11-21).
+            tests.Add(CreateButton(testColumn.transform, "ACT 1: DINING HALL", 280, OnDiningHallClicked, TestButtonHeight, 20));
             // Bruno, 2026-11-16: "remove all redundant debug rooms: keep only the current useful ones for us".
-            // The real level's first slice, the Hold and the ward, textured and lit (Bruno, round 276: to walk it and tune the sizes).
-            tests.Add(CreateButton(testColumn.transform, "ACT 1: THE SLICE", 280, OnAct1Clicked, TestButtonHeight, 20));
+            // ACT 1: THE SLICE is gone (2026-11-21): START loads the act 1 level now.
             // Bruno, round 280: "a walkmode for me to review": no figures, every door open, no scripts, the tube out.
             tests.Add(CreateButton(testColumn.transform, "ACT 1: WALK", 280, OnAct1WalkClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "AI TEST", 280, OnAiTestClicked, TestButtonHeight, 20));
@@ -639,7 +637,7 @@ namespace GlorifiedBody.UI
         private System.Collections.IEnumerator RunIntroBot()
         {
             yield return new WaitForSecondsRealtime(1.5f);
-            PlayNewGameIntro(DemoScene);
+            PlayNewGameIntro(Act1Scene);
             yield return null;
             while (introRunning) yield return null;
             var root = (RectTransform)stripesRect.parent;

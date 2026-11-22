@@ -84,7 +84,7 @@ namespace GlorifiedBody.Editor
             { "G18", "THE DINING HALL" }, { "G19", "THE KITCHEN" }, { "G17", "SERVER ROOM" }, { "G17b", "FACILITIES" }, // 2026-11-10
         };
 
-        [MenuItem("GlorifiedBody/Demo/Build the Map Atlas (after a room change)", priority = 2)]
+        [MenuItem("GlorifiedBody/Act 1/Build the Map Atlas (after a room change)", priority = 20)]
         public static void BuildAtlas()
         {
             // The rooms first: opening a scene unloads the assets in memory, the atlas with them (as the catalog, 2026-10-26).
@@ -102,8 +102,8 @@ namespace GlorifiedBody.Editor
                 rooms.Add(room);
                 Debug.Log($"[MapAtlasSetup] {place.Scene}: {room.areas.Count} areas, {room.exits.Count} exits, {room.marks.Count} marks, bounds {room.Bounds}");
             }
-            if (File.Exists(Demo.DemoWorld.ScenePath)) rooms.AddRange(ReadWorld());
-            else Debug.LogWarning($"[MapAtlasSetup] no scene {Demo.DemoWorld.ScenePath}: the demo is not on the map.");
+            if (File.Exists(Act1.Act1World.ScenePath)) rooms.AddRange(ReadWorld());
+            else Debug.LogWarning($"[MapAtlasSetup] no scene {Act1.Act1World.ScenePath}: act 1 is not on the map.");
             Directory.CreateDirectory(AtlasFolder);
             var atlas = AssetDatabase.LoadAssetAtPath<MapAtlas>(AtlasPath);
             if (atlas == null)
@@ -152,14 +152,16 @@ namespace GlorifiedBody.Editor
         }
 
         /// <summary>
-        /// The rooms of the demo's world scene (2026-11-02): one map room per Room root, in world coordinates (floor 1
-        /// lies to the south-east of the ward; the map shows one floor at a time). The doorways from the room specs are
-        /// the marks of the ways out (a doorway has no exit object any more).
+        /// The rooms of the act 1 level (Act1.unity; the Demo world scene until 2026-11-21, when Bruno retired it): one map room
+        /// per Room root, in world coordinates (the map shows one floor at a time). The doorways from the room specs (floor 2 at
+        /// its stretched place, Act1Layout.Stretch) are the marks of the ways out (a doorway has no exit object any more).
+        /// The scene opens and is not saved.
         /// </summary>
         private static List<MapRoom> ReadWorld()
         {
-            Scene scene = EditorSceneManager.OpenScene(Demo.DemoWorld.ScenePath, OpenSceneMode.Single);
-            var specs = Demo.DemoWard.Rooms().Concat(Demo.DemoPublic.Rooms()).ToDictionary(r => r.Id);
+            Scene scene = EditorSceneManager.OpenScene(Act1.Act1World.ScenePath, OpenSceneMode.Single);
+            Act1.Act1Layout layout = Act1.Act1World.Layout();
+            var specs = Demo.DemoWard.Rooms().Select(g => layout.Stretch(g)).Concat(Act1.Act1World.LowerRooms()).ToDictionary(r => r.Id);
             var rooms = new List<MapRoom>();
             foreach (GlorifiedBody.Rooms.Room r in Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsSortMode.None).OrderBy(r => r.transform.GetSiblingIndex()))
             {

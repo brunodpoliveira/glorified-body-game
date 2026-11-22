@@ -38,7 +38,7 @@ namespace GlorifiedBody.Editor.Demo
             BrainTestSetup.DressSector(r, BuildersDoor);
         }
 
-        /// <summary>The fight's wiring: after every room is built (DemoWorld.BuildAll), as BRAIN TEST does it.</summary>
+        /// <summary>The fight's wiring: after every room is built (Act1World.BuildAll), as BRAIN TEST does it.</summary>
         public static void Wire(Dictionary<string, DemoRoom> rooms)
         {
             if (!rooms.TryGetValue(Sector, out DemoRoom sector)) return;

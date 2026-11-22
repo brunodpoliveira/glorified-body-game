@@ -312,10 +312,7 @@ namespace GlorifiedBody.Editor
             if (File.Exists(Demo.CodeTestSetup.ScenePath)) EnsureBuildScene(scenes, Demo.CodeTestSetup.ScenePath);
             if (File.Exists(Demo.DarkTestSetup.ScenePath)) EnsureBuildScene(scenes, Demo.DarkTestSetup.ScenePath);
             if (File.Exists(Demo.BrainTestSetup.ScenePath)) EnsureBuildScene(scenes, Demo.BrainTestSetup.ScenePath);
-            // The demo (2026-11-02): one world scene in Scenes/Demo (a scene per room before).
-            if (Directory.Exists(Demo.DemoRoom.Folder))
-                foreach (string demo in Directory.GetFiles(Demo.DemoRoom.Folder, "Demo*.unity"))
-                    EnsureBuildScene(scenes, demo.Replace('\\', '/'));
+            // The Demo world scene (Scenes/Demo, 2026-11-02) is retired since 2026-11-21 (Bruno: "make START load Act1 and retire the Demo scene").
             if (File.Exists(Act1.Act1World.ScenePath)) EnsureBuildScene(scenes, Act1.Act1World.ScenePath); // the real level (round 276), the whole level (round 295)
             if (File.Exists(Act1.Act1World.WardScenePath)) EnsureBuildScene(scenes, Act1.Act1World.WardScenePath); // the ward slice for the tests (round 295)
             if (File.Exists(TutorialSetup.ScenePath)) EnsureBuildScene(scenes, TutorialSetup.ScenePath);

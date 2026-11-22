@@ -40,7 +40,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Start_LoadsTheDemo_AndAReleaseHasNoTrainingRoom()
+        public IEnumerator Start_LoadsAct1_AndAReleaseHasNoTrainingRoom()
         {
             GameBuild.Force = false;
             // T46 (round 173): with a save the first symbol is CONTINUE, so this menu reads an empty save folder.
@@ -59,8 +59,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(menu != null && menu.IntroRunning, "START plays the new-game intro");
             Assert.AreEqual("Main_Menu", SceneManager.GetActiveScene().name, "the intro plays before the load");
             float t0 = Time.realtimeSinceStartup;
-            while ((SceneManager.GetActiveScene().name != "Demo" || !GameManager.Instance.IsPlaying) && Time.realtimeSinceStartup - t0 < 30f) yield return null;
-            Assert.AreEqual("Demo", SceneManager.GetActiveScene().name, "START: the world scene");
+            while ((SceneManager.GetActiveScene().name != "Act1" || !GameManager.Instance.IsPlaying) && Time.realtimeSinceStartup - t0 < 60f) yield return null;
+            Assert.AreEqual("Act1", SceneManager.GetActiveScene().name, "START: the act 1 level (Bruno, 2026-11-21)");
         }
 
         [UnityTest]

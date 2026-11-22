@@ -9,7 +9,7 @@ namespace GlorifiedBody.Editor
     /// The writer's police bulletin in the game (round 138): game/lines/T11_bulletin.md is copied to
     /// Resources/Writer/T11_bulletin.txt, which Story.Bulletin reads (a player build has no access to the writers' folder).
     /// Run it after the writer changes the file: tools/unity.sh exec GlorifiedBody.Editor.BulletinSetup.Build
-    /// DemoWorld.BuildAll runs it too.
+    /// Act1World.BuildAll runs it too.
     /// </summary>
     public static class BulletinSetup
     {

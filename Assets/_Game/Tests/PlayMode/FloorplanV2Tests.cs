@@ -45,7 +45,7 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             return GlorifiedBody.Saving.StoryFlags.Has("demo_h1_wake");
         }
-        private const string World = "Demo";
+        private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
         private const string CardFlag = "demo_g12_card";
         private const string FlashbackId = "07b_the_conference_room";
 
@@ -81,6 +81,12 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TheTwelveRooms_StandOnTheMap_WithTheirDoors_ACameraEach_TheirSign_AndAWayIn_TheMainWayUnmoved()
         {
             yield return LoadWorld();
+            // Act1 (2026-11-21): the doors of the level shut at the start (the W12 to W13 door, the cold room's fire door of §10.5c);
+            // the way in is the NavMesh through the open doorway, as Act1Tests.EveryDoorway_HasANavMeshPath opens them.
+            foreach (FireDoor d in UnityEngine.Object.FindObjectsByType<FireDoor>(FindObjectsSortMode.None)) d.Open("test", true);
+            foreach (LockedDoor d in UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None)) d.Open(true);
+            foreach (GlassDoor d in UnityEngine.Object.FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) d.Open(true);
+            for (int i = 0; i < 10; i++) yield return null; // the carving follows the leaves
             var failures = new List<string>();
             foreach ((string id, string[] doors) in Map)
             {
@@ -101,8 +107,18 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (!UnityEngine.AI.NavMesh.SamplePosition(FloorPoint(room), out UnityEngine.AI.NavMeshHit here, 1f, UnityEngine.AI.NavMesh.AllAreas)) { failures.Add(id + ": no NavMesh under its floor"); continue; }
                 if (!UnityEngine.AI.NavMesh.SamplePosition(FloorPoint(Room.Of(doors[0])), out UnityEngine.AI.NavMeshHit there, 1f, UnityEngine.AI.NavMesh.AllAreas)) { failures.Add(doors[0] + ": no NavMesh under its floor"); continue; }
                 var path = new UnityEngine.AI.NavMeshPath();
-                if (!UnityEngine.AI.NavMesh.CalculatePath(there.position, here.position, UnityEngine.AI.NavMesh.AllAreas, path) || path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete)
+                // Act1 (2026-11-21): the doorway point (1.2 m inside, as Act1Tests.EveryDoorway_HasANavMeshPath) and the reach of the room's
+                // floor from it go to the log, so a failure shows where the mesh stops.
+                Vector3 inside = here.position;
+                foreach (Room.Exit e in room.exits)
+                    if (e.to == doors[0] && UnityEngine.AI.NavMesh.SamplePosition(room.transform.position + e.mouth - e.outward * 1.2f, out UnityEngine.AI.NavMeshHit door, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) { inside = door.position; break; }
+                bool middle = UnityEngine.AI.NavMesh.CalculatePath(there.position, here.position, UnityEngine.AI.NavMesh.AllAreas, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete;
+                Debug.Log($"[FloorplanV2Tests] {id}: the path from {doors[0]} {there.position} to the point nearest its middle {here.position}: {path.status}, its end {(path.corners.Length > 0 ? path.corners[path.corners.Length - 1].ToString() : "none")}; the doorway point {inside}");
+                if (!middle)
+                {
+                    Debug.Log($"[FloorplanV2Tests] {id}: {Reach(room, inside)}");
                     failures.Add($"{id}: no NavMesh way in from {doors[0]} ({path.status})");
+                }
             }
             Assert.IsEmpty(failures, string.Join("\n", failures));
             // The main way did not move (Bruno: "the main way does not change").
@@ -296,10 +312,28 @@ namespace GlorifiedBody.Tests.PlayMode
             GameManager.Instance.LoadLevel(World);
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
             yield return null;
-            Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the world scene is in the build (DemoWorld.BuildAll)");
+            Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the act 1 level is in the build (Act1World.BuildAll)");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
             yield return WaitUntil(() => RoomTracker.Current != null, 3f);
+        }
+
+        /// <summary>The floor points of the room (0.5 m apart, on the mesh) and how many a path from the point reaches (a read-only check).</summary>
+        private static string Reach(Room room, Vector3 from)
+        {
+            int onMesh = 0, reached = 0;
+            var unreached = new List<string>();
+            for (float x = room.rect.x + 0.25f; x < room.rect.z; x += 0.5f)
+                for (float z = room.rect.y + 0.25f; z < room.rect.w; z += 0.5f)
+                {
+                    Vector3 p = room.transform.position + new Vector3(x, 0f, z);
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 0.2f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                    onMesh++;
+                    var path = new UnityEngine.AI.NavMeshPath();
+                    if (UnityEngine.AI.NavMesh.CalculatePath(from, hit.position, UnityEngine.AI.NavMesh.AllAreas, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete) reached++;
+                    else if (unreached.Count < 12) unreached.Add($"({p.x:0.0},{p.z:0.0})");
+                }
+            return $"{onMesh} floor points on the mesh, {reached} reached from the doorway; not reached: {string.Join(" ", unreached)}";
         }
 
         /// <summary>A floor point of the room clear of its props, nearest its middle.</summary>
@@ -315,6 +349,7 @@ namespace GlorifiedBody.Tests.PlayMode
                     if (!Physics.Raycast(top, Vector3.down, out RaycastHit hit, 10f, solid, QueryTriggerInteraction.Ignore)) continue;
                     if (hit.point.y > room.BaseY + 0.3f) continue; // the top of a desk or a table is no floor
                     if (Physics.CheckCapsule(hit.point + Vector3.up * 0.4f, hit.point + Vector3.up * 1.5f, 0.35f, solid, QueryTriggerInteraction.Ignore)) continue;
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(hit.point, out _, 0.3f, UnityEngine.AI.NavMesh.AllAreas)) continue; // Act1: a prop with no collider carves the mesh
                     return hit.point;
                 }
             return c;

@@ -13,7 +13,7 @@ namespace GlorifiedBody.Editor.Demo
     /// Floor 1 of the demo, the public floor (the demo plan §3.2): G1 to G9 and U1, in greybox. The way: G1, G2, G5, G9,
     /// back to G5, U1. Side rooms: G3, G4, G6, G7, G8, and since 2026-11-05 G9b to G15 (DemoV2, the floorplan v2). The brain sector (B1) comes later and apart (Bruno, 2026-10-31):
     /// U1 ends with the Crown beat, a card for B1, the exit lines, the bulletin, and the title. No fire in G8 (rank 11 is
-    /// out of the demo). Batch: tools/unity.sh exec GlorifiedBody.Editor.Demo.DemoPublic.BuildAll
+    /// out of the demo). Act1World builds these rooms into the act 1 level (the Demo scene is retired, 2026-11-21).
     /// </summary>
     public static class DemoPublic
     {
@@ -57,9 +57,6 @@ namespace GlorifiedBody.Editor.Demo
             spec.Doors.AddRange(doors);
             return spec;
         }
-
-        /// <summary>The public floor is a part of the world scene: this builds the whole world (DemoWorld.BuildAll).</summary>
-        public static void BuildAll() => DemoWorld.BuildAll();
 
         // ── The rooms ─────────────────────────────────────────────────
 

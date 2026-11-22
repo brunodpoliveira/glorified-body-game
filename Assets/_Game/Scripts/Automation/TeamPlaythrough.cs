@@ -19,11 +19,11 @@ using GlorifiedBody.UI;
 namespace GlorifiedBody.Automation
 {
     /// <summary>
-    /// The team bot (2026-11-06): the world scene with a Lucy who takes no damage, and the moments Bruno asked for: the MK bars on
+    /// The team bot (2026-11-06): the act 1 level with a Lucy who takes no damage, and the moments Bruno asked for: the MK bars on
     /// the HUD, the soldiers firing at the place where she hid, a pair in the search, the second fireteam after the first one
     /// died, and the death screen of a short.
     /// Active only when BotArgs.Bot == "team". Writes playthrough.json and shots/team_&lt;n&gt;_&lt;moment&gt;.png.
-    /// Batch: tools/unity.sh play Demo Main_Menu team 300
+    /// The act 1 level since 2026-11-21. Batch: tools/unity.sh play Act1 Main_Menu team 300
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public class TeamPlaythrough : MonoBehaviour
@@ -42,7 +42,7 @@ namespace GlorifiedBody.Automation
             }
             return GlorifiedBody.Saving.StoryFlags.Has("demo_h1_wake");
         }
-        private const string SceneName = "Demo";
+        private const string SceneName = "Act1"; // the act 1 level (2026-11-21: the Demo scene is retired)
         private const int ShotWidth = 1920, ShotHeight = 1080;
         private const string Released = "sector_c_released"; // DemoPublic.Released (editor code)
         private const string Reinforced = "demo_g5_reinforced"; // DemoPublic.Reinforced

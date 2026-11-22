@@ -22,77 +22,18 @@ namespace GlorifiedBody.Editor.Demo
     /// Lucy, one camera, one light, one camera director, one NavMesh (his pick: the enemies chase her through the doors).
     /// The ward (floor 2) stands at the plan coordinates; the public floor (floor 1) stands 4 m lower and to the
     /// south-east (Floor1Offset), so the foot of the stair meets G1's north door. RoomTracker finds her room and culls the
-    /// drawing of the rooms she cannot see. Batch: tools/unity.sh exec GlorifiedBody.Editor.Demo.DemoWorld.BuildAll,
-    /// then MapAtlasSetup.BuildAtlas.
+    /// drawing of the rooms she cannot see.
+    /// RETIRED 2026-11-21 (Bruno: "make START load Act1 and retire the Demo scene"): the Demo scene and its build (BuildAll,
+    /// Resight, ApplyRound179Kinds) are gone; Act1World builds the level with the room code here (BuildOne, Neighbours,
+    /// Reinforcement, ScreenDirections, Sight, StairRoom, Floor1Offset). The scene stays in git history.
     /// </summary>
     public static class DemoWorld
     {
-        public const string SceneName = "Demo";
-        public const string ScenePath = DemoRoom.Folder + "/" + SceneName + ".unity";
-        public const string NavPath = DemoRoom.Folder + "/" + SceneName + "_NavMesh.asset";
         public const string Stair = "S1";
         /// <summary>Floor 1 from its plan coordinates to the world: G1's north door (plan 2.5, 5) lands at the stair's foot (15, -4, -26).</summary>
         public static readonly Vector3 Floor1Offset = new Vector3(12.5f, -4f, -31f);
         // The stair room S1 in the world (floor 2's frame): 3 m wide, from W12's south door (z -14) down to G1 (z -26).
         public const float StairX0 = 13.5f, StairX1 = 16.5f, StairTop = -14f, StairBottom = -26f, StairRampTop = -16f, StairRampBottom = -24f;
-
-        [MenuItem("GlorifiedBody/Demo/Build the World (both floors)", priority = 1)]
-        public static void BuildAll()
-        {
-            Directory.CreateDirectory(DemoRoom.Folder);
-            BarkBookSetup.Build(); // the writer's barks into Resources (the figures read them in play)
-            BulletinSetup.Build(); // the writer's police bulletin (T11) into Resources (round 138)
-            GlorifiedBody.Editor.Destruction.BreakableAssets.EnsureAll();
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CharacterCatalog catalog = MenuLoopSetup.LoadCatalog();
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.32f, 0.32f, 0.35f);
-            var sun = new GameObject("Light");
-            Light light = sun.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 0.9f;
-            light.shadows = LightShadows.Hard;
-            light.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer; // the dark room G9 leaves the sun (2026-11-09)
-            sun.transform.rotation = Quaternion.Euler(55f, 30f, 0f);
-            var world = new GameObject("[World]");
-            world.AddComponent<RoomTracker>();
-            DemoRoom.Lucy = MenuLoopSetup.EnsureLucy(catalog, Vector3.zero, 0f); // the H1 dressing puts her in the frame (the Hold, 2026-11-13)
-
-            List<RoomSpec> ward = DemoWard.Rooms(), floor1 = DemoPublic.Rooms();
-            var ledger = new WallLedger(ward.Concat(floor1).ToList());
-            var rooms = new Dictionary<string, DemoRoom>();
-            foreach (RoomSpec spec in ward) rooms[spec.Id] = BuildOne(scene, world, spec, catalog, ledger);
-            // The rooms of floor 1 build at the plan coordinates (on the ward's ground), then move to their place together.
-            var lower = new List<DemoRoom>();
-            foreach (RoomSpec spec in floor1) lower.Add(rooms[spec.Id] = BuildOne(scene, world, spec, catalog, ledger));
-            foreach (DemoRoom r in lower) r.Root.transform.position += Floor1Offset;
-            foreach (DemoRoom r in rooms.Values) r.Root.SetActive(true);
-            Physics.SyncTransforms();
-            List<FixedCamera> stairCameras = StairRoom(world);
-            Neighbours(rooms);
-            Reinforcement(rooms);
-            DemoBrain.Wire(rooms); // the brain fight of B1 (2026-11-09)
-            DemoDark.Wire(rooms);  // the dark room of G9 and G9b (2026-11-09)
-            DemoHold.Wire(rooms);  // the Hold (2026-11-13): the guards of H3, the black hall
-            ScreenDirections(world, rooms); // the 180 rule (2026-11-16): after every camera of the world stands
-
-            GameObject director = MenuLoopSetup.EnsureChild(world, "[CameraDirector]");
-            MenuLoopSetup.EnsureComponent<FixedCameraDirector>(director).SetDefaultCamera(rooms["H1"].Cameras[0]);
-            Room w1 = world.transform.Find("[H1]").GetComponent<Room>();
-            MenuLoopSetup.EnsureCamera(w1.Centre + new Vector3(0f, 3f, -4f), w1.Centre, 60f);
-            RoomKit.BakeNavMesh(world, NavPath);
-            MenuLoopSetup.EnsureGameplaySystems();
-            MenuLoopSetup.EnsureRuntimeUi();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            // The sight lists from the saved scene, the one the game plays (2026-11-08: a scan of the scene before the save
-            // saw W14 and W6 from W1B, and the saved scene does not; the cull test failed after every full build).
-            Resight();
-            RemoveOldRoomScenes();
-            MenuLoopSetup.CleanBuildSettings();
-            AssetDatabase.SaveAssets();
-            int cameras = rooms.Values.Sum(r => r.Cameras.Count) + stairCameras.Count;
-            Debug.Log($"[DemoWorld] built {ScenePath}: {rooms.Count + 1} rooms, {cameras} cameras");
-        }
 
         /// <summary>
         /// The 180 rule over the whole world (Bruno, 2026-11-16: "check the entire demo for 180 violations, and add that as a
@@ -237,57 +178,6 @@ namespace GlorifiedBody.Editor.Demo
             Debug.Log($"[DemoWorld] sight: {cameras} cameras see {(cameras > 0 ? (float)total / cameras : 0f):0.0} of {all.Length} rooms on average");
         }
 
-        /// <summary>
-        /// The figure kinds of round 179 on the saved world, with no full build: the R3 guard and its spare become the
-        /// navy toll guard (DemoCoda.TollGuardKind), the G19 night manager the lodge staff (DemoDining.NightManagerKind).
-        /// The room builders set the same kinds, so a full build gives the same scene.
-        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Demo.DemoWorld.ApplyRound179Kinds
-        /// </summary>
-        public static void ApplyRound179Kinds()
-        {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath);
-            var wanted = new Dictionary<string, string>
-            {
-                { "Guard_Booth", DemoCoda.TollGuardKind },
-                { "Spare_Guard_Booth", DemoCoda.TollGuardKind },
-                { "Night_Manager", DemoDining.NightManagerKind },
-            };
-            int changed = 0, found = 0;
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                foreach (GlorifiedBody.Enemy.EnemySpawn spawn in root.GetComponentsInChildren<GlorifiedBody.Enemy.EnemySpawn>(true))
-                {
-                    if (!wanted.TryGetValue(spawn.name, out string kind)) continue;
-                    found++;
-                    if (spawn.kind == kind) continue;
-                    Debug.Log($"[DemoWorld] {spawn.name}: {spawn.kind} -> {kind}");
-                    spawn.kind = kind;
-                    EditorUtility.SetDirty(spawn);
-                    changed++;
-                }
-            }
-            if (changed > 0) EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[DemoWorld] round 179 kinds: {found} of {wanted.Count} figures found, {changed} changed");
-            if (found != wanted.Count) Debug.LogError("[DemoWorld] round 179 kinds: a figure is missing");
-        }
-
-        /// <summary>The sight lists again, on the saved world (after a change of walls or cameras, with no full build).</summary>
-        public static void Resight()
-        {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath);
-            GameObject world = scene.GetRootGameObjects().First(g => g.GetComponentInChildren<Room>(true) != null);
-            Sight(world);
-            EditorSceneManager.SaveScene(scene);
-        }
-
-        /// <summary>
-        /// The stair room S1 (Bruno, 2026-11-02: "a real stair room"): from W12's south door a 2 m landing, an 8 m ramp
-        /// down 4 m (26.6 degrees: her controller and the NavMesh take up to 45), a 2 m landing at G1's north door. The
-        /// steps are a ramp under the feet; two cameras, one for each half.
-        /// </summary>
-        private static List<FixedCamera> StairRoom(GameObject world) => StairRoom(world, DemoStair);
-
         /// <summary>The place of the stair room: the greybox constants, or the stretched place of the real level (Act1World).</summary>
         internal struct StairPlace
         {
@@ -296,8 +186,11 @@ namespace GlorifiedBody.Editor.Demo
             public bool BlindFoot;
         }
 
-        private static StairPlace DemoStair => new StairPlace { X0 = StairX0, X1 = StairX1, Top = StairTop, RampTop = StairRampTop, RampBottom = StairRampBottom, Bottom = StairBottom, Drop = -Floor1Offset.y };
-
+        /// <summary>
+        /// The stair room S1 (Bruno, 2026-11-02: "a real stair room"): from W12's south door a 2 m landing, an 8 m ramp
+        /// down 4 m (26.6 degrees: her controller and the NavMesh take up to 45), a 2 m landing at G1's north door. The
+        /// steps are a ramp under the feet; two cameras, one for each half. The place: a StairPlace (Act1World, the stretched place).
+        /// </summary>
         internal static List<FixedCamera> StairRoom(GameObject world, StairPlace p)
         {
             var root = new GameObject("[" + Stair + "]");
@@ -412,17 +305,6 @@ namespace GlorifiedBody.Editor.Demo
             }
             Room stair = all.FirstOrDefault(o => o.id == Stair);
             if (stair != null) stair.neighbours = rooms.Values.Where(r => r.Spec.Doors.Any(d => d.To == Stair)).Select(r => r.Spec.Id).ToArray();
-        }
-
-        /// <summary>The scenes of the rooms before 2026-11-02 (Demo_W1 and the rest) and their NavMesh assets.</summary>
-        private static void RemoveOldRoomScenes()
-        {
-            if (!Directory.Exists(DemoRoom.Folder)) return;
-            foreach (string path in Directory.GetFiles(DemoRoom.Folder, "Demo_*"))
-            {
-                if (path.EndsWith(".meta") || path.Replace('\\', '/') == NavPath) continue;
-                AssetDatabase.DeleteAsset(path.Replace('\\', '/'));
-            }
         }
     }
 }
