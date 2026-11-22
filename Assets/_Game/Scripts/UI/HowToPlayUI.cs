@@ -164,7 +164,8 @@ namespace GlorifiedBody.UI
                 CreateControl(p, "F4", "Debug: kill Lucy (shows the death screen)");
                 CreateControl(p, "F5 / F6 / F7", "Debug: fill SHORT / start the short / refill (debug only) + drugs");
                 CreateControl(p, "F8 / F9", "Debug: selected MK -25 / +25");
-                CreateControl(p, "F12", "Debug: the soldiers' care counts her as unseen"); // F11 left with the look test rooms (2026-11-16)
+                CreateControl(p, "F11", $"Debug: distance rings ({GlorifiedBody.Enemy.SoldierBrain.MinCoverRange:0.##} m cover, {GlorifiedBody.Enemy.SoldierBrain.MinTeamRange:0.##} m team, the soldiers' cover spots)"); // round 384
+                CreateControl(p, "F12", "Debug: the soldiers' care counts her as unseen");
             }
             p = rootPanel.transform;
             CreateSpacer(p, 6);

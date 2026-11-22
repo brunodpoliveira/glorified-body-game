@@ -84,6 +84,9 @@ namespace GlorifiedBody.Enemy
         private bool boundCalled;
         private const float TeamRange = 8f;          // m: a soldier of a team keeps this far from her, PROPOSED
         private const float TeamMinRange = 5f;       // m: no spot of a team nearer than this
+        /// <summary>The debug rings read these two (round 384): the nearest cover spot, and the nearest spot of a team.</summary>
+        public static float MinCoverRange => CoverMinRange;
+        public static float MinTeamRange => TeamMinRange;
         private const float TeamFallBackRange = 7f;  // m: the last two take cover at least this far
         private const float BoundLeaves = 1.5f;      // m: a bound goes at least this far from where he stands
 
