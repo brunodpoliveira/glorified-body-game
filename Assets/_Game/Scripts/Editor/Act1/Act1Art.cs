@@ -1054,6 +1054,14 @@ namespace GlorifiedBody.Editor.Act1
         private static Bounds Solid(string thing, Bounds shown, Bounds box, RoomSpec s)
         {
             if (thing == "padded_dummy") return box; // the solid core: the greybox box (0.5 x 1.7 x 0.4 m); the padded bust is soft
+            if (thing == "planter")
+            {
+                // Round 383 (Bruno: "add cover in g2"; DEMO_PLAN §5: "The planters are the cover"): the pot is solid to the height of the
+                // greybox planter, the trimmed tree over it is not. With the tree solid the cover map saw a tall block, no low cover.
+                var pot = new Bounds();
+                pot.SetMinMax(shown.min, new Vector3(shown.max.x, Mathf.Min(shown.max.y, box.max.y), shown.max.z));
+                return pot;
+            }
             if (thing != "shower_head" && thing != "whiteboard") return shown;
             const float w = DemoRoom.Wall * 0.5f, deep = 0.12f;
             Vector3 min = shown.min, max = shown.max;

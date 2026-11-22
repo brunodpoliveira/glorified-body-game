@@ -77,6 +77,9 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>Sector C U1 (round 295 review: the rack moved off the lenses of two cell cameras): each camera, Lucy in the middle.</summary>
         public static void U1() => Room("U1", new (string, Vector3, Vector3, float)[0], lucyInRoom: true);
 
+        /// <summary>The frames of the cameras of G2 (round 383: the cover of the concourse). Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.G2</summary>
+        public static void G2() => Room("G2", new (string, Vector3, Vector3, float)[0]);
+
         /// <summary>
         /// Every room camera of the slice (round 300, step 4: the frame rule by eye), or those of the rooms in env GB_ROOMS (comma list):
         /// one 960 x 540 still each to runs/stills/all/&lt;camera&gt;.png, Lucy hidden. Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.All
