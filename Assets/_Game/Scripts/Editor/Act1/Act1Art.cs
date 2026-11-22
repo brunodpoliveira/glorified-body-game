@@ -1046,6 +1046,9 @@ namespace GlorifiedBody.Editor.Act1
             }
         }
 
+        /// <summary>The solid height of a planter's pot over the floor (round 386).</summary>
+        public const float PotHeight = 1.1f;
+
         /// <summary>
         /// The solid part of a thing, where it is less than what shows: a shower rail and a whiteboard are solid only on their wall
         /// (0.12 m: she walks under the shower head and the board's tray), and the padded dummy is solid in its torso and base (the
@@ -1056,10 +1059,11 @@ namespace GlorifiedBody.Editor.Act1
             if (thing == "padded_dummy") return box; // the solid core: the greybox box (0.5 x 1.7 x 0.4 m); the padded bust is soft
             if (thing == "planter")
             {
-                // Round 383 (Bruno: "add cover in g2"; DEMO_PLAN §5: "The planters are the cover"): the pot is solid to the height of the
-                // greybox planter, the trimmed tree over it is not. With the tree solid the cover map saw a tall block, no low cover.
+                // Round 383 (Bruno: "add cover in g2"; DEMO_PLAN §5: "The planters are the cover"): the pot is solid, the trimmed tree over
+                // it is not (with the tree solid the cover map saw a tall block, no low cover). Round 386 (Bruno: "Pots solid to 1.1 m"): to
+                // 1.1 m over the floor, as the troughs: a crouched soldier hides from her chest, a standing one fires over it.
                 var pot = new Bounds();
-                pot.SetMinMax(shown.min, new Vector3(shown.max.x, Mathf.Min(shown.max.y, box.max.y), shown.max.z));
+                pot.SetMinMax(shown.min, new Vector3(shown.max.x, Mathf.Min(shown.max.y, shown.min.y + PotHeight), shown.max.z));
                 return pot;
             }
             if (thing != "shower_head" && thing != "whiteboard") return shown;
