@@ -261,7 +261,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'MK EMPTY. KEY 5: MK_SARGON. HOLD ATTACK: A FULL CIRCLE'
+  m_Text: 'MK EMPTY. KEY 5: MK_SARGON. HOLD ATTACK: BOLTS'
 --- !u!222 &64245210
 CanvasRenderer:
   m_ObjectHideFlags: 0

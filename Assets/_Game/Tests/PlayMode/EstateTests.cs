@@ -124,12 +124,16 @@ namespace GlorifiedBody.Tests.PlayMode
             float[] mk0 = Four.Select(stats.Mk).ToArray();
             Assert.LessOrEqual(hp0 + expectedHp, her.MaxHealth, "the room fits under her maximum");
 
-            // The key held: a short circle (the charge pose), then the drain.
+            // The press drains at once (Bruno, 2026-11-23: "it should be instant"): no circle.
             pad.SetHeld(InputManager.GameAction.Charge, true);
-            float t0 = Time.time;
-            while (powers.LastResult != "estate" && Time.time - t0 < powers.Selected.fullChargeTime + 1.5f) yield return null;
+            int frames = 0;
+            while (powers.LastResult != "estate" && frames < 3) { frames++; yield return null; }
+            Assert.AreEqual("estate", powers.LastResult, $"the press drains at once (within {frames} frames)");
+            Assert.AreEqual(0f, powers.Charge, 0.001f, "no circle");
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(0f, powers.Charge, 0.001f, "the held key fills no circle");
+            Assert.IsFalse(lucy.GetComponent<TankController>().MovementLocked, "and does not hold her feet");
             pad.ReleaseAll();
-            Assert.AreEqual("estate", powers.LastResult, "a full circle drains");
             Estate.Haul haul = powers.LastEstate;
             float[] mk1 = Four.Select(stats.Mk).ToArray();
             Debug.Log($"[EstateTests] one use: {haul.bodies} bodies; the feed values {string.Join(" + ", RoomBodies.Select((n, i) => $"{n} {feed[i]:0}"))} = {expectedHp:0}; HP {hp0:0} -> {her.CurrentHealth:0}; MK {string.Join(",", mk0.Select(v => v.ToString("0")))} -> {string.Join(",", mk1.Select(v => v.ToString("0")))}; next {next.Left:0}, living {living.Left:0}");

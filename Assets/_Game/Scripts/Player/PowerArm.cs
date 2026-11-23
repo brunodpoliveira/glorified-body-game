@@ -248,7 +248,7 @@ namespace GlorifiedBody.Player
             return right.upperArm != null && right.hand != null && left.upperArm != null && left.hand != null;
         }
 
-        private bool Active => powers != null && (powers.ShownCharge > 0f || (lockOn != null && lockOn.HeldThing != null));
+        private bool Active => powers != null && (powers.ShownCharge > 0f || powers.SargonFiring || (lockOn != null && lockOn.HeldThing != null)); // mk_sargon: the pose while the bolts go
 
         private void LateUpdate()
         {

@@ -52,8 +52,9 @@ namespace GlorifiedBody.Editor
                 p.nalconCost = 75f; p.baseDamage = 0f; p.staggerSeconds = 2f;
             });
 
-            // mk_sargon, the controlled short (CANON, rounds 320 and 322): no MK, no capsule; a full circle starts the short
-            // (ShortController). The charge time and the minimum are PROPOSED; range is the short's shock radius.
+            // mk_sargon, the controlled short (CANON, rounds 320 and 322): no MK, no capsule; the held attack key fires bolts at
+            // the pace of the short (ShortController.Bolt, 2026-11-23). No circle: the charge time is not used. Range is the
+            // short's shock radius.
             Power("power_sargon", p =>
             {
                 p.kind = PowerKind.Sargon; p.displayName = "mk_sargon"; p.drug = DrugType.Red;
@@ -61,8 +62,8 @@ namespace GlorifiedBody.Editor
                 p.nalconCost = 0f; p.baseDamage = 0f; p.staggerSeconds = 0f;
             });
 
-            // mk_estate, the drain of the dead (CANON, rounds 325 to 334): an area power, no aim, no MK. A short full circle (the
-            // charge pose) drains the dead of her room (Estate). The charge time is PROPOSED. Free: no MK, no HP (CANON, round 337).
+            // mk_estate, the drain of the dead (CANON, rounds 325 to 334): an area power, no aim, no MK. The attack press drains
+            // the dead of her room at once (Estate, 2026-11-23). No circle: the charge time is not used. Free: no MK, no HP (CANON, round 337).
             Power("power_estate", p =>
             {
                 p.kind = PowerKind.Estate; p.displayName = "mk_estate"; p.drug = DrugType.Nalcon;

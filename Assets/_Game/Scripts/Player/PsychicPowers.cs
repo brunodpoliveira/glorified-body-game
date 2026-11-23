@@ -105,10 +105,12 @@ namespace GlorifiedBody.Player
         public static bool EdgarUnlocked => GlorifiedBody.Saving.StoryFlags.Has(EdgarFlag);
 
         /// <summary>
-        /// mk_sargon, the controlled short (CANON, rounds 320 and 322): she starts the short at will. A full circle starts it (the
-        /// charge pose of round 320 shows while the circle fills; a release before the full circle fizzles, no cost, PROPOSED);
-        /// then the short runs as built (ShortController: the freeze and the pain, the shocks, about half her HP, the second
-        /// wind, nothing on a boss). It costs no MK, so it works with every bar empty. With it she never shorts again: the
+        /// mk_sargon, the controlled short (CANON, rounds 320 and 322; Bruno, 2026-11-23: "an instant but controlled lighting bolt
+        /// that continues in the same rythmic pace as the normal uncontrolled short as the player holds the attack button"). No
+        /// circle: the attack press fires a bolt at once (ShortController.Bolt), and the key held fires one more each
+        /// ShortController.ShockInterval (0.4 s, the pace of the short's shocks). Each bolt is one shock of the short: its damage,
+        /// its HP from her. The charge pose shows while the key is held, and she stands and faces the lock. No freeze, no pain, no
+        /// scream: the short does not run. It costs no MK, so it works with every bar empty. With it she never shorts again: the
         /// SHORT bar stays at 0 and hides, and no short starts by itself. It comes at the end of act 2: until this flag, key 5
         /// does nothing and its symbol stays hidden. The demo never raises it (round 324).
         /// </summary>
@@ -116,8 +118,9 @@ namespace GlorifiedBody.Player
         public static bool SargonUnlocked => GlorifiedBody.Saving.StoryFlags.Has(SargonFlag);
 
         /// <summary>
-        /// mk_estate (CANON, rounds 325 to 334): an area power, no aim. A full circle (a short one, power_estate) takes all the HP
-        /// and the MK of every dead body in her room (Estate.Drain). It replaces the feed: with this flag the feed prompt goes. It
+        /// mk_estate (CANON, rounds 325 to 334): an area power, no aim. The attack press takes, at once, all the HP and the MK of
+        /// every dead body in her room (Estate.Drain). No circle (Bruno, 2026-11-23: "estate requires a chargeup to fix; it should
+        /// be instant"). It replaces the feed: with this flag the feed prompt goes. It
         /// comes at the end of act 3: until the flag, key 6 does nothing and its symbol stays hidden. The demo never raises it.
         /// </summary>
         public const string EstateFlag = "mk_estate_unlocked";
@@ -198,6 +201,12 @@ namespace GlorifiedBody.Player
                 if (attackDown) TryLift();
                 if (attackDown || IsCharging) EndAttackCharge();
             }
+            // mk_estate needs no charge (Bruno, 2026-11-23): the attack press drains at once, and the key must rise before the next.
+            if (Selected.kind == PowerKind.Estate)
+            {
+                if (attackDown) ReleaseEstate(1f);
+                if (attackDown || IsCharging) EndAttackCharge();
+            }
             lockOn.HeldThing = HeldLift != null ? HeldLift.transform : null;
             lockOn.WheelRaises = HeldLift != null && Selected.kind == PowerKind.Telekinesis;
             // The lock is the aim of a throw (Bruno, 2026-11-16: "second one, we need to be as consistent as possible"): while she
@@ -235,13 +244,14 @@ namespace GlorifiedBody.Player
             }
 
             bool charging = IsCharging;
-            // mk_sargon at low HP: the circle does not start (round 339).
-            if (charging && !wasCharging && Selected.kind == PowerKind.Sargon && SargonHpTooLow)
+            // mk_sargon has no circle: the bolts while the key is held.
+            if (Selected.kind == PowerKind.Sargon)
             {
-                Result("hp_too_low", 0f);
-                EndAttackCharge();
-                charging = false;
+                UpdateSargon(charging);
+                wasCharging = false;
+                return;
             }
+            if (SargonFiring) StopSargon();
             UpdateDomination(ref charging);
             if (charging)
             {
@@ -737,20 +747,51 @@ namespace GlorifiedBody.Player
             return shortController.IsActive;
         }
 
+        /// <summary>The attack key is held with mk_sargon, and the bolts go (PowerArm: the charge pose).</summary>
+        public bool SargonFiring { get; private set; }
+        private float nextBoltAt;
+
         /// <summary>
-        /// The release of mk_sargon: a full circle starts the short (SargonFlag). Under a full circle: a fizzle, at no cost. It
-        /// needs no target and no MK. OPEN: a floor of HP under which she may not start it (now she may, and it can kill her,
-        /// as the short as built does).
+        /// mk_sargon with the key held (Bruno, 2026-11-23): the press fires a bolt at once, then one each ShockInterval while the
+        /// key stays down. The release stops them. A refused bolt (low HP, round 339) ends the hold: the key must rise.
+        /// </summary>
+        private void UpdateSargon(bool held)
+        {
+            if (Charge > 0f) { Charge = 0f; OnChanged?.Invoke(); } // a circle of another power is lost on the switch
+            if (!held) { StopSargon(); return; }
+            float now = Time.time;
+            if (SargonFiring && now < nextBoltAt) return;
+            if (!ReleaseSargon(1f))
+            {
+                StopSargon();
+                EndAttackCharge();
+                return;
+            }
+            float gap = shortController.ShockInterval;
+            // The pace holds through frame steps: the next bolt is one gap after this one was due, never in the past.
+            nextBoltAt = SargonFiring ? Mathf.Max(nextBoltAt + gap, now) : now + gap;
+            if (!SargonFiring) { SargonFiring = true; OnChanged?.Invoke(); }
+        }
+
+        private void StopSargon()
+        {
+            if (!SargonFiring) return;
+            SargonFiring = false;
+            RunTelemetry.Event("sargon_stop", $"bolts={(shortController != null ? shortController.Bolts : 0)}");
+            OnChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// One bolt of mk_sargon (ShortController.Bolt), at the lock. It needs no target and no MK: with no one in reach it goes
+        /// to a lamp or a thing. It costs the HP of one shock of the short. Refused at low HP.
         /// </summary>
         private bool ReleaseSargon(float charge)
         {
             if (!SargonUnlocked) return Result("locked", charge);
             if (SargonHpTooLow) return Result("hp_too_low", charge);
-            if (charge < 0.999f) return Result("fizzle", charge);
             if (shortController == null || shortController.IsActive || stats.Health.IsDead) return false;
+            shortController.Bolt(lockOn.CurrentTarget);
             Result("sargon", charge);
-            shortController.Begin();
-            if (!shortController.IsActive) return false;
             OnPowerFired?.Invoke(Selected, charge, lockOn.CurrentTarget);
             return true;
         }
@@ -759,14 +800,13 @@ namespace GlorifiedBody.Player
         public Estate.Haul LastEstate { get; private set; }
 
         /// <summary>
-        /// The release of mk_estate: a full circle drains the dead of her room (Estate.Drain). Under a full circle: a fizzle. It is
+        /// mk_estate: the attack press drains the dead of her room at once (Estate.Drain). It has no circle. It is
         /// free (CANON, round 337: "make mk_estate free, no cost"): no MK and no HP. In a room with no undrained dead body it does
         /// nothing ("estate_none").
         /// </summary>
         private bool ReleaseEstate(float charge)
         {
             if (!EstateUnlocked) return Result("locked", charge);
-            if (charge < 0.999f) return Result("fizzle", charge);
             if (stats.Health.IsDead) return false;
             LastEstate = Estate.Drain(gameObject);
             if (LastEstate.bodies == 0) return Result("estate_none", charge);
@@ -778,7 +818,7 @@ namespace GlorifiedBody.Player
             return true;
         }
 
-        /// <summary>mk_estate used now (the tests): the same as the key held to a full circle.</summary>
+        /// <summary>mk_estate used now (the tests): the same as one press of the attack key.</summary>
         public bool StartEstate()
         {
             if (Selected == null || Selected.kind != PowerKind.Estate) return false;
@@ -786,13 +826,13 @@ namespace GlorifiedBody.Player
         }
 
         /// <summary>
-        /// mk_sargon is refused at low HP (CANON, round 339: "Refuse at low HP"; it never kills her): at or under the drain of one
-        /// whole short (ShortController.FullSelfDrain, 78 of 150: 26 shocks of 3). Checked when the circle starts and at its release.
-        /// A refused press costs nothing: no HP, no short, no freeze.
+        /// mk_sargon is refused at low HP (CANON, round 339: "Refuse at low HP"; it never kills her). CANON (round 390, the
+        /// bolts): the line is the HP of one bolt plus her last 1 HP (ShortController.SelfPerShock + 1, 4 of 150). At or under it
+        /// a bolt does not fire, so a held key stops there. A refused press costs nothing.
         /// </summary>
-        public bool SargonHpTooLow => shortController != null && stats.Health.CurrentHealth <= shortController.FullSelfDrain + 0.001f;
+        public bool SargonHpTooLow => shortController != null && stats.Health.CurrentHealth <= shortController.SelfPerShock + 1f + 0.001f;
 
-        /// <summary>mk_sargon started now (the tests): the same as the key held to a full circle.</summary>
+        /// <summary>One bolt of mk_sargon now (the tests): the same as one press of the attack key.</summary>
         public bool StartSargon()
         {
             if (Selected == null || Selected.kind != PowerKind.Sargon) return false;

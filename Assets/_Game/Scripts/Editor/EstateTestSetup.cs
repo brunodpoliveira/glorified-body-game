@@ -76,7 +76,7 @@ namespace GlorifiedBody.Editor
                 spawn.passiveUntilFlag = NeverFlag;
                 EditorUtility.SetDirty(spawn);
             }
-            RoomKit.Sign(room, "Sign_Key", "MK_ESTATE: KEY 6. HOLD ATTACK: A SHORT FULL CIRCLE", new Vector3(-4f, 2.4f, Z1 - 0.05f), Vector3.back, new Vector2(6f, 0.4f));
+            RoomKit.Sign(room, "Sign_Key", "MK_ESTATE: KEY 6. PRESS ATTACK: AT ONCE", new Vector3(-4f, 2.4f, Z1 - 0.05f), Vector3.back, new Vector2(6f, 0.4f));
             RoomKit.Sign(room, "Sign_Next", "NEXT ROOM: ITS BODY STAYS", new Vector3(8f, 2.4f, Z1 - 0.05f), Vector3.back, new Vector2(4f, 0.4f));
 
             MenuLoopSetup.RemoveObject("[EstateStart]");

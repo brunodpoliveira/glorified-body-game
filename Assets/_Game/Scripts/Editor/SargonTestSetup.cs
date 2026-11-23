@@ -80,7 +80,7 @@ namespace GlorifiedBody.Editor
             wakeSwitch.range = 1.6f;
             EditorUtility.SetDirty(wakeSwitch);
             RoomKit.Sign(room, "Sign_Wake", "AI OFF. SWITCH WAKES THEM", new Vector3(-10.5f, 1.55f, -6.7f), Vector3.back, new Vector2(2.6f, 0.4f));
-            RoomKit.Sign(room, "Sign_Key", "MK EMPTY. KEY 5: MK_SARGON. HOLD ATTACK: A FULL CIRCLE", new Vector3(0f, 2.4f, hd - 0.05f), Vector3.back, new Vector2(6f, 0.4f));
+            RoomKit.Sign(room, "Sign_Key", "MK EMPTY. KEY 5: MK_SARGON. HOLD ATTACK: BOLTS", new Vector3(0f, 2.4f, hd - 0.05f), Vector3.back, new Vector2(6f, 0.4f));
 
             // The room unlocks mk_sargon and empties the bars, as the end of act 2 will leave her.
             MenuLoopSetup.RemoveObject("[SargonStart]");

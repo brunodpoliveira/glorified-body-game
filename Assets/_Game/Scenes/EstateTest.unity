@@ -2181,7 +2181,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'MK_ESTATE: KEY 6. HOLD ATTACK: A SHORT FULL CIRCLE'
+  m_Text: 'MK_ESTATE: KEY 6. PRESS ATTACK: AT ONCE'
 --- !u!222 &1678737721
 CanvasRenderer:
   m_ObjectHideFlags: 0

@@ -224,37 +224,7 @@ namespace GlorifiedBody.Player
             if (!CanShock(Victim, origin)) Victim = NearestVictim(origin);
             Health other = Victim;
             if (other == null) ShockAThing(origin); // no one in reach: a lamp or a thing on a table (Bruno, 2026-11-15)
-            if (other != null)
-            {
-                other.TakeDamage(ShockDamage);
-                HitEventBus.Raise(new HitInfo
-                {
-                    Attacker = gameObject,
-                    Victim = other.gameObject,
-                    HitTransform = other.transform,
-                    HitPoint = other.transform.position + Vector3.up,
-                    HitNormal = (other.transform.position - origin).normalized,
-                    DamageAmount = ShockDamage,
-                    DamageType = DamageType.ShortShock,
-                    WasFatal = other.IsDead
-                });
-                // Who it hits (Bruno: "as of now it is not clear who the shock is damaging"): the arc, the zap, the
-                // stun, the jolt.
-                Vector3 victimChest = other.transform.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
-                ShockArc.Show(origin + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight, victimChest);
-                Arcs++;
-                if (PlayOnce(ref zap, ref zapLoaded, ZapPath, victimChest, UnityEngine.Random.Range(0.9f, 1.1f), GlorifiedBody.Audio.SoundChannel.Sfx)) Zaps++;
-                if (!other.IsDead)
-                {
-                    other.GetComponentInParent<IStaggerable>()?.Stagger(StunSeconds);
-                    Animator body = other.GetComponentInChildren<Animator>();
-                    if (body != null && body.isHuman)
-                    {
-                        Tremble tremble = body.GetComponent<Tremble>() ?? body.gameObject.AddComponent<Tremble>();
-                        tremble.Jolt(StunSeconds);
-                    }
-                }
-            }
+            if (other != null) Strike(other, origin);
 
             // The migraine. Invulnerable frames (the second wind, the tutorial) block a shock, so a shock that lands in them
             // waits for the next one. The total stays about half her HP.
@@ -297,6 +267,84 @@ namespace GlorifiedBody.Player
             }
             if (other != null) Spark(other.transform.position + Vector3.up * 1.2f); // the spark on the victim shows who it hits
             RunTelemetry.Event("short_shock", $"{ShocksFired} hp={health.CurrentHealth:0} hit={(other != null ? other.name : "none")}");
+        }
+
+        /// <summary>A shock on one victim: the damage, the hit, and what shows who it hits (the arc, the zap, the stun, the
+        /// jolt). The short and the bolt of mk_sargon both use it.</summary>
+        private void Strike(Health other, Vector3 origin)
+        {
+            other.TakeDamage(ShockDamage);
+            HitEventBus.Raise(new HitInfo
+            {
+                Attacker = gameObject,
+                Victim = other.gameObject,
+                HitTransform = other.transform,
+                HitPoint = other.transform.position + Vector3.up,
+                HitNormal = (other.transform.position - origin).normalized,
+                DamageAmount = ShockDamage,
+                DamageType = DamageType.ShortShock,
+                WasFatal = other.IsDead
+            });
+            // Who it hits (Bruno: "as of now it is not clear who the shock is damaging"): the arc, the zap, the
+            // stun, the jolt.
+            Vector3 victimChest = other.transform.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+            ShockArc.Show(origin + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight, victimChest);
+            Arcs++;
+            if (PlayOnce(ref zap, ref zapLoaded, ZapPath, victimChest, UnityEngine.Random.Range(0.9f, 1.1f), GlorifiedBody.Audio.SoundChannel.Sfx)) Zaps++;
+            if (!other.IsDead)
+            {
+                other.GetComponentInParent<IStaggerable>()?.Stagger(StunSeconds);
+                Animator body = other.GetComponentInChildren<Animator>();
+                if (body != null && body.isHuman)
+                {
+                    Tremble tremble = body.GetComponent<Tremble>() ?? body.gameObject.AddComponent<Tremble>();
+                    tremble.Jolt(StunSeconds);
+                }
+            }
+        }
+
+        // ── mk_sargon: the controlled bolt ───────────────────────────
+
+        /// <summary>The gap between two shocks of the short, and between two bolts of mk_sargon.</summary>
+        public float ShockInterval => shockInterval;
+        /// <summary>The HP one shock takes from her: a 25th of half her maximum (3 of 150).</summary>
+        public float SelfPerShock => health != null ? health.MaxHealth * selfHpFraction / Shocks : 0f;
+        /// <summary>The bolts of mk_sargon so far (the tests).</summary>
+        public int Bolts { get; private set; }
+        /// <summary>The enemy the last bolt hit, or null (a lamp, a thing, or nothing in reach).</summary>
+        public Health LastBoltVictim { get; private set; }
+
+        /// <summary>
+        /// One bolt of mk_sargon (Bruno, 2026-11-23: "an instant but controlled lighting bolt that continues in the same rythmic
+        /// pace as the normal uncontrolled short as the player holds the attack button"). One shock of the short, under her
+        /// control: no freeze, no pain, no scream, no slow walk, no surge, and it does not make the short active. It goes to the
+        /// locked target when the shock can reach it, else to the nearest enemy in reach, else to a lamp or a thing, as the short
+        /// does. It does the damage of one shock of the short and takes the HP of one shock from her, never under 1 HP (round
+        /// 339). A boss is never hit. PsychicPowers fires it each ShockInterval while the attack key is held.
+        /// </summary>
+        public Health Bolt(LockOnTargetable aim)
+        {
+            if (health == null || health.IsDead) return null;
+            Bolts++;
+            Vector3 origin = transform.position;
+            Health aimed = aim != null && aim.IsAlive ? aim.GetComponent<Health>() ?? aim.GetComponentInParent<Health>() ?? aim.GetComponentInChildren<Health>() : null;
+            Health other = CanShock(aimed, origin) ? aimed : NearestVictim(origin);
+            if (other == null) ShockAThing(origin);
+            else Strike(other, origin);
+            LastBoltVictim = other;
+
+            float self = Mathf.Min(SelfPerShock, Mathf.Max(0f, health.CurrentHealth - 1f));
+            if (self > 0f) health.TakeDamage(self); // invulnerable frames block it, as they block any hit
+
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 offset = UnityEngine.Random.insideUnitSphere * 0.5f;
+                offset.y = Mathf.Clamp(offset.y + GlorifiedBody.Characters.Body.ChestHeight, 0.3f, 1.9f);
+                Spark(origin + offset);
+            }
+            if (other != null) Spark(other.transform.position + Vector3.up * 1.2f);
+            RunTelemetry.Event("sargon_bolt", $"{Bolts} hp={health.CurrentHealth:0} hit={(other != null ? other.name : "none")}");
+            return other;
         }
 
         /// <summary>The shocks that went to a lamp or a table's thing (no enemy in reach).</summary>

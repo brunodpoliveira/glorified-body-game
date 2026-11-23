@@ -17,9 +17,10 @@ using GlorifiedBody.UI;
 namespace GlorifiedBody.Tests.PlayMode
 {
     /// <summary>
-    /// mk_sargon, the controlled short (CANON, rounds 320, 322 and 324), in the SARGON TEST room (SargonTestSetup.BuildSargonTest):
-    /// it starts with every MK bar empty and costs HP, not MK; its numbers are the short's; with it the SHORT bar is gone and no
-    /// short starts by itself; without the flag the short is as before; it does nothing to a boss.
+    /// mk_sargon, the controlled short (CANON, rounds 320, 322 and 324; Bruno, 2026-11-23: the bolts), in the SARGON TEST room
+    /// (SargonTestSetup.BuildSargonTest): the press fires a bolt at once and the held key keeps the pace of the short; each bolt is
+    /// one shock of the short, at the lock; no freeze; it costs HP, not MK; with it the SHORT bar is gone and no short starts by
+    /// itself; without the flag the short is as before; it does nothing to a boss.
     /// Batch: tools/unity.sh test playmode SargonTests
     /// </summary>
     public class SargonTests
@@ -118,66 +119,97 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Sargon_StartsWithEveryBarEmpty_ByAFullCircle_CostsHp_NotMk_AndHasTheShortsNumbers()
+        public IEnumerator Sargon_ThePressFiresABoltAtOnce_TheHeldKeyKeepsThePaceOfTheShort_AndTheReleaseStopsIt()
         {
-            stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard")); // 150 HP: half of it is not her death
+            // Bruno, 2026-11-23: "an instant but controlled lighting bolt that continues in the same rythmic pace as the normal
+            // uncontrolled short as the player holds the attack button".
+            stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard")); // 150 HP
             yield return null;
             stats.EmptyMk();
-            float hpMax = herHealth.MaxHealth;
-            Assert.AreEqual(hpMax, herHealth.CurrentHealth, 0.01f);
+            herHealth.SetInvulnerable(false);
+            float hp0 = herHealth.CurrentHealth;
             Health soldier = Figure("Soldier_A");
             float soldierHp = soldier.CurrentHealth;
+            int pains = shortController.StartPains, screams = shortController.Screams;
 
-            // The charge pose shows while the circle fills (round 320); a full circle starts it.
+            var times = new System.Collections.Generic.List<float>();
+            int seen = shortController.Bolts, start = seen;
             pad.SetHeld(InputManager.GameAction.Charge, true);
-            yield return new WaitForSeconds(powers.Selected.fullChargeTime * 0.5f);
-            Assert.Greater(powers.Charge, 0.2f, "the circle fills with every bar empty");
-            Assert.AreEqual(1f, lucy.GetComponent<PowerArm>().Weight, 0.05f, "the charge pose while it fills");
-            Assert.IsFalse(shortController.IsActive, "not before the full circle");
             float t0 = Time.time;
-            while (!shortController.IsActive && Time.time - t0 < powers.Selected.fullChargeTime + 1f) yield return null;
-            pad.ReleaseAll();
-            Assert.IsTrue(shortController.IsActive, "the full circle starts the short");
+            int frames = 0;
+            while (shortController.Bolts == seen && frames < 3) { frames++; yield return null; }
+            Assert.Greater(shortController.Bolts, seen, $"the press fires a bolt at once (within {frames} frames)");
             Assert.AreEqual("sargon", powers.LastResult);
-            Debug.Log($"[SargonTests] the full circle after {Time.time - t0 + powers.Selected.fullChargeTime * 0.5f:0.00} s (fullChargeTime {powers.Selected.fullChargeTime})");
+            Assert.AreEqual(0f, powers.Charge, 0.001f, "no circle");
+            Assert.IsFalse(shortController.IsActive, "the short does not run");
+            Assert.AreEqual(pains, shortController.StartPains, "no freeze, no pain");
+            Assert.AreEqual(screams, shortController.Screams, "no scream");
+            Assert.AreEqual(1f, Time.timeScale, 0.001f, "the world runs");
+            Assert.IsTrue(powers.SargonFiring);
+            times.Add(Time.time);
+            seen = shortController.Bolts;
+            while (Time.time - t0 < 2.1f)
+            {
+                yield return null;
+                if (shortController.Bolts != seen) { seen = shortController.Bolts; times.Add(Time.time); }
+            }
+            Assert.AreEqual(1f, lucy.GetComponent<PowerArm>().Weight, 0.05f, "the charge pose while the bolts go");
+            Assert.IsTrue(tank.MovementLocked, "she stands while she fires");
+            pad.ReleaseAll();
+            yield return null;
+            yield return null;
+            int atRelease = shortController.Bolts;
+            Assert.IsFalse(powers.SargonFiring, "the release stops it");
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(atRelease, shortController.Bolts, "no bolt after the release");
 
-            yield return new WaitForSeconds(shortController.Duration + 0.6f);
-            Assert.IsFalse(shortController.IsActive, "it ends by itself");
-            float lost = hpMax - herHealth.CurrentHealth;
-            Debug.Log($"[SargonTests] mk_sargon: HP {hpMax:0} -> {herHealth.CurrentHealth:0} (lost {lost:0}, {lost / hpMax:P0}); shocks {shortController.ShocksFired} of {shortController.ShockDamage:0.0}; Soldier_A {soldierHp:0} -> {soldier.CurrentHealth:0}; bars {string.Join(",", Bars(stats).Select(b => b.ToString("0")))}; SHORT {stats.Short:0}");
-            Assert.IsTrue(Bars(stats).All(b => b <= 0.001f), "no MK spent: the bars stay empty");
+            float gap = shortController.ShockInterval;
+            var gaps = times.Zip(times.Skip(1), (a, b) => b - a).ToArray();
+            float lost = hp0 - herHealth.CurrentHealth;
+            Debug.Log($"[SargonTests] the held key: {times.Count} bolts in 2.1 s, gaps {string.Join(" ", gaps.Select(g => g.ToString("0.000")))} (the short: {gap:0.00}); HP {hp0:0} -> {herHealth.CurrentHealth:0}; Soldier_A {soldierHp:0} -> {soldier.CurrentHealth:0}");
+            Assert.AreEqual(Mathf.FloorToInt(2.1f / gap) + 1, times.Count, 1, "a bolt at the press, then one each 0.4 s");
+            foreach (float g in gaps) Assert.AreEqual(gap, g, 0.05f, "the pace of the short's shocks");
+            Assert.AreEqual((atRelease - start) * shortController.SelfPerShock, lost, 0.5f, "the HP of one shock of the short for each bolt");
+            Assert.AreEqual(480f / 25f, shortController.ShockDamage, 0.01f, "19.2 a bolt, the short's shock");
+            Assert.Less(soldier.CurrentHealth, soldierHp, "the bolts hurt the figure in reach");
+            Assert.IsTrue(Bars(stats).All(b => b <= 0.001f), "no MK spent");
             Assert.AreEqual(0f, stats.Short, 0.001f, "the SHORT bar stays at 0");
-            // The numbers of the short as built (ShortController, round 320: "the same stats as the short as is right now").
-            Assert.AreEqual(10f, shortController.Duration, 0.01f, "10 s");
-            Assert.AreEqual(480f / 25f, shortController.ShockDamage, 0.01f, "19.2 a shock, 480 in all");
-            Assert.AreEqual(hpMax * 0.5f, lost, hpMax * 0.12f, "about half her HP");
-            Assert.Less(soldier.CurrentHealth, soldierHp, "the shocks hurt the figures in reach");
         }
 
         [UnityTest]
-        public IEnumerator Sargon_APartCircle_Fizzles_AtNoCost_AndTheDefendPressCancels()
+        public IEnumerator Sargon_TheBoltGoesToTheLock_NotToTheNearest()
         {
+            Health soldier = Figure("Soldier_A"), guard = Figure("Guard_B");
+            float dS = Vector3.Distance(lucy.transform.position, soldier.transform.position), dG = Vector3.Distance(lucy.transform.position, guard.transform.position);
+            Assert.Less(dS, dG, "Soldier_A is the nearer one");
+            var lockOn = lucy.GetComponent<LockOnController>();
+            lockOn.SetTarget(guard.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() ?? guard.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>());
+            yield return null;
+            float soldierHp = soldier.CurrentHealth, guardHp = guard.CurrentHealth;
+            Assert.IsTrue(powers.StartSargon(), "a bolt");
+            yield return null;
+            Debug.Log($"[SargonTests] the lock: Soldier_A {dS:0.0} m, Guard_B {dG:0.0} m (locked); the bolt hit {(shortController.LastBoltVictim != null ? shortController.LastBoltVictim.name : "none")}");
+            Assert.AreEqual(guard, shortController.LastBoltVictim, "the locked one");
+            Assert.Less(guard.CurrentHealth, guardHp);
+            Assert.AreEqual(soldierHp, soldier.CurrentHealth, 0.01f, "not the nearest");
+        }
+
+        [UnityTest]
+        public IEnumerator Sargon_HasNoCircle_ADefendPressDuringItStartsNothing()
+        {
+            herHealth.SetInvulnerable(false);
             float hp0 = herHealth.CurrentHealth;
             pad.SetHeld(InputManager.GameAction.Charge, true);
-            yield return WaitUntil(() => powers.Charge >= 0.4f, 3f);
-            Debug.Log($"[SargonTests] the part circle: {powers.Charge:0.00}");
-            Assert.Greater(powers.Charge, 0.39f, "the circle fills");
-            pad.SetHeld(InputManager.GameAction.Charge, false);
-            yield return WaitUntil(() => powers.Charge <= 0f, 1f);
-            yield return null;
-            Assert.IsFalse(shortController.IsActive, "a part circle starts nothing");
-            Assert.AreEqual("fizzle", powers.LastResult);
-            Assert.AreEqual(hp0, herHealth.CurrentHealth, 0.01f, "no HP");
-            yield return new WaitForSeconds(0.2f);
-            pad.SetHeld(InputManager.GameAction.Charge, true);
-            yield return WaitUntil(() => powers.Charge >= 0.4f, 3f);
-            Assert.Greater(powers.Charge, 0.39f, "the circle fills again");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(0f, powers.Charge, 0.001f, "the held key fills no circle");
+            Assert.AreNotEqual("fizzle", powers.LastResult);
             pad.Tap(InputManager.GameAction.Defend);
             yield return null;
             yield return null;
-            Assert.AreEqual("cancel", powers.LastResult, "the defend press cancels it");
-            Assert.AreEqual(0f, powers.Charge, 0.001f);
-            Assert.IsFalse(shortController.IsActive);
+            Assert.IsFalse(shortController.IsActive, "no short");
+            pad.ReleaseAll();
+            yield return null;
+            Assert.Less(herHealth.CurrentHealth, hp0, "the bolts cost HP");
         }
 
         [UnityTest]
@@ -242,13 +274,17 @@ namespace GlorifiedBody.Tests.PlayMode
             Health boss = Figure("Boss_D");
             tank.Teleport(SargonBossSide(), 90f);
             yield return new WaitForSeconds(0.3f);
+            var lockOn = lucy.GetComponent<LockOnController>();
+            lockOn.SetTarget(boss.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() ?? boss.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>());
             float bossHp = boss.CurrentHealth;
-            Assert.Less(Vector3.Distance(lucy.transform.position, boss.transform.position), 6f, "the boss stand-in is in the short's reach");
-            Assert.IsTrue(powers.StartSargon(), "mk_sargon starts");
-            yield return new WaitForSeconds(ShortController.StartFreeze + 4f);
-            Debug.Log($"[SargonTests] the boss stand-in: HP {bossHp:0} -> {boss.CurrentHealth:0}; shocks {shortController.ShocksFired}, victim {(shortController.Victim != null ? shortController.Victim.name : "none")}");
-            Assert.Greater(shortController.ShocksFired, 0, "the shocks fly");
-            Assert.IsNull(shortController.Victim, "the boss is never a victim");
+            Assert.Less(Vector3.Distance(lucy.transform.position, boss.transform.position), 6f, "the boss stand-in is in reach");
+            int bolts = shortController.Bolts;
+            pad.SetHeld(InputManager.GameAction.Charge, true);
+            yield return new WaitForSeconds(1.5f);
+            pad.ReleaseAll();
+            Debug.Log($"[SargonTests] the boss stand-in: HP {bossHp:0} -> {boss.CurrentHealth:0}; bolts {shortController.Bolts - bolts}, victim {(shortController.LastBoltVictim != null ? shortController.LastBoltVictim.name : "none")}");
+            Assert.Greater(shortController.Bolts, bolts, "the bolts fly");
+            Assert.AreNotEqual(boss, shortController.LastBoltVictim, "the boss is never a victim, locked or not");
             Assert.AreEqual(bossHp, boss.CurrentHealth, 0.01f, "no damage to the boss");
         }
 
@@ -263,70 +299,60 @@ namespace GlorifiedBody.Tests.PlayMode
         [UnityTest]
         public IEnumerator Sargon_AtOrUnderTheLine_IsRefused_AndCostsNothing()
         {
-            // CANON, round 339: "Refuse at low HP". The line: the drain of one whole short.
+            // CANON, round 339: "Refuse at low HP". CANON, round 390: the line is one bolt's HP plus her last 1 HP.
             stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
             yield return null;
-            float line = shortController.FullSelfDrain;
-            Debug.Log($"[SargonTests] the line: {line:0.0} HP of {herHealth.MaxHealth:0} ({shortController.ShocksInAShort} shocks)");
-            Assert.AreEqual(herHealth.MaxHealth * 0.5f * 26f / 25f, line, 0.5f, "26 shocks of a 25th of half her HP");
-            foreach (float hp in new[] { line, line - 20f })
+            float line = shortController.SelfPerShock + 1f;
+            Debug.Log($"[SargonTests] the line: {line:0.0} HP of {herHealth.MaxHealth:0}");
+            Assert.AreEqual(herHealth.MaxHealth * 0.5f / 25f + 1f, line, 0.01f, "a 25th of half her HP, plus 1");
+            foreach (float hp in new[] { line, 2f })
             {
                 SetHp(hp);
                 yield return null;
                 float hp0 = herHealth.CurrentHealth;
-                int pains = shortController.StartPains;
-                // The key held: the circle does not start.
+                int bolts = shortController.Bolts;
                 pad.SetHeld(InputManager.GameAction.Charge, true);
-                yield return new WaitForSeconds(powers.Selected.fullChargeTime + 0.3f);
-                Assert.AreEqual("hp_too_low", powers.LastResult, $"at {hp0:0} HP: refused");
+                yield return new WaitForSeconds(0.6f);
+                Assert.AreEqual("hp_too_low", powers.LastResult, $"at {hp0:0.0} HP: refused");
+                Assert.AreEqual(bolts, shortController.Bolts, "no bolt");
                 Assert.AreEqual(0f, powers.Charge, 0.001f, "no circle");
-                yield return null;
                 Assert.AreEqual("HP TOO LOW", PlayerHud.Notice(powers.LastResult, 0f), "the HUD says so");
                 pad.ReleaseAll();
                 yield return null;
                 yield return null;
-                // The release path too (a circle that filled while she lost HP).
-                Assert.IsFalse(powers.StartSargon(), "a full circle at low HP starts nothing");
+                Assert.IsFalse(powers.StartSargon(), "a press at low HP fires nothing");
                 Assert.AreEqual("hp_too_low", powers.LastResult);
                 Assert.IsFalse(shortController.IsActive, "no short");
-                Assert.AreEqual(pains, shortController.StartPains, "no freeze, no pain");
-                Assert.AreEqual(1f, Time.timeScale, 0.001f, "the world runs");
                 Assert.AreEqual(hp0, herHealth.CurrentHealth, 0.01f, "no HP");
-                Debug.Log($"[SargonTests] at {hp0:0.0} HP: refused, HP {herHealth.CurrentHealth:0.0}");
                 yield return new WaitForSeconds(0.2f);
             }
         }
 
         [UnityTest]
-        public IEnumerator Sargon_JustOverTheLine_Starts_AndSheEndsAlive()
+        public IEnumerator Sargon_TheHeldKey_StopsAtTheLine_AndSheLives()
         {
             stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
             yield return null;
-            float line = shortController.FullSelfDrain;
-            SetHp(line + 1f);
+            float line = shortController.SelfPerShock + 1f;
+            SetHp(20f);
             yield return null;
-            float hp0 = herHealth.CurrentHealth;
-            Assert.IsTrue(powers.StartSargon(), $"at {hp0:0.0} HP (line {line:0.0}) it starts");
-            yield return new WaitForSeconds(shortController.Duration + 0.8f);
-            Debug.Log($"[SargonTests] just over the line: HP {hp0:0.0} -> {herHealth.CurrentHealth:0.0}, shocks {shortController.ShocksFired}, dead {herHealth.IsDead}");
-            Assert.IsFalse(shortController.IsActive, "it ends");
+            pad.SetHeld(InputManager.GameAction.Charge, true);
+            yield return new WaitForSeconds(4f); // more bolts than 20 HP can pay for
+            Debug.Log($"[SargonTests] the held key from 20 HP: {herHealth.CurrentHealth:0.0} HP left (line {line:0.0}), result {powers.LastResult}, firing {powers.SargonFiring}");
+            Assert.AreEqual("hp_too_low", powers.LastResult, "the bolts stop at the line");
+            Assert.IsFalse(powers.SargonFiring);
             Assert.IsFalse(herHealth.IsDead, "she lives");
-            Assert.GreaterOrEqual(herHealth.CurrentHealth, 0.99f, "at 1 HP or more");
+            Assert.LessOrEqual(herHealth.CurrentHealth, line + 0.01f);
+            Assert.Greater(herHealth.CurrentHealth, 1f - 0.01f, "at 1 HP or more");
             Assert.IsTrue(herHealth.IsSecondWindAvailable || !herHealth.IsSecondWindEnabled, "the second wind is not spent on it");
-        }
-
-        [UnityTest]
-        public IEnumerator Sargon_AHitDuringIt_TheDrainStillStopsAt1Hp()
-        {
-            stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
+            pad.ReleaseAll();
             yield return null;
-            Assert.IsTrue(powers.StartSargon());
-            yield return new WaitForSecondsRealtime(ShortController.StartFreeze + 0.5f);
-            SetHp(12f); // an enemy's hits take most of her HP during the short
-            yield return new WaitForSeconds(shortController.Duration);
-            Debug.Log($"[SargonTests] a hit during it: HP 12 -> {herHealth.CurrentHealth:0.0}, dead {herHealth.IsDead}");
-            Assert.IsFalse(herHealth.IsDead, "the drain does not kill her");
-            Assert.AreEqual(1f, herHealth.CurrentHealth, 0.01f, "it stops at 1 HP");
+
+            // Just over the line: one bolt, and it leaves her alive.
+            SetHp(line + 0.5f);
+            yield return null;
+            Assert.IsTrue(powers.StartSargon(), "just over the line it fires");
+            Assert.GreaterOrEqual(herHealth.CurrentHealth, 0.99f, "never under 1 HP");
         }
 
         private static Vector3 SargonBossSide() => new Vector3(6f, 0f, -2.5f); // SargonTestSetup.BossSide (an editor class)

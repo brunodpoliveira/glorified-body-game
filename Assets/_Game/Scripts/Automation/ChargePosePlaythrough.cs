@@ -155,8 +155,8 @@ namespace GlorifiedBody.Automation
             Finish();
         }
 
-        // SARGON TEST: the HUD with mk_sargon selected and every bar empty, the circle filling (the charge pose), the start's
-        // pain, and the shocks in the middle of the short. Through the room's fixed camera, with the HUD, and close.
+        // SARGON TEST: the HUD with mk_sargon selected and every bar empty, the refusal at low HP, and the bolts of the held key
+        // (the charge pose, no freeze). Through the room's fixed camera, with the HUD, and close.
         private IEnumerator RunSargon()
         {
             yield return BotClock.Wait(1f);
@@ -186,43 +186,43 @@ namespace GlorifiedBody.Automation
 
             // Round 339: at low HP the press is refused ("HP TOO LOW"), and it costs nothing. Then her HP back for the rest.
             health.SetInvulnerable(false);
-            health.TakeDamage(health.CurrentHealth - 40f);
+            health.TakeDamage(health.CurrentHealth - 3f); // under the line: one bolt's HP plus 1
             float low = health.CurrentHealth;
             yield return BotClock.Wait(0.3f);
             pad.SetHeld(InputManager.GameAction.Charge, true);
             yield return BotClock.Wait(0.4f);
             yield return Shot("sargon_refused_hp_too_low");
             Record("sargon_refused_at_low_hp", powers.LastResult == "hp_too_low" && !shortController.IsActive && Mathf.Abs(health.CurrentHealth - low) < 0.01f && powers.Charge <= 0f,
-                $"hp={health.CurrentHealth:0} line={shortController.FullSelfDrain:0.0} result={powers.LastResult} charge={powers.Charge:0.00}");
+                $"hp={health.CurrentHealth:0} line={shortController.SelfPerShock + 1f:0.0} result={powers.LastResult} charge={powers.Charge:0.00}");
             pad.SetHeld(InputManager.GameAction.Charge, false);
             health.Heal(health.MaxHealth);
             yield return BotClock.Wait(0.6f);
 
+            // The bolts (Bruno, 2026-11-23): the press fires at once, the held key keeps the pace of the short, the pose shows.
+            float hp0 = health.CurrentHealth;
+            int bolts0 = shortController.Bolts;
             pad.SetHeld(InputManager.GameAction.Charge, true);
             t0 = BotClock.Now;
-            while (powers.Charge < 0.6f && BotClock.Now - t0 < 3f) yield return null;
-            yield return Shot("sargon_charging");
-            Vector3 chest = lucy.transform.position + Vector3.up * 1.3f;
-            Vector3 f = lucy.transform.forward, r = lucy.transform.right;
-            yield return Shot("sargon_charging_close", chest + f * 2.4f - r * 0.6f + Vector3.up * 0.1f, chest + Vector3.up * 0.05f);
-            Record("sargon_charge_pose", arm.Weight > 0.9f && arm.TempleGap < 0.02f, $"charge={powers.Charge:0.00} weight={arm.Weight:0.00} temple_gap_cm={arm.TempleGap * 100f:0.0}");
-            t0 = BotClock.Now;
-            while (!shortController.IsActive && BotClock.Now - t0 < 3f) yield return null;
-            pad.SetHeld(InputManager.GameAction.Charge, false);
-            float hp0 = health.CurrentHealth;
-            yield return new WaitForSecondsRealtime(1.2f);
-            yield return Shot("sargon_start_pain");
-            Record("sargon_started", shortController.IsActive && powers.LastResult == "sargon", $"result={powers.LastResult}");
-            t0 = BotClock.Now;
-            while (shortController.ShocksFired < 6 && BotClock.Now - t0 < 8f) yield return null;
+            while (shortController.Bolts == bolts0 && BotClock.Now - t0 < 1f) yield return null;
+            Record("sargon_bolt_at_once", shortController.Bolts > bolts0 && BotClock.Now - t0 < 0.1f && !shortController.IsActive && powers.Charge <= 0f,
+                $"after {BotClock.Now - t0:0.000} s, short_active={shortController.IsActive} charge={powers.Charge:0.00}");
             for (int i = 0; i < 3; i++)
             {
-                int shocks = shortController.ShocksFired;
-                while (shortController.ShocksFired == shocks && BotClock.Now - t0 < 10f) yield return null; // the frame of a shock: its arc shows
-                yield return Shot($"sargon_mid_short_{i + 1}");
+                int bolts = shortController.Bolts;
+                while (shortController.Bolts == bolts && BotClock.Now - t0 < 4f) yield return null; // the frame of a bolt: its arc shows
+                yield return Shot($"sargon_bolt_{i + 1}");
             }
+            Vector3 chest = lucy.transform.position + Vector3.up * 1.3f;
+            Vector3 f = lucy.transform.forward, r = lucy.transform.right;
+            yield return Shot("sargon_bolt_close", chest + f * 2.4f - r * 0.6f + Vector3.up * 0.1f, chest + Vector3.up * 0.05f);
+            Record("sargon_charge_pose", arm.Weight > 0.9f && arm.TempleGap < 0.02f, $"firing={powers.SargonFiring} weight={arm.Weight:0.00} temple_gap_cm={arm.TempleGap * 100f:0.0}");
+            pad.SetHeld(InputManager.GameAction.Charge, false);
+            float held = BotClock.Now - t0;
+            int fired = shortController.Bolts - bolts0;
+            yield return BotClock.Wait(0.8f);
+            Record("sargon_release_stops", shortController.Bolts - bolts0 == fired && !powers.SargonFiring, $"bolts={fired} in {held:0.00} s, after the release {shortController.Bolts - bolts0}");
             Record("sargon_costs_hp_not_mk", health.CurrentHealth < hp0 && stats.Short <= 0.001f && bars.All(b => b <= 0.001f),
-                $"hp {hp0:0}->{health.CurrentHealth:0} shocks={shortController.ShocksFired} short_bar={stats.Short:0} victim={(shortController.Victim != null ? shortController.Victim.name : "none")}");
+                $"hp {hp0:0}->{health.CurrentHealth:0} bolts={fired} short_bar={stats.Short:0} victim={(shortController.LastBoltVictim != null ? shortController.LastBoltVictim.name : "none")}");
             Finish();
         }
 
@@ -289,8 +289,8 @@ namespace GlorifiedBody.Automation
             Finish();
         }
 
-        // ESTATE TEST: the HUD with mk_estate selected, the short circle (the charge pose), the frame of the drain (the red
-        // streaks), and the grey bodies after it.
+        // ESTATE TEST: the HUD with mk_estate selected, the drain at the press (the red streaks, no circle), and the grey
+        // bodies after it.
         private IEnumerator RunEstate()
         {
             yield return BotClock.Wait(1f);
@@ -319,11 +319,8 @@ namespace GlorifiedBody.Automation
             float mk0 = stats.Mk(PowerKind.Blast);
             pad.SetHeld(InputManager.GameAction.Charge, true);
             t0 = BotClock.Now;
-            while (powers.Charge < 0.5f && powers.LastResult != "estate" && BotClock.Now - t0 < 3f) yield return null;
-            Vector3 chest = lucy.transform.position + Vector3.up * 1.3f;
-            Vector3 f = lucy.transform.forward, r = lucy.transform.right;
-            yield return Shot("estate_charging_close", chest + f * 2.4f - r * 0.6f + Vector3.up * 0.1f, chest + Vector3.up * 0.05f);
-            while (powers.LastResult != "estate" && BotClock.Now - t0 < 3f) yield return null;
+            while (powers.LastResult != "estate" && BotClock.Now - t0 < 3f) yield return null; // the press drains at once (2026-11-23)
+            Record("estate_at_once", powers.LastResult == "estate" && BotClock.Now - t0 < 0.1f && powers.Charge <= 0f, $"after {BotClock.Now - t0:0.000} s");
             pad.SetHeld(InputManager.GameAction.Charge, false);
             yield return Shot("estate_drain");
             Vector3 mid = lucy.transform.position + new Vector3(-2f, 0f, 3f);
