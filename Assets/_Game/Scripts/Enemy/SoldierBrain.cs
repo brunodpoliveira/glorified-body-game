@@ -130,7 +130,11 @@ namespace GlorifiedBody.Enemy
         private const int CoverTries = 12;           // the nearest spots that get the costly line checks
         private static readonly Vector2 DuckSeconds = new Vector2(1.5f, 3f); // PROPOSED
         private const float CoverArriveRadius = 0.4f; // m: he stands behind the thing, not beside it
-        private const float CoverStallRadius = 1.2f;  // m: the vendor AI can stop this short: a stop this near counts as there
+        private const float CoverStallRadius = 1.2f;  // m: the vendor AI can stop this short: from this near he slides the rest of the way
+        private const float CoverHideRadius = 0.1f;   // m: he hides only this near his spot (round 386 fix)
+        private const float CoverSlideSpeed = 1.5f;   // m/s: the slide of the last of the way to the spot, and back to it after a push
+        /// <summary>He hides on his cover spot now (crouched behind low cover, or behind his corner).</summary>
+        private bool hiding;
         /// <summary>Frames in which the body moved while the gun held a slot. The rule wants zero.</summary>
         public int MovedWhileShootingFrames { get; private set; }
         public int Moves { get; private set; }
@@ -945,14 +949,26 @@ namespace GlorifiedBody.Enemy
                     }
                     else
                     {
+                        // He hides ON his spot (round 386 fix, Bruno: "Yes, fix SoldierBrain"): the vendor AI stops short of it (up to 1.2 m,
+                        // CoverStallRadius), and he hid there, off the line his cover covers, so her power passed beside the cover. Now he
+                        // slides the last of the way to the spot (and back to it, when a push moves him), and hides only on it.
                         float off = Flat(transform.position, HeldCover.Position);
-                        if (off <= CoverArriveRadius || (!body.IsMoving && off <= CoverStallRadius))
+                        bool there = off <= CoverHideRadius;
+                        if (!there && (off <= CoverArriveRadius || (!body.IsMoving && off <= CoverStallRadius) || hiding))
+                        {
+                            if (!hiding) body.Stop();
+                            Vector3 to = new Vector3(HeldCover.Position.x, transform.position.y, HeldCover.Position.z);
+                            transform.position = Vector3.MoveTowards(transform.position, to, CoverSlideSpeed * dt);
+                            there = Flat(transform.position, HeldCover.Position) <= CoverHideRadius;
+                        }
+                        if (there && !hiding)
                         {
                             // There: only now he hides.
                             body.Stop();
                             if (HeldCover.Low) body.Crouch(true);
-                            if (TryGetComponent(out LockOnTargetable hidden)) hidden.InCover = true;
+                            hiding = true;
                         }
+                        if (TryGetComponent(out LockOnTargetable hidden)) hidden.InCover = hiding && Flat(transform.position, HeldCover.Position) <= CoverHideRadius * 2f;
                     }
                     break;
             }
@@ -1485,6 +1501,7 @@ namespace GlorifiedBody.Enemy
             Current = Phase.Duck;
             Ducks++;
             ducked = true;
+            hiding = false;
             timer = Random.Range(DuckSeconds.x, DuckSeconds.y);
             // He goes to the spot first: a walk that ran out of time left him short of it, and he crouched and hid in the open (2026-11-06).
             Spot = HeldCover.Position;
@@ -1494,6 +1511,7 @@ namespace GlorifiedBody.Enemy
 
         private void StandUp()
         {
+            hiding = false;
             ducked = false;
             if (TryGetComponent(out LockOnTargetable lockable)) lockable.InCover = false;
             body.Crouch(false);

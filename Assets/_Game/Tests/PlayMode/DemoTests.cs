@@ -1703,7 +1703,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return WaitUntil(() => lockable.InCover || ducking.Current != SoldierBrain.Phase.Duck, 4f);
             if (lockable.InCover) Assert.LessOrEqual(Vector3.Distance(Vector3.ProjectOnPlane(ducking.transform.position, Vector3.up), Vector3.ProjectOnPlane(spot.Position, Vector3.up)), 1.25f, "he hides at his spot, not in the open");
             yield return new WaitForSeconds(0.2f);
-            Debug.Log($"[DemoTests] {ducking.name} at {ducking.transform.position}, her at {lucy.transform.position}, phase {ducking.Current}, {(spot.Low ? "low" : "corner")} {(spot.Piece != null ? spot.Piece.name : "solid")}");
+            Debug.Log($"[DemoTests] {ducking.name} at {ducking.transform.position}, her at {lucy.transform.position}, phase {ducking.Current}, {(spot.Low ? "low" : "corner")} {(spot.Piece != null ? spot.Piece.name : "solid")}, " +
+                      $"his spot {spot.Position}, {Vector3.Distance(Vector3.ProjectOnPlane(ducking.transform.position, Vector3.up), Vector3.ProjectOnPlane(spot.Position, Vector3.up)):0.00} m off it, in cover {lockable.InCover}");
             Health health = ducking.GetComponent<Health>();
             float before = health.CurrentHealth;
             PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
