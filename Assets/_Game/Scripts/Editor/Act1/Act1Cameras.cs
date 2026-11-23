@@ -670,8 +670,26 @@ namespace GlorifiedBody.Editor.Act1
                             break;
                         }
                     }
+                    if (!ExitShows(world, room, exit, solid))
+                    {
+                        // d. A tie at the floor in front of the exit that no move broke (round 387, W8 to W7): a small zone round her stand
+                        //    point for the tied camera that shows the exit, over the others, so the object order no longer picks the camera.
+                        Vector3 stand = mouth - exit.outward * 0.7f;
+                        var small = new Bounds(new Vector3(stand.x, room.transform.position.y + 1.5f, stand.z), new Vector3(0.6f, 3f, 0.6f));
+                        List<Vector3> inSmall = points.Where(q => Mathf.Abs(q.y - room.transform.position.y) < 1.5f && small.Contains(new Vector3(q.x, small.center.y, q.z))).ToList();
+                        foreach (FixedCamera fc in TopCameras(world, stand).Where(c => c != null && !c.followPlayerYaw && CameraCoverage.SeesExit(c.transform.position, c.transform.rotation, c.fieldOfView, mouth, exit.outward, exit.width, solid)))
+                        {
+                            Transform t = fc.transform;
+                            if (!inSmall.All(q => CameraCoverage.Sees(t.position, t.rotation, fc.fieldOfView, q, CameraCoverage.GameRoomNear, solid))) { tries.Add($"{fc.name} does not frame the floor at the stand point"); continue; }
+                            if (PatchBox(world, room, $"Zone_{room.id}_exit_{exit.to}_tie", small, fc, solid, ref flips0, out string tz)) { done = (done != null ? done + "; then " : "") + $"the tie broken by {tz} for {fc.name}"; break; }
+                            tries.Add($"{fc.name}: a small zone at the stand point adds a flip or loses an exit");
+                        }
+                    }
                     lines.Add($"exit: {label}: " + (ExitShows(world, room, exit, solid) ? done : "NOT FIXED" + (done != null ? $" ({done})" : "") + ": " + string.Join(" | ", tries)));
                 }
+            // 3b. The ties at an exit floor that a face move of 0.1 m or less breaks (round 387).
+            lines.AddRange(NudgeExitTies(world).Select(l => "tie: " + l));
+
             // 4. The floor points still out of the frame of their camera (the coverage rule, CameraCoverage.Check): a camera of the room
             //    whose zone is near takes the point; else a camera of the next room through the doorway; else its camera moves to frame it.
             foreach (var miss in Missed(solid).Where(m => m.owner == null || !m.owner.followPlayerYaw))
@@ -1159,6 +1177,78 @@ namespace GlorifiedBody.Editor.Act1
                 Physics.SyncTransforms();
             }
             return false;
+        }
+
+        /// <summary>
+        /// A tie of zones at the floor in front of an exit (round 387, W8 to W7: the stand point lay on the shared face of two zones of one
+        /// priority, and the object order picked the camera): the face of each tied zone whose camera does not show the exit moves off the
+        /// stand point, at most 0.1 m. It stays when the exit shows, no floor point loses its frame and no new flip comes. Returns the lines.
+        /// </summary>
+        public static List<string> NudgeExitTies(GameObject world)
+        {
+            var lines = new List<string>();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Physics.SyncTransforms();
+            int flips0 = FlipsNow(solid), missed0 = Missed(solid).Count;
+            foreach (Room room in world.GetComponentsInChildren<Room>(true).OrderBy(r => r.id, System.StringComparer.Ordinal))
+                foreach (Room.Exit exit in room.exits)
+                {
+                    if (exit.noShot || ExitShows(world, room, exit, solid)) continue;
+                    Vector3 mouth = room.transform.position + exit.mouth, stand = mouth - exit.outward * 0.7f, probe = stand + Vector3.up;
+                    List<CameraZone> top = LiveZones(world).Where(q => q.Contains(probe)).ToList();
+                    if (top.Count == 0) continue;
+                    int best = top.Max(q => q.priority);
+                    top = top.Where(q => q.priority == best).ToList();
+                    bool Shows(FixedCamera c) => CameraCoverage.SeesExit(c.transform.position, c.transform.rotation, c.fieldOfView, mouth, exit.outward, exit.width, solid);
+                    if (top.Count < 2 || !top.Any(q => Shows(q.fixedCamera))) continue;
+                    var moved = new List<(BoxCollider box, Vector3 centre, Vector3 size, Vector3 pos)>();
+                    bool ok = true;
+                    foreach (CameraZone z in top.Where(q => !Shows(q.fixedCamera)))
+                    {
+                        BoxCollider box = z.GetComponent<BoxCollider>();
+                        if (z.transform.rotation != Quaternion.identity || box == null) { ok = false; break; }
+                        Bounds b = box.bounds;
+                        // The face nearest the stand point, and how far it must move to leave the point out.
+                        float[] gaps = { probe.x - b.min.x, b.max.x - probe.x, probe.z - b.min.z, b.max.z - probe.z };
+                        int face = System.Array.IndexOf(gaps, gaps.Min());
+                        float shift = gaps[face] + 0.02f;
+                        if (shift > 0.1f) { ok = false; break; }
+                        moved.Add((box, box.center, box.size, z.transform.position));
+                        Vector3 min = b.min, max = b.max;
+                        if (face == 0) min.x += shift; else if (face == 1) max.x -= shift; else if (face == 2) min.z += shift; else max.z -= shift;
+                        z.transform.position = (min + max) * 0.5f;
+                        box.center = Vector3.zero;
+                        Vector3 ls = z.transform.lossyScale;
+                        box.size = new Vector3((max.x - min.x) / ls.x, (max.y - min.y) / ls.y, (max.z - min.z) / ls.z);
+                        EditorUtility.SetDirty(box);
+                        EditorUtility.SetDirty(z.transform);
+                    }
+                    Physics.SyncTransforms();
+                    if (ok) ok = ExitShows(world, room, exit, solid) && Missed(solid).Count <= missed0 && FlipsNow(solid) <= flips0;
+                    if (!ok)
+                    {
+                        foreach (var m in moved) { m.box.transform.position = m.pos; m.box.center = m.centre; m.box.size = m.size; }
+                        Physics.SyncTransforms();
+                        lines.Add($"{room.id} to {exit.to}: the tie stays (a face move of 0.1 m or less loses a frame, a floor point or adds a flip)");
+                        continue;
+                    }
+                    lines.Add($"{room.id} to {exit.to}: the tie broken, {string.Join(", ", moved.Select(m => m.box.name))} off the stand point");
+                }
+            return lines;
+        }
+
+        /// <summary>NudgeExitTies on the saved scenes (round 387: for scenes built before it). Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Cameras.BreakExitTies</summary>
+        public static void BreakExitTies()
+        {
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
+            {
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                GameObject world = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "[World]");
+                if (world == null) continue;
+                foreach (string line in NudgeExitTies(world)) Debug.Log($"[Act1Exits] {System.IO.Path.GetFileName(path)}: {line}");
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
         }
 
         private static int AddedIn(DemoRoom r) => r.Root.GetComponentsInChildren<FixedCamera>(true).Count(c => c.name.Contains("_add"));

@@ -17,6 +17,50 @@ namespace GlorifiedBody.Editor.Act1
     /// </summary>
     public static class Act1Lower
     {
+        /// <summary>The G2 planter troughs (round 383): terrazzo, and three low ferns on each, out of the solid (no collider).</summary>
+        private static int Troughs(DemoRoom r)
+        {
+            int n = 0;
+            Material stone = Act1Art.Surface("terrazzo", "G2");
+            string[] ferns = { "PF_Shared_fern_a", "PF_Shared_fern_b", "PF_Shared_fern_c" };
+            foreach (Transform t in r.Room.transform.Cast<Transform>().Where(x => x.name.StartsWith("Planter_Trough_")).ToList())
+            {
+                Renderer tr = t.GetComponent<Renderer>();
+                if (tr == null) continue;
+                tr.sharedMaterial = stone;
+                Bounds b = tr.bounds;
+                bool alongZ = b.size.z >= b.size.x;
+                float length = alongZ ? b.size.z : b.size.x, width = alongZ ? b.size.x : b.size.z;
+                for (int i = 0; i < 3; i++)
+                {
+                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Act1Art.PropsFolder}/fern/{ferns[i]}.prefab");
+                    if (asset == null) continue;
+                    var fern = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+                    fern.name = $"Look_{t.name}_Fern_{i}";
+                    fern.transform.SetParent(r.Props.transform, true);
+                    float f = (i + 0.5f) / 3f - 0.5f;
+                    Vector3 at = new Vector3(b.center.x, b.max.y, b.center.z) + (alongZ ? Vector3.forward : Vector3.right) * f * length;
+                    fern.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, i * 70f, 0f));
+                    Renderer[] rs = fern.GetComponentsInChildren<Renderer>(true);
+                    if (rs.Length > 0)
+                    {
+                        Bounds fb = rs[0].bounds;
+                        foreach (Renderer x in rs) fb.Encapsulate(x.bounds);
+                        float k = Mathf.Min(1f, width * 0.9f / Mathf.Max(0.01f, Mathf.Max(fb.size.x, fb.size.z)), 0.35f / Mathf.Max(0.01f, fb.size.y));
+                        fern.transform.localScale *= k;
+                        // Its foot on the trough's top.
+                        fb = rs[0].bounds;
+                        foreach (Renderer x in rs) fb.Encapsulate(x.bounds);
+                        fern.transform.position += Vector3.up * (b.max.y - fb.min.y);
+                    }
+                    foreach (Collider c in fern.GetComponentsInChildren<Collider>(true)) c.enabled = false; // the look only
+                    n++;
+                }
+            }
+            Act1Art.Changes.Add($"G2\tPlanter_Trough_*\tthe troughs in terrazzo with three low ferns each, no collider (round 387, PROPOSED)");
+            return n;
+        }
+
         public static void Build(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> specs)
         {
             int n = 0;
@@ -34,6 +78,9 @@ namespace GlorifiedBody.Editor.Act1
                 if (rooms.TryGetValue(id, out DemoRoom r))
                     foreach (Renderer x in r.Props.GetComponentsInChildren<Renderer>(true).Where(x => x.name.StartsWith("Sheeting")))
                     { x.sharedMaterial = sheet; n++; }
+            // Round 387 (PROPOSED, for Bruno's pick): the planter troughs of the concourse in terrazzo, low ferns on top (no collider: the solid
+            // height stays 1.1 m).
+            if (rooms.TryGetValue("G2", out DemoRoom g2t)) n += Troughs(g2t);
             // The columns: the fluted chrome of the concourse and the foyer ring, the round black columns of the Dining Hall.
             n += Recolour(rooms, "G2", "Column_", Act1Art.Surface("chrome"));
             n += Recolour(rooms, "G5", "Foyer_Column_", Act1Art.Surface("chrome"));

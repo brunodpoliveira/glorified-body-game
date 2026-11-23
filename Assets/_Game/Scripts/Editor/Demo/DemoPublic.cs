@@ -213,23 +213,25 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>Solid cells of 0.5 m where the test holds, one box for each run of cells in a row (the corners of a round room).</summary>
-        private static void SolidCells(DemoRoom r, string prefix, System.Func<Vector3, bool> solidAt, Material fill)
+        private static void SolidCells(DemoRoom r, string prefix, System.Func<Vector3, bool> solidAt, Material fill, System.Func<Vector3, float> heightAt = null)
         {
             float h = r.Spec.Height;
             const float cell = 0.5f;
             for (float z = r.Spec.Z0 + cell * 0.5f; z < r.Spec.Z1; z += cell)
             {
-                float runStart = float.NaN;
+                float runStart = float.NaN, runHeight = h;
+                void Emit(float end)
+                {
+                    float x0 = runStart - cell * 0.5f, x1 = end - cell * 0.5f;
+                    r.Box(r.Room, $"{prefix}_{z:0.0}_{x0:0.0}", new Vector3((x0 + x1) * 0.5f, runHeight * 0.5f, z), new Vector3(x1 - x0, runHeight, cell), fill);
+                    runStart = float.NaN;
+                }
                 for (float x = r.Spec.X0 + cell * 0.5f; x < r.Spec.X1 + cell; x += cell)
                 {
                     bool solid = x < r.Spec.X1 && solidAt(new Vector3(x, 0f, z));
-                    if (solid && float.IsNaN(runStart)) runStart = x;
-                    if (!solid && !float.IsNaN(runStart))
-                    {
-                        float x0 = runStart - cell * 0.5f, x1 = x - cell * 0.5f;
-                        r.Box(r.Room, $"{prefix}_{z:0.0}_{x0:0.0}", new Vector3((x0 + x1) * 0.5f, h * 0.5f, z), new Vector3(x1 - x0, h, cell), fill);
-                        runStart = float.NaN;
-                    }
+                    float height = solid && heightAt != null ? heightAt(new Vector3(x, 0f, z)) : h;
+                    if (!float.IsNaN(runStart) && (!solid || !Mathf.Approximately(height, runHeight))) Emit(x); // a cell of another height starts a new run
+                    if (solid && float.IsNaN(runStart)) { runStart = x; runHeight = height; }
                 }
             }
         }
@@ -264,7 +266,10 @@ namespace GlorifiedBody.Editor.Demo
             float h = r.Spec.Height;
             Material panel = DemoRoom.Grey(0.62f), fill = DemoRoom.Grey(0.2f), chrome = DemoRoom.Colour("chrome", new Color(0.78f, 0.8f, 0.84f));
             // The corners: solid cells of 0.5 m outside the ring, except the corridors of the spokes.
-            SolidCells(r, "Foyer_Fill", FoyerSolid, fill);
+            // Round 387 (Bruno: "change the shape of the foyer ring"): the solid corners within 2.5 m of the camera over the lift car door stop at
+            // the height of the car's walls, an opening over the door for that camera (the camera of the car framed it from a corner, the car
+            // small in its lower right).
+            SolidCells(r, "Foyer_Fill", FoyerSolid, fill, p => Vector3.Distance(new Vector3(p.x, 0f, p.z), CarCameraOpening) < 2.5f ? DemoRoom.DoorHeight + 0.3f : h);
             // The ring of frosted panels, open at the spokes.
             for (int i = 0; i < 48; i++)
             {
@@ -564,8 +569,14 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>A point of G5 outside the ring and away from every spoke corridor (the corners are solid).</summary>
+        /// <summary>The place of the camera of the lift car (over its door, plan metres): the solid corners near it are low (round 387).</summary>
+        public static readonly Vector3 CarCameraOpening = new Vector3(13.78f, 0f, -2.97f);
+
         public static bool FoyerSolid(Vector3 p)
         {
+            // Round 387: the corner cell by the corridor of the G8 door goes (plan x 26 to 28, z -13.5 to -13): with the ring panel by it, it hid
+            // the floor in that doorway from the camera of that corner.
+            if (p.x > 26f && p.x < 28f && p.z > -13.5f && p.z < -13f) return false;
             Vector3 d = p - FoyerCentre;
             d.y = 0f;
             if (d.magnitude <= FoyerRadius + 0.1f) return false;

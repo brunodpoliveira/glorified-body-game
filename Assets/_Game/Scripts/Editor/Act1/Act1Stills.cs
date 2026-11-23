@@ -460,6 +460,28 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1Stills] camera moves: {n} stills in {dir}");
         }
 
+        /// <summary>
+        /// The frames of named cameras as they stand in Act1.unity (round 387: the rooms before and after a change), to
+        /// runs/stills/cameras/&lt;camera&gt;.png (960 x 540), Lucy hidden. A name that ends in * takes every camera that starts so.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Stills.Cameras -gbCams Cam_W8_00,Cam_G2_*
+        /// </summary>
+        public static void Cameras()
+        {
+            string[] names = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbCams", "").Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries);
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            string dir = Path.GetFullPath("runs/stills/cameras");
+            Directory.CreateDirectory(dir);
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            int n = 0;
+            foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                if (!names.Any(x => x.EndsWith("*") ? fc.name.StartsWith(x.TrimEnd('*')) : fc.name == x)) continue;
+                Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 960, 540);
+                n++;
+            }
+            Debug.Log($"[Act1Stills] cameras: {n} stills in {dir}");
+        }
+
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free, bool lucyInRoom)

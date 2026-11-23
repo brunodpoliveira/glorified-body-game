@@ -235,7 +235,9 @@ namespace GlorifiedBody.Editor.Demo
         private static void G9b(DemoRoom r)
         {
             r.Prop("Rack_N", new Vector3(36f, 0f, -9.4f), new Vector3(3.4f, 2.2f, 0.6f), 0.2f);
-            r.Prop("Rack_E", new Vector3(37.65f, 0f, -14f), new Vector3(0.6f, 2.2f, 2.2f), 0.2f); // 2.2 m since 2026-11-10: the service exit of G19 opens in this wall
+            // 2.2 m since 2026-11-10: the service exit of G19 opens in this wall. Round 387 (Bruno: "g9b: edit the room"): 1.2 m, in the south-east
+            // corner by the units: at the middle of the east wall it filled the frame of the camera that shows the door to G9.
+            r.Prop("Rack_E", new Vector3(37.65f, 0f, -15.0f), new Vector3(0.6f, 2.2f, 1.2f), 0.2f);
             Material green = DemoRoom.Colour("led_green", new Color(0.2f, 0.9f, 0.3f));
             for (int i = 0; i < 6; i++)
                 Piece(r.Props, $"Rack_Led_{i}", new Vector3(34.6f + i * 0.5f, 1.2f + (i % 3) * 0.3f, -9.705f), new Vector3(0.03f, 0.03f, 0.01f), green, false);
