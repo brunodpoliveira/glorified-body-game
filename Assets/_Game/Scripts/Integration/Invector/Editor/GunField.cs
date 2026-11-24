@@ -47,7 +47,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                 for (int i = 0; i + 2 < t.Length; i += 3)
                     for (int k = 0; k < 3; k++) triangles.Add(toGun * (mf.transform.TransformPoint(v[t[i + k]]) - gun.position));
             }
-            GunField field = handScale > 1f ? new GunField(0.008f, 0.06f, GauntletLow, GauntletHigh) : new GunField(GloveCell, GloveReach, GloveLow, GloveHigh);
+            GunField field = handScale > 1f ? new GunField(0.008f, 0.14f, GauntletLow, GauntletHigh) : new GunField(GloveCell, GloveReach, GloveLow, GloveHigh);
             float Cell = field.Cell, Reach = field.Reach;
             Vector3 Low = field.Low;
             for (int i = 0; i < field.distance.Length; i++) field.distance[i] = Reach;
@@ -122,8 +122,11 @@ namespace GlorifiedBody.Integration.Invector.Build
             float fx = g.x - x, fy = g.y - y, fz = g.z - z;
             float Lerp2(int ax, int ay) => Mathf.Lerp(distance[Index(ax, ay, z)], distance[Index(ax, ay, z + 1)], fz);
             float c0 = Mathf.Lerp(Lerp2(x, y), Lerp2(x, y + 1), fy), c1 = Mathf.Lerp(Lerp2(x + 1, y), Lerp2(x + 1, y + 1), fy);
-            return Mathf.Lerp(c0, c1, fx);
+            return Mathf.Lerp(c0, c1, fx) - Skin;
         }
+
+        /// <summary>Metres added to the gun's skin (the other hand's fingers lie on it); 0 for the bare gun.</summary>
+        public float Skin;
 
         /// <summary>The point of the triangle a b c nearest to p (Ericson, Real-Time Collision Detection 5.1.5).</summary>
         private static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b, Vector3 c)

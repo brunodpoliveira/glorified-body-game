@@ -14,6 +14,24 @@ namespace GlorifiedBody.Enemy
     {
         public const string ResourcePath = "Characters/hold_offsets";
 
+        /// <summary>One pose of the arms on a gun, in the level frame of the shoulders (EnemyGun.PoseArms).</summary>
+        [System.Serializable]
+        public struct HoldPose
+        {
+            [Tooltip("The barrel: degrees left, degrees down, the gun's roll.")]
+            public Vector3 aim;
+            [Tooltip("The right wrist from the right shoulder: right, up, ahead, in lengths of the arm.")]
+            public Vector3 wrist;
+            [Tooltip("The side each elbow hangs to: right, up, ahead.")]
+            public Vector3 elbow, leftElbow;
+
+            public static HoldPose Lerp(HoldPose a, HoldPose b, float t) => new HoldPose
+            {
+                aim = Vector3.Lerp(a.aim, b.aim, t), wrist = Vector3.Lerp(a.wrist, b.wrist, t),
+                elbow = Vector3.Lerp(a.elbow, b.elbow, t), leftElbow = Vector3.Lerp(a.leftElbow, b.leftElbow, t),
+            };
+        }
+
         [System.Serializable]
         public sealed class Entry
         {
@@ -36,6 +54,27 @@ namespace GlorifiedBody.Enemy
             public Vector3 leftOffset;
             [Tooltip("Our own support grip (T55): the local turns of the left hand's finger bones round the fore-end (GripFingersLeft order). Empty: the clip's fingers.")]
             public Quaternion[] leftFingers;
+            [Tooltip("Measured: both arms in the vendor aim clip on this class's rig (the local turns, KnifeBones order). The low ready is this hold with the muzzle down (2026-11-24). Empty: the procedural low ready.")]
+            public Quaternion[] aimArms;
+            [Header("The low ready of a two-hand gun (EnemyGun.RunFit, the bot holds with GB_HOLD_FIT=1), in the frame of his shoulders")]
+            public bool restFitted;
+            [Tooltip("The barrel: degrees left, degrees down, the gun's roll.")]
+            public Vector3 restAim;
+            [Tooltip("The right wrist from the right shoulder: right, up, ahead, in lengths of the arm.")]
+            public Vector3 restWrist;
+            [Tooltip("The side each elbow hangs to: right, up, ahead.")]
+            public Vector3 restElbow, restLeftElbow;
+            /// <summary>The low ready as a pose.</summary>
+            public HoldPose Rest => new HoldPose { aim = restAim, wrist = restWrist, elbow = restElbow, leftElbow = restLeftElbow };
+            [Header("The strike with the gun (EnemyGun.RunFit): raised in the wind-up, then down ahead")]
+            public bool strikeFitted;
+            public HoldPose strikeUp, strikeDown;
+            [Header("The aim of a two-hand gun (EnemyGun.RunFit): the arms' change to the clip's hold, in the frame of the barrel")]
+            public bool aimFitted;
+            [Tooltip("The right wrist (and the gun) moves this far: right, up, ahead, in lengths of the arm.")]
+            public Vector3 aimShift;
+            [Tooltip("The side each elbow hangs to: right, up, ahead.")]
+            public Vector3 aimElbow, aimLeftElbow;
             [Header("Tuned from the shots")]
             [Tooltip("Metres in the gun's own axes: the gun moves this far in the hand.")]
             public Vector3 tuneGripOffset;
@@ -55,6 +94,9 @@ namespace GlorifiedBody.Enemy
             /// <summary>True when the three knife poses are measured for every bone.</summary>
             public bool HasKnifeArms => restArms != null && guardArms != null && strikeArms != null
                 && restArms.Length == KnifeBones.Length && guardArms.Length == KnifeBones.Length && strikeArms.Length == KnifeBones.Length;
+
+            /// <summary>True when the arms of the aim clip are measured for every bone.</summary>
+            public bool HasAimArms => aimArms != null && aimArms.Length == KnifeBones.Length;
 
             /// <summary>The hand's extra turn in its own axes for the grip (identity for the vBot's grip).</summary>
             public Quaternion HandTurn => Quaternion.Euler(handEuler);
@@ -86,7 +128,7 @@ namespace GlorifiedBody.Enemy
             HumanBodyBones.LeftLittleProximal, HumanBodyBones.LeftLittleIntermediate, HumanBodyBones.LeftLittleDistal,
         };
 
-        /// <summary>The bones of the knife poses, in the order of Entry.restArms.</summary>
+        /// <summary>The bones of the knife poses and of the aim clip's arms, in the order of Entry.restArms and Entry.aimArms.</summary>
         public static readonly HumanBodyBones[] KnifeBones =
         {
             HumanBodyBones.RightShoulder, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,

@@ -28,14 +28,14 @@ namespace GlorifiedBody.Integration.Invector.Build
 
         /// <summary>The armed classes (InvectorEnemyFactory.Kinds) and their vendor weapon sets.</summary>
         /// Our own grips (T55) are for each stock gun: the weapon (DummyShooter.Weapon) and the enemy kind that holds it.
-        /// The power armour of the Dining Hall holds the T57 pod gun (round 274). The launcher armour keeps the vBot's grip
-        /// and the vendor gun (round 274: "Launchers keep the vendor gun").
+        /// Every power armour holds the T57 pod gun (round 274, the launcher kind since 2026-11-24): HoldOffsets.Find gives the
+        /// launchers the entry of ArmourGuns (the same class and set).
         public static readonly (string classId, int upperBody, string weapon, string kind)[] Holds =
         {
             ("soldier", 1, "Pistol", "soldier_pistol"), ("soldier", 2, "Rifle", "soldier_rifle"), ("soldier", 2, "Shotgun", "soldier_shotgun"),
             ("soldier", 3, "GrenadeLauncher", "soldier_grenades"), ("soldier", 3, "GasLauncher", "soldier_gas"),
             ("guard", 1, "Pistol", "guard_pistol"), ("toll_guard", 1, "Pistol", "toll_guard_pistol"), ("labworker", 1, "Pistol", "labworker_pistol"),
-            ("power_armour", 2, "ArmourGuns", "power_armour_guns"), ("power_armour", 3, "", null),
+            ("power_armour", 2, "ArmourGuns", "power_armour_guns"),
         };
 
         /// <summary>The classes that hold a knife (InvectorEnemyFactory: labworker_knife).</summary>
@@ -71,6 +71,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                 AssetDatabase.CreateAsset(set, AssetPath);
             }
             var log = new StringBuilder("[HoldCalibration]");
+            set.entries.RemoveAll(e => e.upperBody != 0 && !Holds.Any(h => h.classId == e.classId && h.upperBody == e.upperBody)); // a set the class no longer holds
             // The entries of a class and set with no weapon go where the set now has a grip for each weapon.
             set.entries.RemoveAll(e => string.IsNullOrEmpty(e.weapon) && Holds.Any(h => h.classId == e.classId && h.upperBody == e.upperBody && !string.IsNullOrEmpty(h.weapon)));
             foreach (var (classId, upperBody, weapon, kind) in Holds)
@@ -131,6 +132,8 @@ namespace GlorifiedBody.Integration.Invector.Build
                 entry.gripEuler = (Quaternion.Inverse(uHand.rotation) * vGun.transform.rotation).eulerAngles;
                 entry.leftEuler = (Quaternion.Inverse(vLeft.rotation) * uLeft.rotation).eulerAngles;
                 string own = "";
+                // The arms of the aim clip, for the low ready (EnemyGun.ClipHoldPose): before the hand turns below.
+                entry.aimArms = HoldOffsets.KnifeBones.Select(b => u.GetBoneTransform(b)).Select(t => t != null ? t.localRotation : Quaternion.identity).ToArray();
                 entry.handEuler = Vector3.zero;
                 entry.gripFingers = null;
                 entry.leftFingers = null;
@@ -159,8 +162,12 @@ namespace GlorifiedBody.Integration.Invector.Build
                     string supportLine = field.HasSupport ? "" : "no support point";
                     // An upright front grip (the gas launcher): the left hand wraps it as the right hand wraps a pistol grip.
                     bool gripped = false;
-                    if (field.HasSupport && FrontGrips.TryGetValue(weapon, out FrontGrip front)) gripped = UprightGrip(u, front, field, entry, out supportLine);
+                    // The lab worker's pistol in two hands: the left hand wraps the right hand's fingers on the grip (2026-11-24).
+                    bool cup = classId == "labworker" && weapon == "Pistol";
+                    field.Skin = cup ? CupFingers : 0f;
+                    if (field.HasSupport && FrontGrips.TryGetValue(cup ? "PistolCup" : weapon, out FrontGrip front)) gripped = UprightGrip(u, front, field, entry, out supportLine);
                     else if (field.HasSupport && weapon != "Pistol") gripped = SupportGrip(u, shape, field, entry, out supportLine);
+                    field.Skin = 0f;
                     if (gripped) supportLog = "; " + supportLine;
                     else
                     {
@@ -342,6 +349,14 @@ namespace GlorifiedBody.Integration.Invector.Build
                 hand = new GunShape { halfWidth = 0.0135f, knuckleSide = 0.024f,
                     thumbJoint = new Vector3(0.020f, 0.082f, 0.326f), thumbTip = new Vector3(0.020f, 0.086f, 0.352f) },
             },
+            // W1a in two hands: the pistol's own grip, with the right hand's fingers round it (CupFingers thick). The index knuckle
+            // under the trigger guard, the left thumb along the left side under the slide.
+            ["PistolCup"] = new FrontGrip
+            {
+                foot = new Vector3(0f, -0.030f, 0.028f), top = new Vector3(0f, 0.040f, 0.045f), indexKnuckle = 0.034f, knuckleForward = 0.016f,
+                hand = new GunShape { halfWidth = 0.033f, knuckleSide = 0.047f,
+                    thumbJoint = new Vector3(-0.030f, 0.056f, 0.012f), thumbTip = new Vector3(-0.030f, 0.060f, 0.042f) },
+            },
             // T57, the armour's pod gun: the fore grip at z 74.5 cm, y -8 to 17.5 cm, 10.4 cm wide (ribs 11.2); the pod's mount at y 17.5 cm.
             ["ArmourGuns"] = new FrontGrip
             {
@@ -401,6 +416,7 @@ namespace GlorifiedBody.Integration.Invector.Build
 
         private static float lastPoseCost; // the sum of the fingers' costs of the last FingerPose (UprightGrip compares knuckle places)
 
+        private const float CupFingers = 0.015f;         // metres: the right hand's fingers on a pistol's grip, under the left hand, PROPOSED
         private const float SupportPalmRight = 0.35f;    // the left palm faces up and this much to the right (about 19 degrees), PROPOSED
         private const float SupportFingersRight = 0.35f; // the left fingers point forward and this much to the right, PROPOSED
         private const float PalmSkin = 0.02f;            // metres from the hand's bone line to the palm's skin
@@ -432,7 +448,14 @@ namespace GlorifiedBody.Integration.Invector.Build
             Vector3 G(Vector3 world) => toGun * (world - gunAt);
             var text = new StringBuilder("fingers");
             string[] names = { "thumb", "index", "middle", "ring", "little" };
-            for (int f = 0; f < 5; f++)
+            // A gauntlet's fist on an upright grip: one curl for the four fingers, the best for their sum (2026-11-24). Each finger
+            // alone found a place of its own: one curled into the palm, one pointed up.
+            bool fist = upright && handScale > 1f;
+            const int FistSteps = 35;
+            var fistCost = new float[FistSteps, FistSteps];
+            float fistBase = 0f, fistCurl = 0f;
+            for (int turn = fist ? 0 : 1; turn < 2; turn++)
+            for (int f = fist && turn == 0 ? 1 : 0; f < 5; f++)
             {
                 Transform p = bones[f * 3], m = bones[f * 3 + 1], d = bones[f * 3 + 2];
                 Quaternion[] start = { p.localRotation, m.localRotation, d.localRotation };
@@ -545,6 +568,24 @@ namespace GlorifiedBody.Integration.Invector.Build
                 float curlLow = support ? -90f : -70f, curlHigh = support ? 90f : 40f;
                 // An upright grip: the left fingers bend toward the palm only (a negative curl bends them back).
                 if (upright) { baseLow = f == 0 ? -60f : -20f; baseHigh = 100f; curlLow = -10f; curlHigh = 100f; }
+                // A gauntlet's thick fingers: a closed fist (2026-11-24: the index pointed up past the fore grip).
+                if (fist && turn == 0)
+                {
+                    for (int i = 0; i < FistSteps; i++)
+                        for (int j = 0; j < FistSteps; j++)
+                        {
+                            Pose(15f + i * 2.5f, 15f + j * 2.5f, 0f);
+                            fistCost[i, j] += Cost();
+                        }
+                    p.localRotation = start[0]; m.localRotation = start[1]; d.localRotation = start[2];
+                    if (f < 4) continue;
+                    float least = float.MaxValue;
+                    for (int i = 0; i < FistSteps; i++)
+                        for (int j = 0; j < FistSteps; j++)
+                            if (fistCost[i, j] < least) { least = fistCost[i, j]; fistBase = 15f + i * 2.5f; fistCurl = 15f + j * 2.5f; }
+                    continue;
+                }
+                if (fist && f > 0) { baseLow = baseHigh = fistBase; curlLow = curlHigh = fistCurl; spreadRange = 5f; }
                 for (float baseCurl = baseLow; baseCurl <= baseHigh; baseCurl += step)
                     for (float curl = curlLow; curl <= curlHigh; curl += 2.5f)
                         for (float spread = -spreadRange; spread <= spreadRange; spread += 5f)

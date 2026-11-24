@@ -21,7 +21,7 @@ namespace GlorifiedBody.Enemy
     /// </summary>
     [RequireComponent(typeof(DummyShooter))]
     [DefaultExecutionOrder(30)] // after Tremble (20): a shaking hand carries its gun (the armed lab worker)
-    public sealed class EnemyGun : MonoBehaviour
+    public sealed partial class EnemyGun : MonoBehaviour
     {
         [SerializeField] private Transform gun;
         [SerializeField] private Transform muzzle;
@@ -187,6 +187,11 @@ namespace GlorifiedBody.Enemy
                     HoldOffsets set = HoldOffsets.Load();
                     hold = set != null ? set.Find(HoldOffsets.ClassOf(animator), upperBodyId, shooter != null ? shooter.WeaponKind.ToString() : null) : null;
                     aimSpine = animator.GetBoneTransform(HumanBodyBones.UpperChest) ?? animator.GetBoneTransform(HumanBodyBones.Chest);
+                    if (hold != null && hold.HasAimArms)
+                    {
+                        aimArmBones = new Transform[HoldOffsets.KnifeBones.Length];
+                        for (int i = 0; i < aimArmBones.Length; i++) aimArmBones[i] = animator.GetBoneTransform(HoldOffsets.KnifeBones[i]);
+                    }
                     if (hold != null && hold.gripFingers != null && hold.gripFingers.Length == HoldOffsets.GripFingers.Length)
                     {
                         gripFingerBones = new Transform[HoldOffsets.GripFingers.Length];
@@ -214,6 +219,11 @@ namespace GlorifiedBody.Enemy
                     if (muzzle != null && (muzzle.position - knifeGrip.position).sqrMagnitude > 1e-8f)
                         knifeBladeLocal = Quaternion.Inverse(gun.rotation) * (muzzle.position - knifeGrip.position).normalized;
                 }
+            }
+            if (hold != null)
+            {
+                rightTwist = ArmTwist.Of(animator, true);
+                leftTwist = ArmTwist.Of(animator, false);
             }
             ragdoll = GetComponent<IRagdollBody>();
             brain = GetComponent<SoldierBrain>();
@@ -470,6 +480,29 @@ namespace GlorifiedBody.Enemy
                 FreeHand();
                 return;
             }
+            bool ownStrike = hold != null && knifeHold == null && hold.strikeFitted && !HandsFree && !(health != null && health.IsDead);
+            bool blow = swing >= 0f && swing < 1f;
+            float raise = blow ? 1f : windUp ? 0.4f + 0.6f * (shooter.Current == DummyShooter.State.Telegraph ? shooter.TelegraphProgress : 0f) : 0f;
+            strikeWeight = ownStrike ? Mathf.MoveTowards(strikeWeight, raise, Time.deltaTime * StrikeRate) : 0f;
+            if (ownStrike)
+            {
+                ClipHoldPose(flatForward);
+                if (strikeWeight > 0f) StrikePose(windUp && !blow ? 0f : blow ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(swing * 1.6f)) : 1f); // the way back starts where the swing ended
+                FreeHand();
+                return;
+            }
+            if (hold != null && knifeHold == null && HandsFree)
+            {
+                // He falls, burns or hangs: the gun stays in the right hand by its grip, wherever the hand goes (Bruno,
+                // 2026-11-24: "the gun unglued from the hand").
+                if (gripFingerBones != null)
+                    for (int i = 0; i < gripFingerBones.Length; i++)
+                        if (gripFingerBones[i] != null) gripFingerBones[i].localRotation = hold.gripFingers[i];
+                PlaceGun();
+                LastAim = muzzle.forward;
+                FreeHand();
+                return;
+            }
             if (swing >= 0f && swing < 1f && !(health != null && health.IsDead))
             {
                 // The strike: the gun comes down from over the shoulder, butt first, to the front.
@@ -516,6 +549,47 @@ namespace GlorifiedBody.Enemy
             else if (hold != null && leftGrip == null && !HandsFree) SupportHandOff(flatForward, Vector3.Cross(Vector3.up, flatForward)); // the strike: the shield stays on the arm
             FreeHand();
         }
+
+        private float strikeWeight;
+        private const float MaxStrikeTurn = 25f; // degrees his shoulders turn off his front in a strike, PROPOSED
+        private const float StrikeRate = 6f; // per second: the arms rise to the strike in a sixth of a second, PROPOSED
+
+        /// <summary>
+        /// The strike with the gun (Bruno, 2026-11-24: "the hands are clearly not holding the gun"): the arms of the fit
+        /// (RunFit), the gun in the right hand by its grip and the left hand on it. Raised in the wind-up while the circle
+        /// closes, then down ahead in the swing.
+        /// </summary>
+        private void StrikePose(float down)
+        {
+            float weight = Mathf.SmoothStep(0f, 1f, strikeWeight);
+            StrikeElbow = weight;
+            // The vendor punch turns his chest up to 100 degrees: the gun and the hands went round with it.
+            Vector3 flat = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            RestFrame(out _, out Vector3 chestAhead);
+            float turned = Vector3.SignedAngle(flat, chestAhead, Vector3.up), over = turned - Mathf.Clamp(turned, -MaxStrikeTurn, MaxStrikeTurn);
+            if (aimSpine != null && Mathf.Abs(over) > 0.1f)
+            {
+                Quaternion back = Quaternion.AngleAxis(-over * weight, Vector3.up);
+                Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                if (chest != null && chest != aimSpine)
+                {
+                    Quaternion half = Quaternion.Slerp(Quaternion.identity, back, 0.5f);
+                    chest.rotation = half * chest.rotation;
+                    aimSpine.rotation = half * aimSpine.rotation;
+                }
+                else aimSpine.rotation = back * aimSpine.rotation;
+            }
+            HoldOffsets.HoldPose pose = HoldOffsets.HoldPose.Lerp(hold.strikeUp, hold.strikeDown, down);
+            PoseArms(pose, 1f - weight, hand.localRotation);
+            strikeLeftElbow = pose.leftElbow;
+            if (leftGrip != null) LeftOnGrip();
+            SpreadTwists();
+            LastAim = muzzle.forward;
+            StrikeElbow = 0f;
+        }
+
+        private float StrikeElbow;          // the share of the strike's left elbow in LeftOnGrip
+        private Vector3 strikeLeftElbow;
 
         /// <summary>The escort's free hand: on the civilian's shoulder, over the gun's left hand.</summary>
         private void FreeHand()
@@ -693,9 +767,9 @@ namespace GlorifiedBody.Enemy
         /// The hold of option B. In the aim, Invector's upper-body clip (UpperBody_ID, IsAiming) sets the arms; the chest
         /// turns so the barrel follows the aim point up, down and a little to the side; the gun sits in the right hand by
         /// Invector's grip (HoldOffsets: the vBot's Handler, carried across the Humanoid hand frame); vIKSolver puts the
-        /// left hand on the gun's leftHandIK, turned as the vBot's. At rest the low ready of the procedural hold stays:
-        /// the gun ahead and down (a long gun's butt in the shoulder pocket, a pistol at the hip), the right hand on it by
-        /// the same grip. The raise blends the two in a fifth of a second. A one-hand gun: the left hand on the shield, or
+        /// left hand on the gun's leftHandIK, turned as the vBot's. At rest the same arms swing down about the shoulders (the
+        /// low ready, LowerGun); an entry with no aim arms keeps the procedural low ready (a long gun's butt in the shoulder
+        /// pocket, a pistol at the hip). The raise blends the two in a fifth of a second. A one-hand gun: the left hand on the shield, or
         /// down at the side.
         /// </summary>
         private void ClipHoldPose(Vector3 flatForward)
@@ -705,7 +779,27 @@ namespace GlorifiedBody.Enemy
             Vector3 right = Vector3.Cross(Vector3.up, flatForward);
             // Our own grip (T55, HoldOffsets.handEuler): the hand turns at the wrist so the fingers close on the gun and the
             // gun keeps Invector's aim. Zero for the vBot's grip.
-            if (clipWeight < 1f)
+#if UNITY_EDITOR
+            if (fitWanted && clipWeight <= 0f) RunFits();
+#endif
+            bool fitted = hold.restFitted && leftGrip != null && !Escorting;
+            bool ownRest = !fitted && hold.HasAimArms && aimArmBones != null;
+            if (fitted)
+            {
+                if (clipWeight < 1f) RestArms(clipWeight);
+                else hand.localRotation *= hold.HandTurn;
+            }
+            else if (ownRest)
+            {
+                // The low ready is the aim's own hold with the muzzle down (Bruno, 2026-11-24: "one of his arms twisted into
+                // a weird shape"). The arms take the aim clip's turns in place of the vendor's rest arms.
+                if (clipWeight < 1f)
+                    for (int i = 0; i < aimArmBones.Length; i++)
+                        if (aimArmBones[i] != null && (leftGrip != null || i < RightArmBones || FreeHandTo == null))
+                            aimArmBones[i].localRotation = Quaternion.Slerp(hold.aimArms[i], aimArmBones[i].localRotation, clipWeight);
+                hand.localRotation *= hold.HandTurn;
+            }
+            else if (clipWeight < 1f)
             {
                 Quaternion clipUpper = rightUpper.localRotation, clipLower = rightLower.localRotation, clipHand = hand.localRotation * hold.HandTurn;
                 LowReadyGun(flatForward, right, out Vector3 gunPosition, out Quaternion gunRotation);
@@ -744,7 +838,34 @@ namespace GlorifiedBody.Enemy
             // hand and the gun stay where they are).
             // On a long gun the wrist moves less when the left arm would no longer reach the support point (the shotgun's
             // pump: 3.4 cm short with the full move).
-            if (gripFingerBones != null && gripFingerBones[6] != null)
+#if UNITY_EDITOR
+            if (fitWanted && leftGrip != null && clipWeight >= 1f) RunFit(Fit.Aim);
+#endif
+            if (hold.aimFitted && leftGrip != null && !Escorting)
+            {
+                if (clipWeight > 0f)
+                {
+                    // The arms of the fitted aim: a straight wrist, the left hand in reach (RunFit). It comes in with the raise.
+                    Quaternion upper0 = rightUpper.localRotation, lower0 = rightLower.localRotation, hand0 = hand.localRotation;
+                    AimArms();
+                    if (clipWeight < 1f)
+                    {
+                        rightUpper.localRotation = Quaternion.Slerp(upper0, rightUpper.localRotation, clipWeight);
+                        rightLower.localRotation = Quaternion.Slerp(lower0, rightLower.localRotation, clipWeight);
+                        hand.localRotation = Quaternion.Slerp(hand0, hand.localRotation, clipWeight);
+                        PlaceGun();
+                    }
+                    // The gun moved to the side: the barrel back on the point.
+                    if (aiming && aimSpine != null)
+                    {
+                        AimAlign(shooter.AimPoint, clipWeight);
+                        PlaceGun();
+                        AimError = Vector3.Angle(muzzle.forward, shooter.AimPoint - muzzle.position);
+                    }
+                    if (rightKnuckle != null) WristBend = Vector3.Angle(hand.position - rightLower.position, rightKnuckle.position - hand.position);
+                }
+            }
+            else if (gripFingerBones != null && gripFingerBones[6] != null && !(fitted && clipWeight <= 0f))
             {
                 Quaternion upper0 = rightUpper.localRotation, lower0 = rightLower.localRotation, hand0 = hand.localRotation;
                 float leftArm = leftGrip != null && leftUpper != null && leftLower != null && leftHand != null
@@ -756,13 +877,140 @@ namespace GlorifiedBody.Enemy
                     PlaceGun();
                     if (leftArm <= 0f || Vector3.Distance(leftUpper.position, leftGrip.position) <= leftArm + LeftReachSpare) break;
                 }
+                if (fitted && clipWeight < 1f)
+                {
+                    // The low ready has its straight wrist: the aim's move comes in with the raise.
+                    rightUpper.localRotation = Quaternion.Slerp(upper0, rightUpper.localRotation, clipWeight);
+                    rightLower.localRotation = Quaternion.Slerp(lower0, rightLower.localRotation, clipWeight);
+                    hand.localRotation = Quaternion.Slerp(hand0, hand.localRotation, clipWeight);
+                    PlaceGun();
+                }
             }
+            if (ownRest && clipWeight < 1f) LowerGun(flatForward, right);
             LastAim = muzzle.forward;
             RightGap = 0f;
             RightElbowLift = rightLower.position.y - rightUpper.position.y;
             if (leftGrip != null) LeftOnGrip();
             else SupportHandOff(flatForward, right);
+            SpreadTwists();
         }
+
+        private ArmTwist rightTwist, leftTwist;
+
+        /// <summary>The forearms take half of the hands' roll, so the cuffs do not wring (ArmTwist).</summary>
+        private void SpreadTwists()
+        {
+            rightTwist?.Spread();
+            if (FreeHandTo == null && leftGrip != null) leftTwist?.Spread(); // not the shield's arm: its forearm is on the strap
+        }
+
+        /// <summary>The twist of the right and the left wrist and elbow now, degrees (the bot).</summary>
+        public Vector4 Twists => new Vector4(rightTwist?.Wrist ?? 0f, rightTwist?.Elbow ?? 0f, leftTwist?.Wrist ?? 0f, leftTwist?.Elbow ?? 0f);
+
+        /// <summary>The level frame of his shoulders: the low ready goes with them (the walk turns them), so the left arm keeps its reach.</summary>
+        private void RestFrame(out Vector3 right, out Vector3 forward)
+        {
+            right = Vector3.ProjectOnPlane(rightUpper.position - leftUpper.position, Vector3.up);
+            right = right.sqrMagnitude > 1e-4f ? right.normalized : transform.right;
+            forward = Vector3.Cross(right, Vector3.up);
+        }
+
+        private Vector3 RestWristTarget;
+
+        /// <summary>The level frame of the barrel.</summary>
+        private Vector3 InBarrel(Vector3 v)
+        {
+            Vector3 f = Vector3.ProjectOnPlane(muzzle.forward, Vector3.up);
+            f = f.sqrMagnitude > 1e-4f ? f.normalized : transform.forward;
+            return Vector3.Cross(Vector3.up, f) * v.x + Vector3.up * v.y + f * v.z;
+        }
+
+        /// <summary>The right arm of the fitted aim: the wrist and the gun move by aimShift with their turn kept, the elbow hangs to aimElbow.</summary>
+        private void AimArms()
+        {
+            Quaternion turn = hand.rotation;
+            float arm = Vector3.Distance(rightUpper.position, rightLower.position) + Vector3.Distance(rightLower.position, hand.position);
+            RestWristTarget = hand.position + InBarrel(hold.aimShift) * arm;
+            Reach(rightUpper, rightLower, hand, null, RestWristTarget, InBarrel(hold.aimElbow), Vector3.zero);
+            hand.rotation = turn;
+            PlaceGun();
+        }
+
+        /// <summary>
+        /// The low ready of a two-hand gun by its fit (RunFit): the barrel's line, the right wrist's place and the elbow in
+        /// the frame of the shoulders, the hand on the gun by its grip. The weight blends to the aim clip's arm.
+        /// </summary>
+        private void RestArms(float aimWeight) => PoseArms(hold.Rest, aimWeight, hand.localRotation * hold.HandTurn);
+
+        private void PoseArms(HoldOffsets.HoldPose pose, float clipWeightNow, Quaternion clipHand)
+        {
+            Quaternion clipUpper = rightUpper.localRotation, clipLower = rightLower.localRotation;
+            RestFrame(out Vector3 fRight, out Vector3 fForward);
+            Vector3 aim = Quaternion.AngleAxis(-pose.aim.x, Vector3.up) * Quaternion.AngleAxis(pose.aim.y, fRight) * fForward;
+            aim = Shake(aim).normalized;
+            Quaternion muzzleLocal = Quaternion.Inverse(gun.rotation) * muzzle.rotation;
+            Quaternion gunTurn = Quaternion.AngleAxis(pose.aim.z, aim) * Quaternion.LookRotation(aim, Vector3.up) * Quaternion.Inverse(muzzleLocal);
+            float arm = Vector3.Distance(rightUpper.position, rightLower.position) + Vector3.Distance(rightLower.position, hand.position);
+            Vector3 InFrame(Vector3 v) => fRight * v.x + Vector3.up * v.y + fForward * v.z;
+            RestWristTarget = rightUpper.position + InFrame(pose.wrist) * arm;
+            Reach(rightUpper, rightLower, hand, null, RestWristTarget, InFrame(pose.elbow), Vector3.zero);
+            hand.rotation = gunTurn * Quaternion.Inverse(hold.GripRotation);
+            if (clipWeightNow > 0f)
+            {
+                rightUpper.localRotation = Quaternion.Slerp(rightUpper.localRotation, clipUpper, clipWeightNow);
+                rightLower.localRotation = Quaternion.Slerp(rightLower.localRotation, clipLower, clipWeightNow);
+                hand.localRotation = Quaternion.Slerp(hand.localRotation, clipHand, clipWeightNow);
+            }
+            PlaceGun();
+        }
+
+        /// <summary>
+        /// The muzzle of the low ready: both arms and the gun swing down about the line through his shoulders, so the hands,
+        /// the wrists, the elbows and the left arm's reach stay as in the aim. The old low ready put the butt in the shoulder
+        /// pocket and turned the forearm into the hand's line: the hand points steeply down on a lowered gun, so the right
+        /// elbow rose over the shoulder (the forearm 1.6 times past its twist) and the left hand stopped 8 to 19 cm short.
+        /// The escort: level, to her.
+        /// </summary>
+        private void LowerGun(Vector3 flatForward, Vector3 right)
+        {
+            float weight = 1f - clipWeight;
+            Vector3 line = rightUpper.position - leftUpper.position;
+            Vector3 axis = Vector3.ProjectOnPlane(line, Vector3.up);
+            axis = axis.sqrMagnitude > 1e-4f ? axis.normalized : right;
+            if (Escorting)
+            {
+                rightUpper.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(muzzle.forward, flatForward), weight) * rightUpper.rotation;
+                PlaceGun();
+                return;
+            }
+            if (leftGrip == null)
+            {
+                // One hand: ahead and down, not across (the clip's hold crosses the body: the gun went through the shield).
+                if (shield == null) shield = GetComponent<EnemyShield>();
+                float clear = shield != null && shield.IsUp ? ShieldClear : 0f;
+                Vector3 want = Quaternion.AngleAxis(clear, Vector3.up) * Quaternion.AngleAxis(LowReadyDown, right) * flatForward;
+                rightUpper.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(muzzle.forward, Shake(want)), weight) * rightUpper.rotation;
+                PlaceGun();
+                return;
+            }
+            Vector3 raised = hand.position;
+            float down = -Mathf.Asin(Mathf.Clamp(muzzle.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            float swing = Mathf.Clamp(LowReadyDown - down, -MaxLowReadySwing, MaxLowReadySwing) * weight;
+            rightUpper.rotation = Quaternion.AngleAxis(swing, axis) * rightUpper.rotation;
+            // The swing alone brings the hands back into the vest: part of the way back to the raised place, the gun's turn kept.
+            Quaternion turn = hand.rotation;
+            Reach(rightUpper, rightLower, hand, null, Vector3.Lerp(hand.position, raised, LowReadyAhead * weight), rightLower.position - rightUpper.position, Vector3.zero);
+            hand.rotation = turn;
+            PlaceGun();
+            Vector3 aim = Shake(muzzle.forward);
+            if (LastShake > 0f) { rightUpper.rotation = Quaternion.FromToRotation(muzzle.forward, aim) * rightUpper.rotation; PlaceGun(); }
+        }
+
+        private const float ShieldClear = 14f;      // degrees to his right, off the shield, PROPOSED
+        private const float MaxLowReadySwing = 60f; // degrees, PROPOSED
+        private const float LowReadyAhead = 0.5f;   // of the way from the swung hand to the raised hand, PROPOSED
+        private const int RightArmBones = 4;        // of HoldOffsets.KnifeBones: the right arm's come first
+        private Transform[] aimArmBones;            // HoldOffsets.KnifeBones of this rig, for the low ready
 
         /// <summary>The gun of the low ready: as the procedural hold puts it (Shoulder, PistolHold), with the tremble.</summary>
         private void LowReadyGun(Vector3 flatForward, Vector3 right, out Vector3 position, out Quaternion rotation)
@@ -831,6 +1079,24 @@ namespace GlorifiedBody.Enemy
             LeftShoulderTurn = Protract(leftClavicle, leftUpper, LeftArm, target);
             if (leftIK == null) leftIK = new vIKSolver(animator, AvatarIKGoal.LeftHand);
             leftIK.SetIKWeight(1f);
+            if (StrikeElbow > 0f)
+            {
+                RestFrame(out Vector3 fRight, out Vector3 fForward);
+                leftIK.SetIKHintPosition(leftUpper.position + (fRight * strikeLeftElbow.x + Vector3.up * strikeLeftElbow.y + fForward * strikeLeftElbow.z).normalized);
+            }
+            else if (hold.aimFitted && clipWeight >= 1f && !Escorting)
+                leftIK.SetIKHintPosition(leftUpper.position + InBarrel(hold.aimLeftElbow).normalized);
+            else if (hold.restFitted && clipWeight < 1f && !Escorting)
+            {
+                // The low ready's elbow, toward the clip's own as the gun rises (the side vIKSolver takes with no hint).
+                RestFrame(out Vector3 fRight, out Vector3 fForward);
+                Vector3 rest = fRight * hold.restLeftElbow.x + Vector3.up * hold.restLeftElbow.y + fForward * hold.restLeftElbow.z;
+                Vector3 whole = leftHand.position - leftUpper.position;
+                Vector3 clip = Vector3.Cross(whole, Vector3.Cross(whole, leftHand.position - leftLower.position));
+                if (hold.aimFitted) clip = InBarrel(hold.aimLeftElbow);
+                Vector3 side = clip.sqrMagnitude > 1e-10f ? Vector3.Slerp(rest.normalized, clip.normalized, clipWeight) : rest.normalized;
+                leftIK.SetIKHintPosition(leftUpper.position + side);
+            }
             leftIK.SetIKPosition(target);
             leftIK.SetIKRotation(hold.LeftHand(leftGrip.rotation));
             // The fingers round the fore-end (HoldCalibration.SupportGrip): the palm under it, the fingers up its right side.
@@ -870,10 +1136,10 @@ namespace GlorifiedBody.Enemy
                 shield.HoldOn(leftHand.position, leftLower.position, flatForward);
                 Quaternion frame = shield.Frame;
                 if (handFrames) Turn(leftHand, leftHandFrame, frame * Vector3.right, frame * Vector3.forward);
-                LeftGap = Vector3.Distance(leftHand.position, shield.Grip);
+                LeftGap = Vector3.Distance(leftHand.position, shield.HandAt);
                 return;
             }
-            Vector3 target = leftUpper.position - Vector3.up * (arm * 0.92f) - right * 0.06f + flatForward * 0.04f;
+            Vector3 target = leftUpper.position - Vector3.up * (arm * 0.91f) - right * 0.10f + flatForward * 0.05f;
             leftIK.SetIKHintPosition(leftLower.position - right * 0.2f - flatForward * 0.1f);
             leftIK.SetIKPosition(target);
             // The hand down at his side: the fingers along the forearm, the palm to his thigh (T55, 2026-11-18). With

@@ -297,7 +297,9 @@ namespace GlorifiedBody.Enemy
             for (int i = 0; i < pose.muscles.Length; i++)
                 pose.muscles[i] = fingerMuscle[i] && startMuscles != null ? startMuscles[i] : 0f;
             handler.SetHumanPose(ref pose);
-            Vector3 restHips = transform.position + facing * hipsRestPosition;
+            // In the root's space, so with the root's scale (1.8 for a man): without it the body hung 0.4 m too low, and a civilian
+            // she raised to 1.6 m still covered the line of fire (HumanShieldTests, 2026-11-24).
+            Vector3 restHips = transform.position + facing * Vector3.Scale(hipsRestPosition, transform.lossyScale);
             Vector3 pivot = restHips + (facing * Vector3.up) * 0.55f; // the body hangs from the throat
             hips.SetPositionAndRotation(pivot + facing * sway * Quaternion.Inverse(facing) * (restHips - pivot), frame * hipsRestRotation);
 

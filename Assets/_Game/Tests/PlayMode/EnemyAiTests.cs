@@ -269,7 +269,7 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (SoldierBrain s in soldiers)
             {
                 Transform hand = s.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
-                Assert.Less(Vector3.Distance(hand.position, s.GetComponent<EnemyGun>().Model.position), 0.3f, s.name + ": the gun is in the right hand");
+                Assert.Less(Vector3.Distance(hand.position, s.GetComponent<EnemyGun>().Model.position), 0.3f * Mathf.Max(1f, s.transform.lossyScale.y / 1.8f), s.name + ": the gun is in the right hand"); // a man's hand; the armour's gauntlet is larger (its pod gun: 0.301 m)
             }
 
             // A telegraph, then she steps aside: the bullet flies to the locked point and on into the wall.

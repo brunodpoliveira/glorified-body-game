@@ -1040,6 +1040,18 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   degrees of bend at most, the wrist moves 10 cm at most). The left hand under the fore-end of the rifle, shotgun and
   grenade launcher (`SupportGrip`, `leftOffset`, `leftFingers`). The power armour keeps the vBot grip. OPEN: the gas
   launcher's left hand; the shield soldier aims behind himself under CROSSFIRE (the default 150 % preset).
+- 2026-11-24, THE ARMS ON THE GUNS (`devlog-notes/2026-11-24_arm_holds.md`, Bruno: "one of his arms twisted into a weird
+  shape", "the hands are clearly not holding the gun"): the low ready, the aim and the strike of each gun come from a
+  search on the figure (`EnemyGun.RunFit`, `EnemyGunFit.cs`, editor only; the numbers in `hold_offsets.asset`: `rest*`,
+  `aim*`, `strikeUp`, `strikeDown`). `RestArms` / `AimArms` / `StrikePose` play them; a one-hand pistol's low ready is the
+  aim arm lowered (`LowerGun`). `ArmTwist` spreads the hand's roll on the forearm (no twist bones). The shield sits 5 cm
+  ahead of the wrist (`EnemyShield.HandAt`). The bot `holds` checks both arms at rest, walk, aim, raised and strike
+  (`Arms`). AFTER A NEW GUN, MODEL OR HAND FIT, after `HoldCalibration.Build`: the bot with `GB_HOLD_FIT=1`
+  (`GB_BATCH_TIMEOUT=3000 GB_HOLD_FIT=1 tools/unity.sh play AiTest Main_Menu holds 2400`), then without it. This replaces
+  the shoulder pocket low ready of 2026-11-17.
+  EVERY power armour holds the pod gun (the launcher kind too, it fires from it); the bot checks the firearm of each kind.
+  `InvectorEnemyFactory.BuildEnemyPrefabs -gbKinds a,b` builds some kinds only (then restore `FSM_GB_Soldier.asset`).
+  `ChokeHold` takes the root's scale: a lifted body hangs about 0.4 m higher than from 2026-11-20 to then (the hostage test).
 - 2026-11-18, THE T55 HANDS (`devlog-notes/2026-11-18_t55_hands_fingers.md`, Bruno: "New hands first", "Yes, rig them"):
   the soldier, guard, toll guard, lab worker, power armour and fireman wear new 3D Studio gloves with 15 finger bones a
   hand (mixamo names: Unity maps 52 Humanoid bones, so Invector's clips curl the fingers). `tools/characters_hands.py`:

@@ -136,7 +136,14 @@ namespace GlorifiedBody.Tests.PlayMode
             for (int i = 0; i < 20 && held.HeightOverFloor < 1.6f; i++) { held.SteerBy(Vector3.zero, 0.5f, 10f); yield return null; }
             yield return new WaitForSeconds(0.4f);
             Assert.IsNull(HumanShield.Held(), "held high: no shield");
+            int heldBefore = gun.HeldForShield;
             yield return WaitUntil(() => gun.ShotsFired > shots, 12f);
+            (float low, float high) = HumanShield.Span(lab);
+            GameObject covering = HumanShield.Covering(gun.Muzzle, lucy.transform.position + Vector3.up * 1.2f, soldier, lucy.transform);
+            Debug.Log($"[HumanShieldTests] raised: {held.HeightOverFloor:0.00} m over the floor, the body {low:0.00} to {high:0.00} m, the muzzle {gun.Muzzle}, she at {lucy.transform.position}, " +
+                      $"him {soldier.transform.position} facing {soldier.transform.forward}, the civilian {lab.transform.position}; held again {gun.HeldForShield - heldBefore}, fired {gun.ShotsFired - shots}, " +
+                      $"covered by {(covering != null ? covering.name : "no one")}, state {gun.Current}, attack {gun.CurrentAttack}, still held {powers.HeldLift != null}, " +
+                      $"distance {Vector3.Distance(soldier.transform.position, lucy.transform.position):0.0}, his health {soldier.GetComponent<Health>().CurrentHealth:0}");
             Assert.Greater(gun.ShotsFired, shots, "he fires when the civilian is no longer low");
         }
 

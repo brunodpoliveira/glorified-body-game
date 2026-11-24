@@ -54,6 +54,11 @@ namespace GlorifiedBody.Enemy
         /// <summary>The cuff behind the handle, toward his left: the left forearm lies through it near the wrist.</summary>
         public Vector3 Forearm => model != null ? model.position + Frame * forearmLocal : transform.position;
         public bool HasPoints => hasPoints;
+        /// <summary>Where the left wrist is: a notch behind the handle, so the hand stays behind the face (Bruno, 2026-11-24).</summary>
+        public Vector3 HandAt => Grip - Frame * Vector3.forward * HandBehind;
+        /// <summary>The point of the forearm's line behind the cuff, the same notch behind it.</summary>
+        public Vector3 ForearmAt => Forearm - Frame * Vector3.forward * HandBehind;
+        private const float HandBehind = 0.05f; // metres, PROPOSED (the T55 glove's fingers and the elbow came out of the face)
 
         private void Awake()
         {
@@ -146,7 +151,7 @@ namespace GlorifiedBody.Enemy
             if (angle > MaxStrapTurn) lean = Quaternion.Slerp(Quaternion.identity, lean, MaxStrapTurn / angle);
             frame = lean * frame;
             model.rotation = frame * Quaternion.Inverse(frameInModel);
-            model.position = wrist - frame * gripLocal;
+            model.position = wrist - frame * gripLocal + frame * Vector3.forward * HandBehind;
         }
 
         /// <summary>

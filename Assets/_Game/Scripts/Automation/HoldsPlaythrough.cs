@@ -190,8 +190,27 @@ namespace GlorifiedBody.Automation
                 Animator animator = body != null ? body.GetComponent<Animator>() : null;
                 if (gun == null || shooter == null || animator == null) { Record($"{kind}_spawn", false, "no armed figure"); if (body != null) Destroy(body); continue; }
                 yield return BotClock.Wait(0.8f);
+                // The right firearm: our stock model under the vendor root, and the pod gun (nine bores) for every power armour.
+                bool stock = gun.UpperBody == 0 || FindDeep(gun.Model, "StockModel") != null;
+                bool pod = FindDeep(gun.Model, "barrel_8") != null;
+                bool armour = kind.StartsWith("power_armour");
+                Record($"{kind}_firearm", stock && pod == armour, $"stock model {stock}, the pod gun {pod}, set {gun.UpperBody}, hold of {gun.HoldEntry?.weapon}");
                 bool moves = MotionKinds.Contains(kind);
+                string fit = Environment.GetEnvironmentVariable("GB_HOLD_FIT"); // "1": all; "strike": the strike only
+                if (gun.UpperBody != 0 && ((fit == "1" && gun.HoldEntry != null && (gun.HasLeftGrip || shooter.CanMelee)) || (fit == "strike" && gun.HoldEntry != null && shooter.CanMelee && !shooter.Slaps)))
+                {
+                    // The search of the low ready and of the strike (EnemyGun.RunFit): it writes hold_offsets.asset.
+                    gun.RequestFit(fit == "strike");
+                    float wait0 = BotClock.Now;
+                    while (gun.FitLog == null && BotClock.Now - wait0 < 20f) yield return null;
+                    if (gun.FitLog == null) Record($"{kind}_fit", false, "no fit in 20 s");
+                    Debug.Log($"[HoldsBot] FIT {kind}: {gun.FitLog}");
+                    fitted = true;
+                    yield return BotClock.Wait(0.3f);
+                }
                 yield return Views(kind, "rest", animator);
+                if (gun.HasLeftGrip) yield return HandViews(kind, "rest", animator);
+                Arms(kind, "rest", animator, gun);
                 if (moves) Clear(kind, "rest", animator, gun);
                 if (moves)
                 {
@@ -203,6 +222,7 @@ namespace GlorifiedBody.Automation
                     while (BotClock.Now - w0 < 8f && Vector3.Distance(from, body.transform.position) < 0.8f) yield return null;
                     yield return BotClock.Wait(0.3f);
                     yield return Views(kind, "walk", animator);
+                    Arms(kind, "walk", animator, gun);
                     Clear(kind, "walk", animator, gun);
                 }
                 bool melee = shooter.WeaponKind == Enemy.DummyShooter.Weapon.Knife;
@@ -227,6 +247,18 @@ namespace GlorifiedBody.Automation
                 }
                 if (!shooter.HoldsSlot) { Record($"{kind}_aims", false, "no aim in 30 s"); Destroy(body); yield return null; continue; }
                 yield return BotClock.Wait(melee ? 0.25f : 0.6f);
+                if (Environment.GetEnvironmentVariable("GB_HOLD_FIT") == "1" && gun.HasLeftGrip && !kind.StartsWith("power_armour"))
+                {
+                    // The search of the aim (the pod gun's aim stays: Bruno's picks of round 274).
+                    gun.RequestFit();
+                    float f0 = BotClock.Now;
+                    while (gun.FitLog == null && BotClock.Now - f0 < 20f) yield return null;
+                    Debug.Log($"[HoldsBot] FIT {kind}: {gun.FitLog ?? "no aim"}");
+                    yield return null;
+                    yield return null;
+                    while (!(shooter.HoldsSlot && shooter.CurrentAttack != Enemy.DummyShooter.Attack.Melee) && BotClock.Now - f0 < 40f) yield return null;
+                    yield return BotClock.Wait(0.4f);
+                }
                 bool ok = MeasureHold(kind, gun, shooter, animator, melee, out string detail);
                 if (!melee) detail += Fists(animator, gun);
                 Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
@@ -241,9 +273,24 @@ namespace GlorifiedBody.Automation
                     yield return Shot($"{kind}_aim_left_under", leftHand.position + (f * 0.4f + r * 0.15f - Vector3.up * 0.2f) * scale, leftHand.position);
                 }
                 yield return Views(kind, "aim", animator);
+                Arms(kind, "aim", animator, gun);
                 if (moves) Clear(kind, "aim", animator, gun);
                 Record($"{kind}_hold", ok, detail);
-                if (moves && shooter.CanMelee)
+                if (!moves)
+                {
+                    // The low ready on the move (after the aim: the walk takes him off the lineup's place).
+                    tank.Teleport(body.transform.position + body.transform.forward * 14f, 0f);
+                    Vector3 from = body.transform.position;
+                    float w0 = BotClock.Now;
+                    while (BotClock.Now - w0 < 12f && (shooter.HoldsSlot || Vector3.Distance(from, body.transform.position) < 0.8f)) yield return null;
+                    if (!shooter.HoldsSlot)
+                    {
+                        yield return BotClock.Wait(0.3f);
+                        yield return Views(kind, "walk", animator);
+                        Arms(kind, "walk", animator, gun);
+                    }
+                }
+                if (shooter.CanMelee && !shooter.Slaps)
                 {
                     // The strike: she stands in his reach.
                     // Every frame from the wind-up to the end of the swing is checked (2026-11-17). One sample at 0.12 s
@@ -253,6 +300,17 @@ namespace GlorifiedBody.Automation
                     var strike = new StrikeSamples();
                     tank.Teleport(body.transform.position + body.transform.forward * 1.3f, 0f);
                     float s0 = BotClock.Now;
+                    while (BotClock.Now - s0 < 12f && !(shooter.HoldsSlot && shooter.CurrentAttack == Enemy.DummyShooter.Attack.Melee && shooter.TelegraphProgress > 0.8f) && gun.MeleeSwings == swings) yield return null;
+                    if (gun.MeleeSwings == swings)
+                    {
+                        // The raised pose, held for the shots: the game stands still.
+                        float pace = Time.timeScale;
+                        Time.timeScale = 0.01f;
+                        yield return HandViews(kind, "windup", animator);
+                        yield return Views(kind, "windup", animator);
+                        Arms(kind, "windup", animator, gun);
+                        Time.timeScale = pace;
+                    }
                     while (BotClock.Now - s0 < 12f && gun.MeleeSwings == swings)
                     {
                         yield return null;
@@ -265,6 +323,8 @@ namespace GlorifiedBody.Automation
                         StartCoroutine(SampleSwing(strike, animator, gun));
                         yield return BotClock.Wait(0.12f);
                         yield return Views(kind, "strike", animator);
+                        yield return HandViews(kind, "strike", animator);
+                        Arms(kind, "strike", animator, gun);
                         while (!strike.Done) yield return null;
                         Record($"{kind}_strike_clear", strike.Bad == 0, strike.Summary());
                     }
@@ -387,10 +447,10 @@ namespace GlorifiedBody.Automation
             {
                 // The shield on the forearm: the left wrist on the handle, the forearm through the strap.
                 Transform lh = B(HumanBodyBones.LeftHand), ll = B(HumanBodyBones.LeftLowerArm);
-                float grip = Vector3.Distance(lh.position, shield.Grip);
+                float grip = Vector3.Distance(lh.position, shield.HandAt);
                 Vector3 along = lh.position - ll.position;
-                float t = Mathf.Clamp01(Vector3.Dot(shield.Forearm - ll.position, along) / Mathf.Max(1e-6f, along.sqrMagnitude));
-                float strap = Vector3.Distance(shield.Forearm, ll.position + along * t);
+                float t = Mathf.Clamp01(Vector3.Dot(shield.ForearmAt - ll.position, along) / Mathf.Max(1e-6f, along.sqrMagnitude));
+                float strap = Vector3.Distance(shield.ForearmAt, ll.position + along * t);
                 held = grip < 0.03f * s && strap < 0.08f * s;
                 armNote = $"; left wrist {grip:0.000} m from the handle, forearm {strap:0.000} m from the strap";
                 // With finger bones: the palm against the shield (the palm side from the index and little knuckles).
@@ -449,11 +509,164 @@ namespace GlorifiedBody.Automation
             return sb.ToString();
         }
 
+        /// <summary>The arm's muscles that a twisted hold breaks (HumanTrait names), with the side in front.</summary>
+        private static readonly string[] ArmMuscles =
+        {
+            "Arm Down-Up", "Arm Front-Back", "Arm Twist In-Out", "Forearm Stretch", "Forearm Twist In-Out", "Hand Down-Up", "Hand In-Out",
+        };
+
+        /// <summary>
+        /// The arms against a human body (Bruno, 2026-11-24: "one of his arms twisted into a weird shape"): the Humanoid
+        /// muscles of both arms (a value past 1 is past the joint's limit), the elbow's height from its shoulder, the bend
+        /// of the wrist, the left wrist's gap on a two-hand gun. The old checks looked at the hands in the aim only: the
+        /// rifle's low ready had its elbow over the shoulder and passed.
+        /// </summary>
+        private void Arms(string kind, string moment, Animator animator, Enemy.EnemyGun gun)
+        {
+            if (gun.Model == null || gun.UpperBody == 0) return;
+            float s = Scale(animator);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var text = new StringBuilder();
+            bool ok = true;
+            var pose = new HumanPose();
+            using (var handler = new HumanPoseHandler(animator.avatar, animator.transform)) handler.GetHumanPose(ref pose);
+            foreach (string side in new[] { "Right", "Left" })
+            {
+                Transform upper = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+                Transform lower = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+                Transform hand = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+                Transform knuckle = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+                float lift = lower.position.y - upper.position.y;
+                float bend = knuckle != null ? Vector3.Angle(hand.position - lower.position, knuckle.position - hand.position) : 0f;
+                text.Append(string.Format(inv, "{0}: elbow {1:+0.000;-0.000} m from the shoulder, wrist bend {2:0} deg,", side, lift, bend));
+                bool raised = side == "Left" && moment == "windup"; // the hand on a raised gun is at the height of the shoulder
+                if (lift > (raised ? 0.04f : MaxElbowLift) * s || bend > MaxBend) ok = false;
+                foreach (string muscle in ArmMuscles)
+                {
+                    int index = Array.IndexOf(HumanTrait.MuscleName, side + " " + muscle);
+                    if (index < 0) continue;
+                    float v = pose.muscles[index];
+                    // The hand's own muscles show only: their zero is not the straight wrist on our rigs (the bend checks it).
+                    // The shield's forearm lies on its strap (EnemyShield): its own matter, it shows only.
+                    Enemy.EnemyShield strap = animator.GetComponent<Enemy.EnemyShield>();
+                    bool past = muscle.Contains("Twist") && Mathf.Abs(v) > MaxMuscle && !(side == "Left" && strap != null && strap.IsUp);
+                    if (past) ok = false;
+                    text.Append(string.Format(inv, " {0} {1:0.00}{2}", muscle, v, past ? "!" : ""));
+                }
+                text.Append("; ");
+            }
+            if (gun.HasLeftGrip && gun.FreeHandTo == null)
+            {
+                if (gun.LeftGripGap > 0.03f * s) ok = false;
+                text.Append(string.Format(inv, "left wrist {0:0.000} m off the gun", gun.LeftGripGap));
+            }
+            Vector4 twists = gun.Twists;
+            text.Append(string.Format(inv, "; twist wrist/elbow R {0:0}/{1:0} L {2:0}/{3:0} deg", twists.x, twists.y, twists.z, twists.w));
+            Transform ru = animator.GetBoneTransform(HumanBodyBones.RightUpperArm), lu = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            Transform rh = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            Vector3 forward = Vector3.ProjectOnPlane(animator.transform.forward, Vector3.up).normalized, right = Vector3.Cross(Vector3.up, forward);
+            Vector3 w = rh.position - ru.position, m = gun.Muzzle != null ? gun.Muzzle.forward : gun.Model.forward;
+            text.Append(string.Format(inv, "; right wrist from its shoulder: right {0:0.000} up {1:0.000} ahead {2:0.000} m; barrel down {3:0} deg, left {4:0} deg",
+                Vector3.Dot(w, right), w.y, Vector3.Dot(w, forward), -Mathf.Asin(Mathf.Clamp(m.y, -1f, 1f)) * Mathf.Rad2Deg,
+                -Vector3.SignedAngle(forward, Vector3.ProjectOnPlane(m, Vector3.up), Vector3.up)));
+            float depth = Through(animator, gun, out string deepest);
+            if (depth > MaxThrough * s && !kind.StartsWith("power_armour")) ok = false; // the armour's plates overlap: the reading shows only
+            text.Append(string.Format(inv, "; through the trunk {0:0.000} m{1}", depth, deepest));
+            Record($"{kind}_{moment}_arms", ok, text.ToString());
+        }
+
+        private static readonly HumanBodyBones[] Trunk =
+        {
+            HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest, HumanBodyBones.Neck, HumanBodyBones.Head,
+        };
+
+        /// <summary>
+        /// How deep the gun and the lower arms go into the trunk (the skin of the hips, the spine, the neck and the head), in
+        /// metres: the point against the nearest trunk vertex and its normal. 0: all of it is outside.
+        /// </summary>
+        private static float Through(Animator animator, Enemy.EnemyGun gun, out string deepest)
+        {
+            deepest = "";
+            var skinAt = new List<Vector3>();
+            var skinOut = new List<Vector3>();
+            foreach (SkinnedMeshRenderer smr in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (smr.sharedMesh == null) continue;
+                var trunk = new HashSet<int>();
+                for (int i = 0; i < smr.bones.Length; i++)
+                    foreach (HumanBodyBones b in Trunk)
+                        if (smr.bones[i] != null && smr.bones[i] == animator.GetBoneTransform(b)) trunk.Add(i);
+                if (trunk.Count == 0) continue;
+                var baked = new Mesh();
+                smr.BakeMesh(baked, true);
+                Vector3[] v = baked.vertices, n = baked.normals;
+                BoneWeight[] bw = smr.sharedMesh.boneWeights;
+                for (int i = 0; i < v.Length && i < bw.Length && i < n.Length; i++)
+                {
+                    float share = (trunk.Contains(bw[i].boneIndex0) ? bw[i].weight0 : 0f) + (trunk.Contains(bw[i].boneIndex1) ? bw[i].weight1 : 0f)
+                                + (trunk.Contains(bw[i].boneIndex2) ? bw[i].weight2 : 0f) + (trunk.Contains(bw[i].boneIndex3) ? bw[i].weight3 : 0f);
+                    if (share < 0.7f) continue;
+                    skinAt.Add(smr.transform.TransformPoint(v[i]));
+                    skinOut.Add(smr.transform.TransformDirection(n[i]));
+                }
+                Destroy(baked);
+            }
+            if (skinAt.Count == 0) return 0f;
+            var points = new List<(string, Vector3)>();
+            foreach (MeshFilter mf in gun.Model.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                Vector3[] v = mf.sharedMesh.vertices;
+                int step = Mathf.Max(1, v.Length / 150);
+                for (int i = 0; i < v.Length; i += step) points.Add(("gun", mf.transform.TransformPoint(v[i])));
+            }
+            foreach (string side in new[] { "Right", "Left" })
+            {
+                Transform lower = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+                Transform hand = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+                Transform knuckle = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+                for (int i = 1; i <= 4; i++) points.Add((side + " forearm", Vector3.Lerp(lower.position, hand.position, i / 4f)));
+                if (knuckle != null) points.Add((side + " knuckles", knuckle.position));
+            }
+            float worst = 0f;
+            foreach (var (name, point) in points)
+            {
+                int nearest = 0;
+                float best = float.MaxValue;
+                for (int i = 0; i < skinAt.Count; i++)
+                {
+                    float d = (skinAt[i] - point).sqrMagnitude;
+                    if (d < best) { best = d; nearest = i; }
+                }
+                float inside = -Vector3.Dot(point - skinAt[nearest], skinOut[nearest]);
+                if (inside > worst && inside < 0.25f) { worst = inside; deepest = $" ({name})"; }
+            }
+            return worst;
+        }
+
+        private const float MaxThrough = 0.03f;    // metres, a 1.8 m man: the gun and the forearms against the vest, PROPOSED
+
+        private const float MaxElbowLift = -0.08f; // metres, a 1.8 m man: the elbow hangs under the shoulder, PROPOSED
+        private const float MaxBend = 50f;         // degrees at the wrist, PROPOSED
+        private const float MaxMuscle = 1.15f;     // of the joint's human limit, PROPOSED
+
         /// <summary>The figure's height against a 1.8 m man (the power armour stands 2.9 m).</summary>
         private static float Scale(Animator animator)
         {
             Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
             return head != null ? Mathf.Max(0.5f, (head.position.y - animator.transform.position.y) / 1.62f) : 1f;
+        }
+
+        private bool fitted;
+
+        /// <summary>The two hands close: the right one from his right, the left one from his left (the cuffs show a wrung wrist).</summary>
+        private IEnumerator HandViews(string kind, string moment, Animator animator)
+        {
+            Transform t = animator.transform, rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand), leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            float s = Scale(animator);
+            if (s > 1.3f) s *= 1.8f; // the gauntlets and the pod gun fill the frame of a glove
+            yield return Shot($"{kind}_{moment}_hands", rightHand.position + (t.right * 0.65f + t.forward * 0.25f + Vector3.up * 0.1f) * s, rightHand.position);
+            yield return Shot($"{kind}_{moment}_left", leftHand.position + (-t.right * 0.5f + t.forward * 0.4f + Vector3.up * 0.15f) * s, leftHand.position);
         }
 
         private IEnumerator Views(string kind, string moment, Animator animator)
@@ -463,6 +676,8 @@ namespace GlorifiedBody.Automation
             Vector3 chest = t.position + Vector3.up * 1.3f * s;
             yield return Shot($"{kind}_{moment}_side", chest + t.right * 2.1f * s + Vector3.up * 0.1f * s, chest);
             yield return Shot($"{kind}_{moment}_front", chest + t.forward * 2.2f * s + t.right * 0.9f * s + Vector3.up * 0.2f * s, chest);
+            if (!kind.Contains("knife")) // from above on his left: the game's cameras (Bruno's shot of the twisted arm, 2026-11-24)
+                yield return Shot($"{kind}_{moment}_above", chest + (-t.right * 1.2f + t.forward * 0.6f + Vector3.up * 1.3f) * s, chest);
             Enemy.EnemyShield shield = animator.GetComponent<Enemy.EnemyShield>();
             if (shield != null && shield.HasPoints && shield.IsUp) // the hand on the handle, from over his left shoulder
                 yield return Shot($"{kind}_{moment}_shieldarm", shield.Grip - t.right * 0.9f * s - t.forward * 0.5f * s + Vector3.up * 0.55f * s, shield.Grip);
@@ -623,6 +838,9 @@ namespace GlorifiedBody.Automation
         {
             if (finished) return;
             finished = true;
+#if UNITY_EDITOR
+            if (fitted) UnityEditor.AssetDatabase.SaveAssetIfDirty(Enemy.HoldOffsets.Load());
+#endif
             if (padDriver != null) { GameInput.ClearBotSource(padDriver.Pad); Destroy(padDriver.gameObject); }
             bool pass = steps.Count > 0 && steps.All(s => s.ok);
             var sb = new StringBuilder();

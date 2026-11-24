@@ -136,7 +136,12 @@ namespace GlorifiedBody.Integration.Invector.Build
         /// Batch: tools/unity.sh exec GlorifiedBody.Integration.Invector.Build.InvectorEnemyFactory.BuildEnemyPrefabs
         /// </summary>
         [MenuItem("GlorifiedBody/Content/Build Enemy Prefabs (after a vendor import)", priority = 22)]
-        public static void BuildEnemyPrefabs() => BuildEnemyPrefabs(Kinds);
+        public static void BuildEnemyPrefabs()
+        {
+            // Some kinds only: -gbKinds power_armour,power_armour_guns
+            string some = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbKinds", "");
+            BuildEnemyPrefabs(string.IsNullOrEmpty(some) ? Kinds : some.Split(','));
+        }
 
         /// <summary>
         /// Only the kinds of the T49 classes (a class with the map set, tools/characters.sh --maps): after a T49 model
@@ -505,9 +510,11 @@ namespace GlorifiedBody.Integration.Invector.Build
         /// </summary>
         private static void BuildGun(GameObject root, float rootScale, DummyShooter.Weapon weapon, bool twoHanded = false)
         {
-            // The launchers (frag, gas, the power armour's frag and rockets) use the vendor shotgun as a placeholder.
-            bool launcher = weapon == DummyShooter.Weapon.GrenadeLauncher || weapon == DummyShooter.Weapon.GasLauncher || weapon == DummyShooter.Weapon.ArmourLaunchers;
-            bool longGun = weapon == DummyShooter.Weapon.Rifle || weapon == DummyShooter.Weapon.Shotgun || weapon == DummyShooter.Weapon.ArmourGuns; // the vendor rifle stands in
+            // The launchers (frag, gas) stand on the vendor shotgun. Every power armour holds the pod gun (Bruno, 2026-11-24: "the
+            // test doesn't give it the correct firearm"); the launcher kind fires its grenades and rockets from it.
+            bool launcher = weapon == DummyShooter.Weapon.GrenadeLauncher || weapon == DummyShooter.Weapon.GasLauncher;
+            bool longGun = weapon == DummyShooter.Weapon.Rifle || weapon == DummyShooter.Weapon.Shotgun || weapon == DummyShooter.Weapon.ArmourGuns
+                || weapon == DummyShooter.Weapon.ArmourLaunchers; // the vendor rifle stands in
             string path = longGun ? RiflePrefabPath : launcher ? LauncherPrefabPath : GunPrefabPath;
             // The vendor animator's weapon set: handgun 1, rifle 2, shotgun 3 (the vendor prefabs' upperBodyID).
             int animatorId = longGun ? 2 : launcher ? 3 : 1;
@@ -562,8 +569,9 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case DummyShooter.Weapon.Shotgun: return "shotgun";            // W3a
                 case DummyShooter.Weapon.GrenadeLauncher: return "grenade_launcher"; // W4b
                 case DummyShooter.Weapon.GasLauncher: return "gas_launcher";   // W5a
-                case DummyShooter.Weapon.ArmourGuns: return "armour_gun";      // T57, the pod gun of the power armour (round 274)
-                default: return null; // the launcher armour keeps the vendor gun (round 274)
+                case DummyShooter.Weapon.ArmourGuns:
+                case DummyShooter.Weapon.ArmourLaunchers: return "armour_gun"; // T57, the pod gun of the power armour (round 274; the launcher kind since 2026-11-24)
+                default: return null;
             }
         }
 
