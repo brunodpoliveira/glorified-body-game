@@ -30,6 +30,27 @@ Mean frame in ms, the player at 1920x1080, preset High, streaming on:
 5. The culling by camera gives 0 to 3 ms in the player.
 6. The T64 session saw 2 driver crashes in 5 editor runs of G2 with full textures (devlog-notes/2026-11-25_t64_combat_spectacle.md, "The crash"). The three player runs did not crash.
 
+## Every room baked, and the parts of a frame (round 465)
+
+The camera sight and the shadow budget are now baked for every camera: 297 in Act1, 115 in the ward. Then the editor measured six rooms with the textures one mip lower (the PC was not under load).
+
+| Camera | Every shadow | Sight and budget | Lamps on | No shadows | No lamps | Pixels that change |
+|---|---|---|---|---|---|---|
+| Cam_G5_04 | 16.6 ms | 13.9 ms | 80 | 11.9 ms | 5.8 ms | 1.9 % |
+| Cam_G18_nave | 13.9 ms | 10.9 ms | 120 | 10.3 ms | 6.2 ms | 1.3 % |
+| Cam_W16_07 | 22.8 ms | 18.5 ms | 54 | 15.7 ms | 7.4 ms | 2.6 % |
+| Cam_H4_01 | 17.4 ms | 14.6 ms | 58 | 12.6 ms | 8.5 ms | 0.5 % |
+| Cam_U1_add0 | 13.2 ms | 11.2 ms | 86 | 10.5 ms | 7.1 ms | 0.7 % |
+| Cam_W2_01 | 13.7 ms | 12.8 ms | 69 | 11.2 ms | 5.2 ms | 0.1 % |
+
+1. The sight and the budget make the frame 7 to 22 % faster. The lamp shadows now cost 1 to 3 ms.
+2. The SSAO, the renderer features, the bloom, the post and the anti-aliasing each cost under about 1 ms, inside the noise.
+3. The light of the lamps is now the largest part: 4 to 8 ms, 40 to 55 % of the frame. 54 to 120 lamps are on in a frame.
+4. The next step (PROPOSED): a lamp budget with the same bake. A lamp whose light changes almost nothing in a frame goes off for that camera. It agrees with round 449: fewer, stronger lamps.
+5. Open: the 1280x720 textures in the player memory list. The editor draws no game view, so only a player run can show whether a second camera draws.
+
+The sheet: renders/game/act1_slice/r399/stills/act1_sight_budget_rooms.jpg.
+
 ## The shadow budget for each camera (round 463, afternoon)
 
 Each fixed camera keeps shadows only on the lamps that shape its frame. The bake renders the camera once with every shadow, then once for each lamp with its shadow off, and ranks the lamps by the part of the frame that changes. At run time a camera keeps its top 2 lamps, then each lamp that changes at least 1 % of the frame, up to 6. The lamp that lights the girl most also keeps its shadow, checked four times a second. Renderers out of the frame that no kept lamp reaches go off.

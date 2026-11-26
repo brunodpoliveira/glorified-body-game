@@ -127,6 +127,8 @@ namespace GlorifiedBody.Automation
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                         yield return Measure(fc.name, on ? "sight_on" : "sight_off", Path.Combine(dir, fc.name + (on ? "_on.png" : "_off.png")));
                     }
+                    // The parts of a frame with the sight and the shadow budget on (GB_PERF_PARTS=1): each part off in turn, then back.
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_PARTS") == "1") yield return Parts(fc.name);
                     // The shadow budget (round 463): GB_PERF_BUDGETS=-1,0,2,4,8 (-1: the sight on, every shadow kept).
                     string budgets = System.Environment.GetEnvironmentVariable("GB_PERF_BUDGETS");
                     if (!string.IsNullOrEmpty(budgets))
@@ -249,6 +251,62 @@ namespace GlorifiedBody.Automation
             long rts = list.Where(x => x.what.Contains("[RT ")).Sum(x => x.size);
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[PerfMem] {0}: {1} textures over 2 MB, {2:0} MB in all; render textures {3:0} MB", when, list.Count, list.Sum(x => x.size) * MB, rts * MB));
             foreach ((long size, string what) in list.OrderByDescending(x => x.size).Take(30)) Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[PerfMem]   {0,6:0.0} MB {1}", size * MB, what));
+        }
+
+        /// <summary>
+        /// The parts of a frame (round 463, after the shadow budget): the cameras that draw in a frame, then the frame with each part off in
+        /// turn: the SSAO, every renderer feature, the lamp shadows, the lamps, the post, the bloom, the anti-aliasing.
+        /// </summary>
+        private IEnumerator Parts(string cam)
+        {
+            var drawn = new Dictionary<string, int>();
+            void Count(ScriptableRenderContext ctx, Camera c) { string k = $"{c.name} ({c.cameraType}, {c.pixelWidth}x{c.pixelHeight}{(c.targetTexture != null ? ", to " + c.targetTexture.name : "")})"; drawn[k] = (drawn.TryGetValue(k, out int n) ? n : 0) + 1; }
+            RenderPipelineManager.beginCameraRendering += Count;
+            for (int i = 0; i < 30; i++) yield return null;
+            RenderPipelineManager.beginCameraRendering -= Count;
+            Debug.Log($"[PerfParts] {cam}: cameras drawn in 30 frames: {string.Join("; ", drawn.Select(p => p.Key + " x" + p.Value))}");
+            yield return Measure(cam, "parts_base");
+            var features = new List<ScriptableRendererFeature>();
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                var field = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (field?.GetValue(urp) is ScriptableRendererData[] list)
+                    foreach (ScriptableRendererData rd in list)
+                        if (rd != null) foreach (ScriptableRendererFeature f in rd.rendererFeatures) if (f != null && f.isActive) features.Add(f);
+            }
+            Debug.Log($"[PerfParts] {cam}: renderer features on: {string.Join(", ", features.Select(f => f.name + " (" + f.GetType().Name + ")"))}");
+            var ssao = features.Where(f => f.GetType().Name.Contains("AmbientOcclusion")).ToList();
+            foreach (ScriptableRendererFeature f in ssao) f.SetActive(false);
+            yield return Measure(cam, "no_ssao");
+            foreach (ScriptableRendererFeature f in ssao) f.SetActive(true);
+            foreach (ScriptableRendererFeature f in features) f.SetActive(false);
+            yield return Measure(cam, "no_features");
+            foreach (ScriptableRendererFeature f in features) f.SetActive(true);
+            var shadowed = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.shadows != LightShadows.None && l.type != LightType.Directional).ToList();
+            var modes = shadowed.ToDictionary(l => l, l => l.shadows);
+            foreach (Light l in shadowed) l.shadows = LightShadows.None;
+            yield return Measure(cam, "no_shadows");
+            foreach (Light l in shadowed) l.shadows = modes[l];
+            var lamps = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.type != LightType.Directional).ToList();
+            foreach (Light l in lamps) l.enabled = false;
+            yield return Measure(cam, "no_lamps");
+            foreach (Light l in lamps) l.enabled = true;
+            var data = Camera.main != null ? Camera.main.GetComponent<UniversalAdditionalCameraData>() : null;
+            if (data != null)
+            {
+                data.renderPostProcessing = false;
+                yield return Measure(cam, "no_post");
+                data.renderPostProcessing = true;
+                AntialiasingMode aa = data.antialiasing;
+                data.antialiasing = AntialiasingMode.None;
+                yield return Measure(cam, "no_aa");
+                data.antialiasing = aa;
+            }
+            var blooms = new List<Bloom>();
+            foreach (Volume v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                if (v.sharedProfile != null && v.sharedProfile.TryGet(out Bloom b) && b.active) { b.active = false; blooms.Add(b); }
+            yield return Measure(cam, "no_bloom");
+            foreach (Bloom b in blooms) b.active = true;
         }
 
         /// <summary>The light belongs to the room (its root).</summary>
