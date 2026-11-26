@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "node": "agent_erebus_body",
+   "stem": "agent_erebus"
+  },
+  {
+   "node": "agent_erebus_coat",
+   "stem": "agent_erebus_agent_erebus_coat"
+  },
+  {
+   "node": "agent_erebus_prop_0",
+   "stem": "agent_erebus_agent_erebus_prop_0"
+  },
+  {
+   "node": "agent_erebus_eyes",
+   "stem": "agent_erebus_agent_erebus_eyes"
+  }
+ ]
+}

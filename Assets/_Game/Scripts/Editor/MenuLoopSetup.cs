@@ -309,6 +309,7 @@ namespace GlorifiedBody.Editor
             if (File.Exists(SargonTestSetup.ScenePath)) EnsureBuildScene(scenes, SargonTestSetup.ScenePath);
             if (File.Exists(EstateTestSetup.ScenePath)) EnsureBuildScene(scenes, EstateTestSetup.ScenePath);
             if (File.Exists(LaserTestSetup.ScenePath)) EnsureBuildScene(scenes, LaserTestSetup.ScenePath);
+            if (File.Exists(AgentTestSetup.ScenePath)) EnsureBuildScene(scenes, AgentTestSetup.ScenePath);
             if (File.Exists(Demo.DoorTestSetup.ScenePath)) EnsureBuildScene(scenes, Demo.DoorTestSetup.ScenePath);
             if (File.Exists(Demo.CodeTestSetup.ScenePath)) EnsureBuildScene(scenes, Demo.CodeTestSetup.ScenePath);
             if (File.Exists(Demo.DarkTestSetup.ScenePath)) EnsureBuildScene(scenes, Demo.DarkTestSetup.ScenePath);

@@ -91,7 +91,9 @@ namespace GlorifiedBody.Enemy
             EnemyMorale morale = GetComponent<EnemyMorale>();
             if (string.IsNullOrEmpty(enemy))
             {
-                if (GetComponent<PatientBrain>() != null) enemy = "patient";
+                // A men in black agent has no rows yet (the writers): the group "agent" keeps him silent, not in the armour's voice.
+                if (GetComponent<AgentPower>() != null) enemy = "agent";
+                else if (GetComponent<PatientBrain>() != null) enemy = "patient";
                 else if (civilian != null) enemy = civilian.IsNurse ? "nurse" : "labworker";
                 else if (soldier != null)
                 {

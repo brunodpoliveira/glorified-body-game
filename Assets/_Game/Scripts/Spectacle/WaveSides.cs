@@ -37,6 +37,10 @@ namespace GlorifiedBody.Spectacle
 
         /// <summary>The side wave from "from" along dir for length metres. speed: the corridor's push speed. Returns the things moved.</summary>
         public static int Apply(Vector3 from, Vector3 dir, float length, float floorY, float speed, float charge, GameObject target)
+            => Apply(from, dir, length, floorY, speed, charge, target, SideRadius);
+
+        /// <summary>The side wave out to radius metres on each side (an agent's wave is wider than hers: round 445, AgentPower).</summary>
+        public static int Apply(Vector3 from, Vector3 dir, float length, float floorY, float speed, float charge, GameObject target, float radius)
         {
             if (!SpectacleFx.Enabled || length < 0.5f) return 0;
             Vector3 to = from + dir * length;
@@ -49,9 +53,9 @@ namespace GlorifiedBody.Spectacle
                 Vector3 rel = Vector3.ProjectOnPlane(at - from, Vector3.up);
                 along = Vector3.Dot(rel, dir);
                 aside = rel - dir * along;
-                return along >= 0.2f && along <= length + 0.6f && aside.magnitude <= SideRadius && at.y >= floorY - 0.3f && at.y <= floorY + SideTop;
+                return along >= 0.2f && along <= length + 0.6f && aside.magnitude <= radius && at.y >= floorY - 0.3f && at.y <= floorY + SideTop;
             }
-            float Fall(Vector3 aside) => Mathf.Lerp(1f, 0.33f, Mathf.Clamp01(aside.magnitude / SideRadius));
+            float Fall(Vector3 aside) => Mathf.Lerp(1f, 0.33f, Mathf.Clamp01(aside.magnitude / radius));
             Vector3 Out(Vector3 aside) => aside.sqrMagnitude > 0.0004f ? aside.normalized : Vector3.Cross(Vector3.up, dir).normalized * (Random.value < 0.5f ? 1f : -1f);
 
             // 1. The breakables: damage. The cover where the wave ended took its own hit (the old rule).
@@ -70,7 +74,7 @@ namespace GlorifiedBody.Spectacle
             // 2. Movable things: thrown away from the line. The corridor (0.75 m) is the old wave's.
             Vector3 centre = from + dir * (length * 0.5f);
             centre.y = floorY + SideTop * 0.5f;
-            var half = new Vector3(SideRadius, SideTop * 0.5f, length * 0.5f + 0.6f);
+            var half = new Vector3(radius, SideTop * 0.5f, length * 0.5f + 0.6f);
             var done = new HashSet<Rigidbody>();
             foreach (Collider c in Physics.OverlapBox(centre, half, Quaternion.LookRotation(dir), ~LayerMask.GetMask("Player"), QueryTriggerInteraction.Ignore))
             {
@@ -103,7 +107,7 @@ namespace GlorifiedBody.Spectacle
                 if (b == null || b.IsBroken || !b.isActiveAndEnabled || b is PropShatter) continue; // a movable prop is thrown above
                 Vector3 closest = b.Bounds.ClosestPoint(ClosestOnLine(b.Bounds.center, from, to));
                 if (!Place(closest, out _, out Vector3 aside)) continue;
-                if (!PropShake.Shake(b.transform, Out(aside) * Mathf.Lerp(ShakeMax, ShakeMin, aside.magnitude / SideRadius), Random.Range(-ShakeTurn, ShakeTurn) * Fall(aside))) continue;
+                if (!PropShake.Shake(b.transform, Out(aside) * Mathf.Lerp(ShakeMax, ShakeMin, aside.magnitude / radius), Random.Range(-ShakeTurn, ShakeTurn) * Fall(aside))) continue;
                 Shaken++;
                 moved++;
             }
@@ -117,9 +121,9 @@ namespace GlorifiedBody.Spectacle
                 foreach (Vector3 ray in new[] { side, -side, (side + dir).normalized, (-side + dir).normalized, dir })
                 {
                     // Straight on, only to the next step: a column on the line is hit once on its face, not from far back.
-                    float reach = ray == dir ? 0.95f : SideRadius;
+                    float reach = ray == dir ? 0.95f : radius;
                     if (!Physics.Raycast(p, ray, out RaycastHit h, reach, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
-                    if (WallDamage.Hit(h.collider, h.point, h.normal, Mathf.RoundToInt(Mathf.Lerp(4f, 2f, h.distance / SideRadius))) >= 0) Scoured++;
+                    if (WallDamage.Hit(h.collider, h.point, h.normal, Mathf.RoundToInt(Mathf.Lerp(4f, 2f, h.distance / radius))) >= 0) Scoured++;
                 }
                 SpectacleRig rig = SpectacleRig.Get();
                 Vector3 floor = new Vector3(p.x, floorY + 0.15f, p.z);

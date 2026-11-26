@@ -55,6 +55,9 @@ namespace GlorifiedBody.Integration.Invector.Build
             public float shakeDegrees;
         }
 
+        /// <summary>The HP of a men in black agent: between the soldier (80) and the power armour (250), PROPOSED.</summary>
+        public const float AgentHealth = 150f;
+
         public static Spec SpecFor(string classId)
         {
             switch (classId)
@@ -62,6 +65,13 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case "guard":
                 case "toll_guard": return new Spec { classId = classId, health = 60f, rank = EnemyMorale.Rank.Guard }; // round 179: the navy guard of R3
                 case "power_armour": return new Spec { classId = classId, health = 250f, heavy = true, range = 9f, rank = EnemyMorale.Rank.Heavy };
+                // The men in black (DEMO_PLAN §14, rounds 405, 431, 443, 445, 455): one power each, no gun (Weapon.Power, AgentPower), the
+                // draw from the box of roses (AgentDraw), the coat as a cloth (CoatCloth). Trained assets: they never run (rank Heavy for the
+                // morale), but a power still lifts and throws them (not a heavy body). Her powers reach 12 m: so does his. PROPOSED.
+                case "agent_warspite":
+                case "agent_erebus":
+                case "agent_orzabal":
+                    return new Spec { classId = classId, health = AgentHealth, range = 12f, detectDistance = 14f, weapon = DummyShooter.Weapon.Power, canMelee = false, rank = EnemyMorale.Rank.Heavy };
                 // The unarmed civilians (design §3.3): the lab workers and the nurses. PROPOSED health.
                 case "labworker":
                 case "lodge_staff": // round 179: the night manager of G19
@@ -83,6 +93,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             "soldier_shotgun", "soldier_grenades", "power_armour_guns", // the Dining Hall (rounds 121 and 122)
             "toll_guard_pistol", "lodge_staff", // round 179: the R3 guard and the G19 night manager (T49 models)
             "soldier_laser", // the Guard laser rifle of act 2 (T66, round 453): the T49 soldier stands in for the Guard (not modelled yet); in no room
+            "agent_warspite", "agent_erebus", "agent_orzabal", // the men in black of the later acts (T68, 2026-11-26): AGENT TEST only
         };
 
         /// <summary>The spec of a kind: the class's spec with the kind's weapon and shield.</summary>
@@ -106,6 +117,9 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case "guard_shield": { Spec s = SpecFor("guard"); s.shield = true; return s; }
                 case "power_armour": { Spec s = SpecFor("power_armour"); s.weapon = DummyShooter.Weapon.ArmourLaunchers; return s; }
                 case "labworker": return SpecFor("labworker");
+                case "agent_warspite":
+                case "agent_erebus":
+                case "agent_orzabal": return SpecFor(kind);
                 case "nurse": return SpecFor("nurse");
                 // The armed civilians (2026-10-27, the design sweep's rank 6): lab workers that fight, and retreat at a
                 // fear of 3 (design §11.5). The pistol: both hands, a shaking gun, a spread lock. The knife: melee only,
@@ -165,7 +179,8 @@ namespace GlorifiedBody.Integration.Invector.Build
             BuildEnemyPrefabs(kinds.ToArray());
         }
 
-        private static void BuildEnemyPrefabs(string[] kinds)
+        /// <summary>The prefabs of these kinds only (AgentTestSetup.BuildAgentsAndRoom).</summary>
+        public static void BuildEnemyPrefabs(string[] kinds)
         {
             if (!AssetDatabase.IsValidFolder(PrefabFolder))
             {
@@ -415,7 +430,8 @@ namespace GlorifiedBody.Integration.Invector.Build
             moraleSo.ApplyModifiedPropertiesWithoutUndo();
             if (spec.rank != EnemyMorale.Rank.Heavy) root.AddComponent<CorpseCare>().SetKneelClip(KneelClip());
             if (spec.rank == EnemyMorale.Rank.ArmedCivilian) root.AddComponent<Tremble>(); // its nerves (SoldierBrain)
-            if (spec.weapon == DummyShooter.Weapon.Knife) BuildKnife(root);
+            if (spec.weapon == DummyShooter.Weapon.Power) BuildAgent(root, spec.classId);
+            else if (spec.weapon == DummyShooter.Weapon.Knife) BuildKnife(root);
             else BuildGun(root, scale, spec.weapon, spec.twoHanded);
             if (root.TryGetComponent(out EnemyGun hold) && (spec.twoHanded || spec.shakeDegrees > 0f))
             {
@@ -432,6 +448,25 @@ namespace GlorifiedBody.Integration.Invector.Build
             reactions.SetHeavy(spec.heavy);
             EditorUtility.SetDirty(reactions);
             return root;
+        }
+
+        // ── A men in black agent ──────────────────────────────────────
+
+        /// <summary>
+        /// The agent's parts (2026-11-26): no gun. His one power (AgentPower, the kind from the class id), the box of roses and the draw
+        /// (AgentDraw: the Warspite gauntlets travel in the box, round 431), and the coat as a cloth (CoatCloth, round 455).
+        /// </summary>
+        private static void BuildAgent(GameObject root, string classId)
+        {
+            AgentPower.Kind kind = AgentPower.KindOf(classId) ?? AgentPower.Kind.Warspite;
+            AgentPower power = root.AddComponent<AgentPower>();
+            power.Power = kind;
+            EditorUtility.SetDirty(power);
+            AgentDraw draw = root.AddComponent<AgentDraw>();
+            draw.hideWeaponUntilDraw = kind == AgentPower.Kind.Warspite;
+            EditorUtility.SetDirty(draw);
+            root.AddComponent<CoatCloth>();
+            Debug.Log($"[InvectorEnemyFactory] {root.name}: agent {power.PowerName}, the box of roses, the coat cloth.");
         }
 
         // ── The ragdoll ───────────────────────────────────────────────

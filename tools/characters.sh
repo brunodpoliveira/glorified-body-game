@@ -42,6 +42,10 @@ declare -A ONE_FILE=(
   [toll_guard]="$T55/toll_guard_t55_game.glb"    # the navy guard of R3, no vest
   # Round 294 (Bruno: "import the hybrid model into Unity and put it in"): the cryo hybrid of W16, the T54 bake (round 252).
   [cryo_hybrid]="$HOME/MEGA/glorified/renders/selected/game_files/models/cryo_hybrid/cryo_hybrid_t54_game.glb"
+  # T68 (2026-11-26, rounds 443, 455): the three men in black, one rig, each with his paint, props, lenses and coat colour.
+  [agent_warspite]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_warspite_game.glb"
+  [agent_erebus]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_erebus_game.glb"
+  [agent_orzabal]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_orzabal_game.glb"
 )
 classes=("$@")
 [ ${#classes[@]} -eq 0 ] && classes=(lucy_bare lucy_guard patient nurse labworker guard soldier fireman power_armour lodge_staff toll_guard)

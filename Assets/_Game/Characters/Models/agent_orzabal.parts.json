@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "node": "agent_orzabal_body",
+   "stem": "agent_orzabal"
+  },
+  {
+   "node": "agent_orzabal_prop_0",
+   "stem": "agent_orzabal_agent_orzabal_prop_0"
+  },
+  {
+   "node": "agent_orzabal_coat",
+   "stem": "agent_orzabal_agent_orzabal_coat"
+  },
+  {
+   "node": "agent_orzabal_eyes",
+   "stem": "agent_orzabal_agent_orzabal_eyes"
+  }
+ ]
+}

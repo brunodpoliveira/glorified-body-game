@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "node": "agent_warspite_body",
+   "stem": "agent_warspite"
+  },
+  {
+   "node": "agent_warspite_coat",
+   "stem": "agent_warspite_agent_warspite_coat"
+  },
+  {
+   "node": "agent_warspite_prop_0",
+   "stem": "agent_warspite_agent_warspite_prop_0"
+  },
+  {
+   "node": "agent_warspite_eyes",
+   "stem": "agent_warspite_agent_warspite_eyes"
+  }
+ ]
+}

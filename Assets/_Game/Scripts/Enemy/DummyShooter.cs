@@ -27,8 +27,8 @@ namespace GlorifiedBody.Enemy
     public sealed class DummyShooter : MonoBehaviour, IStaggerable
     {
         public enum State { Idle, Aiming, Telegraph, Firing, Cooldown, Staggered, Dead }
-        public enum Weapon { Pistol, Rifle, GrenadeLauncher, GasLauncher, ArmourLaunchers, Knife, Shotgun, ArmourGuns, Laser } // Knife: melee only (2026-10-27); Shotgun, ArmourGuns: the Dining Hall (round 122); Laser: the Guard laser rifle (T66, round 453)
-        public enum Attack { None, Shot, Burst, Grenade, Melee, Gas, Rocket, Spread, Sweep, Stream } // Stream: the laser (LaserStream, 2026-11-26)
+        public enum Weapon { Pistol, Rifle, GrenadeLauncher, GasLauncher, ArmourLaunchers, Knife, Shotgun, ArmourGuns, Laser, Power } // Knife: melee only (2026-10-27); Shotgun, ArmourGuns: the Dining Hall (round 122); Laser: the Guard laser rifle (T66, round 453); Power: a men in black agent, no gun (AgentPower, round 405)
+        public enum Attack { None, Shot, Burst, Grenade, Melee, Gas, Rocket, Spread, Sweep, Stream, Power } // Stream: the laser (LaserStream, 2026-11-26); Power: the one power of an agent (AgentPower, 2026-11-26)
 
         // The shotgun (round 122, PROPOSED: "a short wide cone instead of a line, close range only"): the cone shows in the
         // aim and the circle, then the pellets fly inside it. Numbers PROPOSED.
@@ -207,6 +207,8 @@ namespace GlorifiedBody.Enemy
                 // The laser rifle: a 5 s hitscan stream after the normal telegraph, bent only by mk_orzabal, fire in the radius
                 // of the mk_warspite shockwave (LaserStream; rounds 407, 408, 445, 446).
                 case Weapon.Laser: return Attack.Stream;
+                // The men in black (rounds 405, 445): the power is the weapon. The aim and the circle of every gun, then AgentPower.
+                case Weapon.Power: return Attack.Power;
                 default: return Attack.Shot;
             }
         }
@@ -291,6 +293,8 @@ namespace GlorifiedBody.Enemy
             // The navy toll guard of R3 (round 179) is a guard: the guard's death screen row, until the writer gives
             // it its own.
             if (classId == "toll_guard") classId = "guard";
+            // An agent has one power and no gun: the class names the killer ("agent_warspite").
+            if (weapon == Weapon.Power) return classId;
             string w = weapon switch
             {
                 Weapon.Rifle => "rifle",
@@ -308,6 +312,13 @@ namespace GlorifiedBody.Enemy
         public float Range => range;
         /// <summary>No new aim while true (the soldier moves). An aim already started goes on to its shot.</summary>
         public bool HoldFire { get; set; }
+        /// <summary>
+        /// No aim at all while true: the weapon is not out yet (an agent before the draw from the box of roses, AgentDraw). The
+        /// brain cannot clear it, as it clears HoldFire.
+        /// </summary>
+        public bool Sheathed { get; set; }
+        /// <summary>The share of the difficulty's aim and circle time this attacker takes (1: every gun; an agent charges faster, AgentPower).</summary>
+        public float TimingScale { get; set; } = 1f;
         public bool RequireLineOfSight { get => requireLineOfSight; set => requireLineOfSight = value; }
         /// <summary>Raised on a stagger with its seconds (the soldier stops for that long).</summary>
         public event System.Action<float> OnStaggered;
@@ -415,10 +426,10 @@ namespace GlorifiedBody.Enemy
             switch (Current)
             {
                 case State.Idle:
-                    if (SuppressPoint.HasValue && !HoldFire && distance > meleeRange && PlayerAlive() && TrySuppress(SuppressPoint.Value)) break;
+                    if (SuppressPoint.HasValue && !HoldFire && !Sheathed && distance > meleeRange && PlayerAlive() && TrySuppress(SuppressPoint.Value)) break;
                     Attack next = ChooseAttack(distance);
                     // She is down after a slap (PlayerKnockdown): no hit lands, and her root still stands where she was hit, so no aim starts.
-                    if (!HoldFire && next != Attack.None && PlayerAlive() && !PlayerKnockdown.Down(player.gameObject) && Sees(chest) && !ShieldStopsAim(next, chest) && ShooterScheduler.TryAcquire(this))
+                    if (!HoldFire && !Sheathed && next != Attack.None && PlayerAlive() && !PlayerKnockdown.Down(player.gameObject) && Sees(chest) && !ShieldStopsAim(next, chest) && ShooterScheduler.TryAcquire(this))
                     {
                         CurrentAttack = next;
                         SplitTiming(out float aim, out telegraphLength);
@@ -436,7 +447,7 @@ namespace GlorifiedBody.Enemy
                         sweepCentre = chest;
                         sweepMin = sweepMax = 0f;
                         aimPoint = AimFor(next, chest);
-                        laser.enabled = next != Attack.Melee && next != Attack.Spread; // the laser is the gun's aim; a strike has none; the shotgun shows its cone
+                        laser.enabled = next != Attack.Melee && next != Attack.Spread && next != Attack.Power; // the laser is the gun's aim; a strike has none; the shotgun shows its cone; an agent has no gun (his hands glow, AgentPower)
                         RunTelemetry.Event("enemy_aim", $"{enemyId}:{next}");
                         OnAimStarted?.Invoke();
                     }
@@ -489,7 +500,7 @@ namespace GlorifiedBody.Enemy
             Current = State.Aiming;
             timer = aim;
             aimPoint = IsLobbed(attack) ? new Vector3(place.x, player.position.y, place.z) : place;
-            laser.enabled = true;
+            laser.enabled = attack != Attack.Power;
             RunTelemetry.Event("enemy_suppress", $"{enemyId}:{place.x:0.0},{place.z:0.0}");
             OnAimStarted?.Invoke();
             return true;
@@ -582,6 +593,7 @@ namespace GlorifiedBody.Enemy
             {
                 total = GlorifiedBody.Systems.DifficultyManager.Instance.AttackSeconds;
             }
+            total *= Mathf.Max(0.05f, TimingScale);
             float laserShare = aimSeconds / Mathf.Max(0.01f, aimSeconds + telegraphSeconds);
             aim = total * laserShare;
             telegraph = Mathf.Max(0.1f, total - aim);
@@ -694,6 +706,17 @@ namespace GlorifiedBody.Enemy
                     nextStreamCheck = Time.time + 0.25f;
                     stream.Begin(this, aimPoint, Suppressing ? null : player, enemyId);
                     return;
+                case Attack.Power:
+                {
+                    // An agent's one power (rounds 405, 445): AgentPower applies it at the locked point, at once.
+                    AgentPower power = GetComponent<AgentPower>();
+                    RoundsFired++;
+                    Vector3 from = power != null ? power.Source : Muzzle;
+                    if (power != null) power.Release(aimPoint, Suppressing ? null : player, enemyId);
+                    OnFired?.Invoke(from, (aimPoint - from).normalized);
+                    CancelAim(State.Cooldown, RestSeconds);
+                    return;
+                }
                 case Attack.Burst:
                     // The rounds go 0.1 s apart to the locked point: one dodge clears the burst.
                     laser.enabled = false;

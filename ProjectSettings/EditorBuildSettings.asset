@@ -80,5 +80,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/LaserTest.unity
     guid: 6b65f82931a6b1bbb8803375e1e1a353
+  - enabled: 1
+    path: Assets/_Game/Scenes/AgentTest.unity
+    guid: 3a4c8206e64676782824febf95236821
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

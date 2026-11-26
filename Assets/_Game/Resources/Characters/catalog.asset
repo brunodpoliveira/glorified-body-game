@@ -91,3 +91,21 @@ MonoBehaviour:
     height: 2.71
     outfitId: heavy_armour
     role: 0
+  - id: agent_warspite
+    displayName: AGENT (WARSPITE)
+    prefab: {fileID: 6448545687601342041, guid: 06205ea3fc9ffbe1296e5827e2685c15, type: 3}
+    height: 1.85
+    outfitId: 
+    role: 1
+  - id: agent_erebus
+    displayName: AGENT (EREBUS)
+    prefab: {fileID: 3136698848678166480, guid: 97bc37751dcd4eb10803d271373c0d7d, type: 3}
+    height: 1.85
+    outfitId: 
+    role: 1
+  - id: agent_orzabal
+    displayName: AGENT (ORZABAL)
+    prefab: {fileID: 3147263411443432028, guid: 96ce81a30cb9f8a0399fdbb306d7ca55, type: 3}
+    height: 1.85
+    outfitId: 
+    role: 1

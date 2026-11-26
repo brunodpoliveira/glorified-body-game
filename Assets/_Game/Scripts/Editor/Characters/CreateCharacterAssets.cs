@@ -58,7 +58,26 @@ namespace GlorifiedBody.Editor.Characters
             // pose is hunched: 0.774 of the source unit high, so the scale 2.2 gives 1.70 m at the hump (about 2.2 m if it stood
             // up). The size is PROPOSED (no ruling gives one). No AI yet: the trap of §10.5c is for later.
             new ClassDef("cryo_hybrid", "THE HYBRID", 2.2f, "", CharacterRole.Enemy),
+            // The men in black (T68, 2026-11-26, rounds 443, 455): one battle suit model and one rig for the three, each with his own
+            // paint, props, mirror lenses and coat colour (round 442: Warspite black, Erebus dark brown, Orzabal dark teal). The files
+            // are 1.00 m tall: 1.85 m in the game, PROPOSED. Not in a room of the demo: AGENT TEST only.
+            new ClassDef("agent_warspite", "AGENT (WARSPITE)", 1.85f, "", CharacterRole.Enemy),
+            new ClassDef("agent_erebus", "AGENT (EREBUS)", 1.85f, "", CharacterRole.Enemy),
+            new ClassDef("agent_orzabal", "AGENT (ORZABAL)", 1.85f, "", CharacterRole.Enemy),
         };
+
+        /// <summary>The three agent classes (T68).</summary>
+        public static readonly string[] AgentClasses = { "agent_warspite", "agent_erebus", "agent_orzabal" };
+
+        /// <summary>
+        /// The three men in black only (T68): their imports, materials (each part its own: the body paint, the coat colour, the lenses,
+        /// the props), controllers, prefabs and catalog rows. The other classes and the scenes do not change.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Characters.CreateCharacterAssets.BuildAgents
+        /// </summary>
+        public static void BuildAgents()
+        {
+            foreach (string id in AgentClasses) BuildOne(id);
+        }
 
         /// <summary>
         /// One class only (round 294: the hybrid): its import, material, controller and prefab, and its row in the catalog. The other
