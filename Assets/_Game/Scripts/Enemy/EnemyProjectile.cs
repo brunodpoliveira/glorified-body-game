@@ -212,6 +212,8 @@ namespace GlorifiedBody.Enemy
             bool ownSound = piece != null && !piece.IsBroken;
             Breakables.HitCollider(hit.collider, damage, type, hit.point, transform.forward);
             ShotEffects.Impact(hit.point, hit.normal, surface, withSound: !ownSound);
+            // T64 (Bruno, 2026-11-25): dust, chips, sparks, splinters, a pock that stays, the plaster that tears off.
+            GlorifiedBody.Spectacle.SpectacleFx.RoomHit(hit.point, hit.normal, hit.collider, surface, ownSound);
         }
 
         private void Impact(RaycastHit hit)

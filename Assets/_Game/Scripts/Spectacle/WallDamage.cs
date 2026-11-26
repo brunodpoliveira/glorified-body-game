@@ -1,0 +1,367 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using GlorifiedBody.Destruction;
+
+namespace GlorifiedBody.Spectacle
+{
+    /// <summary>
+    /// The skin of the room comes off (CANON round 355: "attached plaster to the columns, walls etc. that will come loose
+    /// with damage"; Bruno 2026-11-25: "plaster/chunks coming off walls, columns on impact"). The reference: The Matrix
+    /// lobby (reference/generic/other/plaster_column_*): the facing tears off in ragged holes down to the concrete core.
+    ///
+    /// Every hit on a static wall, column, floor or ceiling leaves a pock that stays (a lit, alpha-clipped quad, a ring
+    /// of PockCap). Hits close together (one cell of CellSize metres on that surface) tear the facing: stage 1 at
+    /// TearHits[0] hits, stage 2, stage 3 (the core shows over most of the cell). Each new stage drops loose chunks that
+    /// fall, settle and stay (DebrisPiece, a ring of ChunkCap). The plaster is the skin only (PROPOSED, DEMO_PLAN §14
+    /// item 26): the collider does not change, so a column still stops shots. A tear on a floor or ceiling stays a pock
+    /// cluster (no tear): the floors are tile and terrazzo. Numbers PROPOSED.
+    /// </summary>
+    public static class WallDamage
+    {
+        public const float CellSize = 0.4f;            // m on the surface
+        // Five stages (round 2: "bigger and grow with more hits, up to whole faces stripped"). On a box (a column, a wall
+        // panel) a tear larger than the face fills the face: the column is stripped to its core, as in the reference.
+        public static readonly int[] TearHits = { 2, 4, 7, 11, 16 };
+        public static readonly float[] TearSize = { 0.4f, 0.65f, 1.0f, 1.5f, 2.2f }; // m across
+        public static readonly int[] TearChunks = { 2, 4, 7, 9, 12 };
+        public const float PockSize = 0.13f;
+        public const int PockCap = 500, TearCap = 220, ChunkCap = 260;
+
+        private sealed class Cell
+        {
+            public int hits, stage;
+            public GameObject tear;
+            public int tearVersion;
+        }
+
+        private static readonly Dictionary<long, Cell> cells = new Dictionary<long, Cell>();
+        private static readonly List<GameObject> pocks = new List<GameObject>();
+        private static readonly List<GameObject> tears = new List<GameObject>();
+        private static readonly List<DebrisPiece> chunks = new List<DebrisPiece>();
+        private static int pockNext, tearNext, chunkNext;
+        private static Scene scene;
+        private static Material pockMat, chunkMat;
+        private static Material[] tearMats; // the core, the broken facing (TearMesh's two submeshes)
+        private static Mesh quad;
+
+        public static int Pocks => Live(pocks);
+        public static int Tears => Live(tears);
+        public static int Chunks { get { int n = 0; foreach (DebrisPiece d in chunks) if (d != null && d.gameObject.activeSelf) n++; return n; } }
+        public static int MaxStage { get; private set; }
+        public static int TearsMade { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnLoad() => Clear();
+
+        private static void Clear()
+        {
+            cells.Clear();
+            pocks.Clear();
+            tears.Clear();
+            chunks.Clear();
+            pockNext = tearNext = chunkNext = 0;
+            MaxStage = 0;
+            TearsMade = 0;
+        }
+
+        private static int Live(List<GameObject> list)
+        {
+            int n = 0;
+            foreach (GameObject g in list) if (g != null && g.activeSelf) n++;
+            return n;
+        }
+
+        /// <summary>A static part of the room: no rigidbody, not a breakable, not a person, on the Default layer.</summary>
+        public static bool IsRoom(Collider c)
+        {
+            if (c == null || c.isTrigger || c.attachedRigidbody != null) return false;
+            if (c.gameObject.layer != 0) return false;
+            if (c.GetComponentInParent<Breakable>() != null) return false;
+            if (c.GetComponentInParent<GlorifiedBody.Core.Health>() != null) return false;
+            if (c.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() != null) return false;
+            return true;
+        }
+
+        private static void Ensure()
+        {
+            Scene active = SceneManager.GetActiveScene();
+            if (scene != active)
+            {
+                Clear();
+                scene = active;
+            }
+            if (quad == null) quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            if (pockMat == null) pockMat = Clipped("Spec_Pock", SpectacleRig.Tex("T_Spec_Pock"), Color.white);
+            if (tearMats == null || tearMats[0] == null)
+            {
+                tearMats = new[] { Opaque("Spec_Core", SpectacleRig.Tex("T_Spec_Core"), Color.white), Opaque("Spec_Facing", null, new Color(0.88f, 0.87f, 0.84f)) };
+                // The core reads lighter than a dark facing at the game camera (round 2 check): a faint light of its own.
+                if (tearMats[0] != null)
+                {
+                    tearMats[0].EnableKeyword("_EMISSION");
+                    tearMats[0].SetColor("_EmissionColor", new Color(0.13f, 0.13f, 0.125f));
+                    tearMats[0].globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                }
+            }
+            if (chunkMat == null)
+            {
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                chunkMat = lit != null ? new Material(lit) { name = "Spec_Chunk" } : null;
+                if (chunkMat != null)
+                {
+                    chunkMat.SetColor("_BaseColor", new Color(0.8f, 0.78f, 0.74f));
+                    chunkMat.SetFloat("_Smoothness", 0.08f);
+                }
+            }
+        }
+
+        /// <summary>A lit opaque material (the tear's core and its broken facing).</summary>
+        private static Material Opaque(string name, Texture2D texture, Color tint)
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) return null;
+            var m = new Material(lit) { name = name };
+            if (texture != null) m.SetTexture("_BaseMap", texture);
+            m.SetColor("_BaseColor", tint);
+            m.SetFloat("_Smoothness", 0.04f);
+            return m;
+        }
+
+        /// <summary>A lit, opaque, alpha-clipped material: it takes the room's light and shadows like the wall.</summary>
+        private static Material Clipped(string name, Texture2D texture, Color tint)
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null || texture == null) return null;
+            var m = new Material(lit) { name = name };
+            m.SetTexture("_BaseMap", texture);
+            m.SetColor("_BaseColor", tint);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Smoothness", 0.05f);
+            m.SetFloat("_Cull", 2f);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            return m;
+        }
+
+        /// <summary>
+        /// A hit on the room at the point. Weight 1 is a bullet; an explosion or the wave gives more (more hits on the cell at
+        /// once). Returns the stage of the cell after it (0: a pock only). Does nothing on a part that is not static room.
+        /// </summary>
+        public static int Hit(Collider struck, Vector3 point, Vector3 normal, int weight = 1, bool pock = true)
+        {
+            if (!SpectacleFx.Enabled || !IsRoom(struck)) return -1;
+            Ensure();
+            normal = normal.sqrMagnitude > 0.0001f ? normal.normalized : Vector3.up;
+            bool wall = Mathf.Abs(normal.y) < 0.5f;
+            if (pock) Pock(struck, point, normal, wall ? 1f : 0.8f);
+
+            long key = Key(struck, point);
+            if (!cells.TryGetValue(key, out Cell cell))
+            {
+                cell = new Cell();
+                cells[key] = cell;
+            }
+            cell.hits += Mathf.Max(1, weight);
+            if (!wall) return 0;
+            int stage = 0;
+            for (int i = 0; i < TearHits.Length; i++) if (cell.hits >= TearHits[i]) stage = i + 1;
+            if (stage <= cell.stage) return cell.stage;
+            for (int s = cell.stage + 1; s <= stage; s++) DropChunks(point, normal, TearChunks[s - 1]);
+            cell.stage = stage;
+            MaxStage = Mathf.Max(MaxStage, stage);
+            Tear(struck, cell, point, normal);
+            SpectacleFx.Debris(point, normal, SurfaceDust, 6 + stage * 4, 1f + stage * 0.35f);
+            return stage;
+        }
+
+        private static readonly Color SurfaceDust = new Color(0.95f, 0.93f, 0.88f, 0.85f);
+
+        // The cell: the collider and the point on a CellSize grid in the world (a surface point is on its plane, so the grid is
+        // fine on any face).
+        private static long Key(Collider c, Vector3 p)
+        {
+            long x = Mathf.FloorToInt(p.x / CellSize) & 0xFFFF, y = Mathf.FloorToInt(p.y / CellSize) & 0xFFF, z = Mathf.FloorToInt(p.z / CellSize) & 0xFFFF;
+            long id = c.GetInstanceID() & 0x7FFF;
+            return (id << 44) | (x << 28) | (y << 16) | z;
+        }
+
+        private static void Pock(Collider struck, Vector3 point, Vector3 normal, float scale)
+        {
+            if (pockMat == null) return;
+            float size = PockSize * scale * Random.Range(0.8f, 1.25f);
+            GameObject g = Slot(pocks, ref pockNext, PockCap, "Spec_Pock", pockMat);
+            Place(g, struck, point, normal, size, 0.006f + 0.0004f * (pockNext % 6));
+        }
+
+        private static void Tear(Collider struck, Cell cell, Vector3 point, Vector3 normal)
+        {
+            if (tearMats == null || tearMats[0] == null || tearMats[1] == null) return;
+            if (cell.tear == null || !cell.tear.activeSelf || cell.tear.GetInstanceID() != cell.tearVersion)
+            {
+                cell.tear = Slot(tears, ref tearNext, TearCap, "Spec_Tear", tearMats[0]);
+                cell.tearVersion = cell.tear.GetInstanceID();
+                TearsMade++;
+            }
+            cell.tear.GetComponent<MeshFilter>().sharedMesh = TearMesh.Get(TearsMade);
+            var r = cell.tear.GetComponent<MeshRenderer>();
+            r.sharedMaterials = tearMats;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; // the broken lip casts a hard shadow into the hole
+            float size = TearSize[cell.stage - 1] * Random.Range(0.9f, 1.1f);
+            PlaceTear(cell.tear, struck, point, normal, size);
+        }
+
+        /// <summary>
+        /// Lays a tear on the face. On a box collider the tear stays inside the face (its centre moves in) and a tear larger
+        /// than the face fills it, 94 % of its width and up to 90 % of its height: a stripped column. Else the corners shrink it.
+        /// </summary>
+        private static void PlaceTear(GameObject g, Collider struck, Vector3 point, Vector3 normal, float size)
+        {
+            Vector3 u = Vector3.Cross(Vector3.up, normal);
+            if (u.sqrMagnitude < 0.01f) u = Vector3.Cross(Vector3.forward, normal);
+            u.Normalize();
+            Vector3 v = Vector3.Cross(normal, u);
+            float sx = size, sy = size * Random.Range(1f, 1.3f);
+            Vector3 centre = point;
+            if (struck is BoxCollider)
+            {
+                Bounds b = struck.bounds;
+                float halfU = Mathf.Abs(u.x) * b.extents.x + Mathf.Abs(u.y) * b.extents.y + Mathf.Abs(u.z) * b.extents.z;
+                float halfV = Mathf.Abs(v.x) * b.extents.x + Mathf.Abs(v.y) * b.extents.y + Mathf.Abs(v.z) * b.extents.z;
+                float cu = Vector3.Dot(b.center, u), cv = Vector3.Dot(b.center, v), pu = Vector3.Dot(point, u), pv = Vector3.Dot(point, v);
+                sx = Mathf.Min(sx, halfU * 2f * 0.94f);
+                sy = Mathf.Min(sy * (sx < size ? 1.4f : 1f), halfV * 2f * 0.9f);
+                float nu = Mathf.Clamp(pu, cu - halfU + sx * 0.5f, cu + halfU - sx * 0.5f);
+                float nv = Mathf.Clamp(pv, cv - halfV + sy * 0.5f, cv + halfV - sy * 0.5f);
+                centre = point + u * (nu - pu) + v * (nv - pv);
+            }
+            else
+            {
+                for (int tries = 0; tries < 4 && !CornersOn(struck, point, normal, u, v, sx * 0.42f); tries++) { sx *= 0.72f; sy *= 0.72f; }
+            }
+            g.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(-normal, v));
+            g.transform.localScale = new Vector3(sx, sy, 1f);
+        }
+
+        private static GameObject Slot(List<GameObject> ring, ref int next, int cap, string name, Material m)
+        {
+            GameObject g;
+            if (ring.Count < cap)
+            {
+                g = new GameObject(name);
+                g.AddComponent<MeshFilter>().sharedMesh = quad;
+                var r = g.AddComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = true;
+                ring.Add(g);
+            }
+            else
+            {
+                g = ring[next];
+                next = (next + 1) % cap;
+                if (g == null)
+                {
+                    g = new GameObject(name);
+                    g.AddComponent<MeshFilter>().sharedMesh = quad;
+                    g.AddComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    ring[(next + cap - 1) % cap] = g;
+                }
+            }
+            g.SetActive(true);
+            g.GetComponent<MeshRenderer>().sharedMaterial = m;
+            return g;
+        }
+
+        /// <summary>
+        /// Lays the quad on the face. A corner off the face (the edge of a column, a door frame) shrinks the quad, at most
+        /// four times, so a tear does not hang in the air past an edge.
+        /// </summary>
+        private static void Place(GameObject g, Collider struck, Vector3 point, Vector3 normal, float size, float lift)
+        {
+            Vector3 u = Vector3.Cross(Vector3.up, normal);
+            if (u.sqrMagnitude < 0.01f) u = Vector3.Cross(Vector3.forward, normal);
+            u.Normalize();
+            Vector3 v = Vector3.Cross(normal, u);
+            float s = size;
+            for (int tries = 0; tries < 4; tries++)
+            {
+                if (CornersOn(struck, point, normal, u, v, s * 0.42f)) break;
+                s *= 0.72f;
+            }
+            g.transform.SetPositionAndRotation(point + normal * lift, Quaternion.LookRotation(-normal, v) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)));
+            g.transform.localScale = new Vector3(s, s, 1f);
+        }
+
+        private static bool CornersOn(Collider struck, Vector3 point, Vector3 normal, Vector3 u, Vector3 v, float half)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 corner = point + u * ((i & 1) == 0 ? -half : half) + v * ((i & 2) == 0 ? -half : half);
+                var ray = new Ray(corner + normal * 0.08f, -normal);
+                if (!struck.Raycast(ray, out RaycastHit hit, 0.2f)) return false;
+                if (Vector3.Dot(hit.normal, normal) < 0.9f) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Loose pieces of the facing: they fall from the wall, settle and stay (the oldest goes past ChunkCap).</summary>
+        public static void DropChunks(Vector3 point, Vector3 normal, int count)
+        {
+            Ensure();
+            if (chunkMat == null) return;
+            int layer = Breakables.DebrisLayer >= 0 ? Breakables.DebrisLayer : 0;
+            for (int i = 0; i < count; i++)
+            {
+                DebrisPiece piece;
+                if (chunks.Count < ChunkCap)
+                {
+                    var g = new GameObject("Spec_Chunk");
+                    g.layer = layer;
+                    g.AddComponent<MeshFilter>().sharedMesh = ChunkMeshes.Rock(chunks.Count % 4);
+                    var r = g.AddComponent<MeshRenderer>();
+                    r.sharedMaterial = chunkMat;
+                    g.AddComponent<BoxCollider>();
+                    var body = g.AddComponent<Rigidbody>();
+                    body.mass = 0.4f;
+                    body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                    piece = g.AddComponent<DebrisPiece>();
+                    chunks.Add(piece);
+                }
+                else
+                {
+                    piece = chunks[chunkNext];
+                    chunkNext = (chunkNext + 1) % ChunkCap;
+                    if (piece == null) continue;
+                }
+                float size = Random.Range(0.06f, 0.15f);
+                piece.gameObject.SetActive(true);
+                piece.transform.localScale = new Vector3(size * Random.Range(0.8f, 1.4f), size * Random.Range(0.4f, 0.8f), size);
+                Vector3 at = point + normal * 0.08f + Random.insideUnitSphere * 0.08f;
+                piece.transform.SetPositionAndRotation(at, Random.rotation);
+                Vector3 velocity = normal * Random.Range(0.8f, 2.4f) + Random.insideUnitSphere * 0.8f + Vector3.up * 0.4f;
+                piece.Launch(velocity, Random.insideUnitSphere * 10f);
+            }
+        }
+
+        /// <summary>
+        /// An explosion or a pressure wave scours the walls near it: rays from the centre in a ring and down at a slant; each
+        /// static surface they reach in the radius takes a hit of the weight (a tear at once). Returns the surfaces hit.
+        /// </summary>
+        public static int Blast(Vector3 centre, float radius, int weight, int rays = 16)
+        {
+            if (!SpectacleFx.Enabled) return 0;
+            int hit = 0;
+            for (int i = 0; i < rays; i++)
+            {
+                float a = i * Mathf.PI * 2f / rays + Random.Range(-0.1f, 0.1f);
+                float down = (i % 3) * 0.25f;
+                var dir = new Vector3(Mathf.Cos(a), -down + 0.1f, Mathf.Sin(a)).normalized;
+                if (!Physics.Raycast(centre, dir, out RaycastHit h, radius, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
+                int w = Mathf.Max(1, Mathf.RoundToInt(weight * (1f - h.distance / radius * 0.6f)));
+                if (Hit(h.collider, h.point, h.normal, w) >= 0) hit++;
+            }
+            return hit;
+        }
+    }
+}

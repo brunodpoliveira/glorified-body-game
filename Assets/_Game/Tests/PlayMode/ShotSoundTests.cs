@@ -89,7 +89,7 @@ namespace GlorifiedBody.Tests.PlayMode
             AssertFamily("pistol", fx.fireClips, "pistol_shot_");
             AssertFamily("rifle", fx.rifleFireClips, "rifle_shot_");
             AssertFamily("launcher", fx.launcherFireClips, "launcher_shot_");
-            AssertFamily("rocket", fx.rocketFireClips, "rocket_shot_");
+            AssertFamily("rocket", fx.rocketFireClips, "RPG@Fire"); // T64: Bruno, 2026-11-25: "i prefer invector's rpg"
             AssertFamily("melee hit", fx.meleeHitClips, "melee_hit_");
             AssertFamily("melee swing", fx.meleeSwingClips, "melee_swing_");
             Assert.IsNotNull(fx.explosionClip, "the explosion clip");
@@ -107,7 +107,7 @@ namespace GlorifiedBody.Tests.PlayMode
             AssertFamily("hall pistol", fx.hallFireClips, "pistol_shot_");
             AssertFamily("hall rifle", fx.hallRifleFireClips, "rifle_shot_");
             AssertFamily("hall launcher", fx.hallLauncherFireClips, "launcher_shot_");
-            AssertFamily("hall rocket", fx.hallRocketFireClips, "rocket_shot_");
+            AssertFamily("hall rocket", fx.hallRocketFireClips, "RPG@Fire"); // T64: the same vendor takes, no hall tail
             AssertFamily("hall melee hit", fx.hallMeleeHitClips, "melee_hit_");
             Assert.IsNotNull(fx.hallExplosionClip, "the hall explosion");
             Assert.IsTrue(fx.hallFireClips.All(c => !fx.fireClips.Contains(c)), "the hall clips are their own files (Weapons/Hall)");

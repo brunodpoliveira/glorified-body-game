@@ -94,6 +94,9 @@ namespace GlorifiedBody.Destruction
             else Health = Mathf.Clamp(record.health, 1f, maxHealth);
         }
 
+        /// <summary>A piece that moves (a prop she can lift, T64 PropShatter) measures its box again.</summary>
+        protected void Remeasure() => Bounds = MeasureBounds();
+
         private Bounds MeasureBounds()
         {
             GameObject source = intactRoot != null ? intactRoot : gameObject;

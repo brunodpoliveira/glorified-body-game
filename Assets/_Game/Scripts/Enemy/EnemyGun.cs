@@ -1507,7 +1507,8 @@ namespace GlorifiedBody.Enemy
                     if (flash != null)
                     {
                         if (bore != null) flash.transform.position = bore.position;
-                        flash.Play(true);
+                        // T64: the spectacle flame replaces the vendor flash (its small orange three-blade sprite showed in the flame).
+                        if (!GlorifiedBody.Spectacle.SpectacleFx.Enabled) flash.Play(true);
                     }
             }
             if (smoke != null) smoke.Play(true);
@@ -1525,11 +1526,18 @@ namespace GlorifiedBody.Enemy
                 : ShotEffects.ForRoom(fx.fireClips, fx.hallFireClips, transform.position); // the hall set in a hall room (sweep item 13)
             LastShotSet = set;
             if (set != null && fx != null) ShotEffects.LastWasHall = set == fx.hallFireClips || set == fx.hallRifleFireClips || set == fx.hallLauncherFireClips || set == fx.hallRocketFireClips;
+            // T64 (Bruno, 2026-11-25): the over-the-top flash, the smoke that hangs and leaves the barrel, the louder report.
+            GlorifiedBody.Spectacle.GunSmoke.Fired(this, muzzle, origin, direction, source, shooter);
             if (source != null && set != null && set.Length > 0)
             {
                 AudioClip clip = set[Random.Range(0, set.Length)];
                 source.pitch = Random.Range(0.95f, 1.05f);
-                if (clip != null) source.PlayOneShot(clip);
+                // The heavy report: one clip of three layers (tools/spectacle_sfx.sh), so one shot is still one sound.
+                // A clip with no heavy copy (the rocket and the launcher, until Bruno picks stock clips) plays as before T64.
+                AudioClip heavy = clip != null ? GlorifiedBody.Spectacle.SpectacleFx.Heavy(clip, ShotEffects.LastWasHall) : null;
+                bool rocket = fx != null && (set == fx.rocketFireClips || set == fx.hallRocketFireClips);
+                float gain = heavy != clip ? GlorifiedBody.Spectacle.SpectacleFx.ShotVolume() : rocket ? GlorifiedBody.Spectacle.SpectacleFx.RocketGain : 1f;
+                if (heavy != null) source.PlayOneShot(heavy, gain);
             }
             if (animator != null && hasShoot) animator.SetTrigger(ShootId);
         }

@@ -1,0 +1,346 @@
+#if UNITY_INCLUDE_TESTS
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using GlorifiedBody.Combat;
+using GlorifiedBody.Core;
+using GlorifiedBody.Destruction;
+using GlorifiedBody.Enemy;
+using GlorifiedBody.Gore;
+using GlorifiedBody.Gore.ThatIndividual;
+using GlorifiedBody.Player;
+using GlorifiedBody.Saving;
+using GlorifiedBody.Spectacle;
+using GlorifiedBody.Systems;
+
+namespace GlorifiedBody.Tests.PlayMode
+{
+    /// <summary>
+    /// The combat spectacle (T64, Bruno 2026-11-25), in COVER TEST: the blood that stays (item 3), the muzzle flash and the
+    /// smoke (2, 4), the heavy report (2.1), the wall hits and the plaster tears (1), the imported props that break (1.1), the
+    /// side wave of mk_warspite (5). Each test prints its numbers. Batch: tools/unity.sh test playmode SpectacleTests.
+    /// </summary>
+    public class SpectacleTests
+    {
+        private GameObject lucy;
+        private PsychicPowers powers;
+        private int savedGore;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            Time.timeScale = 1f;
+            SpectacleFx.Enabled = true;
+            SaveSystem.Folder = Path.Combine(Application.temporaryCachePath, "gb_spectacle_tests");
+            if (Directory.Exists(SaveSystem.Folder)) Directory.Delete(SaveSystem.Folder, true);
+            SceneManager.LoadScene("Main_Menu");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Main_Menu" && GameManager.Instance != null && GameManager.Instance.IsInMenu, 10f);
+            savedGore = SettingsManager.Instance.GoreLevel;
+            SettingsManager.Instance.GoreLevel = 2;
+            GameManager.Instance.LoadLevel("CoverTest");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "CoverTest" && GameManager.Instance.IsPlaying, 10f);
+            yield return null;
+            lucy = GameObject.FindGameObjectWithTag("Player");
+            lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
+            powers = lucy.GetComponent<PsychicPowers>();
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            SpectacleFx.Enabled = true;
+            if (SettingsManager.Instance != null) SettingsManager.Instance.GoreLevel = savedGore;
+            SaveSystem.Folder = null;
+            yield return null;
+        }
+
+        private static IEnumerator WaitUntil(Func<bool> condition, float seconds)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (!condition() && Time.realtimeSinceStartup - t0 < seconds) yield return null;
+        }
+
+        private static int WallStains() => FloorStains.All.Count(g => g != null && Mathf.Abs(g.transform.forward.y) < 0.5f);
+
+        /// <summary>A gruesome kill (the short's death: the full burst, a wall stain for sure) with her south of him.</summary>
+        private void Kill(string soldier)
+        {
+            GameObject s = GameObject.Find(soldier);
+            Health h = s.GetComponentInChildren<Health>() ?? s.GetComponentInParent<Health>();
+            // He may have moved (a death in the room alerts him): he stands 1.4 m from the north wall for the kill.
+            Vector3 spot = new Vector3(h.transform.position.x, 0f, 4.6f);
+            UnityEngine.AI.NavMeshAgent agent = h.GetComponentInChildren<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null && agent.isOnNavMesh) agent.Warp(spot); else h.transform.position = spot;
+            lucy.GetComponent<TankController>().Teleport(new Vector3(spot.x, 0f, spot.z - 4f), 0f);
+            h.TakeDamage(99999f);
+            HitEventBus.Raise(new HitInfo
+            {
+                Attacker = lucy, Victim = h.gameObject, HitTransform = h.transform,
+                HitPoint = h.transform.position + Vector3.up * 1.3f, HitNormal = Vector3.back,
+                DamageAmount = 200f, DamageType = DamageType.ShortShock, WasFatal = true
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator Item3_TheBloodOnTheWall_Stays()
+        {
+            ThatIndividualGoreDriver driver = ThatIndividualGoreDriver.Instance;
+            Assert.IsNotNull(driver, "the gore driver");
+            // Before T64: the wall stain was a slot of the stain ring, and it went after its 6 s.
+            SpectacleFx.Enabled = false;
+            int ring0 = driver.LiveStains;
+            Kill("Rifleman_A");
+            yield return new WaitForSeconds(1f);
+            int ring1 = driver.LiveStains;
+            yield return new WaitForSeconds(7.5f);
+            int ring8 = driver.LiveStains;
+            Debug.Log($"[SpectacleTests] blood, before T64: ring stains {ring0} at the kill, {ring1} at 1 s, {ring8} at 8.5 s (the fade: stainLifetime 6 s)");
+
+            // T64: a flat stain that stays.
+            SpectacleFx.Enabled = true;
+            int walls0 = WallStains(), all0 = FloorStains.Count, laid0 = driver.WallStainsLaid;
+            Kill("Soldier_B");
+            yield return new WaitForSeconds(1f);
+            int walls1 = WallStains();
+            yield return new WaitForSeconds(11f);
+            int walls12 = WallStains(), all12 = FloorStains.Count;
+            Debug.Log($"[SpectacleTests] blood, T64: wall stains {walls0} before, {walls1} at 1 s, {walls12} at 12 s; all stains {all0} then {all12}; " +
+                      $"laid {driver.WallStainsLaid - laid0}; cap {FloorStains.Cap} (was {FloorStains.MaxStains}); ring stains now {driver.LiveStains}");
+            Assert.Greater(ring1, ring0, "before: the wall stain showed");
+            Assert.LessOrEqual(ring8, ring0, "before: the wall stain was gone at 8.5 s (what faded)");
+            Assert.Greater(walls1, walls0, "T64: a wall stain");
+            Assert.AreEqual(walls1, walls12, "T64: the wall stain is still there at 12 s");
+            Assert.GreaterOrEqual(FloorStains.Cap, 1000, "the stain cap is high");
+        }
+
+        [UnityTest]
+        public IEnumerator Items2And4_TheMuzzleFlash_TheLight_TheSmokeThatHangs()
+        {
+            SpectacleRig rig = SpectacleRig.Get();
+            int star0 = rig.Star.Emitted, jet0 = rig.Jet.Emitted;
+            Vector3 at = new Vector3(0f, 1.3f, 0f);
+            SpectacleFx.Muzzle(at, Vector3.forward, 1.3f);
+            float light = rig.LitIntensity;
+            yield return null;
+            int stars = rig.Star.Emitted - star0, jets = rig.Jet.Emitted - jet0, starAlive = rig.Star.Alive;
+            yield return new WaitForSeconds(0.2f);
+            float lightAfter = rig.LitIntensity;
+            int starAfter = rig.Star.Alive;
+            yield return new WaitForSeconds(2.3f);
+            int smoke25 = rig.Smoke.Alive;
+            int haze25 = rig.Haze.Alive;
+            yield return new WaitForSeconds(12.5f);
+            int haze15 = rig.Haze.Alive;
+            Debug.Log($"[SpectacleTests] the flash: {stars} stars ({SpectacleFx.StarSize * 1.3f:0.00} m), {jets} jets, {starAlive} stars alive the next frame, {starAfter} at 0.2 s; " +
+                      $"light {light:0.0} then {lightAfter:0.0} at 0.2 s; smoke alive at 2.5 s {smoke25}; haze {haze25} at 2.5 s, {haze15} at 15 s");
+            Assert.GreaterOrEqual(stars, 2, "the star and its core");
+            Assert.GreaterOrEqual(jets, 10, "the jets and the petals");
+            Assert.GreaterOrEqual(light, SpectacleFx.FlashLight, "a strong light");
+            Assert.AreEqual(0f, lightAfter, "the light is off after one or two frames");
+            Assert.AreEqual(0, starAfter, "the star is gone at 0.2 s");
+            Assert.Greater(smoke25, 0, "the smoke hangs at 2.5 s");
+            Assert.Greater(haze15, 0, "the room haze is still there at 15 s");
+        }
+
+        [UnityTest]
+        public IEnumerator Items2And21_ASoldiersShot_FlashSmokeAndTheHeavyReport()
+        {
+            SoldierBrain brain = GameObject.Find("Rifleman_A").GetComponentInChildren<SoldierBrain>() ?? GameObject.Find("Rifleman_A").GetComponentInParent<SoldierBrain>();
+            EnemyGun gun = brain.GetComponentInChildren<EnemyGun>();
+            lucy.GetComponent<TankController>().Teleport(new Vector3(-4f, 0f, -1.5f), 0f);
+            int flashes0 = SpectacleFx.Flashes, heavy0 = SpectacleFx.HeavyPlayed, wisps0 = GunSmoke.Wisps;
+            brain.Alert("test", callOthers: false);
+            yield return WaitUntil(() => gun.Shots >= 2, 30f);
+            yield return new WaitForSeconds(0.6f);
+            AudioSource source = gun.GetComponentInChildren<AudioSource>();
+            Debug.Log($"[SpectacleTests] the soldier's shots: {gun.Shots}, flashes {SpectacleFx.Flashes - flashes0}, heavy reports {SpectacleFx.HeavyPlayed - heavy0} " +
+                      $"(last {SpectacleFx.LastHeavy}), barrel wisps {GunSmoke.Wisps - wisps0}, report full-volume distance {(source != null ? source.minDistance : -1f):0.0} m");
+            Assert.GreaterOrEqual(gun.Shots, 2, "he fired");
+            Assert.GreaterOrEqual(SpectacleFx.Flashes - flashes0, gun.Shots, "a spectacle flash for each shot");
+            Assert.GreaterOrEqual(SpectacleFx.HeavyPlayed - heavy0, 1, "the heavy report played");
+            StringAssert.StartsWith("heavy/", SpectacleFx.LastHeavy);
+            Assert.Greater(GunSmoke.Wisps - wisps0, 2, "smoke leaves the barrel after the shot");
+        }
+
+        [UnityTest]
+        public IEnumerator Item21_ThreeRifleShots_DoNotSumPastFullScale()
+        {
+            // Bruno: "make all shots a tad lower, they are clipping". The game's own heavy clip and the game's own gains
+            // (SpectacleFx.ShotVolume), three shots 0.08 s apart at the full-volume distance, the SFX slider at 1.
+            AudioClip clip = SpectacleFx.Heavy(Resources.Load<AudioClip>("Spectacle/Heavy/rifle_shot_1"), false);
+            Assert.IsNotNull(clip, "the heavy rifle clip");
+            var data = new float[clip.samples * clip.channels];
+            Assert.IsTrue(clip.GetData(data, 0), "the clip's samples");
+            float[] gains = { SpectacleFx.ShotVolume(), SpectacleFx.ShotVolume(), SpectacleFx.ShotVolume() };
+            int step = Mathf.RoundToInt(0.08f * clip.frequency) * clip.channels;
+            var sum = new float[data.Length + step * 2];
+            for (int k = 0; k < 3; k++)
+                for (int i = 0; i < data.Length; i++) sum[i + step * k] += data[i] * gains[k];
+            float one = 0f, three = 0f, unscaled = 0f;
+            for (int i = 0; i < data.Length; i++) one = Mathf.Max(one, Mathf.Abs(data[i]));
+            for (int i = 0; i < sum.Length; i++) three = Mathf.Max(three, Mathf.Abs(sum[i]));
+            var raw = new float[sum.Length];
+            for (int k = 0; k < 3; k++)
+                for (int i = 0; i < data.Length; i++) raw[i + step * k] += data[i];
+            for (int i = 0; i < raw.Length; i++) unscaled = Mathf.Max(unscaled, Mathf.Abs(raw[i]));
+            Debug.Log($"[SpectacleTests] three rifle shots in 0.16 s: one clip peak {one:0.00} ({20f * Mathf.Log10(one):0.0} dBFS), gains {gains[0]:0.00}/{gains[1]:0.00}/{gains[2]:0.00}, " +
+                      $"the sum peak {three:0.00} ({20f * Mathf.Log10(three):0.0} dBFS); at full gain it was {unscaled:0.00} ({20f * Mathf.Log10(unscaled):0.0} dBFS)");
+            Assert.Less(one, 0.76f, "one clip peaks near -3 dBFS in the game (Normalize off; the compressed import may add a little)");
+            Assert.Less(three, 1f, "three shots stay under full scale");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Item1_WallHits_TearThePlaster_TheCoreStillStopsShots()
+        {
+            // Twelve shots into one spot of the pillar's west face (a column), from 3 m.
+            GameObject pillar = GameObject.Find("Pillar");
+            Collider pc = pillar.GetComponent<Collider>();
+            Vector3 face = new Vector3(pc.bounds.min.x, 1.4f, -2.6f); // the middle of one 0.4 m cell (WallDamage.CellSize)
+            Vector3 from = face + Vector3.left * 3f;
+            Assert.IsTrue(Physics.Raycast(from, Vector3.right, out RaycastHit before, 5f), "the pillar is there");
+            int chips0 = SpectacleFx.ChipsEmitted, hits0 = SpectacleFx.RoomHits;
+            int[] stages = new int[12];
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 jitter = new Vector3(0f, UnityEngine.Random.Range(-0.1f, 0.1f), UnityEngine.Random.Range(-0.08f, 0.08f));
+                SpectacleFx.TestBullet(from + jitter, Vector3.right);
+                stages[i] = WallDamage.MaxStage;
+                yield return new WaitForSeconds(0.08f);
+            }
+            int dustAlive = SpectacleRig.Get().Dust.Alive;
+            yield return new WaitForSeconds(4f);
+            int chunks = WallDamage.Chunks, pocks = WallDamage.Pocks, tears = WallDamage.Tears;
+            yield return new WaitForSeconds(6f);
+            int pocks10 = WallDamage.Pocks, tears10 = WallDamage.Tears;
+            bool core = Physics.Raycast(from, Vector3.right, out RaycastHit after, 5f) && after.collider == before.collider && Mathf.Abs(after.distance - before.distance) < 0.01f;
+            Debug.Log($"[SpectacleTests] the pillar: {SpectacleFx.RoomHits - hits0} hits, stage by hit {string.Join(",", stages)}, max stage {WallDamage.MaxStage}; " +
+                      $"dust alive {dustAlive}; chips {SpectacleFx.ChipsEmitted - chips0}; loose chunks {chunks}; pocks {pocks} at 4 s, {pocks10} at 10 s; tears {tears} at 4 s, {tears10} at 10 s; " +
+                      $"the core stops the shot: {core} ({before.distance:0.000} m then {after.distance:0.000} m)");
+            Assert.AreEqual(12, SpectacleFx.RoomHits - hits0);
+            Assert.AreEqual(4, WallDamage.MaxStage, "twelve shots in a spot: stage 4 of 5 (11 hits)");
+            Assert.GreaterOrEqual(SpectacleFx.ChipsEmitted - chips0, 36, "3 to 8 chips a hit");
+            Assert.GreaterOrEqual(chunks, 3, "loose pieces lie on the floor");
+            Assert.GreaterOrEqual(tears10, 1, "the tear stays");
+            Assert.AreEqual(pocks, pocks10, "the pocks stay");
+            Assert.IsTrue(core, "the plaster is the skin: the column still stops the shot at the same depth");
+        }
+
+        [UnityTest]
+        public IEnumerator Item11_AnImportedChairAndTable_Break_WithTheirOwnMaterial()
+        {
+            // A room of the real level in small: [Props] with a box and its stock model beside it (Act1Art's way).
+            Material wood = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "test_wood_veneer" };
+            var props = new GameObject("[Props]");
+            Transform Prop(string name, Vector3 at, Vector3 size)
+            {
+                GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.name = name;
+                box.transform.SetParent(props.transform, false);
+                box.transform.position = at + Vector3.up * size.y * 0.5f;
+                box.transform.localScale = size;
+                box.GetComponent<Renderer>().enabled = false;
+                GameObject model = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                model.name = name + "_Model";
+                UnityEngine.Object.Destroy(model.GetComponent<Collider>());
+                model.transform.SetParent(props.transform, false);
+                model.transform.position = at + Vector3.up * size.y * 0.5f;
+                model.transform.localScale = new Vector3(size.x, size.y * 0.5f, size.z);
+                model.GetComponent<Renderer>().sharedMaterial = wood;
+                return box.transform;
+            }
+            Prop("Chair_9", new Vector3(-2f, 0f, -3.5f), new Vector3(0.5f, 0.9f, 0.5f));
+            Prop("Table_9", new Vector3(-0.8f, 0f, -3.5f), new Vector3(1.2f, 0.75f, 0.8f));
+            Prop("Fridge_9", new Vector3(0.6f, 0f, -3.5f), new Vector3(0.7f, 1.8f, 0.7f));
+            // A movable hall chair (the level's way since 2026-11-25): its model under its box, a body, a lock.
+            Transform hall = Prop("Hall_Chair_9", new Vector3(-1.6f, 0f, -2.6f), new Vector3(0.5f, 0.9f, 0.5f));
+            Transform hallModel = props.transform.Find("Hall_Chair_9_Model");
+            hallModel.SetParent(hall, true);
+            hall.gameObject.AddComponent<Rigidbody>().mass = 8f;
+            hall.gameObject.AddComponent<LockOnTargetable>();
+            int made = PropBreakables.Install(SceneManager.GetActiveScene());
+            yield return null;
+            Breakable chair = Breakable.All.FirstOrDefault(b => b.name == "Chair_9_Break");
+            Breakable table = Breakable.All.FirstOrDefault(b => b.name == "Table_9_Break");
+            PropShatter hallChair = hall.GetComponent<PropShatter>();
+            Assert.AreEqual(3, made, "the chair, the table and the hall chair, not the fridge");
+            Assert.IsNotNull(hallChair, "the movable hall chair breaks where it is");
+            Assert.IsNotNull(chair);
+            Assert.IsNotNull(table);
+            int splinters0 = SpectacleFx.SplintersEmitted, chips0 = SpectacleFx.ChipsEmitted, bursts0 = SpectacleFx.BreakBursts;
+            // A bullet chips the chair; the explosion breaks both.
+            SpectacleFx.TestBullet(new Vector3(-2f, 0.5f, -5.5f), Vector3.forward);
+            float chairHit = chair.Health;
+            Breakables.Splash(new Vector3(-1.4f, 0.4f, -3.5f), 2f, 120f, DamageType.Explosion);
+            yield return new WaitForSeconds(1.2f);
+            bool hallGone = hallChair.IsBroken && !hall.GetComponent<Collider>().enabled && hall.GetComponent<Rigidbody>().isKinematic && hall.Find("Debris") == null;
+            bool sameMaterial = table.Pieces.All(p => p.GetComponent<Renderer>().sharedMaterial == wood);
+            float flew = table.Pieces.Max(p => p.transform.position.y);
+            Debug.Log($"[SpectacleTests] imported props: {made} made (fridge left: {PropBreakables.SkippedByType.ContainsKey("Fridge")}), chair {chairHit:0}/{chair.MaxHealth:0} after a bullet, broken chair {chair.IsBroken} " +
+                      $"({chair.Pieces.Count} pieces), table {table.IsBroken} ({table.Pieces.Count} pieces, their material is the model's: {sameMaterial}); " +
+                      $"splinters {SpectacleFx.SplintersEmitted - splinters0}, chips {SpectacleFx.ChipsEmitted - chips0}, break bursts {SpectacleFx.BreakBursts - bursts0}; " +
+                      $"the movable hall chair broken {hallChair.IsBroken} ({hallChair.Pieces.Count} pieces), its collider, body and debris gone {hallGone}");
+            Assert.IsTrue(hallGone, "the hall chair breaks: no collider, no free body, its debris leaves it");
+            Assert.Less(chairHit, chair.MaxHealth, "a bullet chips the chair");
+            Assert.IsTrue(chair.IsBroken && table.IsBroken, "the explosion breaks both");
+            Assert.GreaterOrEqual(table.Pieces.Count, 6);
+            Assert.IsTrue(sameMaterial, "the pieces wear the model's material");
+            Assert.GreaterOrEqual(SpectacleFx.BreakBursts - bursts0, 2);
+            Assert.Greater(SpectacleFx.SplintersEmitted - splinters0, 10, "the table splinters (wood)");
+            Assert.IsFalse(chair.IntactRoot.activeSelf, "the stock model is gone with the break");
+        }
+
+        [UnityTest]
+        public IEnumerator Item5_TheWave_HitsBothSides_ShakesAndScours()
+        {
+            powers.Select(PowerKind.Blast);
+            // A target at the east end; her line runs along z = -2.3, past the pillar (on the line), Table_2 (1.5 m north) and
+            // Screen_2 (1.1 m south).
+            var target = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            target.name = "WaveTarget";
+            target.transform.position = new Vector3(7f, 1f, -2.3f);
+            target.transform.localScale = new Vector3(0.4f, 2f, 0.4f);
+            LockOnTargetable lockOn = target.AddComponent<LockOnTargetable>();
+            // A crate 1.8 m to the side of the line (out of the old 0.75 m corridor).
+            var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "WaveCrate";
+            crate.transform.position = new Vector3(3.6f, 0.25f, -4.1f);
+            crate.transform.localScale = Vector3.one * 0.5f;
+            crate.AddComponent<Rigidbody>().mass = 20f;
+            yield return new WaitForSeconds(0.5f);
+            Breakable table = Breakable.All.First(b => b.Id == "Table_2" || b.name == "Table_2");
+            Breakable screen = Breakable.All.First(b => b.Id == "Screen_2" || b.name == "Screen_2");
+            float table0 = table.Health, screen0 = screen.Health;
+            Vector3 crate0 = crate.transform.position;
+            int tears0 = WallDamage.TearsMade, damaged0 = WaveSides.Damaged, thrown0 = WaveSides.Thrown, scoured0 = WaveSides.Scoured;
+
+            // Before T64: nothing beside the corridor moves or breaks.
+            SpectacleFx.Enabled = false;
+            lucy.GetComponent<TankController>().Teleport(new Vector3(0f, 0f, -2.3f), 90f);
+            yield return null;
+            powers.FireAt(powers.Selected, 1f, lockOn);
+            yield return new WaitForSeconds(0.8f);
+            float tableOld = table.Health, screenOld = screen.Health, crateOld = Vector3.Distance(crate.transform.position, crate0);
+
+            SpectacleFx.Enabled = true;
+            powers.FireAt(powers.Selected, 1f, lockOn);
+            yield return new WaitForSeconds(1.2f);
+            float crateNew = Vector3.Distance(crate.transform.position, crate0);
+            Debug.Log($"[SpectacleTests] the wave, before T64: table {table0:0} -> {tableOld:0}, screen {screen0:0} -> {screenOld:0}, crate moved {crateOld:0.00} m. " +
+                      $"T64: table {table.Health:0}/{table.MaxHealth:0} broken {table.IsBroken}, screen {screen.Health:0}/{screen.MaxHealth:0}, crate moved {crateNew:0.00} m; " +
+                      $"side damage {WaveSides.Damaged - damaged0}, thrown {WaveSides.Thrown - thrown0}, scoured {WaveSides.Scoured - scoured0}, new tears {WallDamage.TearsMade - tears0}");
+            Assert.AreEqual(table0, tableOld, 0.01f, "before: the table beside the line took nothing");
+            Assert.Less(crateOld, 0.05f, "before: the crate 1.8 m aside stayed");
+            Assert.IsTrue(table.IsBroken || table.Health < tableOld, "T64: the table 1.5 m aside is damaged");
+            Assert.IsTrue(screen.IsBroken || screen.Health < screenOld, "T64: the screen 1.1 m aside is damaged");
+            Assert.Greater(crateNew, 0.3f, "T64: the crate is thrown out of place");
+            Assert.Greater(WaveSides.Scoured - scoured0, 0, "T64: the pillar on the way is scoured");
+        }
+    }
+}
+#endif

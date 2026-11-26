@@ -13,6 +13,12 @@ namespace GlorifiedBody.Gore
     public static class FloorStains
     {
         public const int MaxStains = 300;
+        /// <summary>
+        /// T64 (Bruno, 2026-11-25: "disable blood fading"): the oldest stain went past 300, and the level is one scene, so a long
+        /// play lost its first blood. The cap is SpectacleMaxStains now (one shared material: the stains batch). PROPOSED.
+        /// </summary>
+        public const int SpectacleMaxStains = 1500;
+        public static int Cap => GlorifiedBody.Spectacle.SpectacleFx.Enabled ? SpectacleMaxStains : MaxStains;
         private const float Lift = 0.008f; // above the floor; each stain a little higher than the last few
 
         private static readonly List<GameObject> stains = new List<GameObject>();
@@ -33,7 +39,7 @@ namespace GlorifiedBody.Gore
                 Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)),
                 new Vector3(size, size * Random.Range(0.75f, 1f), 1f));
             stains.Add(stain);
-            while (stains.Count > MaxStains)
+            while (stains.Count > Cap)
             {
                 if (stains[0] != null) Object.Destroy(stains[0]);
                 stains.RemoveAt(0);

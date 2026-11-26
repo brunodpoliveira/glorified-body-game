@@ -1058,6 +1058,8 @@ namespace GlorifiedBody.Player
                 body.angularVelocity = UnityEngine.Random.insideUnitSphere * speed;
                 pushed++;
             }
+            // T64 (Bruno, 2026-11-25): the wave also reaches out to the sides: damage, throws, shakes, scours (WaveSides).
+            pushed += GlorifiedBody.Spectacle.WaveSides.Apply(from, dir, length, floorY, speed, charge, target);
             if (pushed == 0) return;
             WavePushed += pushed;
             RunTelemetry.Event("warspite_wave", $"{pushed} things, {length:0.0} m");

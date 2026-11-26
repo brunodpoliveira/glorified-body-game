@@ -161,6 +161,7 @@ namespace GlorifiedBody.Enemy
             AudioClip boomClip = fx.hallExplosionClip != null && GlorifiedBody.Rooms.Room.InHall(point) ? fx.hallExplosionClip : fx.explosionClip;
             LastWasHall = boomClip != null && boomClip == fx.hallExplosionClip;
             if (boomClip != null) PlayAt(boomClip, point, 1f, GlorifiedBody.Audio.GameAudio.LoudMinDistance);
+            GlorifiedBody.Spectacle.SpectacleFx.Explosion(point); // T64: the walls near it tear, a big dust cloud, haze
         }
 
         /// <summary>

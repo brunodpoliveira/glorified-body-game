@@ -958,14 +958,16 @@ namespace GlorifiedBody.Integration.Invector.Build
             if (fx.explosionPrefab == null) Debug.LogWarning($"[InvectorEnemyFactory] no explosion prefab at {ExplosionPath}.");
             fx.explosionClip = AssetDatabase.LoadAssetAtPath<AudioClip>(GameWeaponAudio + "explosion_1.wav"); // one clip field: explosion_2 waits
             fx.launcherFireClips = Clips(GameWeaponAudio, "launcher_shot_1.wav", "launcher_shot_2.wav");
-            fx.rocketFireClips = Clips(GameWeaponAudio, "rocket_shot_1.wav", "rocket_shot_2.wav");
+            // T64 (Bruno, 2026-11-25: "i prefer invector's rpg"): the vendor RPG takes, unprocessed, in both sets (no hall tail);
+            // their level is SpectacleFx.RocketGain at play time. The launcher keeps its T50 takes (OPEN: no take pleased him).
+            fx.rocketFireClips = Clips(WeaponAudio, "RPG@Fire.wav", "RPG@FireB.mp3");
             // The hall set (T50 README §9, sweep item 13): the same takes with the hall reverb, in a room with the flag (Room.IsHall: G18, G2).
             // There is no hall swing: a swing is a small sound, it keeps the normal clips.
             string hall = GameWeaponAudio + "Hall/";
             fx.hallFireClips = Clips(hall, "pistol_shot_1.wav", "pistol_shot_2.wav");
             fx.hallRifleFireClips = Clips(hall, "rifle_shot_1.wav", "rifle_shot_2.wav");
             fx.hallLauncherFireClips = Clips(hall, "launcher_shot_1.wav", "launcher_shot_2.wav");
-            fx.hallRocketFireClips = Clips(hall, "rocket_shot_1.wav", "rocket_shot_2.wav");
+            fx.hallRocketFireClips = Clips(WeaponAudio, "RPG@Fire.wav", "RPG@FireB.mp3");
             fx.hallMeleeHitClips = Clips(hall, "melee_hit_1.wav", "melee_hit_2.wav");
             fx.hallExplosionClip = AssetDatabase.LoadAssetAtPath<AudioClip>(hall + "explosion_1.wav");
             fx.gasClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Invector-3rdPersonController/Basic Locomotion/Audio/Others/grenade-explosion-sfx-medium-sized.flac");

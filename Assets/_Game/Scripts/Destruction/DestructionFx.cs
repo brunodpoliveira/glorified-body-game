@@ -58,6 +58,7 @@ namespace GlorifiedBody.Destruction
                     Burst(at, WoodDust, 14, 0.35f * scale, 1f, 1.4f, false);
                     break;
             }
+            GlorifiedBody.Spectacle.SpectacleFx.BreakBurst(kind, at, size); // T64: splinters, sparks, chunks, glints, dust
         }
 
         /// <summary>A hit that does not break it: a small puff and the hit sound of its surface (the old knock as a fallback).</summary>

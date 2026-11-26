@@ -1094,3 +1094,17 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   pace with the least foot slide); its avatar keeps `LeanScale` 0.4 of her spine and nod range; the shoulder caps ride the
   clavicles; the bakes are dilated; the base atlas is pieces by axis (`tools/heavy_armour_uv_report.py`). Measures:
   `HeavyArmourMeasure.Report -gbTag <tag>`. Lucy's model, clips and controller do not change.
+- 2026-11-25, T64, THE COMBAT SPECTACLE (`devlog-notes/2026-11-25_t64_combat_spectacle.md`; Bruno: plaster and chunks off the
+  walls and columns, imported props that break, over-the-top flash, smoke and gun sound, blood that does not fade, mk_warspite
+  hits both sides; The Matrix and F.E.A.R.): all of it is `Scripts/Spectacle/` behind `SpectacleFx.Enabled` (the bots shoot
+  "now" with it off). No scene rebuild: `PropBreakables.Install` wraps the imported props of a listed type into Breakables at
+  each scene load (model beside or under its box; a prop she can lift gets `PropShatter`, on the prop itself; the left-out
+  types and why are in `PropBreakables.LeftOut`). Pooled emitters
+  (`SpectacleRig`, hard caps), pocks and five-stage plaster tears with depth that stay (`WallDamage`, `TearMesh`; the collider
+  never changes), the flame and the barrel smoke (`GunSmoke` from `EnemyGun.OnFired`; the vendor flash is off while it is on),
+  the side wave (`WaveSides` from `PsychicPowers.PressureWave`), wall blood as `FloorStains` (cap 1500). The gun clips:
+  `tools/spectacle_sfx.sh` (no sine, the attack in the mids; `tools/spectacle_sfx_bands.py` measures) into
+  `Resources/Spectacle/Heavy/` (pistol and rifle LOCKED by Bruno; imported with Normalize off, PCM: `SpectacleAudioImport`);
+  the rocket plays the Invector RPG takes, the grenade launcher its T50 takes (OPEN, no take pleased Bruno). Tests `SpectacleTests` (COVER TEST), bots `play CoverTest Main_Menu spectacle 900` and
+  `play Act1 Main_Menu spectacle_act1 1500`; sheets `tools/spectacle_sheets.sh`; stills `~/MEGA/glorified/renders/T64_spectacle/`.
+  Numbers PROPOSED. The NavMesh keeps the hole of a broken imported prop.

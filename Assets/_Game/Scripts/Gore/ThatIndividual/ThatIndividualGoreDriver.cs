@@ -78,6 +78,8 @@ namespace GlorifiedBody.Gore.ThatIndividual
         public float AvgWarmHitMs => WarmHits > 0 ? (float)(warmHitMsTotal / WarmHits) : 0f;
         /// <summary>Optional effects (fatal-heavy extras) skipped because the ring was full of live effects.</summary>
         public int OptionalSkipped { get; private set; }
+        /// <summary>Wall stains laid as flat stains that stay (T64). The tests read it.</summary>
+        public int WallStainsLaid { get; private set; }
 
         // ── Bootstrap ────────────────────────────────────────────────
 
@@ -519,6 +521,28 @@ namespace GlorifiedBody.Gore.ThatIndividual
 
             Vector3 at = surface.point + surface.normal * profile.surfaceOffset;
             float scale = Random.Range(profile.wallStainScale.x, profile.wallStainScale.y);
+
+            // T64 (Bruno, 2026-11-25: "disable blood fading: spectacle"). The wall blood was a ring slot of the stain pool: it
+            // went after stainLifetime (6 s) and the 24-slot ring cut it sooner in a fight. It is a flat stain that stays now,
+            // as the floor blood (FloorStains, its own pool, the save keeps it).
+            if (GlorifiedBody.Spectacle.SpectacleFx.Enabled && profile.wallStains != null && profile.wallStains.Length > 0)
+            {
+                Material wallMaterial = StainMaterial(Pick(profile.wallStains));
+                if (wallMaterial != null)
+                {
+                    FloorStains.Lay(wallMaterial, surface.point, surface.normal, scale * FloorStainMetres * 2f); // 2: F.E.A.R.-size sprays, PROPOSED
+                    WallStainsLaid++;
+                    // A spray of drops around it, on the same wall (a drop off the wall's face is not laid).
+                    Vector3 across = Vector3.Cross(Vector3.up, surface.normal).normalized;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        Vector3 at2 = surface.point + across * Random.Range(-0.9f, 0.9f) + Vector3.up * Random.Range(-0.5f, 0.7f);
+                        if (!surface.collider.Raycast(new Ray(at2 + surface.normal * 0.1f, -surface.normal), out RaycastHit drop, 0.2f)) continue;
+                        FloorStains.Lay(StainMaterial(Pick(profile.wallStains)), drop.point, drop.normal, Random.Range(0.07f, 0.2f));
+                    }
+                    return;
+                }
+            }
 
             if (decalsSupported && profile.wallDecals != null && profile.wallDecals.Length > 0)
             {
