@@ -36,12 +36,17 @@ namespace GlorifiedBody.Editor.Act1
         {
             string list = System.Environment.GetEnvironmentVariable("GB_SIGHT_ROOMS");
             HashSet<string> only = string.IsNullOrEmpty(list) ? null : new HashSet<string>(list.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0));
-            foreach (string path in only == null ? new[] { Act1World.ScenePath, Act1World.WardScenePath } : new[] { Act1World.ScenePath })
+            // 2026-11-26: the lamp bake of every camera in one run filled the RAM of the PC (it froze twice). A list of rooms bakes those
+            // rooms in both scenes, so a driver can run the level in small parts, one Unity each. A scene with no camera baked is not saved.
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
             {
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 int n = BakeScene(only);
-                EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene);
+                if (n > 0)
+                {
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    EditorSceneManager.SaveScene(scene);
+                }
                 Debug.Log($"[Act1CameraSight] {scene.name}: {n} cameras baked");
             }
         }
@@ -57,7 +62,9 @@ namespace GlorifiedBody.Editor.Act1
             var mats = all.ToDictionary(r => r, r => r.sharedMaterials);
             bool fog = RenderSettings.fog;
             RenderSettings.fog = false;
-            var idMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            // The bake's own objects survive the unload of unused assets every 10 cameras (no scene object refers to them).
+            const HideFlags Keep = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave;
+            var idMat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { hideFlags = Keep };
             idMat.SetFloat("_Surface", 0f);
             var block = new MaterialPropertyBlock();
             var go = new GameObject("[SightCamera]");
@@ -75,8 +82,8 @@ namespace GlorifiedBody.Editor.Act1
             data.antialiasing = AntialiasingMode.None;
             data.renderShadows = false;
             var desc = new RenderTextureDescriptor(Width, Height, RenderTextureFormat.ARGB32, 24) { sRGB = false, msaaSamples = 1 };
-            var rt = new RenderTexture(desc);
-            var tex = new Texture2D(Width, Height, TextureFormat.RGBA32, false, true);
+            var rt = new RenderTexture(desc) { hideFlags = Keep };
+            var tex = new Texture2D(Width, Height, TextureFormat.RGBA32, false, true) { hideFlags = Keep };
             int cams = 0;
             // The renderer features (SSAO) darken the colour after the opaque pass, flat colours too: off for the bake, back after it.
             var features = new List<(ScriptableRendererFeature f, bool on)>();
@@ -90,22 +97,12 @@ namespace GlorifiedBody.Editor.Act1
                             if (f != null) { features.Add((f, f.isActive)); f.SetActive(false); }
             }
             Debug.Log($"[Act1CameraSight] renderer features off for the bake: {string.Join(", ", features.Select(x => x.f.name))}");
-            // The rays of the bake (the frame points for the lamps) hit colliders. A statue or a prop with no collider must give points too:
-            // a mesh collider on each mesh of the rooms with no collider, for the bake only.
-            var temp = new List<MeshCollider>();
+            // The rank renders (the shadow and the lamp budget): one camera, one target and one buffer for the whole scene. A new camera
+            // for each fixed camera made URP keep its buffers, and a new pixel array for each render filled the heap (2026-11-26: the PC
+            // froze). The mesh colliders of the collider rank are gone with it (4284 cooked meshes).
+            var kit = new RankKit();
             try
             {
-                foreach (Renderer r in all)
-                {
-                    if (!(r is MeshRenderer) || r.GetComponent<Collider>() != null || r.GetComponentInParent<Room>(true) == null) continue;
-                    MeshFilter mf = r.GetComponent<MeshFilter>();
-                    if (mf == null || mf.sharedMesh == null || SeeThrough(mats[r])) continue;
-                    MeshCollider mc = r.gameObject.AddComponent<MeshCollider>();
-                    mc.sharedMesh = mf.sharedMesh;
-                    temp.Add(mc);
-                }
-                Physics.SyncTransforms();
-                Debug.Log($"[Act1CameraSight] {temp.Count} mesh colliders for the bake");
                 foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
                 {
                     Room own = fc.GetComponentInParent<Room>(true);
@@ -113,13 +110,19 @@ namespace GlorifiedBody.Editor.Act1
                     var shownIds = new HashSet<string> { own.id };
                     if (fc.sees != null && fc.sees.Length > 0) shownIds.UnionWith(fc.sees);
                     else if (own.neighbours != null) shownIds.UnionWith(own.neighbours);
-                    BakeCamera(fc, shownIds, byId, all, wasOn, mats, idMat, block, cam, rt, tex);
+                    BakeCamera(fc, shownIds, byId, all, wasOn, mats, idMat, block, cam, rt, tex, kit);
                     cams++;
+                    if (cams % 10 == 0)
+                    {
+                        EditorUtility.UnloadUnusedAssetsImmediate(true);
+                        System.GC.Collect();
+                        Debug.Log($"[Act1CameraSight] {cams} cameras, memory: process {Rss()} MB, Unity {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20} MB, managed {System.GC.GetTotalMemory(false) >> 20} MB");
+                    }
                 }
             }
             finally
             {
-                foreach (MeshCollider mc in temp) if (mc != null) Object.DestroyImmediate(mc);
+                kit.Dispose();
                 foreach (Renderer r in all) if (r != null && r.enabled != wasOn[r]) r.enabled = wasOn[r];
                 RenderSettings.fog = fog;
                 foreach ((ScriptableRendererFeature f, bool on) in features) f.SetActive(on);
@@ -134,7 +137,7 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         private static void BakeCamera(FixedCamera fc, HashSet<string> shownIds, Dictionary<string, Room> byId, Renderer[] all, Dictionary<Renderer, bool> wasOn,
-            Dictionary<Renderer, Material[]> mats, Material idMat, MaterialPropertyBlock block, Camera cam, RenderTexture rt, Texture2D tex)
+            Dictionary<Renderer, Material[]> mats, Material idMat, MaterialPropertyBlock block, Camera cam, RenderTexture rt, Texture2D tex, RankKit kit)
         {
             // The renderers the room cull draws for this camera: the shell, the props and the lamps of the rooms shown, and the wall pieces.
             var candidates = new List<Renderer>();
@@ -181,9 +184,8 @@ namespace GlorifiedBody.Editor.Act1
                 cam.transform.SetPositionAndRotation(fc.transform.position, pose);
                 cam.Render();
                 RenderTexture.active = rt;
-                tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
-                tex.Apply();
-                Color32[] px = tex.GetPixels32();
+                tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); // no Apply: the pixels are read on the CPU side
+                Unity.Collections.NativeArray<Color32> px = tex.GetPixelData<Color32>(0); // no copy (GetPixels32 made 11 MB for each pose)
                 // The frame may come back as stored (linear) or sRGB encoded: the reading with fewer values off the levels wins.
                 int offLinear = 0, offSrgb = 0;
                 for (int i = 0; i < px.Length; i += 7) { Level(px[i].r, false, ref offLinear); Level(px[i].r, true, ref offSrgb); Level(px[i].g, false, ref offLinear); Level(px[i].g, true, ref offSrgb); }
@@ -246,13 +248,15 @@ namespace GlorifiedBody.Editor.Act1
             sight.hidden = hidden.ToArray();
             sight.shadowOnly = shadowOnly.ToArray();
             sight.dark = dark.ToArray();
-            List<(Light l, float score)> rank = RankByRender(fc, shownIds, drawn, all, wasOn, kept, dark);
+            var faint = new List<Light>();
+            List<(Light l, float score)> rank = RankByRender(fc, shownIds, drawn, all, wasOn, kept, dark, faint, kit);
             sight.shadowRank = rank.Select(x => x.l).ToArray();
             sight.shadowScore = rank.Select(x => x.score).ToArray();
             sight.sun = sun;
+            sight.faint = faint.ToArray();
             long tris = 0, trisSeen = 0;
             foreach (Renderer r in candidates) { long t = Tris(r); tris += t; if (seen.Contains(r)) trisSeen += t; }
-            sight.baked = $"{System.DateTime.Now:yyyy-MM-dd HH:mm}: {candidates.Count} renderers ({tris} triangles) looked at, {seen.Count} seen ({trisSeen} triangles), {hidden.Count} off, {shadowOnly.Count} shadow only; lamps {kept.Count} on, {dark.Count} off, {rank.Count} with shadows (top {string.Join(" ", rank.Take(6).Select(x => x.score.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)))}); {moving} that move and {other} of other kinds kept";
+            sight.baked = $"{System.DateTime.Now:yyyy-MM-dd HH:mm}: {candidates.Count} renderers ({tris} triangles) looked at, {seen.Count} seen ({trisSeen} triangles), {hidden.Count} off, {shadowOnly.Count} shadow only; lamps {kept.Count} on, {dark.Count} off, {faint.Count} faint, {rank.Count} with shadows (top {string.Join(" ", rank.Take(6).Select(x => x.score.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)))}); {moving} that move and {other} of other kinds kept";
             EditorUtility.SetDirty(sight);
             Debug.Log($"[Act1CameraSight] {fc.name} ({poses.Count} poses, rooms {string.Join(",", shownIds.OrderBy(x => x))}): {sight.baked}{(bad > 0 ? $"; {bad} unknown colours" : "")}");
         }
@@ -347,6 +351,79 @@ namespace GlorifiedBody.Editor.Act1
 
         private const int RankWidth = 1280, RankHeight = 548;
 
+        /// <summary>The camera, the target and the buffers of the rank renders, made once for a scene.</summary>
+        private sealed class RankKit : System.IDisposable
+        {
+            private readonly GameObject go;
+            private readonly Camera cam;
+            private readonly RenderTexture rt;
+            private readonly Texture2D tex;
+            public readonly byte[] baseY = new byte[RankWidth * RankHeight], y = new byte[RankWidth * RankHeight];
+
+            public RankKit()
+            {
+                go = new GameObject("[SightRankCamera]");
+                cam = go.AddComponent<Camera>();
+                cam.enabled = false;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+                cam.allowHDR = false;
+                cam.allowMSAA = false;
+                cam.nearClipPlane = FixedCamera.NearClip;
+                cam.farClipPlane = Far;
+                cam.aspect = (float)RankWidth / RankHeight;
+                UniversalAdditionalCameraData data = cam.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = false;
+                data.antialiasing = AntialiasingMode.None;
+                data.renderShadows = true;
+                rt = new RenderTexture(new RenderTextureDescriptor(RankWidth, RankHeight, RenderTextureFormat.ARGB32, 24) { sRGB = true, msaaSamples = 1 }) { hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave };
+                tex = new Texture2D(RankWidth, RankHeight, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave };
+                cam.targetTexture = rt;
+            }
+
+            public void Aim(FixedCamera fc)
+            {
+                cam.fieldOfView = fc.fieldOfView;
+                cam.transform.SetPositionAndRotation(fc.transform.position, fc.transform.rotation);
+            }
+
+            /// <summary>Renders the frame and writes its brightness into buffer (no new array).</summary>
+            public byte[] Luma(byte[] buffer)
+            {
+                cam.Render();
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, RankWidth, RankHeight), 0, 0); // no Apply: the pixels are read on the CPU side
+                RenderTexture.active = null;
+                Unity.Collections.NativeArray<Color32> px = tex.GetPixelData<Color32>(0);
+                for (int i = 0; i < px.Length; i++) buffer[i] = (byte)((px[i].r * 54 + px[i].g * 183 + px[i].b * 19) >> 8);
+                return buffer;
+            }
+
+            public void Dispose()
+            {
+                cam.targetTexture = null;
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        /// <summary>The resident memory of this process in MB (/proc/self/status), 0 when it cannot be read.</summary>
+        private static long Rss()
+        {
+            try
+            {
+                foreach (string line in System.IO.File.ReadAllLines("/proc/self/status"))
+                    if (line.StartsWith("VmRSS:")) return long.Parse(new string(line.Where(char.IsDigit).ToArray())) / 1024;
+            }
+            catch (System.Exception) { }
+            return 0;
+        }
+        /// <summary>The lamp budget (round 466): a lamp whose light moves less than this part of the frame is faint (0.002: 0.2 %).</summary>
+        private const float FaintScore = 0.002f;
+        /// <summary>All the faint lamps of a camera off together move at most this part of the frame (0.01: 1 %).</summary>
+        private const float FaintTogether = 0.01f;
+
         /// <summary>
         /// The shadow rank (round 463), from renders. The frame as the game draws it for this camera (the rooms shown, the lamps that stay on,
         /// every shadow, no post) at its base pose, then once more for each lamp with shadows, with that shadow off. The score of a lamp: the
@@ -354,19 +431,16 @@ namespace GlorifiedBody.Editor.Act1
         /// shape the frame shape her shadow too.
         /// </summary>
         private static List<(Light l, float score)> RankByRender(FixedCamera fc, HashSet<string> shownIds, List<Renderer> drawn, Renderer[] all,
-            Dictionary<Renderer, bool> wasOn, List<Light> kept, List<Light> dark)
+            Dictionary<Renderer, bool> wasOn, List<Light> kept, List<Light> dark, List<Light> faint, RankKit kit)
         {
             var shadowed = kept.Where(l => l.shadows != LightShadows.None).ToList();
             var result = new List<(Light l, float score)>();
-            if (shadowed.Count == 0) return result;
+            if (kept.Count == 0) return result;
             Light[] lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             var lightOn = lights.ToDictionary(l => l, l => l.enabled);
             var darkSet = new HashSet<Light>(dark);
             AmbientMode ambMode = RenderSettings.ambientMode;
             Color ambLight = RenderSettings.ambientLight;
-            var go = new GameObject("[SightRankCamera]");
-            var rt = new RenderTexture(new RenderTextureDescriptor(RankWidth, RankHeight, RenderTextureFormat.ARGB32, 24) { sRGB = true, msaaSamples = 1 });
-            var tex = new Texture2D(RankWidth, RankHeight, TextureFormat.RGBA32, false);
             try
             {
                 foreach (Renderer r in all) if (r != null) r.enabled = false;
@@ -379,45 +453,45 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 RenderSettings.ambientMode = AmbientMode.Flat;
                 RenderSettings.ambientLight = GlorifiedBody.Story.Act1WalkMode.Ambient;
-                Camera cam = go.AddComponent<Camera>();
-                cam.enabled = false;
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = Color.black;
-                cam.allowHDR = false;
-                cam.allowMSAA = false;
-                cam.nearClipPlane = FixedCamera.NearClip;
-                cam.farClipPlane = Far;
-                cam.aspect = (float)RankWidth / RankHeight;
-                cam.fieldOfView = fc.fieldOfView;
-                cam.transform.SetPositionAndRotation(fc.transform.position, fc.transform.rotation);
-                UniversalAdditionalCameraData data = cam.GetUniversalAdditionalCameraData();
-                data.renderPostProcessing = false;
-                data.antialiasing = AntialiasingMode.None;
-                data.renderShadows = true;
-                cam.targetTexture = rt;
-                byte[] Luma()
+                kit.Aim(fc);
+                byte[] baseY = kit.baseY;
+                kit.Luma(baseY);
+                float Moved()
                 {
-                    cam.Render();
-                    RenderTexture.active = rt;
-                    tex.ReadPixels(new Rect(0, 0, RankWidth, RankHeight), 0, 0);
-                    tex.Apply();
-                    RenderTexture.active = null;
-                    Color32[] px = tex.GetPixels32();
-                    var y = new byte[px.Length];
-                    for (int i = 0; i < px.Length; i++) y[i] = (byte)((px[i].r * 54 + px[i].g * 183 + px[i].b * 19) >> 8);
-                    return y;
+                    byte[] y = kit.Luma(kit.y);
+                    int moved = 0;
+                    for (int i = 0; i < y.Length; i++) if (Mathf.Abs(y[i] - baseY[i]) > 8) moved++;
+                    return moved / (float)y.Length;
                 }
-                byte[] baseY = Luma();
                 foreach (Light l in shadowed)
                 {
                     LightShadows mode = l.shadows;
                     l.shadows = LightShadows.None;
-                    byte[] y = Luma();
+                    float m = Moved();
                     l.shadows = mode;
-                    int moved = 0;
-                    for (int i = 0; i < y.Length; i++) if (Mathf.Abs(y[i] - baseY[i]) > 8) moved++;
-                    result.Add((l, moved / (float)y.Length));
+                    result.Add((l, m));
                 }
+                // The lamp budget (round 466): each lamp that stays on, off in turn. A lamp under FaintScore is faint. Then all the faint lamps
+                // off together: while the frame moves more than FaintTogether, the strongest faint lamp stays on.
+                var weak = new List<(Light l, float score)>();
+                foreach (Light l in kept)
+                {
+                    l.enabled = false;
+                    float m = Moved();
+                    l.enabled = true;
+                    if (m < FaintScore) weak.Add((l, m));
+                }
+                var off = weak.OrderBy(x => x.score).Select(x => x.l).ToList();
+                while (off.Count > 0)
+                {
+                    foreach (Light l in off) l.enabled = false;
+                    float m = Moved();
+                    foreach (Light l in off) l.enabled = true;
+                    if (m <= FaintTogether) break;
+                    int drop = Mathf.Max(1, off.Count / 4);
+                    off.RemoveRange(off.Count - drop, drop); // the strongest quarter stays on
+                }
+                faint.AddRange(off);
             }
             finally
             {
@@ -426,9 +500,6 @@ namespace GlorifiedBody.Editor.Act1
                 RenderSettings.ambientMode = ambMode;
                 RenderSettings.ambientLight = ambLight;
                 RenderTexture.active = null;
-                Object.DestroyImmediate(go);
-                Object.DestroyImmediate(rt);
-                Object.DestroyImmediate(tex);
             }
             return result.OrderByDescending(x => x.score).ToList();
         }

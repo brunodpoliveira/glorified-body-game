@@ -164,6 +164,9 @@ namespace GlorifiedBody.Rooms
             if (sight == null) return;
             sightNow = sight;
             foreach (Renderer r in sight.hidden) Show(r, false);
+            // The dark lamps, and the faint lamps of the lamp budget (round 466), go off before the shadow budget counts the lamps that are on.
+            foreach (Light l in sight.dark) Lamp(l, null, false);
+            if (CameraSight.LampBudget && sight.faint != null) foreach (Light l in sight.faint) Lamp(l, null, false);
             // The shadow budget (round 463): the first lamps of the rank that are on keep their shadows (CameraSight.ShadowBudget, Floor,
             // KeepScore), the others lose them.
             bool budget = CameraSight.ShadowBudget >= 0 && sight.shadowRank != null && sight.shadowRank.Length > 0;
@@ -188,7 +191,6 @@ namespace GlorifiedBody.Rooms
                 shadowed[r] = r.shadowCastingMode;
                 r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
-            foreach (Light l in sight.dark) Lamp(l, null, false);
         }
 
         /// <summary>

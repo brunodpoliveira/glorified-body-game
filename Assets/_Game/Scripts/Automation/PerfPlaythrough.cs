@@ -127,6 +127,15 @@ namespace GlorifiedBody.Automation
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                         yield return Measure(fc.name, on ? "sight_on" : "sight_off", Path.Combine(dir, fc.name + (on ? "_on.png" : "_off.png")));
                     }
+                    // The lamp budget (round 466): GB_PERF_LAMPS=1 measures the frame with the faint lamps on (lamps_all).
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_LAMPS") == "1")
+                    {
+                        CameraSight.LampBudget = false;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                        yield return Measure(fc.name, "lamps_all", Path.Combine(dir, fc.name + "_lamps_all.png"));
+                        CameraSight.LampBudget = true;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                    }
                     // The parts of a frame with the sight and the shadow budget on (GB_PERF_PARTS=1): each part off in turn, then back.
                     if (System.Environment.GetEnvironmentVariable("GB_PERF_PARTS") == "1") yield return Parts(fc.name);
                     // The shadow budget (round 463): GB_PERF_BUDGETS=-1,0,2,4,8 (-1: the sight on, every shadow kept).
@@ -220,6 +229,22 @@ namespace GlorifiedBody.Automation
                             foreach (VolumeComponent c in looks) c.active = true;
                         }
                         foreach (Light l in shadowed) l.shadows = modes[l];
+                    }
+                }
+                // The broken room (round 449; GB_PERF_BREAK=1): every lamp of the room broken, then each camera again (the RoomLightMood).
+                if (System.Environment.GetEnvironmentVariable("GB_PERF_BREAK") == "1")
+                {
+                    int n = 0;
+                    foreach (GlorifiedBody.Destruction.BreakableLight b in room.GetComponentsInChildren<GlorifiedBody.Destruction.BreakableLight>(true))
+                        if (!b.IsBroken) { b.Break(b.transform.position, Vector3.down); n++; }
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    RoomLightMood mood = room.GetComponentInChildren<RoomLightMood>(true);
+                    Debug.Log($"[Perf] {id}: {n} lamps broken, the mood {(mood == null ? "none" : mood.Broken ? "broken" : "lit")}");
+                    foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => onlyCams == null || onlyCams.Contains(c.name)).OrderBy(c => c.name))
+                    {
+                        director.Override(fc);
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                        yield return Measure(fc.name, "broken", Path.Combine(dir, fc.name + "_broken.png"));
                     }
                 }
                 director.Override(null);

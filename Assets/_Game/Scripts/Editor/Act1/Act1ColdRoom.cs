@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GlorifiedBody.Editor.Demo;
+using GlorifiedBody.Rooms;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace GlorifiedBody.Editor.Act1
 {
@@ -1088,6 +1091,132 @@ namespace GlorifiedBody.Editor.Act1
                 l.type = LightType.Spot; l.spotAngle = 95f; l.range = 3.6f; l.intensity = 3.2f; l.color = new Color(0.72f, 0.86f, 1f); l.shadows = LightShadows.None;
                 l.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
             }
+            ColdMood(r.Root.GetComponent<Room>() ?? r.Root.GetComponentInChildren<Room>());
+        }
+
+        /// <summary>
+        /// The light of W16 (CANON, rounds 452 and 454, the light pass set teal_b and broken4). Lit: the ring, the entry and the niche lamps
+        /// teal at 55 % of their power, a hard cold key spot from above the machine, a local volume (saturation, a cold filter and white
+        /// balance, a bloom that takes only the lamps, a vignette), the glowing parts at 30 %. Broken (RoomLightMood, when 75 % of the
+        /// breakable lamps are dark): the key and the niche lamps out, a red emergency lamp by the door with a hard red pool, the light of the
+        /// corridor through the door as a hard white wedge, the glowing parts at 3 %, a dark teal ambient. It runs again on a built room
+        /// (ApplyColdMood): every value is set, nothing is scaled from what is there.
+        /// </summary>
+        public static void ColdMood(Room room)
+        {
+            if (room == null) { Debug.LogError("[ColdMood] no W16 room"); return; }
+            Transform lights = room.transform.Find("[Lights]");
+            if (lights == null) { Debug.LogError("[ColdMood] W16 has no [Lights]"); return; }
+            foreach (string old in new[] { "Key_W16", "Emergency_W16", "Emergency_W16_housing", "Corridor_W16" })
+            {
+                Transform t = lights.Find(old);
+                if (t != null) Object.DestroyImmediate(t.gameObject);
+            }
+            Color teal = new Color(0.32f, 0.78f, 0.88f);
+            var lamps = lights.GetComponentsInChildren<GlorifiedBody.Destruction.BreakableLight>(true).Where(b => b.name.StartsWith("Lamp_W16_")).ToArray();
+            foreach (GlorifiedBody.Destruction.BreakableLight b in lamps)
+            {
+                float power = b.name == "Lamp_W16_entry" ? 10f : 16f; // ColdLights
+                if (b.Lamp != null) { b.Lamp.color = teal; b.Lamp.intensity = power * 0.55f; }
+                if (b.Bounce != null) { b.Bounce.color = teal; b.Bounce.intensity = power * 0.08f * 0.55f; }
+            }
+            var niches = lights.GetComponentsInChildren<Light>(true).Where(l => l.name.StartsWith("Niche_Light")).ToArray();
+            foreach (Light l in niches) { l.color = teal; l.intensity = 3.2f * 0.55f; l.range = 3.6f; }
+
+            Vector3 centre = room.transform.position + new Vector3((room.rect.x + room.rect.z) * 0.5f, 0f, (room.rect.y + room.rect.w) * 0.5f);
+            var keyGo = new GameObject("Key_W16");
+            keyGo.transform.SetParent(lights, true);
+            keyGo.transform.SetPositionAndRotation(new Vector3(centre.x, room.BaseY + room.height - 0.25f, centre.z), Quaternion.LookRotation(Vector3.down));
+            Light key = keyGo.AddComponent<Light>();
+            key.type = LightType.Spot; key.spotAngle = 72f; key.innerSpotAngle = 30f; key.range = room.height + 3f; key.intensity = 26f;
+            key.color = new Color(0.78f, 0.96f, 1f); key.shadows = LightShadows.Soft;
+            key.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
+
+            // The broken lights stand at the entry lamp: the red lamp in the room by the door, the corridor's light in the doorway.
+            GlorifiedBody.Destruction.BreakableLight entryLamp = lamps.FirstOrDefault(b => b.name == "Lamp_W16_entry");
+            Vector3 at = entryLamp != null && entryLamp.Lamp != null ? entryLamp.Lamp.transform.position : centre + Vector3.up * (room.height - 0.3f);
+            Vector3 inward = centre - at;
+            inward.y = 0f;
+            inward = inward.normalized;
+            var redGo = new GameObject("Emergency_W16");
+            redGo.transform.SetParent(lights, true);
+            redGo.transform.SetPositionAndRotation(at + inward * 0.5f + Vector3.down * 0.2f, Quaternion.LookRotation((inward + Vector3.down * 1.1f).normalized));
+            Light red = redGo.AddComponent<Light>();
+            red.type = LightType.Spot; red.spotAngle = 125f; red.innerSpotAngle = 60f; red.range = 11f; red.intensity = 32f;
+            red.color = new Color(1f, 0.1f, 0.06f); red.shadows = LightShadows.Soft; red.enabled = false;
+            red.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
+            var housing = new GameObject("Emergency_W16_housing");
+            housing.transform.SetParent(lights, true);
+            housing.transform.SetPositionAndRotation(redGo.transform.position + Vector3.up * 0.12f, Quaternion.LookRotation(inward));
+            Piece(housing, "Body", PrimitiveType.Cube, housing.transform.position, new Vector3(0.28f, 0.12f, 0.16f), housing.transform.rotation, Act1Art.Emissive("emergency_body_w16", Color.black, 0f));
+            GameObject lens = Piece(housing, "Lens", PrimitiveType.Cube, housing.transform.position + inward * 0.081f, new Vector3(0.22f, 0.08f, 0.01f), housing.transform.rotation, Act1Art.Emissive("emergency_lens_w16", new Color(1f, 0.05f, 0.025f), 1.2f));
+            foreach (Collider c in housing.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            var spillGo = new GameObject("Corridor_W16");
+            spillGo.transform.SetParent(lights, true);
+            spillGo.transform.SetPositionAndRotation(at + inward * 0.15f + Vector3.down * 0.35f, Quaternion.LookRotation((inward + Vector3.down * 0.45f).normalized));
+            Light spill = spillGo.AddComponent<Light>();
+            spill.type = LightType.Spot; spill.spotAngle = 48f; spill.innerSpotAngle = 30f; spill.range = 16f; spill.intensity = 45f;
+            spill.color = new Color(0.82f, 0.92f, 1f); spill.shadows = LightShadows.Hard; spill.enabled = false;
+            spill.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
+
+            ColdVolume(room);
+            var mood = lights.GetComponent<RoomLightMood>() ?? lights.gameObject.AddComponent<RoomLightMood>();
+            mood.room = room;
+            mood.lamps = lamps;
+            mood.brokenShare = 0.75f;
+            mood.litOnly = new[] { key }.Concat(niches).ToArray();
+            mood.brokenOnly = new[] { red, spill };
+            mood.brokenObjects = new[] { lens };
+            mood.litGlow = 0.3f;
+            mood.brokenGlow = 0.03f;
+            mood.brokenAmbient = new Color(0.012f, 0.035f, 0.042f);
+            EditorUtility.SetDirty(mood);
+            Act1Art.Changes.Add($"W16\tColdMood\tthe light of rounds 452 and 454: {lamps.Length} lamps and {niches.Length} niche lamps teal, the key spot, the local volume; broken: the red lamp and the corridor light");
+        }
+
+        /// <summary>The local volume of W16 (teal_b): a box on the Default layer (the cameras read volumes there only), its profile an asset.</summary>
+        private static void ColdVolume(Room room)
+        {
+            string path = $"{Act1Art.ArtFolder}/W16/VP_W16_teal.asset";
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(path) != null) AssetDatabase.DeleteAsset(path);
+            var p = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(p, path);
+            T Add<T>() where T : VolumeComponent { T c = p.Add<T>(true); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, p); return c; }
+            var adj = Add<UnityEngine.Rendering.Universal.ColorAdjustments>();
+            adj.saturation.value = 35f; // the global grade takes 45 off: the teal stays teal here
+            adj.colorFilter.value = new Color(0.86f, 1f, 1f);
+            Add<UnityEngine.Rendering.Universal.WhiteBalance>().temperature.value = -28f;
+            var bloom = Add<UnityEngine.Rendering.Universal.Bloom>();
+            bloom.threshold.value = 1.1f; bloom.intensity.value = 0.7f; bloom.scatter.value = 0.7f; bloom.tint.value = new Color(0.7f, 0.95f, 1f);
+            var v = Add<UnityEngine.Rendering.Universal.Vignette>();
+            v.intensity.value = 0.3f; v.smoothness.value = 0.5f;
+            EditorUtility.SetDirty(p);
+            AssetDatabase.SaveAssets();
+            Transform old = room.transform.Find("Grade_W16");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject("Grade_W16");
+            go.transform.SetParent(room.transform, false);
+            go.transform.position = room.transform.position + new Vector3((room.rect.x + room.rect.z) * 0.5f, room.BaseY + room.height * 0.5f, (room.rect.y + room.rect.w) * 0.5f);
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(room.rect.z - room.rect.x, room.height + 1f, room.rect.w - room.rect.y);
+            go.layer = 0; // the cameras read volumes on the Default layer only (volumeLayerMask = 1)
+            Volume vol = go.AddComponent<Volume>();
+            vol.isGlobal = false;
+            vol.priority = 2f;
+            vol.blendDistance = 0.5f;
+            vol.sharedProfile = p;
+        }
+
+        /// <summary>Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Details.ApplyColdMood (the W16 light on the built Act1 scene, saved).</summary>
+        public static void ApplyColdMood()
+        {
+            Scene scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Room room = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == "W16");
+            ColdMood(room);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[ColdMood] W16 applied and saved");
         }
     }
 }
