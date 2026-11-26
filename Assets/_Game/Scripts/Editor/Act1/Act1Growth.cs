@@ -555,7 +555,7 @@ namespace GlorifiedBody.Editor.Act1
     /// </summary>
     public sealed class B1GrowthImporter : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
@@ -571,15 +571,15 @@ namespace GlorifiedBody.Editor.Act1
             ti.mipmapEnabled = true;
             ti.wrapMode = TextureWrapMode.Clamp;
             ti.anisoLevel = 4;
-            ti.maxTextureSize = 4096;
+            ti.maxTextureSize = 2048; // 2026-11-26: 4096 took 683 MB for 16 maps; a fixed camera at 1080p shows no more than 2048 across a wall (round 305)
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             ti.crunchedCompression = false;
-            ti.streamingMipmaps = false;
+            ti.streamingMipmaps = true; // 2026-11-26: on. Off, every texture of the whole level stayed at full size in video memory (1477 MB of a 2 GB card): the frames went 4x slower
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "Standalone",
                 overridden = true,
-                maxTextureSize = 4096,
+                maxTextureSize = 2048,
                 format = normal ? TextureImporterFormat.BC5 : TextureImporterFormat.BC7,
                 textureCompression = TextureImporterCompression.CompressedHQ,
             });

@@ -139,7 +139,7 @@ namespace GlorifiedBody.Editor.Act1
             Light[] lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(l => l.enabled || l.GetComponentInParent<Room>(true) != null).ToArray();
             RenderSettings.ambientMode = AmbientMode.Flat;
             var sh = new SphericalHarmonicsL2();
-            sh.AddAmbientLight(GlorifiedBody.Story.Act1WalkMode.Ambient);
+            sh.AddAmbientLight(AmbientOverride ?? GlorifiedBody.Story.Act1WalkMode.Ambient);
             RenderSettings.ambientProbe = sh;
             foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(c => cameras.Contains(c.name)))
             {
@@ -157,6 +157,9 @@ namespace GlorifiedBody.Editor.Act1
 
         /// <summary>The render scale of the stills (round 411: the softness of the RE milky grade). 1 = 1080p.</summary>
         public static float StillScale = 1f;
+
+        /// <summary>The ambient light of the stills, when a test sets its own (round 449, the light pass: an ambient for each room). Null: the level's.</summary>
+        public static Color? AmbientOverride;
 
         private static void Shot(string file, FixedCamera fc, bool post)
         {

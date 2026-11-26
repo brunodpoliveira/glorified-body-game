@@ -141,7 +141,7 @@ namespace GlorifiedBody.Editor
             ti.convertToNormalmap = false;
             ti.flipGreenChannel = false;
             ti.mipmapEnabled = true;
-            ti.streamingMipmaps = false;
+            ti.streamingMipmaps = true; // 2026-11-26: on. Off, every texture of the whole level stayed at full size in video memory (1477 MB of a 2 GB card): the frames went 4x slower
             ti.maxTextureSize = MaxSize;
             ti.npotScale = TextureImporterNPOTScale.ToNearest;
             ti.filterMode = FilterMode.Trilinear;
@@ -374,7 +374,7 @@ namespace GlorifiedBody.Editor
     /// <summary>The import settings of SharedSurfaces on every texture of its folder, from the first import on.</summary>
     public sealed class SharedSurfacesImporter : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {

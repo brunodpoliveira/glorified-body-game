@@ -20,6 +20,8 @@ namespace GlorifiedBody.Automation
     /// The frame cost of the real level (Bruno, 2026-11-25: "framerate is awful, it is very choppy, even without any enemies"). In the
     /// walk mode it puts her in a list of rooms and measures the mean frame, the draw calls and the shadow casters of the presets High and Medium.
     /// Batch: tools/unity.sh play Act1 Main_Menu perf 900. Writes perf.tsv in the run folder.
+    /// Round 449, the cameras: GB_PERF_ROOMS=G5 puts her in each room of the list and measures each of its fixed cameras on HIGH, with the
+    /// baked camera sight (CameraSight) off and on, and saves both frames (sight/&lt;camera&gt;_off.png, _on.png) for the check of the picture.
     /// </summary>
     public sealed class PerfPlaythrough : MonoBehaviour
     {
@@ -54,6 +56,16 @@ namespace GlorifiedBody.Automation
             player.GetComponentInChildren<Health>()?.SetInvulnerable(true);
             Light[] lights = FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             Debug.Log($"[Perf] {SystemInfo.graphicsDeviceType} lights {lights.Length}, spots with shadows {lights.Count(l => l.shadows != LightShadows.None)}, preset {GlorifiedBody.Rendering.GraphicsOptions.Preset}, renderers {FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}, rigidbodies {FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Length}");
+            string camRooms = System.Environment.GetEnvironmentVariable("GB_PERF_ROOMS");
+            if (!string.IsNullOrEmpty(camRooms))
+            {
+                yield return Cameras(player, camRooms.Split(','));
+                File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "perf.tsv"), rows.ToString());
+                Debug.Log("[Perf] done");
+                File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "playthrough.json"), "{\"bot\": \"perf\", \"pass\": true, \"steps\": []}\n");
+                if (!Application.isEditor) Application.Quit(); // the player run ends with the bot (the editor run ends in PlaythroughRunner)
+                yield break;
+            }
             foreach (string id in Rooms)
             {
                 Room room = Room.Of(id);
@@ -77,6 +89,152 @@ namespace GlorifiedBody.Automation
             File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "playthrough.json"), "{\"bot\": \"perf\", \"pass\": true, \"steps\": []}\n");
         }
 
+        /// <summary>Each fixed camera of the rooms, the sight off and on (round 449).</summary>
+        private IEnumerator Cameras(GameObject player, string[] ids)
+        {
+            GlorifiedBody.Rendering.GraphicsOptions.SetPreset(GlorifiedBody.Rendering.GraphicsPreset.High);
+            Memory("start");
+            // GB_PERF_TEXMIP=n: the textures n mip levels lower (the video memory test: the 2 GB card is 96 % full while it measures).
+            if (int.TryParse(System.Environment.GetEnvironmentVariable("GB_PERF_TEXMIP"), out int mip) && mip > 0)
+            {
+                QualitySettings.globalTextureMipmapLimit = mip;
+                Debug.Log("[Perf] textures " + mip + " mip levels lower");
+                yield return new WaitForSecondsRealtime(3f);
+            }
+            FixedCameraDirector director = FixedCameraDirector.Instance;
+            string dir = Path.Combine(BotArgs.RunDirOrData, "sight");
+            Directory.CreateDirectory(dir);
+            foreach (string raw in ids)
+            {
+                string id = raw.Trim();
+                Room room = Room.Of(id);
+                if (room == null || director == null) { Debug.LogWarning("[Perf] no room or no director: " + id); continue; }
+                if (!UnityEngine.AI.NavMesh.SamplePosition(room.Centre, out UnityEngine.AI.NavMeshHit hit, 6f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                CharacterController cc = player.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                player.transform.position = hit.position + Vector3.up * 0.05f;
+                if (cc != null) cc.enabled = true;
+                Physics.SyncTransforms();
+                yield return new WaitForSecondsRealtime(1.5f);
+                string camList = System.Environment.GetEnvironmentVariable("GB_PERF_CAMS");
+                var onlyCams = string.IsNullOrEmpty(camList) ? null : new HashSet<string>(camList.Split(','));
+                foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => onlyCams == null || onlyCams.Contains(c.name)).OrderBy(c => c.name))
+                {
+                    director.Override(fc);
+                    foreach (bool on in new[] { false, true })
+                    {
+                        CameraSight.Enabled = on;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                        yield return Measure(fc.name, on ? "sight_on" : "sight_off", Path.Combine(dir, fc.name + (on ? "_on.png" : "_off.png")));
+                    }
+                    // The anti-aliasing test (the post split: SMAA High took 33 to 38 ms of a G5 frame): the sight on, the shadows on, each mode.
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_AA") == "1")
+                    {
+                        var cd = Camera.main != null ? Camera.main.GetComponent<UniversalAdditionalCameraData>() : null;
+                        if (cd != null)
+                        {
+                            AntialiasingMode mode0 = cd.antialiasing;
+                            AntialiasingQuality q0 = cd.antialiasingQuality;
+                            foreach ((string name, AntialiasingMode m, AntialiasingQuality q) in new[] {
+                                ("aa_none", AntialiasingMode.None, AntialiasingQuality.High), ("aa_fxaa", AntialiasingMode.FastApproximateAntialiasing, AntialiasingQuality.High),
+                                ("aa_smaa_low", AntialiasingMode.SubpixelMorphologicalAntiAliasing, AntialiasingQuality.Low),
+                                ("aa_smaa_medium", AntialiasingMode.SubpixelMorphologicalAntiAliasing, AntialiasingQuality.Medium),
+                                ("aa_smaa_high", AntialiasingMode.SubpixelMorphologicalAntiAliasing, AntialiasingQuality.High) })
+                            {
+                                cd.antialiasing = m; cd.antialiasingQuality = q;
+                                yield return Measure(fc.name, name, Path.Combine(dir, fc.name + "_" + name + ".png"));
+                            }
+                            // Hardware MSAA: the edges only, the textures stay sharp.
+                            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                            {
+                                int msaa0 = urp.msaaSampleCount;
+                                bool allow0 = Camera.main.allowMSAA;
+                                Camera.main.allowMSAA = true;
+                                cd.antialiasing = AntialiasingMode.None;
+                                foreach (int n in new[] { 2, 4 })
+                                {
+                                    urp.msaaSampleCount = n;
+                                    TargetSamples = n;
+                                    yield return Measure(fc.name, "aa_msaa" + n, Path.Combine(dir, fc.name + "_aa_msaa" + n + ".png"));
+                                    TargetSamples = 1;
+                                }
+                                urp.msaaSampleCount = msaa0;
+                                Camera.main.allowMSAA = allow0;
+                            }
+                            cd.antialiasing = mode0; cd.antialiasingQuality = q0;
+                        }
+                    }
+                    // The shadow test (the triangle report: the main view holds 40 to 500 thousand triangles, the profiler counts 2.2 million):
+                    // the sight on and every lamp's shadow off, then back.
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_NOSHADOW") == "1")
+                    {
+                        var shadowed = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.shadows != LightShadows.None && l.type != LightType.Directional).ToList();
+                        var modes = shadowed.ToDictionary(l => l, l => l.shadows);
+                        foreach (Light l in shadowed) l.shadows = LightShadows.None;
+                        yield return Measure(fc.name, "sight_on_noshadow", Path.Combine(dir, fc.name + "_noshadow.png"));
+                        // The rest of the cost, split: the lamps (no lamp but the sun), then the post-processing (bloom, the grade).
+                        var lamps = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.type != LightType.Directional).ToList();
+                        foreach (Light l in lamps) l.enabled = false;
+                        yield return Measure(fc.name, "noshadow_nolamps");
+                        foreach (Light l in lamps) l.enabled = true;
+                        var data = Camera.main != null ? Camera.main.GetComponent<UniversalAdditionalCameraData>() : null;
+                        if (data != null)
+                        {
+                            data.renderPostProcessing = false;
+                            yield return Measure(fc.name, "noshadow_nopost");
+                            data.renderPostProcessing = true;
+                            // The post, split: the anti-aliasing (SMAA on High), then the bloom of the grade.
+                            AntialiasingMode aa = data.antialiasing;
+                            data.antialiasing = AntialiasingMode.None;
+                            yield return Measure(fc.name, "noshadow_noaa");
+                            data.antialiasing = aa;
+                            var blooms = new List<Bloom>();
+                            foreach (Volume v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                                if (v.sharedProfile != null && v.sharedProfile.TryGet(out Bloom b) && b.active) { b.active = false; blooms.Add(b); }
+                            yield return Measure(fc.name, "noshadow_nobloom");
+                            foreach (Bloom b in blooms) b.active = true;
+                            var looks = new List<VolumeComponent>();
+                            foreach (Volume v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                                if (v.sharedProfile != null)
+                                    foreach (VolumeComponent c in v.sharedProfile.components)
+                                        if (c.active && !(c is Bloom)) { c.active = false; looks.Add(c); }
+                            yield return Measure(fc.name, "noshadow_bloom_only");
+                            foreach (VolumeComponent c in looks) c.active = true;
+                        }
+                        foreach (Light l in shadowed) l.shadows = modes[l];
+                    }
+                }
+                director.Override(null);
+            }
+            CameraSight.Enabled = true;
+            if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+        }
+
+        /// <summary>
+        /// The video memory report (the half-texture test: with the textures one mip lower the G5 frame went from 75 to 21 ms). The texture
+        /// memory streamed and not streamed, the render textures, and the 30 largest textures in memory.
+        /// </summary>
+        private static void Memory(string when)
+        {
+            const float MB = 1f / (1024f * 1024f);
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[PerfMem] {0}: card {1} MB; textures now {2:0} MB, wanted {3:0} MB, all {4:0} MB, not streamed {5:0} MB; streamed textures {6}, loading {7}; budget {8:0} MB; streaming {9}",
+                when, SystemInfo.graphicsMemorySize, Texture.currentTextureMemory * MB, Texture.desiredTextureMemory * MB, Texture.totalTextureMemory * MB,
+                Texture.nonStreamingTextureMemory * MB, Texture.streamingTextureCount, Texture.streamingTextureLoadingCount, QualitySettings.streamingMipmapsMemoryBudget,
+                QualitySettings.streamingMipmapsActive));
+            var list = new List<(long size, string what)>();
+            foreach (Texture t in Resources.FindObjectsOfTypeAll<Texture>())
+            {
+                long size = UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t);
+                if (size < 2L * 1024 * 1024) continue;
+                string kind = t is RenderTexture rtx ? $"RT {rtx.width}x{rtx.height} {rtx.format} aa{rtx.antiAliasing}" : t is Texture2D t2 ? $"{t2.width}x{t2.height} {t2.format} mips{t2.mipmapCount} stream {t2.streamingMipmaps}" : t.GetType().Name + $" {t.width}x{t.height}";
+                list.Add((size, $"{t.name} [{kind}]"));
+            }
+            long rts = list.Where(x => x.what.Contains("[RT ")).Sum(x => x.size);
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[PerfMem] {0}: {1} textures over 2 MB, {2:0} MB in all; render textures {3:0} MB", when, list.Count, list.Sum(x => x.size) * MB, rts * MB));
+            foreach ((long size, string what) in list.OrderByDescending(x => x.size).Take(30)) Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[PerfMem]   {0,6:0.0} MB {1}", size * MB, what));
+        }
+
         /// <summary>The light belongs to the room (its root).</summary>
         private static bool Owner(Light l, string id)
         {
@@ -84,7 +242,10 @@ namespace GlorifiedBody.Automation
             return r == null || r.id == id;
         }
 
-        private IEnumerator Measure(string room, string what)
+        /// <summary>The MSAA samples of the measuring target (1: none).</summary>
+        private static int TargetSamples = 1;
+
+        private IEnumerator Measure(string room, string what, string still = null)
         {
             for (int i = 0; i < 12; i++) yield return null;
             using ProfilerRecorder main = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 200);
@@ -99,7 +260,11 @@ namespace GlorifiedBody.Automation
             Camera cam = Camera.main;
             if (cam != null)
             {
-                var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.DefaultHDR);
+                // The MSAA test needs the samples on the target: with a camera target texture, URP takes its MSAA from the texture.
+                // GB_PERF_LDR=1: an 8-bit sRGB target, as the screen (the AA test: is the cost of SMAA a cost of the HDR target only?).
+                bool screenLike = System.Environment.GetEnvironmentVariable("GB_PERF_LDR") == "1";
+                var rt = screenLike ? RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, TargetSamples)
+                    : RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.DefaultHDR, RenderTextureReadWrite.Default, TargetSamples);
                 var one = new Texture2D(1, 1, TextureFormat.RGBAFloat, false);
                 for (int i = 0; i < 34; i++)
                 {
@@ -115,6 +280,19 @@ namespace GlorifiedBody.Automation
                     if (i < 4) continue; // the first frames settle
                     times.Add((float)all);
                     gpu += cpu; gpuN++; // the column render_cpu_ms: the CPU part of the render (culling and submit); mean_ms: with the wait for the GPU
+                }
+                if (still != null)
+                {
+                    // The frame for the check of the picture, at the end of the run (8 bits).
+                    var ldr = RenderTexture.GetTemporary(1920, 1080, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                    Graphics.Blit(rt, ldr);
+                    var shot = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+                    RenderTexture.active = ldr;
+                    shot.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                    RenderTexture.active = null;
+                    File.WriteAllBytes(still, shot.EncodeToPNG());
+                    Destroy(shot);
+                    RenderTexture.ReleaseTemporary(ldr);
                 }
                 cam.targetTexture = null;
                 RenderTexture.ReleaseTemporary(rt);

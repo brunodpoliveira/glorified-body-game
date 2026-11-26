@@ -268,7 +268,7 @@ case "$mode" in
       timeout --kill-after=30 "$((tmo + 300))" "$UNITY_BIN" -batchmode -projectPath "$PROJ" -logFile "$RUN/editor.log" \
         -executeMethod GlorifiedBody.Editor.Automation.PlaythroughRunner.Run \
         -gbRunDir "$RUN" -gbScene "$start" -gbLevel "$level" -gbBot "$bot" -gbTimeout "$tmo" -gbRecord "$record" \
-        > "$RUN/cli.out" 2>&1
+        ${GB_UNITY_EXTRA:-} > "$RUN/cli.out" 2>&1   # GB_UNITY_EXTRA: extra editor flags for one run, e.g. -force-vulkan (2026-11-26)
       local rc=$?
       echo "[unity.sh] editor exit code: $rc  [legend: 0 = bot pass, 1 = bot fail, 2 = bot timeout, 124 = hard timeout]"
       return $rc

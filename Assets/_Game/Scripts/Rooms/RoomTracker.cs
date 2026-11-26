@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using GlorifiedBody.Cameras;
 using GlorifiedBody.DebugTools;
 using GlorifiedBody.Destruction;
@@ -17,6 +18,7 @@ namespace GlorifiedBody.Rooms
     /// so a soldier who chases her through two rooms walks on a floor. On the world root of the demo scene.
     /// Round 399: the lamps of a room that is not drawn are off too (530 live lights, 253 with shadows, were on in the whole level at
     /// all times). A lamp that broke, or that another system put out, stays out.
+    /// Round 449: inside the rooms drawn, the baked sight of the camera of the moment (CameraSight) takes away what its frame never shows.
     /// </summary>
     public sealed class RoomTracker : MonoBehaviour
     {
@@ -41,6 +43,7 @@ namespace GlorifiedBody.Rooms
         private bool wallsFound;
         private FixedCamera viewCamera;
         private static readonly HashSet<string> shown = new HashSet<string>();
+        private readonly Dictionary<Renderer, ShadowCastingMode> shadowed = new Dictionary<Renderer, ShadowCastingMode>();
 
         private void Awake()
         {
@@ -128,7 +131,38 @@ namespace GlorifiedBody.Rooms
                 foreach (Room room in rooms) show |= IsDrawn(room);
                 Show(r, show);
             }
+            Sight(viewCamera);
         }
+
+        /// <summary>Culls again now (CameraSight.Enabled changed: the perf bot).</summary>
+        public void Recull()
+        {
+            if (Current != null) Cull();
+        }
+
+        /// <summary>
+        /// The baked sight of the camera (round 449): its hidden renderers off, its shadow casters out of the frame shadow only, its dark lamps off.
+        /// The room pass before it put back what the last camera took away; the shadow modes come back here.
+        /// </summary>
+        private void Sight(FixedCamera cam)
+        {
+            foreach (KeyValuePair<Renderer, ShadowCastingMode> p in shadowed) if (p.Key != null) p.Key.shadowCastingMode = p.Value;
+            shadowed.Clear();
+            if (!CameraSight.Enabled || cam == null) return;
+            CameraSight sight = cam.GetComponent<CameraSight>();
+            if (sight == null) return;
+            foreach (Renderer r in sight.hidden) Show(r, false);
+            foreach (Renderer r in sight.shadowOnly)
+            {
+                if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
+                shadowed[r] = r.shadowCastingMode;
+                r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            }
+            foreach (Light l in sight.dark) Lamp(l, null, false);
+        }
+
+        /// <summary>Renderers the camera's sight makes shadow only now (the tests).</summary>
+        public int ShadowOnlyCount => shadowed.Count;
 
         private void Show(Renderer r, bool show)
         {
