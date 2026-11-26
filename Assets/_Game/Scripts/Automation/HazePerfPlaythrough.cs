@@ -69,6 +69,13 @@ namespace GlorifiedBody.Automation
             foreach (SoldierBrain s in FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None)) s.Hold(9999f); // no shot, no move
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
+            // GB_HAZE_MIPLIMIT=1: every texture one mip lower. A test of the crash of 2026-11-26 05:00 (the GL driver at the
+            // first haze draw, with the 2 GB card almost full): with less video memory in use, does the crash go away?
+            if (int.TryParse(System.Environment.GetEnvironmentVariable("GB_HAZE_MIPLIMIT"), out int mipLimit) && mipLimit > 0)
+            {
+                QualitySettings.globalTextureMipmapLimit = mipLimit;
+                Log("texture mip limit " + mipLimit);
+            }
             GlorifiedBody.Rooms.Room hallRoom = null;
             if (InAct1)
             {
