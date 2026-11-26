@@ -115,7 +115,8 @@ namespace GlorifiedBody.Editor.Demo
                 ("E", 51f, 2.2f, false), ("F", 51f, 10.8f, false), ("G", 55.5f, 4.5f, true), ("H", 55.5f, 8.5f, true),
             })
                 r.Prop("Table_Side_" + tag, new Vector3(x, 0f, z), across ? new Vector3(0.12f, 0.9f, 1.4f) : new Vector3(1.4f, 0.9f, 0.12f), 0.85f);
-            foreach ((string tag, float x, float z) in new[] { ("W", 38.5f, 10f), ("E", 53f, 6.5f) })
+            // Round 399: six laid tables with their chairs (Act1Rooms399.G18), clear of the squad and of the lanes round the cover.
+            foreach ((string tag, float x, float z) in new[] { ("W", 38.5f, 10f), ("E", 53f, 6.5f), ("P", 41f, 6.4f), ("Q", 46.6f, 6.4f), ("R", 41.2f, 11.1f), ("S", 48f, 2.0f) })
                 r.Prop("Dining_Table_" + tag, new Vector3(x, 0f, z), new Vector3(1.1f, 0.75f, 1.1f), 0.9f); // still laid: the white cloths
             foreach (float x in new[] { 44f, 50f, 56f })
             {

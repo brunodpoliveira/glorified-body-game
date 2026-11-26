@@ -33,7 +33,7 @@ namespace GlorifiedBody.Story
         private static BuildingHand instance;
         private static HashSet<string> way;
         private Room room;
-        private float enteredAt;
+        private float stayed;
         private bool nudged;
         private readonly List<(Light light, Color colour)> cooled = new List<(Light, Color)>();
 
@@ -67,7 +67,7 @@ namespace GlorifiedBody.Story
         {
             Warm();
             room = to;
-            enteredAt = Time.time;
+            stayed = 0f;
             nudged = false;
             // The wrong turn: from the way into a side room.
             if (from != null && OnTheWay(from.id) && !OnTheWay(to.id) && !CutscenePlayer.IsPlaying) Swell(to, 0.6f, "the wrong turn");
@@ -76,7 +76,9 @@ namespace GlorifiedBody.Story
         private void Update()
         {
             if (!Enabled || room == null || nudged || CutscenePlayer.IsPlaying) return;
-            float stay = Time.time - enteredAt;
+            // Only the time she is really here: not the time in another window (round 399, "everytime i alt tab back then in the lighting changes").
+            if (Application.isFocused || Application.isBatchMode) stayed += Time.deltaTime;
+            float stay = stayed;
             if (OnTheWay(room.id))
             {
                 if (stay < LingerOnWay) return;

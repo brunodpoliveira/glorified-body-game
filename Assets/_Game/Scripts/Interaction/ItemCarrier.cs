@@ -58,9 +58,26 @@ namespace GlorifiedBody.Interaction
         {
             Animator animator = GetComponentInChildren<Animator>();
             Transform hips = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
+            if (hips == null) return;
+            Transform final = drop.transform.Find("Look");
+            if (final != null)
+            {
+                // Round 399: the pickup's final look (Act1Logs), a smaller copy, its colliders and scripts left out.
+                carried = Instantiate(final.gameObject);
+                carried.name = CarriedName;
+                foreach (Collider c in carried.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                foreach (MonoBehaviour b in carried.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(b);
+                foreach (Renderer r in carried.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Vector3 side = (transform.right * 0.8f + transform.forward * 0.6f).normalized;
+                carried.transform.SetParent(hips, true);
+                carried.transform.position = hips.position + transform.right * 0.16f + transform.forward * 0.08f + Vector3.up * 0.08f;
+                carried.transform.rotation = Quaternion.LookRotation(side, Vector3.up) * Quaternion.Inverse(drop.transform.rotation) * final.rotation;
+                carried.transform.localScale = Vector3.Scale(final.lossyScale * BeltScale, new Vector3(1f / hips.lossyScale.x, 1f / hips.lossyScale.y, 1f / hips.lossyScale.z));
+                return;
+            }
             MeshFilter mesh = drop.GetComponent<MeshFilter>();
             Renderer look = drop.GetComponent<Renderer>();
-            if (hips == null || mesh == null || look == null) return;
+            if (mesh == null || look == null) return;
             carried = new GameObject(CarriedName);
             carried.layer = gameObject.layer;
             carried.AddComponent<MeshFilter>().sharedMesh = mesh.sharedMesh;

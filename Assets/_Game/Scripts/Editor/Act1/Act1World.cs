@@ -144,7 +144,9 @@ namespace GlorifiedBody.Editor.Act1
                     Act1Lower.Build(lower, lowerSpecs.ToDictionary(sp => sp.Id, sp => sp));
                     Act1Growth.Build(lower); // rounds 301 and 321: the growth of B1, before the camera passes (its flesh is in their frames)
                     Act1Words.Build(lower); // sweep items 9 and 10: the signs and logs with no code, the Machina cabinet in R1
+                    Act1Rooms399.Lower(lower); // round 399: G3, G4, G9b, G13b, G18
                     Act1Trap.PlanPhase(lower); // sweep item 3: the fuse room G16 and the fuse door of G3
+                    Act1Finish.Rooms(lower); // rounds 399 and 400: the finishing pass (screens, sinks, sheets, fire, G16, G19)
                     Physics.SyncTransforms();
                     Act1Art.SolidProps(lower); // the colliders at the plan place (Act1Art.Colliders reads the room's rect)
                     Physics.SyncTransforms();
@@ -233,7 +235,11 @@ namespace GlorifiedBody.Editor.Act1
             if (art)
             {
                 Act1Art.Dress(world, rooms, stretched, lower);
+                Act1Finish.Rooms(rooms); // rounds 399 and 400: the finishing pass of floor 2
                 if (whole) Act1Trap.Build(world, rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // sweep items 2 and 3: the cold room trap, the copies to their rooms
+                Debug.Log($"[Act1World] {Act1Logs.Build(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value))} pickups show their carriers (round 399)");
+                Act1Finish.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // rounds 399 and 400: the movable props, the sprinklers, the alarms, the hand truck
+                Act1Rooms399.Upper(rooms); // round 399: the landing H6
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, navPath);
@@ -288,6 +294,7 @@ namespace GlorifiedBody.Editor.Act1
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies();
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
+            if (art) Act1Grade.Add(scene); // round 404: the strong grade, the dark rooms lifted
             EditorSceneManager.SaveScene(scene, scenePath);
             Resight(scenePath);
             if (art && !skipProbes) BakeProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
@@ -374,6 +381,12 @@ namespace GlorifiedBody.Editor.Act1
                 string id = room != null ? room.id : probe.gameObject.name;
                 string path = $"{probeFolder}/RP_{id}.exr";
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+                // Round 399: the whole room, not only the pieces with a static flag. Without this the bake saw almost no wall or floor, and
+                // every probe of the level held Unity's default navy background: all metal and every glossy floor reflected blue.
+                probe.renderDynamicObjects = true;
+                Free(probe, room);
+                probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor;
+                probe.backgroundColor = Color.black;
                 // Round 295: only the lights of its room and the rooms next to it (the whole level has about 270 lamps; a cubemap face that
                 // saw the lamps of both floors broke URP's light clusters, "sub array range 0-31"). The room reflects its own light.
                 var near = new HashSet<string> { id };
@@ -399,6 +412,10 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 probe.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
                 if (probe.customBakedTexture == null) { failed.Add(id + " (no cubemap)"); continue; }
+                // A white, strongly lit room (the Hold) reflected itself to pure white on its own glossy floor: its probe is dimmed to the level of the others.
+                float light = Brightness(path);
+                probe.intensity = light > ProbeLight ? ProbeLight / light : 1f;
+                Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[Act1World] probe {0}: mean light {1:0.00}, intensity {2:0.00}", id, light, probe.intensity));
                 EditorUtility.SetDirty(probe);
                 baked++;
             }
@@ -407,6 +424,46 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {probeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
             if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
+        }
+
+        /// <summary>The mean light a probe may give, linear (round 399, PROPOSED).</summary>
+        private const float ProbeLight = 0.2f;
+
+        /// <summary>The mean of a cubemap file, linear.</summary>
+        private static float Brightness(string path)
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter imp)) return 0f;
+            if (!imp.isReadable) { imp.isReadable = true; imp.SaveAndReimport(); }
+            var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(path);
+            if (cube == null) return 0f;
+            float sum = 0f;
+            int n = 0, mip = Mathf.Max(0, cube.mipmapCount - 4);
+            for (int f = 0; f < 6; f++)
+                foreach (Color c in cube.GetPixels((CubemapFace)f, mip)) { sum += Mathf.Min(4f, c.r * 0.21f + c.g * 0.72f + c.b * 0.07f); n++; }
+            return n > 0 ? sum / n : 0f;
+        }
+
+        /// <summary>The probe stands clear of any solid (the G5 probe stood inside the statue of Modesty); its box stays the room's box.</summary>
+        private static void Free(ReflectionProbe probe, Room room)
+        {
+            Transform t = probe.transform;
+            Vector3 box = t.position + probe.center;
+            int solid = LayerMask.GetMask("Default");
+            float reach = Mathf.Min(probe.size.x, probe.size.z) * 0.5f - 0.8f;
+            foreach (float d in new[] { 0f, 0.9f, 1.5f, 2.2f, 3f })
+            {
+                if (d > 0f && d > reach) break;
+                for (int k = 0; k < (d == 0f ? 1 : 8); k++)
+                {
+                    float a = k * Mathf.PI * 0.25f;
+                    Vector3 p = box + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * d;
+                    if (Physics.CheckSphere(p, 0.55f, solid, QueryTriggerInteraction.Ignore)) continue;
+                    if (d > 0f) Debug.Log($"[Act1World] probe {(room != null ? room.id : probe.name)}: moved {d:0.0} m out of a solid");
+                    t.position = p;
+                    probe.center = box - p;
+                    return;
+                }
+            }
         }
 
         /// <summary>

@@ -8,7 +8,7 @@ namespace GlorifiedBody.Cameras
     /// <summary>
     /// Owns Camera.main in a room. Every frame it checks which zones contain the player, picks the winning zone
     /// (priority, then the zone entered last), and cuts the camera to that zone's FixedCamera. No zone = the
-    /// room's default camera. A cut is instant, as in Galerians: the plate changes, the input does not.
+    /// room's default camera at the start, then the camera of the moment stays. A cut is instant, as in Galerians: the plate changes, the input does not.
     /// </summary>
     public sealed class FixedCameraDirector : MonoBehaviour
     {
@@ -94,9 +94,15 @@ namespace GlorifiedBody.Cameras
 
         private FixedCamera overrideCamera;
 
+        private bool wasCombat;
+
         private void Update()
         {
-            if (UpdateZones()) Resolve(force: false);
+            bool changed = UpdateZones();
+            // A camera that is off in combat gives its place up when the fight starts, and takes it back when the fight is over (round 399).
+            bool combat = GlorifiedBody.UI.CombatState.Now;
+            if (combat != wasCombat) { wasCombat = combat; changed = true; }
+            if (changed) Resolve(force: false);
         }
 
         /// <summary>Keeps activeZones equal to the zones that contain the player. Returns true on a change.</summary>
@@ -142,10 +148,13 @@ namespace GlorifiedBody.Cameras
             {
                 CameraZone zone = activeZones[i];
                 if (zone == null || zone.fixedCamera == null) continue;
+                if (zone.fixedCamera.notInCombat && GlorifiedBody.UI.CombatState.Now) continue;
                 if (best == null || zone.priority >= best.priority) best = zone;
             }
 
-            FixedCamera wanted = overrideCamera != null ? overrideCamera : best != null ? best.fixedCamera : defaultCamera;
+            // No zone under her (the pit of the gap room, a seam): the camera of the moment stays. The default camera only starts a scene
+            // (round 399, Bruno: "on G16 sometimes the camera cuts back to h1").
+            FixedCamera wanted = overrideCamera != null ? overrideCamera : best != null ? best.fixedCamera : !force && Current != null ? Current : defaultCamera;
             if (!force && wanted == Current) return;
 
             Current = wanted;

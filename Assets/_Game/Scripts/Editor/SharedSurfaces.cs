@@ -66,7 +66,8 @@ namespace GlorifiedBody.Editor
             S("tile_white", 0.7f),        // glazed
             S("quarry_tile", 0.35f),
             S("stone_block", 0.15f),
-            S("steel_grating", 0.4f),     // the gaps are colour; a cutout alpha is a build step (README 3.7)
+            new Spec { Thing = "steel_grating", Smoothness = 0.45f, Look = Look.Cutout, DoubleSided = true }, // round 399: a welded bar grating with real holes (tools/fx/surfaces399.py)
+            new Spec { Thing = "glass_block", Smoothness = 0.82f, Emission = 0.85f }, // round 399: the glass roof of G13b, daylight behind it
             S("raised_floor", 0.35f),
             new Spec { Thing = "plastic_sheeting", Smoothness = 0.75f, Look = Look.Transparent, DoubleSided = true }, // alpha from the luminance (README 3.7)
             // N18 to N20
@@ -151,6 +152,8 @@ namespace GlorifiedBody.Editor
             ti.alphaSource = !alpha ? TextureImporterAlphaSource.None
                 : s.AlphaFromGray ? TextureImporterAlphaSource.FromGrayScale : TextureImporterAlphaSource.FromInput;
             ti.alphaIsTransparency = alpha;
+            ti.mipMapsPreserveCoverage = alpha && s.Look == Look.Cutout; // thin bars stay at a distance (round 399)
+            if (ti.mipMapsPreserveCoverage) ti.alphaTestReferenceValue = 0.5f;
             ti.wrapModeU = s.Wrap == Wrap.Clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             ti.wrapModeV = s.Wrap == Wrap.Repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.wrapModeW = TextureWrapMode.Clamp;
@@ -185,6 +188,18 @@ namespace GlorifiedBody.Editor
             foreach (string p in problems) Debug.LogError("[SharedSurfaces] " + p);
             Debug.Log($"[SharedSurfaces] {made} materials, {fixedImports} imports changed, {missing} missing.");
             if (Application.isBatchMode && problems.Count > 0) EditorApplication.Exit(1); // else the run quits normally
+        }
+
+        /// <summary>One thing only: its imports and its material (round 399: a new surface, with no rebuild of the others).</summary>
+        public static Material BuildOne(string thing)
+        {
+            Spec s = System.Array.Find(All, x => x.Thing == thing);
+            if (s == null) return null;
+            foreach (string map in new[] { "BaseColor", "Normal", "Emission" })
+                if (File.Exists(TexturePath(thing, map)) && AssetImporter.GetAtPath(TexturePath(thing, map)) is TextureImporter ti && Apply(ti, s, map)) ti.SaveAndReimport();
+            Texture2D baseMap = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(thing, "BaseColor"));
+            if (baseMap == null) return null;
+            return BuildMaterial(s, baseMap, AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(thing, "Normal")), AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(thing, "Emission")));
         }
 
         private static Material BuildMaterial(Spec s, Texture2D baseMap, Texture2D normalMap, Texture2D emissionMap)

@@ -77,6 +77,9 @@ namespace GlorifiedBody.Destruction
             Burst(at, Spark, 30, 0.035f, 4f, 0.7f, true);
         }
 
+        /// <summary>Glints with no sound: where a bolt of electricity lands (round 399).</summary>
+        public static void Glints(Vector3 at, int count) => Burst(at, new Color(0.75f, 0.88f, 1f, 1f), count, 0.022f, 3.2f, 0.4f, true);
+
         private static readonly Color WoodDust = new Color(0.45f, 0.38f, 0.3f, 0.7f);
         private static readonly Color PlasterDust = new Color(0.78f, 0.76f, 0.72f, 0.75f);
         private static readonly Color Grey = new Color(0.4f, 0.4f, 0.42f, 0.6f);

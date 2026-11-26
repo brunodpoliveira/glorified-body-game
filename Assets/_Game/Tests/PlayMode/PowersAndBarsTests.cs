@@ -659,11 +659,11 @@ namespace GlorifiedBody.Tests.PlayMode
             burn = dummyB.GetComponent<BurningStatus>();
             Assert.IsNotNull(burn, "a full charge ignites");
             Assert.IsTrue(burn.IsBurning, "the burn runs");
-            Assert.IsTrue(burn.IsTinted, "the placeholder look: the victim turns orange");
+            Assert.IsTrue(burn.IsTinted, "the victim chars (round 399)");
             Assert.AreEqual(hp1 - fire.baseDamage * 0.5f, target.CurrentHealth, 0.01f, "the full-charge hit");
             yield return new WaitForSeconds(1.1f);
             Assert.Less(target.CurrentHealth, hp1 - fire.baseDamage * 0.5f - fire.burnPerSecond * 0.9f, "the burn ticks");
-            Assert.IsTrue(GameObject.Find("BurnFlame") != null, "flames rise off the victim");
+            Assert.IsTrue(GlorifiedBody.Rendering.FireFx.Burning > 0, "flames rise off the victim");
             yield return new WaitForSeconds(fire.burnSeconds);
             Assert.IsFalse(burn.IsBurning, "the burn ends");
             Assert.IsFalse(burn.IsTinted, "the tint goes away");

@@ -42,16 +42,28 @@ namespace GlorifiedBody.Interaction
 
         private void OnFlag(string _) => Show();
 
+        /// <summary>The bell and the water run this long after the alarm, then the lamps stay (round 399: they ran for the rest of the game).</summary>
+        public const float RingSeconds = Sprinklers.Seconds;
+
         private AudioSource bell, sprinklers, burn;
+        private float ringUntil = -1f;
+
+        private void Update()
+        {
+            if (ringUntil > 0f && Time.time >= ringUntil) { ringUntil = -1f; Show(); }
+        }
 
         private void Show()
         {
             bool on = StoryFlags.Has(flag);
             if (lamps != null) lamps.SetActive(on);
             if (flames != null && !on) flames.SetActive(false);
+            bool ringing = on && Time.time < ringUntil;
+            Sprinklers water = ringing ? Sprinklers.Of(GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id) : null;
+            if (water != null) water.Run(name); // the room's sprinklers ring and rain
             // Round 290: the bell and the sprinklers (DEMO_PLAN §3.5 rule 4) run while the alarm rings; the flames crackle while they burn.
-            Keep(ref bell, on, Sfx.FireAlarmBell, gameObject, 0.6f);
-            Keep(ref sprinklers, on, Sfx.Sprinklers, gameObject, 0.75f);
+            Keep(ref bell, ringing && water == null, Sfx.FireAlarmBell, gameObject, 0.6f);
+            Keep(ref sprinklers, ringing && water == null, Sfx.Sprinklers, gameObject, 0.75f);
             Keep(ref burn, flames != null && flames.activeInHierarchy, Sfx.BurnLoop, flames, 0.6f);
         }
 
@@ -88,6 +100,7 @@ namespace GlorifiedBody.Interaction
         {
             if (Ringing) return;
             LastCause = cause;
+            ringUntil = Time.time + RingSeconds;
             if (flames != null && cause.Contains("Drape")) flames.SetActive(true);
             StoryFlags.Raise(flag);
             Show(); // the bell, the sprinklers and the flames (round 290: the bell was the flame sound, a placeholder)

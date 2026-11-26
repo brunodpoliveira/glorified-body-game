@@ -420,7 +420,7 @@ namespace GlorifiedBody.Editor.Act1
             Material steel = Lit("w16_steel", new Color(0.56f, 0.59f, 0.62f), 0.62f, 0.85f);
             Material plateFrost = Act1Art.Surface("frost_steel", "W16", new Color(0.8f, 0.86f, 0.92f), null, "plinth_frost");
             Material dark = Lit("w16_dark_steel", new Color(0.2f, 0.22f, 0.25f), 0.45f, 0.7f);
-            Material plate = Act1Art.Surface("steel_grating", "W16", new Color(0.62f, 0.66f, 0.7f), null, "plinth");
+            Material plate = Act1Art.Surface("frost_steel", "W16", new Color(0.62f, 0.66f, 0.7f), null, "plinth");
             Material lagging = Lit("w16_pipe_lagging", new Color(0.86f, 0.88f, 0.9f), 0.2f);
             Material frost = Act1Art.Surface("frost_steel", "W16", new Color(0.92f, 0.96f, 1f), null, "machine_frost"); // N27: frost on the metal (round 294)
             Material port = Glow("w16_port_glow", new Color(0.45f, 0.75f, 1f), 1.6f);

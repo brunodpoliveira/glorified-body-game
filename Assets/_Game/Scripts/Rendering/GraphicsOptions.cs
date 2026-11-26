@@ -78,8 +78,10 @@ namespace GlorifiedBody.Rendering
             {
                 case GraphicsPreset.Low: return new Knobs { aa = AntiAliasing.Off, scale = 67, textures = TextureQuality.Medium, filtering = TextureFiltering.Off, shadows = ShadowLevel.Low, ao = false };
                 case GraphicsPreset.Medium: return new Knobs { aa = AntiAliasing.Fxaa, scale = 85, textures = TextureQuality.High, filtering = TextureFiltering.X4, shadows = ShadowLevel.Medium, ao = false };
-                case GraphicsPreset.Ultra: return new Knobs { aa = AntiAliasing.Msaa4, scale = 100, textures = TextureQuality.High, filtering = TextureFiltering.X16, shadows = ShadowLevel.Ultra, ao = true };
-                default: return new Knobs { aa = AntiAliasing.Smaa, scale = 100, textures = TextureQuality.High, filtering = TextureFiltering.X8, shadows = ShadowLevel.High, ao = true };
+                // Round 399: SMAA, not MSAA 4x (PROPOSED: it was not measured alone; the preset as a whole took 50 ms and more on the GTX 1050).
+                case GraphicsPreset.Ultra: return new Knobs { aa = AntiAliasing.Smaa, scale = 100, textures = TextureQuality.High, filtering = TextureFiltering.X16, shadows = ShadowLevel.High, ao = true };
+                // Round 399: no ambient occlusion on High. It took 15 to 24 ms of a frame on the GTX 1050 (the B-game pick of T26 had it off too). Ultra keeps it.
+                default: return new Knobs { aa = AntiAliasing.Smaa, scale = 100, textures = TextureQuality.High, filtering = TextureFiltering.X8, shadows = ShadowLevel.High, ao = false };
             }
         }
 
@@ -152,6 +154,12 @@ namespace GlorifiedBody.Rendering
             loaded = true;
             string p = Prefix;
             Preset = (GraphicsPreset)PlayerPrefs.GetInt(p + "preset", (int)GraphicsPreset.High);
+            // Round 399: one time, a saved ULTRA goes back to HIGH (its ambient occlusion takes 25 to 30 ms a frame on the GTX 1050). ULTRA is still there to pick.
+            if (PlayerPrefs.GetInt(p + "r399", 0) == 0)
+            {
+                PlayerPrefs.SetInt(p + "r399", 1);
+                if (Preset == GraphicsPreset.Ultra) { Preset = GraphicsPreset.High; PlayerPrefs.SetInt(p + "preset", (int)Preset); }
+            }
             SetKnobs(KnobsOf(Preset == GraphicsPreset.Custom ? GraphicsPreset.High : Preset));
             if (Preset == GraphicsPreset.Custom)
             {

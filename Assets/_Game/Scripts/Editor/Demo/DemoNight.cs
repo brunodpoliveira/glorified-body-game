@@ -45,24 +45,40 @@ namespace GlorifiedBody.Editor.Demo
         // ── G10, the staff cafeteria (beat 19b) ───────────────────────
 
         /// <summary>
-        /// G10 on the night: the desktop tree on table B with its blinking lights, the banner, the leftovers on the new fridge,
-        /// the corkboard (L25), the printed email by the tree (L26), the handbook page by the door, the radio (N1a). The scan
-        /// C10 on the tree plays cutscene 07c.
+        /// G10 on the night: the corkboard with the winter schedule (L25) and the radio on the hot counter (N1a). Gene's party is in the break
+        /// room of the staff W15 since round 399 (BreakRoom).
         /// </summary>
         public static void Cafeteria(DemoRoom r)
         {
-            // The fridge (new in G10, §5.2) beside the side counter, the leftovers on top.
             r.Prop("Fridge", new Vector3(33.05f, 0f, -4.6f), new Vector3(0.8f, 1.8f, 0.7f), 0.6f);
-            r.Prop("Pizza_Boxes", new Vector3(33.05f, 1.8f, -4.6f), new Vector3(0.45f, 0.12f, 0.45f), 0.55f);
-            r.Prop("Foil_Tray", new Vector3(33.05f, 1.92f, -4.6f), new Vector3(0.4f, 0.06f, 0.3f), 0.8f);
-            r.Sign("Sign_Leftovers", DemoPlan.Sign("G10, taped to the pizza boxes", "SINCE THE 25TH. EAT IT OR BIN IT.\nIt's Gene's birthday turkey. Have some respect."), new Vector3(33.05f, 1.55f, -4.24f), Vector3.forward, new Vector2(0.7f, 0.2f), 20);
-
-            // The corkboard by the fridge: the winter schedule (L25).
             r.Box(r.Props, "Corkboard", new Vector3(34.3f, 1.5f, -4.83f), new Vector3(0.9f, 0.6f, 0.03f), DemoRoom.Colour("cork", new Color(0.55f, 0.4f, 0.26f)));
             r.Item("L25_Winter_Schedule", L25(), new Vector3(34.2f, 1.5f, -4.8f), new Vector3(0.21f, 0.28f, 0.02f));
+            GameObject radio = r.Prop("Radio", new Vector3(37.3f, 1f, -0.9f), new Vector3(0.3f, 0.18f, 0.12f), 0.1f);
+            Broadcast news = MenuLoopSetup.EnsureComponent<Broadcast>(radio);
+            news.roomId = "G10";
+            news.lines = new[]
+            {
+                Line("RADIO", "n1a_00", "...my door is open to the union, tonight and every night until this ends. Until then the Guard has the streets, and I ask the people of this city for their patience through the holidays."),
+                Line("RADIO", "n1a_01", "The chief of police, earlier this evening. Sports now, and nobody saw this one coming. Dario Venn leaves Corwin Racing for Halberd Motorsport, with two years left on his contract."),
+                Line("RADIO", "n1a_02", "Corwin calls it a breach. Venn calls it a fresh start. More after this."),
+            };
+            news.loop = Loop("station_loop");
+            news.loopVolume = 0.25f;
+            EditorUtility.SetDirty(news);
+        }
 
-            // The desktop tree at the end of table B, its lights, the banner over it, the email taped beside it (L26).
-            Vector3 tree = new Vector3(34.85f, 0.75f, -2.5f);
+        /// <summary>
+        /// W15 on the night (CANON, round 399: "gene's bday party is here"): the desktop tree on the table with its blinking lights, the cake,
+        /// the banner over them on the east wall, the leftovers on the fridge, the printed email (L26), the handbook page by the door.
+        /// The scan C10 on the tree plays cutscene 07c.
+        /// </summary>
+        public static void BreakRoom(DemoRoom r)
+        {
+            r.Prop("Pizza_Boxes", new Vector3(33.3f, 1.8f, 13.4f), new Vector3(0.45f, 0.12f, 0.45f), 0.55f);
+            r.Prop("Foil_Tray", new Vector3(33.3f, 1.92f, 13.4f), new Vector3(0.4f, 0.06f, 0.3f), 0.8f);
+            r.Sign("Sign_Leftovers", DemoPlan.Sign("W15, taped to the pizza boxes", "SINCE THE 25TH. EAT IT OR BIN IT.\nIt's Gene's birthday turkey. Have some respect."), new Vector3(33.3f, 1.55f, 13.02f), Vector3.back, new Vector2(0.7f, 0.2f), 20);
+
+            Vector3 tree = new Vector3(29.6f, 0.75f, 10.7f);
             r.Box(r.Props, "Desktop_Tree", tree + Vector3.up * 0.16f, new Vector3(0.18f, 0.32f, 0.18f), DemoRoom.Colour("tree", new Color(0.12f, 0.35f, 0.16f)));
             GameObject string_ = MenuLoopSetup.EnsureChild(r.Props, "Tree_Lights");
             var lights = new List<Renderer>();
@@ -79,29 +95,17 @@ namespace GlorifiedBody.Editor.Demo
             Blink blink = MenuLoopSetup.EnsureComponent<Blink>(string_);
             blink.lights = lights.ToArray();
             EditorUtility.SetDirty(blink);
-            r.Sign("Sign_Banner", DemoPlan.Sign("G10, over the tree", "HAPPY BIRTHDAY GENE!!!"), new Vector3(34.3f, 2.1f, -0.17f), Vector3.back, new Vector2(2.2f, 0.4f), 48);
-            r.Item("L26_Birthday_Email", L26(), new Vector3(35.6f, 1.4f, -0.14f), new Vector3(0.21f, 0.28f, 0.02f));
-            r.Sign("Sign_Handbook", DemoPlan.Sign("G10, by the door, a laminated page", "STAFF AREAS. PERSONAL CELEBRATIONS (A BIRTHDAY, A RETIREMENT, A NEW BABY) ARE WELCOME HERE. PLEASE CLEAN UP AFTER. RELIGIOUS OBSERVANCE HAS ITS PLACE IN THE CHAPEL."),
-                new Vector3(31.6f, 1.5f, -0.17f), Vector3.back, new Vector2(0.9f, 0.5f), 16);
+            // The cake: the model comes with the finishing pass (Act1Finish, birthday_cake).
+            GameObject cake = r.Box(r.Props, "Cake", new Vector3(28.7f, 0.84f, 10.55f), new Vector3(0.3f, 0.16f, 0.3f), DemoRoom.Colour("cake_cream", new Color(0.95f, 0.9f, 0.82f)));
+            Object.DestroyImmediate(cake.GetComponent<Collider>());
+            r.Sign("Sign_Banner", DemoPlan.Sign("W15, over the tree", "HAPPY BIRTHDAY GENE!!!"), new Vector3(33.83f, 2.15f, 11.2f), Vector3.left, new Vector2(2.2f, 0.4f), 48);
+            r.Item("L26_Birthday_Email", L26(), new Vector3(33.82f, 1.45f, 11.9f), new Vector3(0.02f, 0.28f, 0.21f));
+            r.Sign("Sign_Handbook", DemoPlan.Sign("W15, by the door, a laminated page", "STAFF AREAS. PERSONAL CELEBRATIONS (A BIRTHDAY, A RETIREMENT, A NEW BABY) ARE WELCOME HERE. PLEASE CLEAN UP AFTER. RELIGIOUS OBSERVANCE HAS ITS PLACE IN THE CHAPEL."),
+                new Vector3(24.17f, 1.5f, 11.5f), Vector3.right, new Vector2(0.9f, 0.5f), 16);
 
-            // The scan C10 on the tree: the one scan that plays a cutscene (07c).
             Scannable scan = r.Scan("Scan_Desktop_Tree", tree + Vector3.up * 0.2f, "demo_c10_tree", "", TreeScanned);
             scan.cutscene = Party();
             EditorUtility.SetDirty(scan);
-
-            // The radio on the hot counter, left on after the party (N1a).
-            GameObject radio = r.Prop("Radio", new Vector3(37.3f, 1f, -0.9f), new Vector3(0.3f, 0.18f, 0.12f), 0.1f);
-            Broadcast news = MenuLoopSetup.EnsureComponent<Broadcast>(radio);
-            news.roomId = "G10";
-            news.lines = new[]
-            {
-                Line("RADIO", "n1a_00", "...my door is open to the union, tonight and every night until this ends. Until then the Guard has the streets, and I ask the people of this city for their patience through the holidays."),
-                Line("RADIO", "n1a_01", "The chief of police, earlier this evening. Sports now, and nobody saw this one coming. Dario Venn leaves Corwin Racing for Halberd Motorsport, with two years left on his contract."),
-                Line("RADIO", "n1a_02", "Corwin calls it a breach. Venn calls it a fresh start. More after this."),
-            };
-            news.loop = Loop("station_loop");
-            news.loopVolume = 0.25f;
-            EditorUtility.SetDirty(news);
         }
 
         /// <summary>Cutscene 07c, first pass: text cards (the present on black, the memory warm), the lines as subtitles, the cork and the cheer.</summary>

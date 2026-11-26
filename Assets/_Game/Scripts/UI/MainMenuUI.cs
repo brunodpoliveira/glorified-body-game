@@ -280,6 +280,13 @@ namespace GlorifiedBody.UI
             PlayNewGameIntro(Act1Scene);
         }
 
+        /// <summary>The puzzle mode of act 1 (GlorifiedBody.Story.Act1PuzzleMode, round 400): no enemies, the doors locked.</summary>
+        private void OnAct1PuzzlesClicked()
+        {
+            GlorifiedBody.Story.Act1PuzzleMode.Requested = true;
+            PlayNewGameIntro(Act1Scene);
+        }
+
         private void OnDiningHallClicked() => GlorifiedBody.DebugTools.DevRoomStart.Begin("G18", new Vector3(36.3f, 0f, 3f), 90f);
 
         /// <summary>
@@ -624,6 +631,8 @@ namespace GlorifiedBody.UI
             // ACT 1: THE SLICE is gone (2026-11-21): START loads the act 1 level now.
             // Bruno, round 280: "a walkmode for me to review": no figures, every door open, no scripts, the tube out.
             tests.Add(CreateButton(testColumn.transform, "ACT 1: WALK", 280, OnAct1WalkClicked, TestButtonHeight, 20));
+            // Bruno, round 400: "a version of act 1 with no enemies but doors locked to test the puzzles".
+            tests.Add(CreateButton(testColumn.transform, "ACT 1: PUZZLES", 280, OnAct1PuzzlesClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "AI TEST", 280, OnAiTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "KIT TEST", 280, OnKitTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "BRAIN TEST", 280, OnBrainTestClicked, TestButtonHeight, 20));

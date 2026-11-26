@@ -403,12 +403,12 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TheCafeteria_G10_TheTreeBlinks_TheRadioPlays_AndTheScanOfTheTreePlaysTheParty()
+        public IEnumerator TheRadioPlaysInG10_TheTreeBlinksInW15_AndTheScanOfTheTreePlaysTheParty()
         {
             yield return Coda("G10");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
-            Transform tree = GameObject.Find("Desktop_Tree").transform;
-            lucy.GetComponent<TankController>().Teleport(new Vector3(tree.position.x, tree.position.y - 0.91f, tree.position.z + 1.0f), 180f);
+            GlorifiedBody.Rooms.Room g10 = GlorifiedBody.Rooms.Room.Of("G10");
+            lucy.GetComponent<TankController>().Teleport(new Vector3(g10.Centre.x, g10.BaseY + 0.05f, g10.Centre.z), 0f);
             yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == "G10", 3f);
 
             // Two props are named "Radio" (G10, W13): the one in G10 plays.
@@ -417,14 +417,20 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(radio.Started, "the radio plays when she comes in (N1a)");
             StringAssert.StartsWith("...my door is open", radio.LastText, "mid-sentence");
 
+            // Gene's party is in the break room W15 (CANON, round 399).
+            Transform tree = GameObject.Find("Desktop_Tree").transform;
+            Assert.AreEqual("W15", tree.GetComponentInParent<GlorifiedBody.Rooms.Room>().id, "the tree is in W15");
+            lucy.GetComponent<TankController>().Teleport(new Vector3(tree.position.x + 0.2f, GlorifiedBody.Rooms.Room.Of("W15").BaseY + 0.05f, tree.position.z + 0.95f), 180f);
+            yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == "W15", 3f);
+
             GlorifiedBody.Rendering.Blink blink = GameObject.Find("Tree_Lights").GetComponent<GlorifiedBody.Rendering.Blink>();
             int first = blink.Phase;
             yield return new WaitForSeconds(blink.seconds + 0.1f);
             Assert.AreNotEqual(first, blink.Phase, "the lights blink");
 
             var logs = UnityEngine.Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (string id in new[] { "l25_winter_schedule", "l26_gene_birthday" })
-                Assert.IsTrue(logs.Any(p => p.item != null && p.item.itemId == id && p.GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id == "G10"), id + " in G10");
+            foreach ((string id, string room) in new[] { ("l25_winter_schedule", "G10"), ("l26_gene_birthday", "W15") })
+                Assert.IsTrue(logs.Any(p => p.item != null && p.item.itemId == id && p.GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id == room), id + " in " + room);
 
             PsychicScanner scanner = lucy.GetComponent<PsychicScanner>();
             Assert.AreEqual("Scan_Desktop_Tree", scanner.FindFocus()?.name, "the tree is in her scan");
@@ -443,7 +449,7 @@ namespace GlorifiedBody.Tests.PlayMode
             var logs = UnityEngine.Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var expected = new (string id, string room)[]
             {
-                ("l24_colton_thread", "W9"), ("l25_winter_schedule", "G10"), ("l26_gene_birthday", "G10"),
+                ("l24_colton_thread", "W9"), ("l25_winter_schedule", "G10"), ("l26_gene_birthday", "W15"),
                 ("l27_the_25th", "G13"), ("l28_law_flyer", "G11"), ("l29_holiday_roster", "G9"),
             };
             var failures = new List<string>();
@@ -1117,7 +1123,9 @@ namespace GlorifiedBody.Tests.PlayMode
             // The carry (mk_orzabal and the defend key, as the planters): Puritas leaves base III.
             GameObject puritas = puzzle.copies[0].gameObject;
             Vector3 start = puritas.transform.position;
-            Vector3 stand = start + new Vector3(c.x - start.x, 0f, c.z - start.z).normalized * 2.2f;
+            Vector3 own = puritas.GetComponentInParent<GlorifiedBody.Rooms.Room>().Centre;
+            Vector3 stand = start + new Vector3(own.x - start.x, 0f, own.z - start.z).normalized * 2.2f;
+            stand.y = start.y - 0.9f;
             tank.Teleport(stand, Quaternion.LookRotation(new Vector3(start.x - stand.x, 0f, start.z - stand.z)).eulerAngles.y);
             yield return new WaitForSeconds(0.3f);
             var pad = new VirtualPad();
@@ -1237,6 +1245,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(360000)] // the news alone takes about 105 s (its wait allows 200 s): the default 180 s cut the test at 180.2 s
         public IEnumerator R1_ThePosterBeat_TheFlashback_UnlocksMkEdgar_AndTheAttendantFollows()
         {
             yield return Coda("R1", "demo_crown_gone", "demo_readout_on");

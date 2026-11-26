@@ -199,7 +199,8 @@ namespace GlorifiedBody.Editor.Demo
                 r.Prop("Chair_" + tag, new Vector3(x, 0f, z), new Vector3(0.4f, 0.45f, 0.4f), 0.2f);
             r.Prop("Bin", new Vector3(25f, 0f, 13.5f), new Vector3(0.4f, 0.6f, 0.4f), 0.35f);
             r.Sign("Sign_Wash", DemoPlan.Sign("W15, over the sink", "WASH YOUR CUP."), new Vector3(27f, 1.7f, 13.83f), Vector3.back, new Vector2(1f, 0.22f), 36);
-            Label(r, "STAFF ROOM", new Vector3(24.17f, 2f, 10.8f), Vector3.right, 1f);
+            Label(r, "STAFF ROOM", new Vector3(24.17f, 2f, 10.3f), Vector3.right, 1f);
+            DemoNight.BreakRoom(r); // Gene's party (CANON, round 399; it was in G10)
         }
 
         /// <summary>W16: the cold room. Racks of samples, the freezer door open, a thermometer that reads minus 80, the log of temperatures.</summary>
@@ -241,13 +242,16 @@ namespace GlorifiedBody.Editor.Demo
             Material green = DemoRoom.Colour("led_green", new Color(0.2f, 0.9f, 0.3f));
             for (int i = 0; i < 6; i++)
                 Piece(r.Props, $"Rack_Led_{i}", new Vector3(34.6f + i * 0.5f, 1.2f + (i % 3) * 0.3f, -9.705f), new Vector3(0.03f, 0.03f, 0.01f), green, false);
+            // Round 399: the one shot of the closet looks south, over the desk and the units, through the glass into the hall of the cubes.
+            r.ExtraCamera("glass", new Vector3(36f, 2.6f, -9.62f), new Vector3(36f, 0.9f, -15.6f), 64f, new Vector3(36f, 1.5f, -12.7f), new Vector3(3.9f, 3f, 6.5f));
             // The three units of the dark room (DEMO_PLAN §10.1, 2026-11-09), not in their order on the floor; a PC on each.
             int k = 0;
             foreach (string label in new[] { "ACCESS", "NET", "REC" })
             {
                 float x = 35f + k++ * 0.9f;
-                DarkTestSetup.Unit(r, label, new Vector3(x, 0f, -15.6f), Vector3.forward);
-                r.Prop("PC_" + label, new Vector3(x, 0.5f, -15.65f), new Vector3(0.3f, 0.42f, 0.3f), 0.3f);
+                // Round 399: in front of the desk under the glass (Act1Rooms399.G9b), each PC on the desk over its unit.
+                DarkTestSetup.Unit(r, label, new Vector3(x, 0f, -15.16f), Vector3.forward);
+                r.Prop("PC_" + label, new Vector3(x, 0.75f, -15.62f), new Vector3(0.3f, 0.42f, 0.3f), 0.3f);
             }
             Label(r, "COMMS", new Vector3(34.17f, 2f, -12.4f), Vector3.right, 0.9f);
         }

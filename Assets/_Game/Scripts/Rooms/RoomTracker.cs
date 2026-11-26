@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using GlorifiedBody.Cameras;
 using GlorifiedBody.DebugTools;
+using GlorifiedBody.Destruction;
 
 namespace GlorifiedBody.Rooms
 {
@@ -14,6 +15,8 @@ namespace GlorifiedBody.Rooms
     /// "cull rendering to what the player can see; this is easy due to the fixed camera angles"). A camera with no list
     /// shows her room and the rooms next door. A wall or a lintel shows when a room on its line shows. The colliders stay,
     /// so a soldier who chases her through two rooms walks on a floor. On the world root of the demo scene.
+    /// Round 399: the lamps of a room that is not drawn are off too (530 live lights, 253 with shadows, were on in the whole level at
+    /// all times). A lamp that broke, or that another system put out, stays out.
     /// </summary>
     public sealed class RoomTracker : MonoBehaviour
     {
@@ -32,6 +35,8 @@ namespace GlorifiedBody.Rooms
         private Transform her;
         private readonly Dictionary<Room, List<Renderer>> drawn = new Dictionary<Room, List<Renderer>>();
         private readonly HashSet<Renderer> culled = new HashSet<Renderer>();
+        private readonly Dictionary<Room, List<(Light light, BreakableLight lamp)>> lit = new Dictionary<Room, List<(Light, BreakableLight)>>();
+        private readonly HashSet<Light> darkened = new HashSet<Light>();
         private readonly List<(Renderer renderer, Room[] rooms)> walls = new List<(Renderer, Room[])>();
         private bool wallsFound;
         private FixedCamera viewCamera;
@@ -104,7 +109,7 @@ namespace GlorifiedBody.Rooms
                 if (!drawn.TryGetValue(room, out List<Renderer> list))
                 {
                     list = new List<Renderer>();
-                    foreach (string part in new[] { "[Room]", "[Props]" })
+                    foreach (string part in new[] { "[Room]", "[Props]", "[Lights]" })
                     {
                         Transform t = room.transform.Find(part);
                         if (t == null) continue;
@@ -115,6 +120,7 @@ namespace GlorifiedBody.Rooms
                 }
                 bool show = IsDrawn(room);
                 foreach (Renderer r in list) Show(r, show);
+                foreach ((Light light, BreakableLight lamp) in LampsOf(room)) Lamp(light, lamp, show);
             }
             foreach ((Renderer r, Room[] rooms) in walls)
             {
@@ -138,6 +144,38 @@ namespace GlorifiedBody.Rooms
                 culled.Add(r);
             }
         }
+
+        /// <summary>The lights under the room that only the cull turns on and off: not a blinking alarm (Blink writes them each frame), not a thing she rides.</summary>
+        private List<(Light light, BreakableLight lamp)> LampsOf(Room room)
+        {
+            if (lit.TryGetValue(room, out List<(Light light, BreakableLight lamp)> list)) return list;
+            list = new List<(Light, BreakableLight)>();
+            foreach (Light l in room.GetComponentsInChildren<Light>(true))
+            {
+                if (l.type == LightType.Directional || l.GetComponentInParent<GlorifiedBody.Rendering.Blink>(true) != null) continue;
+                if (l.GetComponentInParent<GlorifiedBody.Interaction.Rideable>(true) != null || l.GetComponentInParent<Animator>(true) != null) continue;
+                list.Add((l, l.GetComponentInParent<BreakableLight>(true)));
+            }
+            lit[room] = list;
+            return list;
+        }
+
+        private void Lamp(Light l, BreakableLight lamp, bool show)
+        {
+            if (l == null) return;
+            if (show)
+            {
+                if (darkened.Remove(l) && (lamp == null || !lamp.IsDark)) l.enabled = true;
+            }
+            else if (l.enabled)
+            {
+                l.enabled = false;
+                darkened.Add(l);
+            }
+        }
+
+        /// <summary>Lights the cull keeps off now (the tests).</summary>
+        public int DarkenedCount => darkened.Count;
 
         private static bool IsWall(Renderer r) => r.name.StartsWith("Wall_") || r.name.StartsWith("Lintel_");
 

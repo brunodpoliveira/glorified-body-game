@@ -30,7 +30,7 @@ namespace GlorifiedBody.Editor.Demo
                 Room("G2", "THE CONCOURSE", 5, 0, 35, 6, 6f, G2, new Door('W', 2.5f, "G1"), new Door('N', 12, "G3"), new Door('N', 28, "G4"), new Door('S', 20, "G5", fire: true),
                     new Door('S', 8, "G13b"), new Door('S', 30, "G10"), new Door('N', 18, "G16"), new Door('E', 3, "G18", width: 2.4f)), // the glass doors of the Dining Hall (2026-11-10)
                 Room("G3", "THE DONOR WALL", 8, 6, 16, 12, 3.5f, G3, new Door('S', 12, "G2")),
-                Room("G4", "THE CHAPEL", 24, 6, 32, 14, 4f, G4, new Door('S', 28, "G2")),
+                Room("G4", "THE CHAPEL", 24, 6, 35, 17, 6f, G4, new Door('S', 28, "G2")), // round 399: 11 x 11 m, 6 m high (8 x 8 m, 4 m: "chapel needs to be larger")
                 // The floorplan v2 (2026-11-05) moved two side rooms off G5's walls: G13 takes G6's old place (it needs G2 and G7), G10
                 // takes G8's (it needs G2 and G5). G6 is east of the hall under the cafeteria now, G8 south-west of the hall beside U1.
                 // The round foyer (rounds 147 and 148; Bruno, 2026-11-14: "the foyer should be in the middle of the map ... the other rooms
@@ -108,7 +108,7 @@ namespace GlorifiedBody.Editor.Demo
         {
             DemoForeground.G3(r); // the wall alone in the frame (2026-11-14)
             r.Box(r.Props, "Donor_Wall", new Vector3(12f, 1.75f, 11.83f), new Vector3(7.6f, 3.5f, 0.04f), DemoRoom.Colour("donor_wall", new Color(0.55f, 0.32f, 0.36f)));
-            r.Sign("Sign_Plaque", DemoPlan.Sign("G3, the donor wall", "FOR THOSE WHO GAVE THE BODY."), new Vector3(12f, 1.2f, 11.79f), Vector3.back, new Vector2(2.2f, 0.35f), 40);
+            r.Sign("Sign_Plaque", DemoPlan.Sign("G3, the donor wall", "FOR THOSE WHO GAVE THE BODY."), new Vector3(12f, 0.3f, 11.46f), Vector3.back, new Vector2(2.2f, 0.35f), 40); // round 399: on the plinth, under the tree
             DemoArt.Place(r, "Art_Palms", "A1", new Vector3(10f, 1.4f, 11.4f), "the palms");
             DemoArt.Place(r, "Art_Tree", "A2", new Vector3(14.2f, 1.4f, 11.4f), "the tree");
             r.Prop("Bench", new Vector3(12f, 0f, 8f), new Vector3(2f, 0.45f, 0.45f));
@@ -118,8 +118,8 @@ namespace GlorifiedBody.Editor.Demo
 
         // ── G4, the round chapel (round 93, DEMO_PLAN §10.5b item 3; Bruno, 2026-11-15: "the chapel room is also circular") ──
 
-        public static readonly Vector3 ChapelCentre = new Vector3(28f, 0f, 10f);
-        public const float ChapelRadius = 3.6f, ChapelWayIn = 1.2f;
+        public static readonly Vector3 ChapelCentre = new Vector3(29.5f, 0f, 11.5f);
+        public const float ChapelRadius = 5.2f, ChapelWayIn = 1.2f, ChapelDoorX = 28f;
 
         /// <summary>
         /// G4: the chapel, round (round 93: the altar piece in its centre, a white marble block on a round stepped platform, the
@@ -136,56 +136,49 @@ namespace GlorifiedBody.Editor.Demo
             Material brass = DemoRoom.Colour("brass", new Color(0.72f, 0.6f, 0.32f)), wood = DemoRoom.Colour("chapel_wood", new Color(0.24f, 0.17f, 0.12f));
             SolidCells(r, "Chapel_Fill", ChapelSolid, fill);
             // The ring of dark panels, open at the door (south).
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 36; i++)
             {
-                float deg = i * 15f;
-                if (Mathf.Abs(Mathf.DeltaAngle(deg, 180f)) < 20f) continue;
+                float deg = i * 10f;
+                if (Mathf.Abs(Mathf.DeltaAngle(deg, 196.7f)) < 15f) continue; // the way in from the door (x 28)
                 Vector3 dir = Quaternion.Euler(0f, deg, 0f) * Vector3.forward;
-                GameObject piece = r.Box(r.Room, $"Chapel_Panel_{i:00}", c + dir * ChapelRadius + Vector3.up * h * 0.5f, new Vector3(1.0f, h, 0.12f), panel);
+                GameObject piece = r.Box(r.Room, $"Chapel_Panel_{i:00}", c + dir * ChapelRadius + Vector3.up * h * 0.5f, new Vector3(0.97f, h, 0.12f), panel);
                 piece.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);
             }
             DemoForeground.G4(r); // the candle stand in the foreground (2026-11-14), inside the ring since 2026-11-15
             // The altar: three round steps, the marble block on the top one.
-            Disc(r.Props, "Altar_Step_0", c + Vector3.up * 0.06f, 1.2f, 0.12f, marble, true);
-            Disc(r.Props, "Altar_Step_1", c + Vector3.up * 0.18f, 0.95f, 0.12f, marble, true);
-            Disc(r.Props, "Altar_Step_2", c + Vector3.up * 0.3f, 0.7f, 0.12f, marble, true);
-            r.Box(r.Props, "Altar", c + Vector3.up * (0.36f + 0.475f), new Vector3(1.3f, 0.95f, 0.65f), marble);
-            // The screen behind the altar: brass flakes on wires from the ceiling, no collider (a veil of light, not a wall).
-            var random = new System.Random(93);
-            for (int i = 0; i < 72; i++)
-            {
-                Vector3 at = c + new Vector3(-1.0f + 2.0f * (float)random.NextDouble(), 0.5f + (h - 0.7f) * (float)random.NextDouble(), 1.45f + 0.2f * (float)random.NextDouble());
-                GameObject flake = r.Box(r.Props, $"Screen_Flake_{i:00}", at, new Vector3(0.14f, 0.05f, 0.01f), brass);
-                flake.transform.rotation = Quaternion.Euler(0f, -30f + 60f * (float)random.NextDouble(), 0f);
-                Object.DestroyImmediate(flake.GetComponent<Collider>());
-            }
+            // Round 399: the steps are the size of the T54 altar (radius 2.2, 1.85, 1.5 m, 15 cm each): she walks up on them.
+            Disc(r.Props, "Altar_Step_0", c + Vector3.up * 0.075f, 2.2f, 0.15f, marble, true);
+            Disc(r.Props, "Altar_Step_1", c + Vector3.up * 0.225f, 1.85f, 0.15f, marble, true);
+            Disc(r.Props, "Altar_Step_2", c + Vector3.up * 0.375f, 1.5f, 0.15f, marble, true);
+            r.Box(r.Props, "Altar", c + Vector3.up * (0.45f + 0.5f), new Vector3(1.8f, 1f, 0.88f), marble);
+            // The screen behind the altar (brass flakes on wires, no collider: a veil of light, not a wall): Act1Rooms399.G4.
             // The shaft of light: a lit disc in the ceiling over the altar.
-            Disc(r.Room, "Chapel_Skylight", c + Vector3.up * (h - 0.06f), 0.9f, 0.02f, DemoRoom.Colour("skylight", new Color(1f, 0.97f, 0.88f)), false);
+            Disc(r.Room, "Chapel_Skylight", c + Vector3.up * (h - 0.06f), 1.3f, 0.02f, DemoRoom.Colour("skylight", new Color(1f, 0.97f, 0.88f)), false);
             // Six pews in an arc, facing the altar; the way from the door to the altar stays open.
             int n = 0;
-            foreach (float deg in new[] { 60f, 100f, 140f, 220f, 260f, 300f })
+            foreach (float deg in new[] { 45f, 80f, 115f, 150f, 244f, 279f, 314f })
             {
                 Vector3 dir = Quaternion.Euler(0f, deg, 0f) * Vector3.forward;
-                GameObject pew = r.Prop($"Pew_{n++}", c + dir * 2.0f, new Vector3(1.2f, 0.5f, 0.45f), 0.1f);
+                GameObject pew = r.Prop($"Pew_{n++}", c + dir * 3.75f, new Vector3(1.4f, 0.5f, 0.45f), 0.1f); // 1.3 m of floor to the steps, 1.2 m to the wall
                 pew.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);
             }
             // The gear and the verse on a board on the west arc.
-            r.Box(r.Props, "Verse_Board", new Vector3(c.x - 3.45f, 1.9f, c.z), new Vector3(0.06f, 2.6f, 1.6f), wood);
-            r.Box(r.Props, "Gear", new Vector3(c.x - 3.4f, 2.6f, c.z), new Vector3(0.04f, 1.0f, 1.0f), DemoRoom.Grey(0.9f));
-            r.Sign("Sign_Verse", DemoPlan.Sign("G4, the chapel, under the gear", "IT IS SOWN IN WEAKNESS. IT IS RAISED IN POWER."), new Vector3(c.x - 3.38f, 1.7f, c.z), Vector3.right, new Vector2(1.5f, 0.4f), 40);
-            DemoArt.Place(r, "Art_Verse", "A3", new Vector3(c.x - 3.0f, 1.4f, c.z), "the verse");
+            r.Box(r.Props, "Verse_Board", new Vector3(c.x - 5.02f, 1.9f, c.z), new Vector3(0.06f, 2.6f, 1.6f), wood);
+            r.Box(r.Props, "Gear", new Vector3(c.x - 4.97f, 2.6f, c.z), new Vector3(0.04f, 1.0f, 1.0f), DemoRoom.Grey(0.9f));
+            r.Sign("Sign_Verse", DemoPlan.Sign("G4, the chapel, under the gear", "IT IS SOWN IN WEAKNESS. IT IS RAISED IN POWER."), new Vector3(c.x - 4.95f, 1.7f, c.z), Vector3.right, new Vector2(1.5f, 0.4f), 40);
+            DemoArt.Place(r, "Art_Verse", "A3", new Vector3(c.x - 4.55f, 1.4f, c.z), "the verse");
             // Inside the ring at the door (the Act1 faults of 2026-11-21, item 8): at 320 degrees it lay in a 0.4 m gap between the panels and
             // the true-size altar (4.4 m across, a size Bruno checks), off the floor anyone walks.
-            r.Capsule("Capsule_G4", DrugType.NalconLift, c + Quaternion.Euler(0f, 180f, 0f) * Vector3.forward * 3.3f + Vector3.up * 0.15f);
-            // The nurse kneels behind the pew of 100 degrees, facing the altar.
-            Vector3 kneel = Quaternion.Euler(0f, 100f, 0f) * Vector3.forward;
-            EnemySpawn nurse = r.Figure("Praying_Nurse", "nurse", c + kneel * 2.65f, 280f, variant: 0);
+            r.Capsule("Capsule_G4", DrugType.NalconLift, c + Quaternion.Euler(0f, 205f, 0f) * Vector3.forward * 4.4f + Vector3.up * 0.15f);
+            // The nurse kneels behind the pew of 80 degrees, facing the altar.
+            Vector3 kneel = Quaternion.Euler(0f, 80f, 0f) * Vector3.forward;
+            EnemySpawn nurse = r.Figure("Praying_Nurse", "nurse", c + kneel * 4.45f, 260f, variant: 0);
             nurse.hides = true;
             nurse.foundAt = 0f; // she prays on, found or not
             nurse.hideLine = "Tonight we pray for the candidates in surgery, for the children of the programme.";
             EditorUtility.SetDirty(nurse);
-            Vector3 cardPew = Quaternion.Euler(0f, 220f, 0f) * Vector3.forward; // on the seat of the south-west pew
-            r.Item("L8_Prayer_Card", DemoItems.L8(), c + cardPew * 2.0f + Vector3.up * 0.52f, new Vector3(0.1f, 0.02f, 0.16f));
+            Vector3 cardPew = Quaternion.Euler(0f, 244f, 0f) * Vector3.forward; // on the seat of the south-west pew
+            r.Item("L8_Prayer_Card", DemoItems.L8(), c + cardPew * 3.75f + Vector3.up * 0.52f, new Vector3(0.1f, 0.02f, 0.16f));
         }
 
         /// <summary>A point of G4 outside the ring and off the way in from the door (the corners are solid).</summary>
@@ -194,7 +187,7 @@ namespace GlorifiedBody.Editor.Demo
             Vector3 d = p - ChapelCentre;
             d.y = 0f;
             if (d.magnitude <= ChapelRadius + 0.1f) return false;
-            return !(Mathf.Abs(d.x) < ChapelWayIn && d.z < 0f);
+            return !(Mathf.Abs(p.x - ChapelDoorX) < ChapelWayIn && d.z < 0f);
         }
 
         /// <summary>A flat cylinder (a step, a skylight): a mesh collider when it is solid (the cylinder's capsule is no disc).</summary>
@@ -358,10 +351,10 @@ namespace GlorifiedBody.Editor.Demo
         /// skylight (PROPOSED; round 148: larger than the real statue).</summary>
         public const float GiantModestyScale = 1.75f;
 
-        /// <summary>The bases I to IV around Modesty, clockwise from the north-west.</summary>
+        /// <summary>The bases I to IV around Modesty, clockwise from the top right of the map, the north-east (CANON, round 400: "clockwise (oldest on the top right, and so on)").</summary>
         public static readonly Vector3[] PlinthBases =
         {
-            new Vector3(16.8f, 0f, -4.8f), new Vector3(23.2f, 0f, -4.8f), new Vector3(23.2f, 0f, -11.2f), new Vector3(16.8f, 0f, -11.2f),
+            new Vector3(23.2f, 0f, -4.8f), new Vector3(23.2f, 0f, -11.2f), new Vector3(16.8f, 0f, -11.2f), new Vector3(16.8f, 0f, -4.8f),
         };
 
         /// <summary>
@@ -632,7 +625,7 @@ namespace GlorifiedBody.Editor.Demo
                 r.Box(r.Props, $"Shutter_Slat_{i:00}", new Vector3(x0 + 0.2f, 0.12f + i * 0.24f, mid), new Vector3(0.1f, 0.2f, z1 - z0 - 0.6f), steel);
             for (int i = 0; i < slats - 1; i++)
                 Object.DestroyImmediate(r.Box(r.Room, $"Shutter_Light_{i:00}", new Vector3(x0 + 0.14f, 0.24f + i * 0.24f, mid), new Vector3(0.02f, 0.04f, z1 - z0 - 0.7f), DemoRoom.Colour("daylight", new Color(1f, 0.98f, 0.9f))).GetComponent<Collider>());
-            r.Sign("Sign_Lockdown", "LOCKDOWN. SHELTER IN PLACE.", new Vector3(x0 + 0.3f, eave + 0.3f, mid), Vector3.right, new Vector2(3.2f, 0.5f), 36);
+            r.Sign("Sign_Lockdown", "LOCKDOWN. SHELTER IN PLACE.", new Vector3(x0 + 0.3f, 2.5f, mid), Vector3.right, new Vector2(3.2f, 0.5f), 36); // round 399: on the shutters, in the frame of Cam_G13b_lockdown
             // Benches along the glass walls, between the posts of the frames (the posts stand on the odd metres), never in front of a door.
             foreach (float x in new[] { x0 + 6f, x0 + 10f, x0 + 14f })
                 foreach (float s in new[] { -1f, 1f })
@@ -647,6 +640,8 @@ namespace GlorifiedBody.Editor.Demo
             // camera fall out of the frame; the cameras of the cells take the sides).
             float near = x0 + 4f;
             // Low, near the floor (Bruno, 2026-11-14: "lower closer to the ground"): the glass roof fills the top of the frame.
+            // Round 399 (Bruno: "need the lockdown in effect"): straight at the shutters, the sign and the red lamps, on the west end of the hall.
+            r.ExtraCamera("lockdown", new Vector3(x0 + 9.4f, 2.9f, mid), new Vector3(x0, 2.0f, mid), 54f, new Vector3(x0 + 2.1f, 1.5f, mid), new Vector3(2.6f, 3f, z1 - z0 - 0.6f));
             r.ExtraCamera("axis", new Vector3(x0 + 0.6f, 0.4f, mid), new Vector3(x1, 2.4f, mid), 64f, new Vector3((near + x1 - 0.5f) * 0.5f, 1.5f, mid), new Vector3(x1 - 0.5f - near, 3f, 4f));
         }
 

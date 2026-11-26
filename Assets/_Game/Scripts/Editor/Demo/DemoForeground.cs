@@ -63,21 +63,17 @@ namespace GlorifiedBody.Editor.Demo
         /// </summary>
         public static void G4(DemoRoom r)
         {
-            Candelabrum(r, "Chapel_Candles", new Vector3(27.35f, 0f, 7.5f), 1.45f); // clear of the south-west pew's end
-            r.ExtraCamera("candles", new Vector3(27.0f, 2.6f, 6.7f), new Vector3(28.8f, 0.9f, 9.6f), 64f, new Vector3(27.85f, 1.5f, 8.3f), new Vector3(2.1f, 3f, 1.8f));
+            Candelabrum(r, "Chapel_Candles", new Vector3(26.6f, 0f, 8.5f), 1.45f); // round 399: the larger ring, by the way in
+            r.ExtraCamera("candles", new Vector3(26.3f, 2.5f, 8.0f), new Vector3(30.0f, 1.0f, 11.6f), 66f, new Vector3(28.3f, 1.5f, 8.2f), new Vector3(2.6f, 3f, 2.4f));
+            // Round 399 ("chapel needs to be larger and more cameras"): high, down the whole ring to the statue behind the altar; and low on
+            // the steps, up the screen to the skylight. Every one looks north, so no cut between them flips her direction.
+            r.ExtraCamera("nave", new Vector3(31.2f, 4.7f, 7.6f), new Vector3(29.2f, 1.0f, 13.6f), 68f, new Vector3(29.5f, 1.5f, 15.0f), new Vector3(6.4f, 3f, 2.6f));
+            r.ExtraCamera("shaft", new Vector3(31.4f, 0.45f, 8.7f), new Vector3(29.1f, 2.6f, 12.2f), 74f, new Vector3(29.8f, 1.5f, 10.3f), new Vector3(2.2f, 3f, 1.4f));
         }
 
-        /// <summary>G10, the cafeteria: low by the side counter, Gene's birthday cake on the first table, the banner beyond.</summary>
+        /// <summary>G10, the cafeteria: low by the side counter (the cake and the banner are in W15 since round 399).</summary>
         public static void G10(DemoRoom r)
         {
-            Material cream = DemoRoom.Colour("cake_cream", new Color(0.95f, 0.9f, 0.82f)), pink = DemoRoom.Colour("cake_pink", new Color(0.88f, 0.55f, 0.62f));
-            Thing(r, "Cake", new Vector3(31.1f, 0.83f, -2.75f), new Vector3(0.36f, 0.16f, 0.36f), cream, false);
-            Thing(r, "Cake_Top", new Vector3(31.1f, 0.92f, -2.75f), new Vector3(0.3f, 0.02f, 0.3f), pink, false);
-            for (int i = 0; i < 3; i++)
-            {
-                Thing(r, $"Cake_Candle_{i}", new Vector3(31.0f + i * 0.1f, 0.98f, -2.75f), new Vector3(0.015f, 0.09f, 0.015f), Wax, false);
-                Thing(r, $"Cake_Flame_{i}", new Vector3(31.0f + i * 0.1f, 1.04f, -2.75f), new Vector3(0.012f, 0.03f, 0.012f), Flame, false);
-            }
             r.ExtraCamera("cake", new Vector3(29.0f, 1.1f, -3.9f), new Vector3(35f, 1.8f, -0.2f), 62f, new Vector3(34.5f, 1.5f, -2.5f), new Vector3(5f, 3f, 4f));
         }
 

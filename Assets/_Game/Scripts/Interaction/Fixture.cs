@@ -174,6 +174,7 @@ namespace GlorifiedBody.Interaction
             her = who;
             if (shown != null) shown.SetActive(true);
             loop = Sfx.Loop(RunKey, gameObject, 0.5f);
+            if (loop != null) { loop.rolloffMode = AudioRolloffMode.Linear; loop.maxDistance = AmbientLoop.Reach; } // it fades out, so it never sounds far away (round 399)
         }
 
         private void StopFaucet()
@@ -196,6 +197,7 @@ namespace GlorifiedBody.Interaction
             if (run != null) StopCoroutine(run);
             run = null;
             StopLoop();
+            if (Running && kind == Kind.Faucet && shown != null) shown.SetActive(false); // no water without its sound
             Running = false;
         }
 

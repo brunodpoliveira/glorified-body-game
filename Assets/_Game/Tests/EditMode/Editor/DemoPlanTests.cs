@@ -54,7 +54,7 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.AreEqual("HALON EMERGENCY STOP. PRESS TO STOP DISCHARGE.", DemoPlan.Sign("G17, the panel inside", ""));
             StringAssert.Contains("press EMERGENCY STOP", DemoPlan.Sign("G17 door, outside", ""));
             Assert.AreEqual("IT IS SOWN IN WEAKNESS. IT IS RAISED IN POWER.", DemoPlan.Sign("G4, the chapel, under the gear", ""), "the source note goes");
-            StringAssert.DoesNotContain("(by hand)", DemoPlan.Sign("G10, taped to the pizza boxes", ""), "a direction, not words");
+            StringAssert.DoesNotContain("(by hand)", DemoPlan.Sign("W15, taped to the pizza boxes", ""), "a direction, not words");
             StringAssert.Contains("\n", DemoPlan.Log("L17", ""), "<br> is a new line");
             StringAssert.Contains("EMERGENCY STOP", DemoPlan.Log("L17", ""), "round 142: L17");
             Assert.AreEqual("\"She's a patient. Don't let her touch you.\"", DemoPlan.Caption("C5", ""));

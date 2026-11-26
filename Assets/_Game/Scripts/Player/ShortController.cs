@@ -258,14 +258,10 @@ namespace GlorifiedBody.Player
                 }
             }
 
-            // Round 286: the sparks stay round her body (0.3 to 1.9 m over the floor): one at 2.7 m sat in a ceiling camera's lens.
-            for (int i = 0; i < 3; i++)
-            {
-                Vector3 offset = UnityEngine.Random.insideUnitSphere * (shockRadius * 0.5f);
-                offset.y = Mathf.Clamp(offset.y + 1f, 0.3f, 1.9f);
-                Spark(origin + offset);
-            }
-            if (other != null) Spark(other.transform.position + Vector3.up * 1.2f); // the spark on the victim shows who it hits
+            // Round 399: the final look. Bolts crawl over her skin and leap to the floor and the walls (Rendering.BodyDischarge); they stay
+            // round her body (round 286: a spark at 2.7 m sat in a ceiling camera's lens). The victim crackles too: it shows who it hits.
+            GlorifiedBody.Rendering.BodyDischarge.On(gameObject).Burst(7, 3, 1.6f);
+            if (other != null) GlorifiedBody.Rendering.BodyDischarge.On(other.gameObject).Burst(4, 1, 1f);
             RunTelemetry.Event("short_shock", $"{ShocksFired} hp={health.CurrentHealth:0} hit={(other != null ? other.name : "none")}");
         }
 
@@ -320,31 +316,45 @@ namespace GlorifiedBody.Player
         /// control: no freeze, no pain, no scream, no slow walk, no surge, and it does not make the short active. It goes to the
         /// locked target when the shock can reach it, else to the nearest enemy in reach, else to a lamp or a thing, as the short
         /// does. It does the damage of one shock of the short and takes the HP of one shock from her, never under 1 HP (round
-        /// 339). A boss is never hit. PsychicPowers fires it each ShockInterval while the attack key is held.
+        /// 339). A boss is never hit. With nothing to hit, it does not fire and costs nothing (Bruno, 2026-11-23: "sargon not
+        /// firing on power armor enemy, but still consuming hp anyway?"): ask BoltRefusal first. PsychicPowers fires it each
+        /// ShockInterval while the attack key is held. True when it fired.
         /// </summary>
-        public Health Bolt(LockOnTargetable aim)
+        public bool Bolt(LockOnTargetable aim)
         {
-            if (health == null || health.IsDead) return null;
-            Bolts++;
+            if (health == null || health.IsDead) return false;
             Vector3 origin = transform.position;
-            Health aimed = aim != null && aim.IsAlive ? aim.GetComponent<Health>() ?? aim.GetComponentInParent<Health>() ?? aim.GetComponentInChildren<Health>() : null;
+            Health aimed = Aimed(aim);
             Health other = CanShock(aimed, origin) ? aimed : NearestVictim(origin);
-            if (other == null) ShockAThing(origin);
-            else Strike(other, origin);
+            if (other == null && !ShockAThing(origin)) return false; // nothing in reach: no bolt, no HP
+            if (other != null) Strike(other, origin);
+            Bolts++;
             LastBoltVictim = other;
 
             float self = Mathf.Min(SelfPerShock, Mathf.Max(0f, health.CurrentHealth - 1f));
             if (self > 0f) health.TakeDamage(self); // invulnerable frames block it, as they block any hit
 
-            for (int i = 0; i < 2; i++)
-            {
-                Vector3 offset = UnityEngine.Random.insideUnitSphere * 0.5f;
-                offset.y = Mathf.Clamp(offset.y + GlorifiedBody.Characters.Body.ChestHeight, 0.3f, 1.9f);
-                Spark(origin + offset);
-            }
-            if (other != null) Spark(other.transform.position + Vector3.up * 1.2f);
-            RunTelemetry.Event("sargon_bolt", $"{Bolts} hp={health.CurrentHealth:0} hit={(other != null ? other.name : "none")}");
-            return other;
+            GlorifiedBody.Rendering.BodyDischarge.On(gameObject).Burst(3, 1, 1f); // round 399: her own current, smaller than the short's
+            if (other != null) GlorifiedBody.Rendering.BodyDischarge.On(other.gameObject).Burst(4, 1, 1f);
+            RunTelemetry.Event("sargon_bolt", $"{Bolts} hp={health.CurrentHealth:0} hit={(other != null ? other.name : "a thing")}");
+            return true;
+        }
+
+        private static Health Aimed(LockOnTargetable aim) =>
+            aim != null && aim.IsAlive ? aim.GetComponent<Health>() ?? aim.GetComponentInParent<Health>() ?? aim.GetComponentInChildren<Health>() : null;
+
+        /// <summary>
+        /// Why a bolt cannot fire now, or null when it has something to hit (an enemy in reach, a lamp or a thing). The lock
+        /// gives the reason: a boss ("sargon_boss", the HUD: IT RESISTS), out of reach ("sargon_far", TOO FAR), or no lock
+        /// ("sargon_none", NOTHING IN REACH).
+        /// </summary>
+        public string BoltRefusal(LockOnTargetable aim)
+        {
+            Vector3 origin = transform.position;
+            if (CanShock(Aimed(aim), origin) || NearestVictim(origin) != null || ShockAThing(origin, apply: false)) return null;
+            if (aim != null && aim.IsAlive && aim.IsShockImmune) return "sargon_boss";
+            if (aim != null && aim.IsAlive) return "sargon_far";
+            return "sargon_none";
         }
 
         /// <summary>The shocks that went to a lamp or a table's thing (no enemy in reach).</summary>
@@ -354,9 +364,10 @@ namespace GlorifiedBody.Player
         /// <summary>
         /// Bruno, 2026-11-15: "short should aim and destroy those lights and greebles when no enemies present". With no live
         /// enemy in the radius, the shock goes to the nearest intact lamp (it breaks), else to the nearest thing on a table (it
-        /// jumps off), in her room or in a line of sight. The arc, the zap and the spark show it, as on a person.
+        /// jumps off), in her room or in a line of sight. The arc, the zap and the spark show it, as on a person. True when it
+        /// found one. With apply false it only looks (the bolt of mk_sargon asks before it fires).
         /// </summary>
-        private void ShockAThing(Vector3 origin)
+        private bool ShockAThing(Vector3 origin, bool apply = true)
         {
             Vector3 chest = origin + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
             Vector3? at = null;
@@ -386,15 +397,17 @@ namespace GlorifiedBody.Player
                     at = c;
                 }
             }
-            if (at == null) return;
+            if (at == null) return false;
+            if (!apply) return true;
             if (lamp != null) lamp.Break(at.Value, Vector3.down);
             else thing.Disturb(origin, ThingKick);
             ThingsShocked++;
             ShockArc.Show(chest, at.Value);
             Arcs++;
             if (PlayOnce(ref zap, ref zapLoaded, ZapPath, at.Value, UnityEngine.Random.Range(0.9f, 1.1f), GlorifiedBody.Audio.SoundChannel.Sfx)) Zaps++;
-            Spark(at.Value);
+            GlorifiedBody.Destruction.DestructionFx.Glints(at.Value, 14);
             RunTelemetry.Event("short_shock_thing", lamp != null ? "lamp:" + lamp.Id : "thing:" + thing.Id);
+            return true;
         }
 
         /// <summary>A shock reaches a point: in her room, or with no wall between.</summary>
@@ -448,20 +461,6 @@ namespace GlorifiedBody.Player
         {
             zap = scream = null;
             zapLoaded = screamLoaded = false;
-        }
-
-        private static void Spark(Vector3 at)
-        {
-            var spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            spark.name = "ShortSpark";
-            var collider = spark.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
-            spark.transform.position = at;
-            spark.transform.localScale = Vector3.one * 0.2f;
-            var renderer = spark.GetComponent<Renderer>();
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (renderer != null && shader != null) renderer.material = new Material(shader) { color = new Color(1f, 0.95f, 0.3f) };
-            Destroy(spark, 0.25f);
         }
     }
 }

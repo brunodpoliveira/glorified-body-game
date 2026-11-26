@@ -151,7 +151,10 @@ namespace GlorifiedBody.Tests.PlayMode
             preset.value = (int)GraphicsPreset.Ultra;
             yield return null;
             Assert.AreEqual(GraphicsPreset.Ultra, GraphicsOptions.Preset);
-            Assert.AreEqual((int)AntiAliasing.Msaa4, aa.value, "the anti-aliasing row moved with the preset");
+            Assert.AreEqual((int)AntiAliasing.Smaa, aa.value, "Ultra is SMAA since round 399 (MSAA 4x is dear on the GTX 1050)");
+            preset.value = (int)GraphicsPreset.Low;
+            yield return null;
+            Assert.AreEqual((int)AntiAliasing.Off, aa.value, "the anti-aliasing row moved with the preset");
             aa.value = (int)AntiAliasing.Smaa;
             yield return null;
             Assert.AreEqual((int)GraphicsPreset.Custom, preset.value, "the preset row shows Custom");

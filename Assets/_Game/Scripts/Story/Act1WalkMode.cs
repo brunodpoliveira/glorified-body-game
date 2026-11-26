@@ -39,6 +39,7 @@ namespace GlorifiedBody.Story
         private static void OnLoaded(Scene scene, LoadSceneMode mode)
         {
             Active = Requested && scene.name.StartsWith(Scene); // round 295: the whole level (Act1) and the ward slice (Act1_Ward)
+            BuildingHand.Enabled = !Active; // round 399: no script in the walk, so no lamp turns cold on her
             if (!Active) return;
             Requested = false;
             Apply(scene);
@@ -59,6 +60,7 @@ namespace GlorifiedBody.Story
                     if (!agent.CompareTag("Player") && agent.GetComponentInParent<GlorifiedBody.Player.TankController>() == null) { agent.gameObject.SetActive(false); Figures++; }
             }
             Scripts = StopScripts(scene);
+            HideAlarms(scene);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Ambient;
             var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
@@ -91,6 +93,20 @@ namespace GlorifiedBody.Story
                     }
                 }
             return stopped;
+        }
+
+        /// <summary>
+        /// The flames and the alarm lamps that a fire alarm hides at its Start: the alarm is off here, so they go now (round 399: the walk
+        /// showed the flames of the H4 drapes and the red lamps).
+        /// </summary>
+        public static void HideAlarms(Scene scene)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+                foreach (GlorifiedBody.Interaction.FireAlarm alarm in root.GetComponentsInChildren<GlorifiedBody.Interaction.FireAlarm>(true))
+                {
+                    if (alarm.lamps != null) alarm.lamps.SetActive(false);
+                    if (alarm.flames != null) alarm.flames.SetActive(false);
+                }
         }
 
         /// <summary>

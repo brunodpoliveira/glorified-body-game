@@ -46,6 +46,7 @@ namespace GlorifiedBody.Editor.Act1
             { "foam_mats", 2.0f },     // 1 m mats
             { "tile_white", 0.9f },    // 15 cm tiles: 2276 px/m
             { "steel_grating", 1.2f },
+            { "glass_block", 1.6f },   // 8 x 8 blocks of 20 cm (round 399)
             { "concrete_block", 1.6f },
             { "panel_concrete", 4.8f },
             { "board_concrete", 2.4f },
@@ -112,9 +113,10 @@ namespace GlorifiedBody.Editor.Act1
                 case "H8":
                     return new Look { Wall = "white_panel", Floor = "white_panel", Ceiling = "white_panel", Light = HoldWhite, Intensity = 9f, Spacing = 3.6f, FloorTint = new Color(0.86f, 0.87f, 0.88f) };
                 case "H6":
-                    return new Look { Wall = "black_panel", Floor = "steel_grating", Ceiling = "black_panel", Light = new Color(0.85f, 0.9f, 1f), Intensity = 12f, Spacing = 4f, RailOutside = true };
+                    // Round 399 (Bruno: "follow the xmen 2 references", hold_xmen2_*): a closed white panel room with a lit portal, no grating.
+                    return new Look { Wall = "white_panel", Floor = "vinyl_speckle", Ceiling = "white_panel", WallTint = new Color(0.86f, 0.92f, 0.96f), FloorTint = new Color(0.62f, 0.7f, 0.76f), Light = new Color(0.72f, 0.9f, 1f), Intensity = 13f, Spacing = 4f };
                 case "H7":
-                    return new Look { Wall = "black_panel", Floor = "steel_grating", Ceiling = "black_panel", Light = new Color(0.85f, 0.9f, 1f), Intensity = 10f, Spacing = 5f, WindowOutside = true };
+                    return new Look { Wall = "black_panel", Floor = "raised_floor", Ceiling = "black_panel", FloorTint = new Color(0.7f, 0.76f, 0.82f), Light = new Color(0.85f, 0.9f, 1f), Intensity = 10f, Spacing = 5f, WindowOutside = true }; // round 399: no grating
                 case "H9":
                     return new Look { Wall = "black_panel", Floor = "wood_veneer", Ceiling = "black_panel", Light = Warm, Intensity = 8f, Spacing = 4f, FloorTint = new Color(0.8f, 0.72f, 0.66f) };
                 // Round 290 (Bruno: "one of the reasons it's easy to get lost is because rooms look the same"): each ward room has its own
@@ -160,9 +162,9 @@ namespace GlorifiedBody.Editor.Act1
                 case "G2": // the concourse: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel
                     return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
                 case "G3": // the donor wall: black granite (R3); the ceiling STAND-IN black panel
-                    return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = new Color(0.94f, 0.9f, 1f), Intensity = 12f, Spacing = 3.5f };
+                    return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = new Color(0.82f, 0.74f, 1f), Intensity = 9f, Spacing = 5f }; // round 399: two dim lamps, the washers of the tree light the room
                 case "G4": // the chapel: dark stone blocks (N14), granite floor (R3); the ceiling STAND-IN black panel
-                    return new Look { Wall = "stone_block", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 11f, Spacing = 4f };
+                    return new Look { Wall = "stone_block", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 9f, Spacing = 6f }; // round 399: 11 x 11 m, four lamps; the shaft over the altar lights the rest
                 case "G5": // the reception hall: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel; warm (CANON round 83)
                     return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
                 case "G13b": // the main entrance: no T52 pick, STAND-INS from the public rooms (granite, stud panels, black panel)
@@ -182,13 +184,13 @@ namespace GlorifiedBody.Editor.Act1
                 case "G9": // the security office: felt, warm (N1), plaster (N8); the ceiling STAND-IN ceiling tile. The dark room (DemoDark): its lamps light LitLayer only (Act1Lower)
                     return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(0.78f, 0.8f, 0.86f), FloorTint = new Color(0.62f, 0.6f, 0.62f), Intensity = 11f };
                 case "G9b": // the comms closet: the server floor tiles (N16), plaster (N8); the ceiling STAND-IN ceiling tile. The dark room, as G9
-                    return new Look { Wall = "painted_plaster", Floor = "raised_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.7f, 0.72f, 0.82f), Light = new Color(0.86f, 0.9f, 1f), Intensity = 11f };
+                    return new Look { Wall = "painted_plaster", Floor = "raised_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.7f, 0.72f, 0.82f), Light = new Color(0.86f, 0.9f, 1f), Intensity = 12f }; // round 399: the glass and the hall of cubes behind it, Act1Rooms399.G9b
                 case "G10": // the staff cafeteria: terrazzo, tinted (N2), plaster (N8), the black grid (R2)
                     return new Look { Wall = "painted_plaster", Floor = "terrazzo", Ceiling = "ceiling_grid", WallTint = new Color(0.8f, 0.82f, 0.92f), FloorTint = new Color(0.82f, 0.82f, 0.86f), Intensity = 13f };
                 case "G12": // the conference room: felt, warm (N1), plaster (N8); the ceiling STAND-IN black panel; warm (the banker's lamps)
                     return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "black_panel", WallTint = new Color(0.62f, 0.56f, 0.5f), FloorTint = new Color(0.7f, 0.6f, 0.5f), Light = Warm, Intensity = 10f };
                 case "G18": // the Dining Hall: terrazzo (N2), matte black panels (N6), the hexagon skylights in cast concrete (R7)
-                    return new Look { Wall = "black_panel", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.9f, 0.9f, 0.92f), Light = new Color(0.96f, 0.94f, 1f), Intensity = 16f, Spacing = 4.5f };
+                    return new Look { Wall = "black_panel", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.56f, 0.56f, 0.66f), Light = new Color(1f, 0.84f, 0.64f), Intensity = 20f, Spacing = 6f }; // round 399: the reference's light, warm pools under a blue cove (Act1Rooms399.G18)
                 case "G19": // the kitchen: white glazed tile (N12), red-brown quarry tile (N13); the ceiling STAND-IN ceiling tile
                     return new Look { Wall = "tile_white", Floor = "quarry_tile", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.97f, 1f), Intensity = 14f };
                 case "G17b": // facilities: painted block (N3), raw screed (N4); the ceiling STAND-IN cast concrete
@@ -651,7 +653,7 @@ namespace GlorifiedBody.Editor.Act1
             Transform floor = gate.Find("Tube_Floor");
             if (floor != null)
             {
-                floor.GetComponent<Renderer>().sharedMaterial = Surface("steel_grating", "HT", new Color(0.8f, 0.82f, 0.85f));
+                floor.GetComponent<Renderer>().sharedMaterial = Surface("safety_floor", "HT", new Color(0.66f, 0.74f, 0.8f)); // round 399: no grating on the deck
                 floor.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.On;
             }
             foreach (Transform c in r.Room.transform)
@@ -789,6 +791,7 @@ namespace GlorifiedBody.Editor.Act1
             { "monitor_wall", ("a wall of monitors, 2 rows of 0.45 m", 0.85f, 1.0f) },
             { "beanbag_a", ("beanbag: 0.7 to 0.9 m", 0.7f, 0.9f) }, { "beanbag_b", ("beanbag: 0.7 to 0.9 m", 0.7f, 0.9f) },
             { "fern_a", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) }, { "fern_b", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) }, { "fern_c", ("fern in a low pot: 0.2 to 0.5 m", 0.2f, 0.5f) },
+            { "desktop_computer", ("desktop computer with its screen: 0.4 to 0.5 m", 0.38f, 0.55f) },
             { "desk_lamp", ("desk lamp: 0.35 to 0.55 m", 0.35f, 0.55f) },
             { "banker_lamp", ("desk lamp: 0.35 to 0.55 m", 0.35f, 0.55f) },
             { "hospital_bed", ("hospital bed: the deck at 0.55 m, the rails to 0.9 m", 0.75f, 0.95f) },
@@ -881,7 +884,9 @@ namespace GlorifiedBody.Editor.Act1
             if (id == "G12" && name == "Table") return "conference_table";
             if (id == "G7" && name == "Screen_Program_Table") return "plain_desk";
             if (id == "G7" && name == "Table") return "cafeteria_table";
-            if (id == "G9b" && name.StartsWith("Rack_") && !name.StartsWith("Rack_Led")) return "server_rack";
+            if (id == "G9b" && name.StartsWith("Rack_")) return null; // round 399: 19 inch racks, built (Act1Rooms399); the supercomputers stand behind the glass
+            if (id == "G9b" && name.StartsWith("PC_")) return "desktop_computer";
+            if (id == "G18" && (name.StartsWith("Banquette_") || name.StartsWith("Table_Side_"))) return null; // round 399: built (Act1Rooms399.G18)
             if (id == "R1" && name.StartsWith("Shelf")) return "shop_shelf";
             // Round 303 (Bruno: "adjust the sinks and/or the room to make it look good"): the scrub sink P28a is a 1.82 m counter at its
             // true size and blocked the way between the stalls (round 287, rule 4). The toilets take a white wall basin at the size of
@@ -1598,6 +1603,7 @@ namespace GlorifiedBody.Editor.Act1
                     if (t.name.Contains("_Model") || t.name.Contains("Curtain") || t.name.EndsWith("_Machine")) continue;
                     if (t.name.StartsWith("Sign") || t.name.StartsWith("Label") || t.name.StartsWith("Hub_Display") || t.name.StartsWith("Drawing") || t.name == "Yard") continue; // words on a wall, the yard outside the W9 window // a greybox box's model (the box is the solid part), cloth, a ring machine hung from the roof
                     if (t.GetComponentInChildren<GlorifiedBody.Interaction.Interactable>(true) != null) continue; // a pickup, a switch, a door: its own collider
+                    if (t.GetComponent<GlorifiedBody.Rendering.HangingSheet>() != null) continue; // round 399: a hanging sheet blocks nobody (its swing box made a 3.5 m solid)
                     if (t.name == "Box_Ash") continue; // the ash of the burnt boxes of G17 (0.16 m): she stands on it at the reserve cage (DemoTests.TheHalon)
                     if (t.GetComponentsInChildren<Collider>(true).Any(c => c.enabled && !c.isTrigger)) continue;
                     Renderer[] shown = t.GetComponentsInChildren<Renderer>(false).Where(x => x.enabled && !(x is ParticleSystemRenderer)).ToArray();
@@ -2124,6 +2130,8 @@ namespace GlorifiedBody.Editor.Act1
             probe.boxProjection = true;
             probe.size = new Vector3(s.Width, s.Height + 0.2f, Mathf.Max(s.Depth, 2.4f));
             probe.resolution = 128;
+            probe.clearFlags = ReflectionProbeClearFlags.SolidColor; // round 399: the default sky colour (navy) showed on every metal
+            probe.backgroundColor = new Color(0.1f, 0.1f, 0.105f);
             probe.importance = 1;
             probe.blendDistance = 0.5f;
         }
