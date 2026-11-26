@@ -55,6 +55,7 @@ namespace GlorifiedBody.Editor
             string target = Automation.AutomationArgs.Get("-gbTarget", "linux").ToLowerInvariant();
             bool web = target == "web";
             BuildTarget buildTarget = web ? BuildTarget.WebGL : target == "windows" ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneLinux64;
+            if (buildTarget == BuildTarget.StandaloneLinux64) LinuxGraphicsApis();
             string extension = buildTarget == BuildTarget.StandaloneWindows64 ? ".exe" : ".x86_64";
             string folder = Path.Combine("builds", $"{(dev ? "dev" : "release")}_{target}");
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
@@ -87,6 +88,26 @@ namespace GlorifiedBody.Editor
                 File.WriteAllText(Path.Combine(runDir, "build.json"),
                     $"{{\"result\": \"{summary.result}\", \"path\": \"{summary.outputPath}\", \"mb\": {summary.totalSize / (1024f * 1024f):0}, \"seconds\": {summary.totalTime.TotalSeconds:0}, \"scenes\": {options.scenes.Length}}}\n");
             if (Application.isBatchMode && summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>
+        /// The graphics API of the Linux player (Bruno, round 462, 2026-11-26): OpenGLCore first, Vulkan only as the fallback for
+        /// a PC with no OpenGL 4.5. In the release player on the GTX 1050, Vulkan ran 10 to 60 % slower than OpenGL in G5 and G18.
+        /// With no list, Unity chose the API itself. Each Linux build sets the list again. Batch: tools/unity.sh exec
+        /// GlorifiedBody.Editor.PlayerBuild.LinuxGraphicsApis (logs the list).
+        /// </summary>
+        public static void LinuxGraphicsApis()
+        {
+            var apis = new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLCore, UnityEngine.Rendering.GraphicsDeviceType.Vulkan };
+            bool same = !PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64)
+                && PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneLinux64).SequenceEqual(apis);
+            if (!same)
+            {
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, apis);
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log($"[PlayerBuild] Linux graphics APIs {(same ? "already" : "now")}: {string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneLinux64))}");
         }
 
         // ── The web build ─────────────────────────────────────────────
