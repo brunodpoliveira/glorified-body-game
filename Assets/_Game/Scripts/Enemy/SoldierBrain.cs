@@ -90,8 +90,18 @@ namespace GlorifiedBody.Enemy
         private const float TeamFallBackRange = 7f;  // m: the last two take cover at least this far
         private const float BoundLeaves = 1.5f;      // m: a bound goes at least this far from where he stands
 
-        /// <summary>His element's turn: he goes when his shot is out.</summary>
-        public void BoundNow() => boundCalled = true;
+        /// <summary>His element's turn: he goes when his shot is out. A man on the move already does his bound: no call stays for later.</summary>
+        // 2026-11-25 (BreakableTests.Soldiers_TakeCover): the call came while he walked to his cover. It stayed set, and when he got
+        // there it sent him on at once, before his first shot. He walked two bounds in a row and never fired from the cover.
+        public void BoundNow()
+        {
+            if (Current == Phase.Move)
+            {
+                if (Team != null && Team.FallingBack) StartMove(); // the last two fall back at once: a new spot at the fall-back range
+                return;
+            }
+            boundCalled = true;
+        }
 
         /// <summary>The team orders him to a side (FireTeam.OrderFlank): a move under way picks its spot again, toward that side.</summary>
         public void FlankOrdered()
@@ -1101,6 +1111,7 @@ namespace GlorifiedBody.Enemy
                 StartShoot();
                 return;
             }
+            boundCalled = false; // this move is his bound
             gun.HoldFire = true;
             gun.FromCover = false;
             Vector3 spot = PickSpot();
