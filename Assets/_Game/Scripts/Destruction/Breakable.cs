@@ -94,6 +94,14 @@ namespace GlorifiedBody.Destruction
             else Health = Mathf.Clamp(record.health, 1f, maxHealth);
         }
 
+        /// <summary>The debris root got new pieces (T64: an imported prop's debris made from its model): bind them.</summary>
+        public void RebindDebris()
+        {
+            if (debrisRoot == null || IsBroken) return;
+            pieces = debrisRoot.GetComponentsInChildren<DebrisPiece>(true);
+            for (int i = 0; i < pieces.Length; i++) pieces[i].Bind(this, i);
+        }
+
         /// <summary>A piece that moves (a prop she can lift, T64 PropShatter) measures its box again.</summary>
         protected void Remeasure() => Bounds = MeasureBounds();
 

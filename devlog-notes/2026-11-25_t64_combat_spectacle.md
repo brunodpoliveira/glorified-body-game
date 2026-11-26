@@ -163,37 +163,64 @@ not tried).
 
 ## The proof
 
-`tools/unity.sh test playmode "SpectacleTests|ShotSoundTests"` (run 20261125-231103), 19 of 19 pass. `SpectacleTests`
-(COVER TEST):
+`tools/unity.sh test playmode "SpectacleTests|ShotSoundTests"` (run 20261126-005759), 20 of 20 pass. `SpectacleTests`
+(COVER TEST), 8 tests:
 
 | Test | Numbers |
 |---|---|
-| `Item3_TheBloodOnTheWall_Stays` | before T64: a ring wall stain at 1 s, gone at 8.5 s; T64: 7 wall stains (1 spray + 6 drops) at 1 s, 7 at 12 s; cap 1500 (was 300) |
-| `Items2And4_TheMuzzleFlash_TheLight_TheSmokeThatHangs` | star 2.86 m (rifle), 16 jets, light 20.8 then off at 0.2 s, the star gone at 0.2 s, 10 smoke puffs at 2.5 s, 86 haze puffs at 15 s |
-| `Items2And21_ASoldiersShot_FlashSmokeAndTheHeavyReport` | 3 shots, 3 flashes, 3 heavy reports (heavy/rifle_shot_2), 14 barrel wisps |
+| `Item3_TheBloodOnTheWall_Stays` | before T64: a ring wall stain at 1 s, gone at 8.5 s; T64: 20 wall stains (the splat, drops, drips) at 1 s, 20 at 12 s; cap 1500 (was 300) |
+| `Items2And4_TheMuzzleFlash_TheLight_TheSmokeThatHangs` | star 2.86 m (rifle), 16 jets, light 20.8 then off at 0.2 s, the star gone at 0.2 s, 10 smoke puffs at 2.5 s |
+| `Item4_TheHaze_IsCapped_AndGoneInAMinute` | 40 puffs asked at one point, 37 laid, at most 2 in one cell (summed opacity cap 0.48); the summed haze alpha 10.1 at 2 s, 83 % at 15 s, 50 % at 30 s, 5 % at 45 s, none at 62 s; mean height 1.66, 1.69, 1.73 m at 2, 15, 30 s |
+| `Items2And21_ASoldiersShot_FlashSmokeAndTheHeavyReport` | 3 shots, 3 flashes, 3 heavy reports, 14 barrel wisps |
 | `Item21_ThreeRifleShots_DoNotSumPastFullScale` | one clip -3.0 dBFS in the game; three in 0.16 s at gains 0.75 / 0.38 / 0.25: -0.3 dBFS (+6.5 dBFS at full gain) |
-| `Item1_WallHits_TearThePlaster_TheCoreStillStopsShots` | 12 hits in one spot of the column: stage 4 of 5, 65 chips, 22 loose chunks, 12 pocks at 4 s and at 10 s, the tear stays, the shot still stops at 3.000 m |
-| `Item11_AnImportedChairAndTable_Break_WithTheirOwnMaterial` | 3 made (the fridge left whole); a bullet: chair 25 to 13; the grenade breaks the chair (9 pieces), the table (14 pieces, the model's material) and the movable hall chair (its collider, body and debris gone); 112 splinters |
-| `Item5_TheWave_HitsBothSides_ShakesAndScours` | before T64: the table and the screen beside the line 15 to 15, 90 to 90, the crate 0.00 m; T64: the table broken, the screen 90 to 53, the crate thrown 1.77 m, the pillar scoured (2 tears) |
+| `Item1_WallHits_TearThePlaster_TheCoreStillStopsShots` | 12 shots in one spot of the column: stage 4 of 5, 69 chips, 22 loose chunks, 12 pocks at 4 s and at 10 s, the tear stays, the shot still stops at 3.000 m |
+| `Item11_AnImportedChairAndTable_Break_WithTheirOwnMaterial` | 4 made; a bullet: chair 25 to 13; the grenade breaks the chair (15 pieces), the table (24 pieces, the model's material) and the movable hall chair (its collider, body and debris gone); the fridge (health 239): 34 after one grenade in front of it, broken after two |
+| `Item5_TheWave_HitsBothSides_ShakesAndScours` | before T64: the table and the screen beside the line 15 to 15, 90 to 90, the crate 0.00 m; T64: the table broken, the screen 90 to 53, the crate thrown 1.43 m, the pillar scoured |
 
-The bots (with stills, `renders/T64_spectacle/`): `play CoverTest Main_Menu spectacle 900` (run 20261125-215021, CLEAN)
-and `play Act1 Main_Menu spectacle_act1 1500` (run 20261125-230142, CLEAN: 123 imported props breakable, 69 movable; in
-G13 4 monitors and 3 office chairs broke). The first level load in Act 1 starts a cutscene (time scale 0): the bot notes it
-and puts the game back in play (`SpectaclePlaythrough.Unfreeze`).
+The bots (stills in `renders/T64_spectacle/`): `play CoverTest Main_Menu spectacle 1100` (run 20261126-000742, CLEAN: the
+burst's haze 74 puffs, at most 2 in a cell, 74 alive at 15 s, 17 at 45 s, none at 62 s) and `play Act1 Main_Menu
+spectacle_act1 1500` (CLEAN: 183 imported props breakable, 61 heavy, 69 movable; in G13 4 monitors and 3 office chairs
+break; in G11 the fridge, health 269, is at 58 after one grenade and breaks after two). The first level load in Act 1
+starts a cutscene (time scale 0): the bot notes it and puts the game back in play (`SpectaclePlaythrough.Unfreeze`).
 
-NOT PASSING: `BreakableTests.Soldiers_TakeCover_BehindTheBarricades` failed twice ("he fires over it": Rifleman_A at his
-spot behind Barricade_2 fired 0 shots in 15 s, then left his cover). I did not find a T64 link (his sight and cover
-casts use the Default layer; T64 adds no collider there). NOT CHECKED: the same test on HEAD without T64.
+NOT PASSING: `BreakableTests.Soldiers_TakeCover_BehindTheBarricades` ("he fires over it"). It fails the same way with
+`SpectacleFx.Enabled` false (the main session's probe, run 20261125-232151): not T64. A separate task.
 
 NOT DONE: the NavMesh keeps the hole of a broken imported prop. No refraction ring for the wave. No master-bus limiter (the
 overlap scale is in `SpectacleFx.ShotVolume`). No frame-time measure of the haze on the GTX 1050 (up to 320 haze puffs of
 3 to 4 m, unlit, alpha 0.075).
 
+## Round 2: Bruno's answers (2026-11-25, verbatim)
+
+```text
+1 - a medium-haze that covers up parts of the screen yet it is thin enough to maintain readbility of the level, and eveutally dissipates / 2 - every wall and column, why the fuck not / 3 - yes, if taken enough damage / 4 - wall blood should be bigger; flash looks good from screenshots
+```
+
+1. The haze: denser (alpha 0.12) with a cap. The room is cut in 2 m cells; a cell holds at most 3 live puffs, so a stack
+   in one cell sums to 0.32 at most (`SpectacleFx.HazePerCell`, `HazeCellOpacityCap`); a puff that finds its cell full
+   goes to a free cell beside it, so the haze spreads (alpha 0.28 a puff, at most 2 a cell: 0.48 at most). A puff lives 34 to
+   53 s, 1.0 to 2.2 m over the floor, 1.2 m inside the walls, with no rise and a drift of 0.02 to 0.08 m/s (it rose to the
+   ceiling and drifted through the walls before): the haze holds, thins out, and is gone 40 to 60 s after the last shot.
+2. Plaster: every wall and column (as built). Round 2 check: a tear only on plaster and concrete (`WallDamage.Tearable`,
+   by the material's name: concrete, plaster, tile, terrazzo, stone, brick, cement, stucco, drywall, wall, the greybox
+   material); a board, glass or metal takes a pock of its own tint (a crack on glass, a dent on metal). A tear does not
+   cut through a sign, a frame, a board, a note, glass or a door (`Attachments`: the thin things and the openings of the
+   scene): it shrinks, and where it cannot clear the thing it goes. No tear on a prop of a room or on a face narrower than
+   0.35 m (a door jamb). Every run of the G11 frame now: tears only on its `Wall_*` faces (painted steel 38383b).
+3. The heavy props break too, after enough damage (`PropBreakables.Heavy`, `HeavyHealth`: 80 plus 180 a cubic metre,
+   120 to 500; a fridge about 240 to 270: one grenade in front of it leaves it at about 60, two break it): fridges,
+   lockers, racks and shelves, server racks, counters, the range, the walk-ins, sinks, showers, toilets, beds, the
+   surgery table, the cot, the banquettes, the cement mixer, the wall and desk phones, the gear panels, the chandeliers.
+   A bank of lockers or a run of shelves takes its other boxes along (no invisible collider after the break). The thin
+   things on a prop (a note, a magnet) fall with it. In Act 1: 183 imported props break, 61 of them heavy.
+   Never broken (`PropBreakables.LeftOut`): a prop with an interaction that is not Examine, or a body; the tube console
+   (the ride's button), the halon cylinder (a puzzle), the padded dummy (the tutorial), the planters (mk_orzabal's
+   puzzle stops), the monitor wall (the security beat), the TVs (the broadcasts), the radio, the altar, the wall boards
+   (in-world text and clues), the H4 booth and the toll booth (the walls of a room or a way), the lamps and work lights
+   (their own breakables), the cars. A break never blocks a way: the debris freezes with no collider.
+4. Wall blood: 4 times the first size, 14 drops, 5 drips that run 0.4 to 1.2 m down the wall; lit, wet, alpha-clipped
+   (it was the unlit stain shader). The flash stays.
+
 ## Open for Bruno
 
-1. The grenade launcher sound: no take pleased him (2026-11-25). A stock clip, or keep the T50 takes?
-2. The haze: how thick after a fight (now a grey layer in the upper half of the room around the shooter that hangs 22 to 37 s)?
-3. The plaster: on which surfaces of the real level (now every static wall, column, floor and ceiling takes pocks; walls
-   and columns tear)? DEMO_PLAN §14 item 26 leaves the act OPEN.
-4. The imported props left whole (fridges, lockers, racks, counters, beds, story props): any of them to break too?
-5. The size of the flame (a star 2.2 m for a pistol, 2.9 m for a rifle) and of the wall blood (twice the old size).
+1. The grenade launcher sound: OPEN (2026-11-25: "didn't like any launcher sound. skip this for now").

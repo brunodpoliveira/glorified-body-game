@@ -45,21 +45,42 @@ namespace GlorifiedBody.Spectacle
             { "Till", (Breakable.Kind.Plastic, 25f) }, { "Bucket", (Breakable.Kind.Plastic, 10f) }, { "Kettle", (Breakable.Kind.Plastic, 8f) },
         };
 
-        /// <summary>Left whole on purpose, and why (the report and the devlog list them).</summary>
+        /// <summary>
+        /// The heavy props (Bruno, round 2: "yes, if taken enough damage"): they break too, but their health grows with their
+        /// size (HeavyHealth), so an explosion or many shots breaks them, not one burst. Their kind.
+        /// </summary>
+        public static readonly Dictionary<string, Breakable.Kind> Heavy = new Dictionary<string, Breakable.Kind>
+        {
+            { "Fridge", Breakable.Kind.Metal }, { "Lockers", Breakable.Kind.Metal }, { "Locker", Breakable.Kind.Metal },
+            { "Shelves", Breakable.Kind.Metal }, { "Shelf", Breakable.Kind.Metal }, { "Linen_Shelf", Breakable.Kind.Metal }, { "Rack", Breakable.Kind.Metal },
+            { "Kettle_Shelf", Breakable.Kind.Metal }, { "Dummy_Rack", Breakable.Kind.Metal }, { "Server_Rack", Breakable.Kind.Metal },
+            { "Counter", Breakable.Kind.Wood }, { "Console_Row", Breakable.Kind.Metal }, { "Pass", Breakable.Kind.Metal }, { "Hot_Counter", Breakable.Kind.Metal },
+            { "Side_Counter", Breakable.Kind.Metal }, { "Range", Breakable.Kind.Metal }, { "Walk_In", Breakable.Kind.Metal },
+            { "Sink", Breakable.Kind.Plaster }, { "Scrub_Sink", Breakable.Kind.Metal }, { "Shower", Breakable.Kind.Metal }, { "toilet", Breakable.Kind.Plaster },
+            { "Bed", Breakable.Kind.Metal }, { "Treatment_Bed", Breakable.Kind.Metal }, { "Surgery_Table", Breakable.Kind.Metal }, { "Cot", Breakable.Kind.Wood },
+            { "Banquette", Breakable.Kind.Wood }, { "Cement_Mixer", Breakable.Kind.Metal }, { "Wall_Phone", Breakable.Kind.Plastic },
+            { "Desk_Phone", Breakable.Kind.Plastic }, { "Gear_Panel", Breakable.Kind.Metal }, { "Key_Board", Breakable.Kind.Plastic },
+            { "Foil_Tray", Breakable.Kind.Metal }, { "Cake", Breakable.Kind.Plastic }, { "Chandelier", Breakable.Kind.Glass },
+        };
+
+        /// <summary>The health of a heavy prop by its size: 80 plus 180 a cubic metre, 120 to 500 (a fridge about 240). PROPOSED.</summary>
+        public static float HeavyHealth(Bounds b) => Mathf.Clamp(80f + b.size.x * b.size.y * b.size.z * 180f, 120f, 500f);
+
+        /// <summary>
+        /// Never broken, and why: a part of the story or a puzzle, or a thing whose break would open a way the level keeps shut
+        /// (round 2: "any prop with a story interaction, and anything whose break would block a route or a puzzle"). The debris
+        /// of a break freezes with no collider, so a break never blocks a way; it can only open one. A prop with an
+        /// interaction that is not Examine, or a body, stays whole by itself (HasStory).
+        /// </summary>
         public static readonly Dictionary<string, string> LeftOut = new Dictionary<string, string>
         {
-            { "Fridge", "counters, racks, fridges and lockers do not break (DemoRoom, 2026-11-06)" },
-            { "Lockers", "the same rule" }, { "Locker", "the same rule" }, { "Shelves", "racks: the same rule" }, { "Linen_Shelf", "racks" },
-            { "Rack", "racks" }, { "Kettle_Shelf", "racks" }, { "Dummy_Rack", "racks" },
-            { "Counter", "counters" }, { "Console_Row", "counters" }, { "Pass", "counters" }, { "Hot_Counter", "counters" }, { "Side_Counter", "counters" },
-            { "Sink", "fixed plumbing" }, { "Scrub_Sink", "fixed plumbing" }, { "Shower", "fixed plumbing" }, { "Range", "a fixed cooker" },
-            { "Bed", "a steel hospital bed: heavy, and the ward beats use them" }, { "Treatment_Bed", "the same" }, { "Surgery_Table", "the same" }, { "Cot", "a mattress" },
-            { "Server_Rack", "racks, and the story's machines" }, { "Tube_Console", "it carries the tube's button" },
-            { "Halon_Cylinder", "the halon system" }, { "Altar", "the chapel's story prop" }, { "Booth", "the toll booth: a building" },
-            { "Whiteboard", "wall boards carry in-world text" }, { "Corkboard", "the same" }, { "Pinboard", "the same" }, { "Monitor_Wall", "a wall of screens, the security beat" },
-            { "Padded_Dummy", "the training target" }, { "Tv", "the TVs carry the broadcasts" }, { "toilet", "fixed plumbing" }, { "Radio", "a story item" }, { "Wall_Phone", "a wall fixture" },
-            { "Work_Light", "the brain fight's lamps" }, { "Lamp_Base", "lamps are their own breakables" }, { "Desk_Lamp_Base", "the same" },
-            { "Cement_Mixer", "heavy machine" }, { "Banquette", "built into the room" }, { "Car_On_Lift", "a car" }, { "Car_Human", "a car" },
+            { "Tube_Console", "the tube's button (the ride)" }, { "Halon_Cylinder", "the halon system (a puzzle)" },
+            { "Padded_Dummy", "the training target (the tutorial)" }, { "Monitor_Wall", "the security beat" }, { "Tv", "the broadcasts" },
+            { "Radio", "a story item" }, { "Altar", "the chapel's story prop" }, { "Whiteboard", "in-world text and clues" },
+            { "Corkboard", "in-world text and clues" }, { "Pinboard", "in-world text and clues" }, { "Booth", "the H4 booth and the toll booth: walls of a room or a way" },
+            { "Work_Light", "the brain fight's lamps" }, { "Lamp_Base", "lamps are their own breakables" }, { "Desk_Lamp_Base", "lamps are their own breakables" },
+            { "Car_On_Lift", "a vehicle: box debris would read wrong" }, { "Car_Human", "a vehicle" }, { "Car_North", "a vehicle" }, { "Car_West", "a vehicle" },
+            { "Planter", "the planters are mk_orzabal's puzzle stops (DEMO_PLAN 10.5)" },
         };
 
         public static int Installed { get; private set; }
@@ -71,11 +92,12 @@ namespace GlorifiedBody.Spectacle
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnLoad()
         {
-            Installed = Reskinned = MovableMade = 0;
+            Installed = Reskinned = MovableMade = HeavyMade = RowMembers = 0;
             InstalledByType.Clear();
             SkippedByType.Clear();
             Made.Clear();
             electric.Clear();
+            attached.Clear();
             SceneManager.sceneLoaded -= OnLoaded;
         }
 
@@ -92,9 +114,21 @@ namespace GlorifiedBody.Spectacle
         private static readonly HashSet<Breakable> electric = new HashSet<Breakable>();
         private static readonly string[] ElectricWords = { "Monitor", "PC", "Desktop", "Printer", "Till", "Copier" };
 
+        /// <summary>The thin things on a prop (a note, a magnet, a sign): they fall when it breaks (round 2 check).</summary>
+        private static readonly Dictionary<Breakable, List<Renderer>> attached = new Dictionary<Breakable, List<Renderer>>();
+
+        private static void Attach(Breakable b, Bounds bounds, Transform self)
+        {
+            if (b == null) return;
+            List<Renderer> on = Attachments.On(bounds, self);
+            if (on.Count > 0) attached[b] = on;
+        }
+
         private static void Sparks(Breakable b)
         {
-            if (b == null || !electric.Contains(b) || !SpectacleFx.Enabled) return;
+            if (b == null || !SpectacleFx.Enabled) return;
+            if (attached.TryGetValue(b, out List<Renderer> on)) { Attachments.Drop(on, b.Bounds.center); attached.Remove(b); }
+            if (!electric.Contains(b)) return;
             SpectacleFx.Sparks(b.Bounds.center, Vector3.up, 36);
         }
 
@@ -112,6 +146,7 @@ namespace GlorifiedBody.Spectacle
             for (string t = name; ; t = t.Substring(0, t.LastIndexOf('_')))
             {
                 if (Types.TryGetValue(t, out var spec)) { type = t; (kind, health) = spec; return true; }
+                if (Heavy.TryGetValue(t, out Breakable.Kind heavyKind)) { type = t; kind = heavyKind; health = -1f; return true; } // -1: by its size
                 if (LeftOut.ContainsKey(t)) { type = t; return false; }
                 if (t.LastIndexOf('_') <= 0) { type = Strip(name); return false; }
             }
@@ -167,7 +202,8 @@ namespace GlorifiedBody.Spectacle
             Installed += made;
             if (made > 0 || Reskinned > 0)
                 Debug.Log($"[PropBreakables] {scene.name}: {made} imported props made breakable ({string.Join(", ", InstalledByType.Select(p => p.Key + " " + p.Value))}); " +
-                          $"{Reskinned} old breakables take their model's material; left whole: {string.Join(", ", SkippedByType.Keys)}.");
+                          $"{HeavyMade} heavy (health by size), {MovableMade} movable, {RowMembers} row boxes; {Reskinned} old breakables take their model's material; " +
+                          $"left whole: {string.Join(", ", SkippedByType.Select(p => p.Key + " (" + p.Value + ")"))}.");
             return made;
         }
 
@@ -191,6 +227,10 @@ namespace GlorifiedBody.Spectacle
             || t.GetComponentInChildren<Rigidbody>(true) != null
             || t.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>(true) != null;
 
+        /// <summary>The heavy props made breakable (health by size) and the row boxes that went with a model.</summary>
+        public static int HeavyMade { get; private set; }
+        public static int RowMembers { get; private set; }
+
         /// <summary>The movable props made breakable (PropShatter on the prop itself).</summary>
         public static int MovableMade { get; private set; }
 
@@ -205,16 +245,22 @@ namespace GlorifiedBody.Spectacle
                 if (!any) { bounds = r.bounds; any = true; } else bounds.Encapsulate(r.bounds);
             }
             if (!any) return null;
+            if (health < 0f) { health = HeavyHealth(bounds); HeavyMade++; }
             bool wasActive = box.gameObject.activeSelf;
             box.gameObject.SetActive(false); // Breakable.Awake waits for the parts
-            var debris = new GameObject("Debris");
-            debris.transform.SetParent(box, false);
+            // The debris root stands beside the prop, unscaled (the box is a scaled cube: under it the pieces were stretched),
+            // and follows it until the break (PropShatter).
+            var debris = new GameObject(box.name + "_Debris");
+            debris.transform.SetParent(box.parent, false);
+            debris.transform.SetPositionAndRotation(box.position, box.rotation);
             MakeDebris(debris.transform, bounds, kind, ModelMaterial(model));
             debris.SetActive(false);
             PropShatter b = box.gameObject.AddComponent<PropShatter>();
+            b.Follow(debris.transform);
             b.Bind(id, kind, health, false, model.gameObject, debris, null, new Greeble[0], 3.5f);
             box.gameObject.SetActive(wasActive);
             Made.Add(b);
+            Attach(b, bounds, box);
             return b;
         }
 
@@ -234,10 +280,26 @@ namespace GlorifiedBody.Spectacle
             Material m = ModelMaterial(model);
             if (m == null) return;
             Transform debris = b.transform.Find("Debris");
-            if (debris == null) return;
-            foreach (MeshRenderer r in debris.GetComponentsInChildren<MeshRenderer>(true))
-                r.sharedMaterials = Enumerable.Repeat(m, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
+            if (debris == null || b.IsBroken) return;
+            // Round 2 check: the greybox box's cut pieces in the model's material made a mound larger than the desk. The debris
+            // is made again from the model's bounds: smaller pieces, more of them, their volume about the model's.
+            Bounds bounds = default;
+            bool any = false;
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
+                if (!any) { bounds = r.bounds; any = true; } else bounds.Encapsulate(r.bounds);
+            }
+            if (!any) return;
+            foreach (Transform old in debris.Cast<Transform>().ToList())
+            {
+                old.SetParent(null, false);
+                Object.Destroy(old.gameObject);
+            }
+            MakeDebris(debris, bounds, b.Material, m);
+            b.RebindDebris();
             Reskinned++;
+            Attach(b, b.Bounds, b.transform);
         }
 
         /// <summary>Wraps a box and its model into a Breakable with debris made from the model. Null when it has no bounds.</summary>
@@ -251,7 +313,24 @@ namespace GlorifiedBody.Spectacle
                 if (!any) { bounds = r.bounds; any = true; } else bounds.Encapsulate(r.bounds);
             }
             if (!any) return null;
+            if (health < 0f) { health = HeavyHealth(bounds); HeavyMade++; }
             Material material = ModelMaterial(model);
+            // A row (a bank of lockers, a run of shelves): one model over several boxes. The other boxes of the row go with it,
+            // or their colliders would stand there after the break.
+            var members = new List<Transform>();
+            Bounds inner = bounds;
+            inner.Expand(-0.1f);
+            TypeOf(box.name, out string rowType, out _, out _);
+            foreach (Transform other in parent.Cast<Transform>().ToList())
+            {
+                if (other == box || other == model || other.name.EndsWith("_Model") || other.GetComponent<Breakable>() != null) continue;
+                if (other.GetComponentInChildren<Transform>() != null && other.Find(other.name + "_Model") != null) continue;
+                Collider c = other.GetComponent<Collider>();
+                Renderer r = other.GetComponent<Renderer>();
+                if (c == null || (r != null && r.enabled) || !c.bounds.Intersects(inner)) continue;
+                if (!TypeOf(other.name, out string otherType, out _, out _) || otherType != rowType) continue;
+                members.Add(other);
+            }
 
             var root = new GameObject(box.name + "_Break");
             root.SetActive(false); // Breakable.Awake waits for the parts
@@ -261,6 +340,8 @@ namespace GlorifiedBody.Spectacle
             intact.transform.SetParent(root.transform, false);
             box.SetParent(intact.transform, true);
             if (!model.IsChildOf(box)) model.SetParent(intact.transform, true);
+            foreach (Transform m in members) m.SetParent(intact.transform, true);
+            RowMembers += members.Count;
             var debris = new GameObject("Debris");
             debris.transform.SetParent(root.transform, false);
             MakeDebris(debris.transform, bounds, kind, material);
@@ -269,6 +350,7 @@ namespace GlorifiedBody.Spectacle
             b.Bind(id, kind, health, false, intact, debris, null, new Greeble[0], 3.5f);
             root.SetActive(true);
             Made.Add(b);
+            Attach(b, bounds, root.transform);
             return b;
         }
 
@@ -278,7 +360,7 @@ namespace GlorifiedBody.Spectacle
             int layer = Breakables.DebrisLayer >= 0 ? Breakables.DebrisLayer : 0;
             Vector3 size = bounds.size;
             float volume = size.x * size.y * size.z;
-            int count = Mathf.Clamp(Mathf.RoundToInt(volume * 14f) + 6, 6, 14);
+            int count = Mathf.Clamp(Mathf.RoundToInt(volume * 30f) + 8, 8, 24); // round 2: more, smaller pieces
             float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
             var rng = new System.Random(debris.parent.name.GetHashCode());
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -332,6 +414,15 @@ namespace GlorifiedBody.Spectacle
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 g.AddComponent<DebrisPiece>();
+            }
+            // The pieces' volume about the prop's (a box of each piece's size is an upper bound): never a mound larger than it.
+            float pieces = 0f;
+            foreach (Transform p in debris) pieces += Mathf.Abs(p.localScale.x * p.localScale.y * p.localScale.z);
+            float budget = Mathf.Max(0.0005f, volume * 0.45f);
+            if (pieces > budget)
+            {
+                float k = Mathf.Pow(budget / pieces, 1f / 3f);
+                foreach (Transform p in debris) p.localScale *= k;
             }
         }
     }

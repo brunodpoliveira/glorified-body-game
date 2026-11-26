@@ -148,6 +148,43 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Item4_TheHaze_IsCapped_AndGoneInAMinute()
+        {
+            // Round 2 (Bruno): "a medium-haze that covers up parts of the screen yet it is thin enough to maintain readability of
+            // the level, and eventually dissipates". Forty puffs at one point: the cells cap the stack, the rest spread or wait.
+            // No gun fires meanwhile (their shots lay haze of their own).
+            foreach (Health h in UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None))
+                if (!h.CompareTag("Player") && h.GetComponentInParent<SoldierBrain>() != null) h.TakeDamage(99999f);
+            yield return null;
+            SpectacleRig rig = SpectacleRig.Get();
+            int capped0 = SpectacleFx.HazeCapped;
+            for (int i = 0; i < 20; i++) SpectacleFx.Haze(new Vector3(-2f, 1.3f, 0f), 1.2f, 2);
+            yield return null;
+            int most = SpectacleFx.HazeCellMax(), alive0 = rig.Haze.Alive;
+            yield return new WaitForSeconds(2f);
+            float a2 = rig.HazeAlphaSum(), h2 = rig.HazeMeanHeight();
+            yield return new WaitForSeconds(13f);
+            float a15 = rig.HazeAlphaSum(), h15 = rig.HazeMeanHeight();
+            yield return new WaitForSeconds(15f);
+            int alive30 = rig.Haze.Alive;
+            float a30 = rig.HazeAlphaSum(), h30 = rig.HazeMeanHeight();
+            yield return new WaitForSeconds(15f);
+            float a45 = rig.HazeAlphaSum();
+            yield return new WaitForSeconds(17f);
+            int alive62 = rig.Haze.Alive;
+            Debug.Log($"[SpectacleTests] the haze: 40 puffs asked, {alive0} laid, {SpectacleFx.HazeCapped - capped0} capped; most in one cell {most} (cap {SpectacleFx.HazePerCell}, " +
+                      $"summed opacity cap {SpectacleFx.HazeCellOpacityCap:0.00}); the summed haze alpha {a2:0.00} at 2 s, {a15:0.00} at 15 s ({a15 / Mathf.Max(0.001f, a2):0%}), " +
+                      $"{a30:0.00} at 30 s ({a30 / Mathf.Max(0.001f, a2):0%}), {a45:0.00} at 45 s ({a45 / Mathf.Max(0.001f, a2):0%}); alive {alive30} at 30 s, {alive62} at 62 s; mean height {h2:0.00} m at 2 s, {h15:0.00} m at 15 s, {h30:0.00} m at 30 s");
+            Assert.LessOrEqual(most, SpectacleFx.HazePerCell, "no cell holds more than the cap");
+            Assert.LessOrEqual(SpectacleFx.HazeCellOpacityCap, 0.5f, "a cell stays see-through (half or less)");
+            Assert.GreaterOrEqual(a15, a2 * 0.6f, "at 15 s the haze is still about 70 % of the 2 s level");
+            Assert.That(a30, Is.InRange(a2 * 0.3f, a2 * 0.75f), "at 30 s about half");
+            Assert.Less(a45, a2 * 0.25f, "at 45 s nearly gone");
+            Assert.Less(Mathf.Max(h2, Mathf.Max(h15, h30)), 2.5f, "the haze hangs in the fight's volume, not at the ceiling");
+            Assert.AreEqual(0, alive62, "the haze is gone a minute later");
+        }
+
+        [UnityTest]
         public IEnumerator Items2And21_ASoldiersShot_FlashSmokeAndTheHeavyReport()
         {
             SoldierBrain brain = GameObject.Find("Rifleman_A").GetComponentInChildren<SoldierBrain>() ?? GameObject.Find("Rifleman_A").GetComponentInParent<SoldierBrain>();
@@ -222,7 +259,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[SpectacleTests] the pillar: {SpectacleFx.RoomHits - hits0} hits, stage by hit {string.Join(",", stages)}, max stage {WallDamage.MaxStage}; " +
                       $"dust alive {dustAlive}; chips {SpectacleFx.ChipsEmitted - chips0}; loose chunks {chunks}; pocks {pocks} at 4 s, {pocks10} at 10 s; tears {tears} at 4 s, {tears10} at 10 s; " +
                       $"the core stops the shot: {core} ({before.distance:0.000} m then {after.distance:0.000} m)");
-            Assert.AreEqual(12, SpectacleFx.RoomHits - hits0);
+            Assert.GreaterOrEqual(SpectacleFx.RoomHits - hits0, 12, "the twelve shots (the soldiers' own bullets count too)");
             Assert.AreEqual(4, WallDamage.MaxStage, "twelve shots in a spot: stage 4 of 5 (11 hits)");
             Assert.GreaterOrEqual(SpectacleFx.ChipsEmitted - chips0, 36, "3 to 8 chips a hit");
             Assert.GreaterOrEqual(chunks, 3, "loose pieces lie on the floor");
@@ -256,7 +293,7 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             Prop("Chair_9", new Vector3(-2f, 0f, -3.5f), new Vector3(0.5f, 0.9f, 0.5f));
             Prop("Table_9", new Vector3(-0.8f, 0f, -3.5f), new Vector3(1.2f, 0.75f, 0.8f));
-            Prop("Fridge_9", new Vector3(0.6f, 0f, -3.5f), new Vector3(0.7f, 1.8f, 0.7f));
+            Prop("Fridge_9", new Vector3(4.2f, 0f, -4.6f), new Vector3(0.7f, 1.8f, 0.7f)); // out of the first splash
             // A movable hall chair (the level's way since 2026-11-25): its model under its box, a body, a lock.
             Transform hall = Prop("Hall_Chair_9", new Vector3(-1.6f, 0f, -2.6f), new Vector3(0.5f, 0.9f, 0.5f));
             Transform hallModel = props.transform.Find("Hall_Chair_9_Model");
@@ -268,7 +305,10 @@ namespace GlorifiedBody.Tests.PlayMode
             Breakable chair = Breakable.All.FirstOrDefault(b => b.name == "Chair_9_Break");
             Breakable table = Breakable.All.FirstOrDefault(b => b.name == "Table_9_Break");
             PropShatter hallChair = hall.GetComponent<PropShatter>();
-            Assert.AreEqual(3, made, "the chair, the table and the hall chair, not the fridge");
+            Breakable fridge = Breakable.All.FirstOrDefault(b => b.name == "Fridge_9_Break");
+            Assert.AreEqual(4, made, "the chair, the table, the hall chair and the fridge (round 2: heavy props break too)");
+            Assert.IsNotNull(fridge, "the fridge is breakable");
+            Assert.GreaterOrEqual(fridge.MaxHealth, 200f, "a heavy prop: its health by its size");
             Assert.IsNotNull(hallChair, "the movable hall chair breaks where it is");
             Assert.IsNotNull(chair);
             Assert.IsNotNull(table);
@@ -278,6 +318,13 @@ namespace GlorifiedBody.Tests.PlayMode
             float chairHit = chair.Health;
             Breakables.Splash(new Vector3(-1.4f, 0.4f, -3.5f), 2f, 120f, DamageType.Explosion);
             yield return new WaitForSeconds(1.2f);
+            float fridgeBurst = fridge.Health;
+            Vector3 atFridge = fridge.Bounds.center + Vector3.back * 0.6f;
+            Breakables.Splash(atFridge, 2.2f, 110f, DamageType.Grenade);
+            float fridgeOne = fridge.Health;
+            bool fridgeAfterOne = fridge.IsBroken;
+            Breakables.Splash(atFridge, 2.2f, 110f, DamageType.Grenade);
+            yield return null;
             bool hallGone = hallChair.IsBroken && !hall.GetComponent<Collider>().enabled && hall.GetComponent<Rigidbody>().isKinematic && hall.Find("Debris") == null;
             bool sameMaterial = table.Pieces.All(p => p.GetComponent<Renderer>().sharedMaterial == wood);
             float flew = table.Pieces.Max(p => p.transform.position.y);
@@ -286,6 +333,9 @@ namespace GlorifiedBody.Tests.PlayMode
                       $"splinters {SpectacleFx.SplintersEmitted - splinters0}, chips {SpectacleFx.ChipsEmitted - chips0}, break bursts {SpectacleFx.BreakBursts - bursts0}; " +
                       $"the movable hall chair broken {hallChair.IsBroken} ({hallChair.Pieces.Count} pieces), its collider, body and debris gone {hallGone}");
             Assert.IsTrue(hallGone, "the hall chair breaks: no collider, no free body, its debris leaves it");
+            Debug.Log($"[SpectacleTests] the fridge: health {fridge.MaxHealth:0}, {fridgeBurst:0} after the bullet and the first splash, {fridgeOne:0} after a grenade in front of it, broken {fridge.IsBroken} after two");
+            Assert.IsFalse(fridgeAfterOne, "one grenade does not break a fridge");
+            Assert.IsTrue(fridge.IsBroken, "two grenades do");
             Assert.Less(chairHit, chair.MaxHealth, "a bullet chips the chair");
             Assert.IsTrue(chair.IsBroken && table.IsBroken, "the explosion breaks both");
             Assert.GreaterOrEqual(table.Pieces.Count, 6);

@@ -481,10 +481,56 @@ namespace GlorifiedBody.Gore.ThatIndividual
 
         private const float FloorStainMetres = 0.45f; // a stain of scale 1 is about 0.45 m across, PROPOSED
 
+        // T64 round 2 (the wall blood looked flat and unlit): a lit, alpha-clipped, wet copy of a stain material, made once.
+        private readonly System.Collections.Generic.Dictionary<Material, Material> litStains = new System.Collections.Generic.Dictionary<Material, Material>();
+        private const string LitPrefix = "SpecLit_";
+
+        private Material LitStain(Material source)
+        {
+            if (source == null) return null;
+            if (litStains.TryGetValue(source, out Material lit) && lit != null) return lit;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) return source;
+            lit = new Material(shader) { name = LitPrefix + source.name };
+            // The stain shader's mask is red times alpha with a soft threshold; the Lit shader reads alpha. The mask goes through
+            // the stain shader once, in white, into a texture whose alpha is the stain (round 2: the first lit copy showed nothing).
+            lit.SetTexture("_BaseMap", AlphaMask(source));
+            lit.SetColor("_BaseColor", new Color(0.5f, 0.015f, 0.03f, 1f)); // a dark red under the room's light
+            lit.SetFloat("_AlphaClip", 1f);
+            lit.SetFloat("_Cutoff", 0.3f);
+            lit.EnableKeyword("_ALPHATEST_ON");
+            lit.SetFloat("_Smoothness", 0.6f); // wet
+            lit.EnableKeyword("_EMISSION");
+            lit.SetColor("_EmissionColor", new Color(0.06f, 0f, 0.004f)); // it still reads as red on a dark wall
+            lit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            lit.renderQueue = (int)RenderQueue.AlphaTest;
+            litStains[source] = lit;
+            return lit;
+        }
+
+        private static Texture AlphaMask(Material source)
+        {
+            Texture mask = source.HasProperty("_BaseMap") ? source.GetTexture("_BaseMap") : source.mainTexture;
+            if (mask == null) return null;
+            var rt = new RenderTexture(256, 256, 0, RenderTextureFormat.ARGB32) { name = "SpecLit_mask_" + source.name, wrapMode = TextureWrapMode.Clamp };
+            rt.Create();
+            var white = new Material(source);
+            if (white.HasProperty("_Color")) white.SetColor("_Color", Color.white);
+            if (white.HasProperty("_EdgeColor")) white.SetColor("_EdgeColor", Color.white);
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            GL.Clear(true, true, new Color(0f, 0f, 0f, 0f));
+            Graphics.Blit(mask, rt, white);
+            RenderTexture.active = previous;
+            Destroy(white);
+            return rt;
+        }
+
         /// <summary>A stain or pool material of the profile by its name (a load puts the blood back), or null.</summary>
         public Material FindStainMaterial(string materialName)
         {
             if (profile == null || string.IsNullOrEmpty(materialName)) return null;
+            if (materialName.StartsWith(LitPrefix)) return LitStain(FindStainMaterial(materialName.Substring(LitPrefix.Length)));
             if (profile.bodyPoolMaterials != null)
                 foreach (Material m in profile.bodyPoolMaterials)
                     if (m != null && m.name == materialName) return m;
@@ -527,18 +573,31 @@ namespace GlorifiedBody.Gore.ThatIndividual
             // as the floor blood (FloorStains, its own pool, the save keeps it).
             if (GlorifiedBody.Spectacle.SpectacleFx.Enabled && profile.wallStains != null && profile.wallStains.Length > 0)
             {
-                Material wallMaterial = StainMaterial(Pick(profile.wallStains));
+                Material wallMaterial = LitStain(StainMaterial(Pick(profile.wallStains)));
                 if (wallMaterial != null)
                 {
-                    FloorStains.Lay(wallMaterial, surface.point, surface.normal, scale * FloorStainMetres * 2f); // 2: F.E.A.R.-size sprays, PROPOSED
+                    // Round 2 (Bruno: "wall blood should be bigger"): 4 times the old size, a spray of drops, a run of drips.
+                    FloorStains.Lay(wallMaterial, surface.point, surface.normal, scale * FloorStainMetres * 4f); // PROPOSED
                     WallStainsLaid++;
-                    // A spray of drops around it, on the same wall (a drop off the wall's face is not laid).
                     Vector3 across = Vector3.Cross(Vector3.up, surface.normal).normalized;
-                    for (int d = 0; d < 6; d++)
+                    // A spray of drops around it, on the same wall (a drop off the wall's face is not laid).
+                    for (int d = 0; d < 14; d++)
                     {
-                        Vector3 at2 = surface.point + across * Random.Range(-0.9f, 0.9f) + Vector3.up * Random.Range(-0.5f, 0.7f);
+                        Vector3 at2 = surface.point + across * Random.Range(-1.6f, 1.6f) + Vector3.up * Random.Range(-0.9f, 1.1f);
                         if (!surface.collider.Raycast(new Ray(at2 + surface.normal * 0.1f, -surface.normal), out RaycastHit drop, 0.2f)) continue;
-                        FloorStains.Lay(StainMaterial(Pick(profile.wallStains)), drop.point, drop.normal, Random.Range(0.07f, 0.2f));
+                        FloorStains.Lay(LitStain(StainMaterial(Pick(profile.wallStains))), drop.point, drop.normal, Random.Range(0.08f, 0.26f));
+                    }
+                    // The drips: narrow runs down the wall from the stain, 0.4 to 1.2 m long, upright (no random turn).
+                    for (int d = 0; d < 5; d++)
+                    {
+                        float length = Random.Range(0.4f, 1.2f), width = Random.Range(0.05f, 0.11f);
+                        Vector3 top = surface.point + across * Random.Range(-0.5f, 0.5f) + Vector3.down * Random.Range(0f, 0.25f);
+                        Vector3 mid = top + Vector3.down * length * 0.5f;
+                        if (!surface.collider.Raycast(new Ray(mid + surface.normal * 0.1f, -surface.normal), out RaycastHit runHit, 0.2f)) continue;
+                        GameObject run = FloorStains.Lay(LitStain(StainMaterial(Pick(profile.wallStains))), runHit.point, runHit.normal, width);
+                        if (run == null) continue;
+                        run.transform.rotation = Quaternion.LookRotation(-runHit.normal, Vector3.up);
+                        run.transform.localScale = new Vector3(width, length, 1f);
                     }
                     return;
                 }

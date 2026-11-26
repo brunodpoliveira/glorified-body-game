@@ -13,6 +13,10 @@ namespace GlorifiedBody.Spectacle
     {
         private Rigidbody body;
         private Vector3 lastAt;
+        private Transform debris;
+
+        /// <summary>The debris root (beside the prop, unscaled): it keeps the prop's pose until the break.</summary>
+        public void Follow(Transform debrisRoot) => debris = debrisRoot;
 
         protected override void Awake()
         {
@@ -26,6 +30,7 @@ namespace GlorifiedBody.Spectacle
             if (IsBroken || (transform.position - lastAt).sqrMagnitude < 0.0025f) return;
             lastAt = transform.position;
             Remeasure();
+            if (debris != null) debris.SetPositionAndRotation(transform.position, transform.rotation);
         }
 
         protected override void OnBreak(Vector3 point) => Strip();
@@ -43,8 +48,7 @@ namespace GlorifiedBody.Spectacle
             foreach (GlorifiedBody.Combat.LockOnTargetable t in GetComponents<GlorifiedBody.Combat.LockOnTargetable>()) t.enabled = false;
             GlorifiedBody.Interaction.MovableProp movable = GetComponent<GlorifiedBody.Interaction.MovableProp>();
             if (movable != null) movable.enabled = false;
-            Transform debris = transform.Find("Debris");
-            if (debris != null) debris.SetParent(transform.parent, true);
+
         }
     }
 }

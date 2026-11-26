@@ -31,7 +31,7 @@ namespace GlorifiedBody.Spectacle
         public const float FlashRange = 9f;         // m
         public const float FlashSeconds = 0.04f;    // one or two frames
         public const float SmokeLife = 7f;          // s, the muzzle puff hangs
-        public const float HazeLife = 32f;          // s, the room haze (the research: 20 to 40 s)
+        public const float HazeLife = 46f;          // s: a puff lives 34 to 53 s, so the haze is gone 40 to 60 s after the last shot (Bruno, round 2)
 
         // ── Counters for the tests ─────────────────────────────────
         public static int Flashes, SmokePuffs, HazePuffs, RoomHits, ChipsEmitted, SplintersEmitted, SparksEmitted, BreakBursts, Explosions, HeavyPlayed;
@@ -46,12 +46,14 @@ namespace GlorifiedBody.Spectacle
             LastHeavy = "";
             OnMuzzle = null;
             System.Array.Clear(recentShots, 0, recentShots.Length);
+            hazeCells.Clear();
+            HazeCapped = 0;
             heavy.Clear();
         }
 
         private static readonly Color FlashColour = new Color(1f, 0.74f, 0.4f);
         private static readonly Color SmokeColour = new Color(0.8f, 0.8f, 0.82f, 0.6f);
-        private static readonly Color HazeColour = new Color(0.6f, 0.6f, 0.62f, 0.075f); // unlit: a dim grey, it never glows
+        private static readonly Color HazeColour = new Color(0.75f, 0.75f, 0.77f, 0.28f); // round 2: the haze itself reads, not only the smoke // unlit: a dim grey, it never glows
         private static readonly Color ConcreteDust = new Color(0.95f, 0.93f, 0.88f, 0.82f);
         private static readonly Color WoodDust = new Color(0.55f, 0.45f, 0.34f, 0.55f);
         private static readonly Color MetalDust = new Color(0.45f, 0.45f, 0.48f, 0.45f);
@@ -135,24 +137,71 @@ namespace GlorifiedBody.Spectacle
         }
 
         /// <summary>One puff of the room haze: a big, faint cloud that drifts and fades over HazeLife (the research: 20 to 40 s).</summary>
+        // The haze cap (Bruno, round 2: "a medium-haze that covers up parts of the screen yet it is thin enough to maintain
+        // readability of the level, and eventually dissipates"): at most HazePerCell live puffs in each HazeCell cube of the
+        // room, so a stack of puffs never sums past 1 - (1 - alpha) ^ HazePerCell = 0.48 in one cell (the floor, the doors and
+        // the enemies read through it). A puff that finds its cell full goes to a free cell beside it: the haze spreads.
+        public const float HazeCell = 2f;
+        public const int HazePerCell = 2;
+        private static readonly Dictionary<Vector3Int, List<float>> hazeCells = new Dictionary<Vector3Int, List<float>>();
+        public static int HazeCapped { get; private set; }
+
+        /// <summary>The summed opacity one cell can reach (the tests read it).</summary>
+        public static float HazeCellOpacityCap => 1f - Mathf.Pow(1f - HazeColour.a, HazePerCell);
+
+        private static bool HazeRoom(Vector3 p, float until)
+        {
+            var key = new Vector3Int(Mathf.FloorToInt(p.x / HazeCell), Mathf.FloorToInt(p.y / HazeCell), Mathf.FloorToInt(p.z / HazeCell));
+            if (!hazeCells.TryGetValue(key, out List<float> live)) { live = new List<float>(HazePerCell); hazeCells[key] = live; }
+            float now = Time.time;
+            live.RemoveAll(t => t <= now);
+            if (live.Count >= HazePerCell) return false;
+            live.Add(until);
+            return true;
+        }
+
+        /// <summary>The most live haze puffs in one cell now (the tests read it).</summary>
+        public static int HazeCellMax()
+        {
+            int most = 0;
+            float now = Time.time;
+            foreach (List<float> live in hazeCells.Values) most = Mathf.Max(most, live.FindAll(t => t > now).Count);
+            return most;
+        }
+
+        /// <summary>A new scene: the cells of the old haze are gone (SpectacleRig calls it when it builds).</summary>
+        public static void ResetHaze() => hazeCells.Clear();
+
         public static void Haze(Vector3 at, float scale, int puffs = 2)
         {
             if (!Enabled) return;
             SpectacleRig rig = SpectacleRig.Get();
-            // Many soft puffs of 1.2 to 2.2 m, not one big sprite (a big one cut a hard line where it met the floor: there is
-            // no depth texture for soft particles). Each drifts off at 0.15 to 0.4 m/s, so a fight's haze spreads over the room.
-            // Round 3: wider and fainter (1.2 to 2.2 m read as cotton balls at the game camera), at 1.7 to 2.1 m over the
-            // floor below the point, so a puff of 2.6 m clears the floor and most ceilings.
+            // Wide, faint puffs at 1.5 to 2.2 m over the floor below the point, kept 1.2 m inside the walls, each drifting off at
+            // 0.02 to 0.08 m/s.
             float floorY = Physics.Raycast(at + Vector3.up * 0.2f, Vector3.down, out RaycastHit floorHit, 6f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore) ? floorHit.point.y : at.y - 1.3f;
             for (int i = 0; i < puffs; i++)
             {
-                Vector3 p = at + Vector3.Scale(UnityEngine.Random.insideUnitSphere, new Vector3(2f, 0f, 2f));
-                p.y = floorY + R(1.9f, 2.5f); // the upper half of a room: the puffs overlap into one layer
-                Vector2 drift = UnityEngine.Random.insideUnitCircle.normalized * R(0.15f, 0.4f);
-                SpectacleRig.Emit(rig.Haze, p, new Vector3(drift.x, R(-0.01f, 0.02f), drift.y), R(3f, 4f) * Mathf.Min(1.15f, Mathf.Sqrt(scale)),
-                    R(HazeLife * 0.7f, HazeLife * 1.15f), HazeColour, R(0f, 360f));
+                float life = R(HazeLife * 0.74f, HazeLife * 1.15f);
+                Vector3 p = Vector3.zero;
+                bool placed = false;
+                for (int tries = 0; tries < 4 && !placed; tries++)
+                {
+                    float spread = 2f + tries * 1.5f;
+                    p = at + Vector3.Scale(UnityEngine.Random.insideUnitSphere, new Vector3(spread, 0f, spread));
+                    p.y = floorY + R(1.0f, 2.2f); // the fight's volume, 1 to 2.5 m over the floor
+                    // Inside the room: a puff behind a wall was hidden by it (round 2: the haze "went" at 15 s, still alive).
+                    Vector3 from = new Vector3(at.x, p.y, at.z), way = p - from;
+                    if (way.sqrMagnitude > 0.01f && Physics.Raycast(from, way.normalized, out RaycastHit wallHit, way.magnitude + 1.2f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
+                        p = from + way.normalized * Mathf.Max(0f, wallHit.distance - 1.2f);
+                    placed = HazeRoom(p, Time.time + life);
+                }
+                if (!placed) { HazeCapped++; continue; }
+                // A slow drift (round 2: at 0.15 to 0.4 m/s the puffs went through the walls in 15 s and the haze left the frame).
+                Vector2 drift = UnityEngine.Random.insideUnitCircle.normalized * R(0.02f, 0.08f);
+                SpectacleRig.Emit(rig.Haze, p, new Vector3(drift.x, R(-0.005f, 0.01f), drift.y), R(3f, 4f) * Mathf.Min(1.15f, Mathf.Sqrt(scale)),
+                    life, HazeColour, R(0f, 360f));
+                HazePuffs++;
             }
-            HazePuffs += puffs;
         }
 
         // ── Room hits (item 1) ──────────────────────────────────────

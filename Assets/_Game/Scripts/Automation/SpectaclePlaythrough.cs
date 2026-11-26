@@ -149,6 +149,17 @@ namespace GlorifiedBody.Automation
             Record($"{phase}_level", SceneManager.GetActiveScene().name == scene, $"state {gm.CurrentState}; " + $"{scene}, spectacle {spectacle}, {guns.Length} guns, {PropBreakables.Made.Count} imported props made breakable");
         }
 
+        /// <summary>
+        /// A wait in game time: the "now" and the "new" runs step the same world time between two frames (round 2 check: in
+        /// Act 1 a slow frame let the real-time wait run ahead, and "7 s" of the now run showed a blast still burning).
+        /// </summary>
+        private static IEnumerator GameWait(float seconds)
+        {
+            float t0 = Time.time;
+            float real0 = Time.realtimeSinceStartup;
+            while (Time.time - t0 < seconds && Time.realtimeSinceStartup - real0 < seconds * 6f + 5f) yield return null;
+        }
+
         private static FixedCamera Cam(string name) => FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).FirstOrDefault(c => c.cameraName == name || c.name == name);
 
         private static void Kill(GameObject lucy, string soldier, bool gore)
@@ -160,7 +171,7 @@ namespace GlorifiedBody.Automation
             if (gore)
             {
                 // He stands 1.4 m from the north wall, her 4 m south of him: the blood flies to the wall.
-                Vector3 spot = new Vector3(h.transform.position.x, 0f, 4.6f);
+                Vector3 spot = new Vector3(-3.4f, 0f, 4.6f); // the same spot in "now" and "new" (round 2 check), clear of the plaster patch
                 UnityEngine.AI.NavMeshAgent agent = h.GetComponentInChildren<UnityEngine.AI.NavMeshAgent>();
                 if (agent != null && agent.isOnNavMesh) agent.Warp(spot); else h.transform.position = spot;
                 lucy.GetComponent<TankController>().Teleport(new Vector3(spot.x + 0.5f, 0f, spot.z - 4f), 0f);
@@ -179,7 +190,7 @@ namespace GlorifiedBody.Automation
 
         private IEnumerator RunCover()
         {
-            yield return BotClock.Wait(1f);
+            yield return GameWait(1f);
             foreach (bool spectacle in new[] { false, true })
             {
                 yield return Level("CoverTest", spectacle);
@@ -203,24 +214,40 @@ namespace GlorifiedBody.Automation
                 yield return Until(() => shotOnFire == null, 30f);
                 Record($"{phase}_muzzle", shotOnFire == null, $"flashes {SpectacleFx.Flashes}, heavy {SpectacleFx.LastHeavy}");
                 shotOnFire = null;
-                yield return BotClock.Wait(1.8f);
+                yield return GameWait(1.8f);
                 Shot("02_smoke_2s");
                 yield return Until(() => gun == null || gun.Shots >= shots0 + 6, 25f);
-                yield return BotClock.Wait(0.5f);
+                yield return GameWait(0.5f);
                 shotOnFire = "03_muzzle_later";
                 yield return Until(() => shotOnFire == null, 10f);
                 shotOnFire = null;
-                yield return BotClock.Wait(3f);
-                Shot("04_haze_after_shots");
-                Record($"{phase}_smoke", true, $"his shots {(gun != null ? gun.Shots - shots0 : 0)}, smoke puffs {SpectacleFx.SmokePuffs}, haze puffs {SpectacleFx.HazePuffs}, barrel wisps {GunSmoke.Wisps}");
+                // The burst ends at nine shots: he stops (his brain and his gun off), then the haze 2 s, 15 s and 45 s later
+                // (Bruno, round 2: "a medium-haze ... and eventually dissipates").
+                yield return Until(() => gun == null || gun.Shots >= shots0 + 9, 25f);
+                float burstEnd = Time.time;
+                int burst = gun != null ? gun.Shots - shots0 : 0;
+                foreach (MonoBehaviour m in new MonoBehaviour[] { brain, rifleman.GetComponentInChildren<DummyShooter>() }) if (m != null) m.enabled = false;
+                yield return Until(() => Time.time - burstEnd >= 2f, 20f);
+                Shot("04_haze_2s");
+                int cell2 = SpectacleFx.HazeCellMax(), alive2 = SpectacleRig.Get().Haze.Alive;
+                yield return Until(() => Time.time - burstEnd >= 15f, 90f);
+                Shot("04b_haze_15s");
+                int alive15 = SpectacleRig.Get().Haze.Alive;
+                yield return Until(() => Time.time - burstEnd >= 45f, 180f);
+                Shot("04c_haze_45s");
+                int alive45 = SpectacleRig.Get().Haze.Alive;
+                yield return Until(() => Time.time - burstEnd >= 62f, 90f);
+                int alive62 = SpectacleRig.Get().Haze.Alive;
+                Record($"{phase}_smoke", true, $"his burst {burst} shots, smoke puffs {SpectacleFx.SmokePuffs}, haze puffs {SpectacleFx.HazePuffs} (capped {SpectacleFx.HazeCapped}), " +
+                    $"most puffs in one cell {cell2} (cap {SpectacleFx.HazePerCell}, opacity cap {SpectacleFx.HazeCellOpacityCap:0.00}); haze alive {alive2} at 2 s, {alive15} at 15 s, {alive45} at 45 s, {alive62} at 62 s; barrel wisps {GunSmoke.Wisps}");
 
                 // 2. The blood: a gruesome kill against the north wall, then the same wall 12 s later.
                 tank.Teleport(new Vector3(rifleman.transform.position.x + 0.5f, 0f, rifleman.transform.position.z - 4f), 0f);
                 yield return null;
                 Kill(lucy, "Rifleman_A", gore: true);
-                yield return BotClock.Wait(0.6f);
+                yield return GameWait(0.6f);
                 Shot("05_blood_0s");
-                yield return BotClock.Wait(12f);
+                yield return GameWait(12f);
                 Shot("06_blood_12s");
                 Record($"{phase}_blood", true, $"stains {GlorifiedBody.Gore.FloorStains.Count}, ring {GlorifiedBody.Gore.ThatIndividual.ThatIndividualGoreDriver.Instance?.LiveStains}");
 
@@ -231,11 +258,11 @@ namespace GlorifiedBody.Automation
                     Vector3 at = table.Bounds.center + new Vector3(0.6f, -0.3f, 0f);
                     ShotEffects.Explosion(at);
                     Breakables.Splash(at, 2.2f, 90f, DamageType.Grenade);
-                    yield return BotClock.Wait(0.12f);
+                    yield return GameWait(0.12f);
                     Shot("07_break_0s");
-                    yield return BotClock.Wait(0.5f);
+                    yield return GameWait(0.5f);
                     Shot("08_break_05s");
-                    yield return BotClock.Wait(5f);
+                    yield return GameWait(5f);
                     Shot("09_break_6s");
                     Record($"{phase}_break", table.IsBroken, $"splinters {SpectacleFx.SplintersEmitted}, chips {SpectacleFx.ChipsEmitted}");
                 }
@@ -251,12 +278,12 @@ namespace GlorifiedBody.Automation
                     SpectacleFx.TestBullet(new Vector3(pb.center.x + UnityEngine.Random.Range(-0.12f, 0.12f), 1.5f + UnityEngine.Random.Range(-0.15f, 0.15f), pb.max.z + 3f), Vector3.back);
                     if (i % 2 == 0)
                         SpectacleFx.TestBullet(new Vector3(1.2f + UnityEngine.Random.Range(-0.5f, 0.5f), 1.4f + UnityEngine.Random.Range(-0.4f, 0.4f), -2f), Vector3.back);
-                    yield return BotClock.Wait(0.07f);
+                    yield return GameWait(0.07f);
                 }
                 Shot("10_walls_0s");
-                yield return BotClock.Wait(1.2f);
+                yield return GameWait(1.2f);
                 Shot("11_walls_1s");
-                yield return BotClock.Wait(6f);
+                yield return GameWait(6f);
                 Shot("12_walls_7s");
                 // A detail frame (not a game camera): 1.8 m in front of the pillar's north face, a work light beside it.
                 var detail = new GameObject("BotDetailCam").AddComponent<Camera>();
@@ -286,13 +313,13 @@ namespace GlorifiedBody.Automation
                 crate.transform.localScale = Vector3.one * 0.6f;
                 crate.AddComponent<Rigidbody>().mass = 20f;
                 tank.Teleport(new Vector3(-4.5f, 0f, -4.3f), 90f);
-                yield return BotClock.Wait(0.6f);
+                yield return GameWait(0.6f);
                 powers.Select(PowerKind.Blast);
                 Shot("13_wave_before");
                 powers.FireAt(powers.Selected, 1f, lockOn);
-                yield return BotClock.Wait(0.15f);
+                yield return GameWait(0.15f);
                 Shot("14_wave_0s");
-                yield return BotClock.Wait(1.5f);
+                yield return GameWait(1.5f);
                 Shot("15_wave_15s");
                 Record($"{phase}_wave", true, $"side damage {WaveSides.Damaged}, thrown {WaveSides.Thrown}, shaken {WaveSides.Shaken}, scoured {WaveSides.Scoured}, pushed {powers.WavePushed}");
                 director.Override(null);
@@ -305,12 +332,14 @@ namespace GlorifiedBody.Automation
 
         private IEnumerator RunAct1()
         {
-            yield return BotClock.Wait(1f);
+            yield return GameWait(1f);
             string scene = !string.IsNullOrEmpty(BotArgs.Level) && BotArgs.Level.StartsWith("Act1") ? BotArgs.Level : "Act1";
             // "new" first: it finds the room and the camera with the most imported props that break; "now" takes the same frames.
             FixedCamera best = null;
             string bestName = null;
             Vector3 lucyAt = Vector3.zero, blastAt = Vector3.zero, wallFrom = Vector3.zero, wallDir = Vector3.forward;
+            string heavyName = null, heavyCam = null, heavyId = null;
+            Vector3 heavyAt = Vector3.zero, heavyLucy = Vector3.zero;
             foreach (bool spectacle in new[] { true, false })
             {
                 yield return Level(scene, spectacle);
@@ -354,32 +383,93 @@ namespace GlorifiedBody.Automation
                 tank.Teleport(lucyAt, 0f);
                 yield return null;
                 director.Override(best);
-                yield return BotClock.Wait(1f);
+                yield return GameWait(1f);
                 Shot("21_props_before");
                 // A burst of bullets into the nearest prop and a wall behind, then a grenade among the props.
                 for (int i = 0; i < 10; i++)
                 {
                     SpectacleFx.TestBullet(best.transform.position + Vector3.down * 0.5f, (blastAt + Vector3.up * 0.4f + UnityEngine.Random.insideUnitSphere * 0.3f - (best.transform.position + Vector3.down * 0.5f)).normalized);
                     SpectacleFx.TestBullet(wallFrom, (wallDir + UnityEngine.Random.insideUnitSphere * 0.05f).normalized);
-                    yield return BotClock.Wait(0.06f);
+                    yield return GameWait(0.06f);
                 }
                 Shot("22_bullets_0s");
-                yield return BotClock.Wait(1f);
+                yield return GameWait(1f);
                 ShotEffects.Explosion(blastAt);
                 Breakables.Splash(blastAt, 2.6f, 110f, DamageType.Grenade);
-                yield return BotClock.Wait(0.12f);
+                yield return GameWait(0.12f);
                 Shot("23_grenade_0s");
-                yield return BotClock.Wait(0.6f);
+                yield return GameWait(0.6f);
                 Shot("24_grenade_07s");
-                yield return BotClock.Wait(6f);
+                yield return GameWait(6f);
                 Shot("25_grenade_7s");
                 int broken = PropBreakables.Made.Count(b => b != null && b.IsBroken);
                 Record($"{phase}_props", true, $"imported props broken {broken} of {PropBreakables.Made.Count} ({string.Join(", ", PropBreakables.Made.Where(b => b != null && b.IsBroken).Select(b => b.name))}), movable {PropBreakables.MovableMade}; all breakables broken {Breakable.All.Count(b => b.IsBroken)}; " +
                                                  $"splinters {SpectacleFx.SplintersEmitted}, chips {SpectacleFx.ChipsEmitted}, sparks {SpectacleFx.SparksEmitted}, pocks {WallDamage.Pocks}, tears {WallDamage.Tears}");
+
+                // A heavy prop (round 2: "yes, if taken enough damage"): a fridge or a locker bank, two grenades in front of it.
+                if (spectacle)
+                {
+                    Breakable heavy = PropBreakables.Made.Where(b => b != null && !b.IsBroken && (b.name.StartsWith("Fridge") || b.name.StartsWith("Locker")))
+                        .OrderBy(b => b.name.StartsWith("Fridge") ? 0 : 1).FirstOrDefault(b => SeenBy(b) != null);
+                    FixedCamera hc = heavy != null ? SeenBy(heavy) : null;
+                    if (heavy != null && hc != null)
+                    {
+                        heavyName = heavy.name;
+                        heavyId = heavy.Id; // the name repeats (three fridges in Act 1), the id is the room path
+                        heavyCam = hc.cameraName;
+                        Vector3 toCam = Vector3.ProjectOnPlane(hc.transform.position - heavy.Bounds.center, Vector3.up).normalized;
+                        heavyAt = new Vector3(heavy.Bounds.center.x, heavy.Bounds.min.y + 0.3f, heavy.Bounds.center.z) + toCam * (Mathf.Max(heavy.Bounds.extents.x, heavy.Bounds.extents.z) + 0.3f);
+                        heavyLucy = new Vector3(hc.transform.position.x, heavy.Bounds.min.y, hc.transform.position.z) + toCam * 0.6f; // behind the lens
+                        Record("heavy_prop", true, $"{heavyName} ({heavy.Material}, health {heavy.MaxHealth:0}) from {heavyCam}");
+                    }
+                    else Record("heavy_prop", false, "no fridge or locker bank in a camera's view");
+                }
+                if (heavyName != null)
+                {
+                    tank.Teleport(heavyLucy, 0f);
+                    yield return null;
+                    director.Override(Cam(heavyCam));
+                    yield return GameWait(1f);
+                    Shot("31_heavy_before");
+                    Breakable target = Breakable.All.FirstOrDefault(b => b != null && b.Id == heavyId);
+                    float h0 = target != null ? target.Health : -1f;
+                    ShotEffects.Explosion(heavyAt);
+                    Breakables.Splash(heavyAt, 2.6f, 110f, DamageType.Grenade);
+                    float h1 = target != null ? target.Health : -1f;
+                    yield return GameWait(1.2f);
+                    ShotEffects.Explosion(heavyAt);
+                    Breakables.Splash(heavyAt, 2.6f, 110f, DamageType.Grenade);
+                    yield return GameWait(0.12f);
+                    Shot("32_heavy_0s");
+                    yield return GameWait(0.6f);
+                    Shot("33_heavy_07s");
+                    yield return GameWait(6f);
+                    Shot("34_heavy_7s");
+                    Record($"{phase}_heavy", true, $"{heavyName}: health {h0:0} -> {h1:0} after one grenade -> broken {target != null && target.IsBroken} after two; " +
+                        $"tears blocked by a sign or glass {WallDamage.TearsBlocked}; the torn surfaces: {string.Join(", ", WallDamage.TearLog.Distinct())}");
+                }
                 director.Override(null);
             }
             SpectacleFx.Enabled = true;
             Finish();
+        }
+
+        /// <summary>A room camera that sees the breakable within 10 m, in the middle of its frame, with no wall between.</summary>
+        private static FixedCamera SeenBy(Breakable b)
+        {
+            FixedCamera best = null;
+            float bestAngle = 30f;
+            foreach (FixedCamera c in FindObjectsByType<FixedCamera>(FindObjectsSortMode.None))
+            {
+                Vector3 to = b.Bounds.center - c.transform.position;
+                float angle = Vector3.Angle(c.transform.forward, to);
+                if (to.magnitude > 10f || angle >= bestAngle) continue;
+                if (Physics.Linecast(c.transform.position, b.Bounds.center + Vector3.up * 0.3f, out RaycastHit hit, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)
+                    && !hit.collider.transform.IsChildOf(b.transform)) continue;
+                best = c;
+                bestAngle = angle;
+            }
+            return best;
         }
 
         private void Finish()

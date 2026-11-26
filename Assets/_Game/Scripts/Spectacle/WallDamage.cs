@@ -63,6 +63,7 @@ namespace GlorifiedBody.Spectacle
             pockNext = tearNext = chunkNext = 0;
             MaxStage = 0;
             TearsMade = 0;
+            TearLog.Clear();
         }
 
         private static int Live(List<GameObject> list)
@@ -80,6 +81,8 @@ namespace GlorifiedBody.Spectacle
             if (c.GetComponentInParent<Breakable>() != null) return false;
             if (c.GetComponentInParent<GlorifiedBody.Core.Health>() != null) return false;
             if (c.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() != null) return false;
+            // A prop of a room (a fridge, a cork board with its notes): not the room's skin (round 2: a tear lay on a cork board).
+            for (Transform t = c.transform.parent; t != null; t = t.parent) if (t.name == "[Props]") return false;
             return true;
         }
 
@@ -155,7 +158,11 @@ namespace GlorifiedBody.Spectacle
             Ensure();
             normal = normal.sqrMagnitude > 0.0001f ? normal.normalized : Vector3.up;
             bool wall = Mathf.Abs(normal.y) < 0.5f;
-            if (pock) Pock(struck, point, normal, wall ? 1f : 0.8f);
+            GlorifiedBody.Combat.SurfaceKind kind = GlorifiedBody.Combat.Surfaces.Of(struck);
+            if (MaterialName(struck).Contains("painted")) kind = GlorifiedBody.Combat.SurfaceKind.Concrete; // a paint chip off a painted wall
+            if (pock) Pock(struck, point, normal, wall ? 1f : 0.8f, kind);
+            // Round 2 check: a tear only on plaster and concrete (the material says so), not on a board, glass or metal.
+            if (!Tearable(struck)) return 0;
 
             long key = Key(struck, point);
             if (!cells.TryGetValue(key, out Cell cell))
@@ -187,11 +194,46 @@ namespace GlorifiedBody.Spectacle
             return (id << 44) | (x << 28) | (y << 16) | z;
         }
 
-        private static void Pock(Collider struck, Vector3 point, Vector3 normal, float scale)
+        // Round 2 (Bruno: "every wall and column, why the fuck not"): every wall and column tears, but not a surface that is
+        // not plaster under its paint: glass, chrome, wood, a cork or pin board, cloth, a screen, a sign, a door, a grille.
+        // The level's walls are painted panels and plaster, tile, concrete and granite: they tear.
+        private static readonly string[] NoTearWords = { "glass", "mirror", "chrome", "wood", "plywood", "laminate", "veneer", "cork", "pin", "fabric", "cloth",
+            "curtain", "drape", "carpet", "felt", "foam", "screen", "monitor", "sign", "banner", "poster", "paper", "brass", "fixture", "door", "grille", "vent", "gear", "frame", "chrome", "metal" };
+
+        private static string MaterialName(Collider c)
         {
-            if (pockMat == null) return;
+            Renderer r = c.GetComponent<Renderer>() ?? c.GetComponentInParent<Renderer>();
+            return r != null && r.sharedMaterial != null ? r.sharedMaterial.name.ToLowerInvariant() : c.name.ToLowerInvariant();
+        }
+
+        /// <summary>True when the struck surface can tear (a wall's plaster or concrete under its paint).</summary>
+        public static bool Tearable(Collider c)
+        {
+            string name = MaterialName(c);
+            foreach (string w in NoTearWords) if (name.Contains(w)) return false;
+            return true;
+        }
+
+        private static Material PockFor(GlorifiedBody.Combat.SurfaceKind kind)
+        {
+            if (pockTints == null) pockTints = new Dictionary<GlorifiedBody.Combat.SurfaceKind, Material>();
+            if (pockTints.TryGetValue(kind, out Material m) && m != null) return m;
+            Color tint = kind == GlorifiedBody.Combat.SurfaceKind.Metal ? new Color(0.35f, 0.35f, 0.38f) // a dent
+                       : kind == GlorifiedBody.Combat.SurfaceKind.Glass ? new Color(0.85f, 0.92f, 1f)  // a crack
+                       : kind == GlorifiedBody.Combat.SurfaceKind.Wood ? new Color(0.62f, 0.48f, 0.34f)
+                       : Color.white;
+            m = Clipped("Spec_Pock_" + kind, SpectacleRig.Tex("T_Spec_Pock"), tint);
+            pockTints[kind] = m;
+            return m;
+        }
+        private static Dictionary<GlorifiedBody.Combat.SurfaceKind, Material> pockTints;
+
+        private static void Pock(Collider struck, Vector3 point, Vector3 normal, float scale, GlorifiedBody.Combat.SurfaceKind kind = GlorifiedBody.Combat.SurfaceKind.Concrete)
+        {
+            Material mat = PockFor(kind);
+            if (mat == null) return;
             float size = PockSize * scale * Random.Range(0.8f, 1.25f);
-            GameObject g = Slot(pocks, ref pockNext, PockCap, "Spec_Pock", pockMat);
+            GameObject g = Slot(pocks, ref pockNext, PockCap, "Spec_Pock", mat);
             Place(g, struck, point, normal, size, 0.006f + 0.0004f * (pockNext % 6));
         }
 
@@ -209,14 +251,41 @@ namespace GlorifiedBody.Spectacle
             r.sharedMaterials = tearMats;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; // the broken lip casts a hard shadow into the hole
             float size = TearSize[cell.stage - 1] * Random.Range(0.9f, 1.1f);
-            PlaceTear(cell.tear, struck, point, normal, size);
+            if (!PlaceTear(cell.tear, struck, point, normal, size)) { cell.tear.SetActive(false); TearsBlocked++; return; }
+            // A sign, a frame, a board or a note on the wall: the tear does not cut through it (round 2 check). It shrinks,
+            // and where it cannot clear the thing it goes (the pocks stay).
+            for (int tries = 0; tries < 4 && Attachments.Overlaps(TearBox(cell.tear, normal), struck.gameObject); tries++)
+                cell.tear.transform.localScale = new Vector3(cell.tear.transform.localScale.x * 0.72f, cell.tear.transform.localScale.y * 0.72f, 1f);
+            if (Attachments.Overlaps(TearBox(cell.tear, normal), struck.gameObject)) { cell.tear.SetActive(false); TearsBlocked++; }
+            else if (TearLog.Count < 60) TearLog.Add($"{struck.name} ({MaterialName(struck)})");
+        }
+
+        public static int TearsBlocked { get; private set; }
+        /// <summary>The surfaces that took a tear (the collider and its material): the bot prints them.</summary>
+        public static readonly List<string> TearLog = new List<string>();
+
+        // The world box of a tear: its face, and 0.12 m out from the wall.
+        private static Bounds TearBox(GameObject tear, Vector3 normal)
+        {
+            Transform t = tear.transform;
+            Vector3 half = t.right * t.localScale.x * 0.45f + t.up * t.localScale.y * 0.45f;
+            var b = new Bounds(t.position, Vector3.zero);
+            b.Encapsulate(t.position + half);
+            b.Encapsulate(t.position - half);
+            b.Encapsulate(t.position + Vector3.Reflect(half, t.right.normalized));
+            b.Encapsulate(t.position - Vector3.Reflect(half, t.right.normalized));
+            b.Encapsulate(t.position + normal * 0.12f);
+            return b;
         }
 
         /// <summary>
         /// Lays a tear on the face. On a box collider the tear stays inside the face (its centre moves in) and a tear larger
         /// than the face fills it, 94 % of its width and up to 90 % of its height: a stripped column. Else the corners shrink it.
         /// </summary>
-        private static void PlaceTear(GameObject g, Collider struck, Vector3 point, Vector3 normal, float size)
+        /// <summary>The narrowest face that tears: a door jamb or a wall's end (round 2 check, G11: a tear seen edge-on in a doorway).</summary>
+        public const float NarrowestFace = 0.35f;
+
+        private static bool PlaceTear(GameObject g, Collider struck, Vector3 point, Vector3 normal, float size)
         {
             Vector3 u = Vector3.Cross(Vector3.up, normal);
             if (u.sqrMagnitude < 0.01f) u = Vector3.Cross(Vector3.forward, normal);
@@ -230,6 +299,7 @@ namespace GlorifiedBody.Spectacle
                 float halfU = Mathf.Abs(u.x) * b.extents.x + Mathf.Abs(u.y) * b.extents.y + Mathf.Abs(u.z) * b.extents.z;
                 float halfV = Mathf.Abs(v.x) * b.extents.x + Mathf.Abs(v.y) * b.extents.y + Mathf.Abs(v.z) * b.extents.z;
                 float cu = Vector3.Dot(b.center, u), cv = Vector3.Dot(b.center, v), pu = Vector3.Dot(point, u), pv = Vector3.Dot(point, v);
+                if (halfU * 2f < NarrowestFace || halfV * 2f < NarrowestFace) return false;
                 sx = Mathf.Min(sx, halfU * 2f * 0.94f);
                 sy = Mathf.Min(sy * (sx < size ? 1.4f : 1f), halfV * 2f * 0.9f);
                 float nu = Mathf.Clamp(pu, cu - halfU + sx * 0.5f, cu + halfU - sx * 0.5f);
@@ -242,6 +312,7 @@ namespace GlorifiedBody.Spectacle
             }
             g.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(-normal, v));
             g.transform.localScale = new Vector3(sx, sy, 1f);
+            return true;
         }
 
         private static GameObject Slot(List<GameObject> ring, ref int next, int cap, string name, Material m)

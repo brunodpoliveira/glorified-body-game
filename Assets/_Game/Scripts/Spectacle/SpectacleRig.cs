@@ -39,6 +39,7 @@ namespace GlorifiedBody.Spectacle
             var go = new GameObject("[Spectacle]");
             current = go.AddComponent<SpectacleRig>();
             current.Build();
+            SpectacleFx.ResetHaze();
             return current;
         }
 
@@ -139,8 +140,10 @@ namespace GlorifiedBody.Spectacle
             Dust = Make("Dust", plasterDust, DustCap, ParticleSystemRenderMode.Billboard, 0.03f, Curve(0.35f, 1f), FadeInOut(0.05f));
             Slow(Dust, 0.25f, 0.35f);
             Turbulence(Dust, 0.15f);
-            Haze = Make("Haze", haze, HazeCap, ParticleSystemRenderMode.Billboard, -0.002f, Curve(0.6f, 1f), FadeInOut(0.15f));
-            Slow(Haze, 0.4f, 0.05f);
+            // The haze is full at once and thins over its life: 80 % at a third, half at two thirds, gone at the end (round 2).
+            // No rise (round 2: a gravity of -0.002 lifted the haze to the ceiling in 15 s): it hangs where the fight was.
+            Haze = Make("Haze", haze, HazeCap, ParticleSystemRenderMode.Billboard, 0f, Curve(0.6f, 1f), FadeInOut(0.02f));
+            Slow(Haze, 0.1f, 0.05f);
             Chip = Make("Chip", lit, ChipCap, ParticleSystemRenderMode.Mesh, 1.6f, null, null);
             MeshParticles(Chip, ChunkMeshes.Rock(0));
             Bounce(Chip, 0.25f);
@@ -336,6 +339,28 @@ namespace GlorifiedBody.Spectacle
             l.range = range;
             l.enabled = true;
             return l;
+        }
+
+        /// <summary>The summed alpha of the live haze puffs now (the tests read it: how much haze hangs in the room).</summary>
+        public float HazeAlphaSum()
+        {
+            if (Haze == null || Haze.System == null) return 0f;
+            var particles = new ParticleSystem.Particle[Haze.System.particleCount];
+            int n = Haze.System.GetParticles(particles);
+            float sum = 0f;
+            for (int i = 0; i < n; i++) sum += particles[i].GetCurrentColor(Haze.System).a / 255f;
+            return sum;
+        }
+
+        /// <summary>The mean height of the live haze puffs (world y; the tests read it), or 0.</summary>
+        public float HazeMeanHeight()
+        {
+            if (Haze == null || Haze.System == null || Haze.System.particleCount == 0) return 0f;
+            var particles = new ParticleSystem.Particle[Haze.System.particleCount];
+            int n = Haze.System.GetParticles(particles);
+            float sum = 0f;
+            for (int i = 0; i < n; i++) sum += particles[i].position.y;
+            return n > 0 ? sum / n : 0f;
         }
 
         /// <summary>The brightest flash light that is on now (the tests read it), or 0.</summary>

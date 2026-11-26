@@ -1107,4 +1107,8 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   `Resources/Spectacle/Heavy/` (pistol and rifle LOCKED by Bruno; imported with Normalize off, PCM: `SpectacleAudioImport`);
   the rocket plays the Invector RPG takes, the grenade launcher its T50 takes (OPEN, no take pleased Bruno). Tests `SpectacleTests` (COVER TEST), bots `play CoverTest Main_Menu spectacle 900` and
   `play Act1 Main_Menu spectacle_act1 1500`; sheets `tools/spectacle_sheets.sh`; stills `~/MEGA/glorified/renders/T64_spectacle/`.
-  Numbers PROPOSED. The NavMesh keeps the hole of a broken imported prop.
+  Round 2 (Bruno's answers, same night): the haze is capped (2 puffs a 2 m cell) and gone 40 to 60 s after the last shot;
+  every wall and column tears (`WallDamage.Tearable`: not glass, wood, boards, cloth, frames, fixtures) and no tear covers a
+  sign or a note (`Attachments`); the heavy props break too, health by size (`PropBreakables.Heavy`, exceptions in
+  `LeftOut`); a note on a prop falls with it; wall blood 4 times bigger, lit. Numbers PROPOSED. The NavMesh keeps the hole
+  of a broken imported prop.
