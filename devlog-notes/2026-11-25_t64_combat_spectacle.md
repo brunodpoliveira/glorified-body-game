@@ -197,6 +197,14 @@ PC: the GPU timer is n/a, and the frame time moves 6 to 11 ms between runs, so c
 200 ms frame in earlier runs was the 1080p still (read-back and PNG), not the haze: run 4 takes the still last, max 22 ms.
 Batch: `tools/unity.sh play CoverTest Main_Menu haze_perf 600`.
 
+Act 1 (2026-11-26, bot `haze_perf_act1`): the G2 concourse (30 x 6 m) from Cam_G2_02, the same three cases. Run
+20261126-015745: median 37.2 ms no haze, 40.4 ms full haze (250 puffs, 142 in view), 36.2 ms the haze not drawn; p95 55.9,
+67.5 and 53.8 ms. So in this narrow hall, with the camera close to the haze, drawing it costs about 4 ms at the median and
+13 ms at p95. Run 20261126-021848 (a Blender job of another session at 78 % CPU): 40.0, 42.2 and 46.8 ms, noise larger
+than the haze. Not proved: a clean number needs the PC with no other job, or a player build. Also seen: Act 1 itself runs
+at a 37 ms median (about 27 fps) at 1080p in the batch editor, against 6 to 11 ms in COVER TEST.
+Batch: `tools/unity.sh play Act1 Main_Menu haze_perf_act1 900`.
+
 ## Round 2: Bruno's answers (2026-11-25, verbatim)
 
 ```text

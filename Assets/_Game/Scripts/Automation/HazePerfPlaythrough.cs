@@ -17,12 +17,15 @@ namespace GlorifiedBody.Automation
     /// The cost of the T64 haze on this PC (GTX 1050, 2 GB), Bruno 2026-11-26: "test the haze". In COVER TEST, from the game
     /// camera rendered into a 1920 x 1080 target each frame, no vsync: the frame time with no haze, then with the room full of
     /// haze (every cell of the fight at its cap), then the haze with the T64 effects off. The soldiers stand still, so every
-    /// case draws the same room. Bot "haze_perf". Batch: tools/unity.sh play CoverTest Main_Menu haze_perf 600
+    /// case draws the same room. Bot "haze_perf" (COVER TEST) and "haze_perf_act1" (the G2 concourse of Act 1, from its room
+    /// camera that sees the most of its floor). Batch: tools/unity.sh play CoverTest Main_Menu haze_perf 600;
+    /// tools/unity.sh play Act1 Main_Menu haze_perf_act1 900
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public class HazePerfPlaythrough : MonoBehaviour
     {
-        public static bool IsRequested => string.Equals(BotArgs.Bot, "haze_perf", StringComparison.OrdinalIgnoreCase);
+        public static bool InAct1 => string.Equals(BotArgs.Bot, "haze_perf_act1", StringComparison.OrdinalIgnoreCase);
+        public static bool IsRequested => string.Equals(BotArgs.Bot, "haze_perf", StringComparison.OrdinalIgnoreCase) || InAct1;
 
         private const int Width = 1920, Height = 1080;
         private const float Seconds = 8f;
@@ -47,14 +50,55 @@ namespace GlorifiedBody.Automation
             GameManager gm = GameManager.Instance;
             while ((gm == null || !gm.IsInMenu) && Time.realtimeSinceStartup - start < 60f) { gm = GameManager.Instance; yield return null; }
             SpectacleFx.Enabled = true;
-            gm.LoadLevel("CoverTest");
-            while (!(SceneManager.GetActiveScene().name == "CoverTest" && gm.IsPlaying) && Time.realtimeSinceStartup - start < 120f) yield return null;
+            string scene = InAct1 ? "Act1" : "CoverTest";
+            gm.LoadLevel(scene);
+            while (!(SceneManager.GetActiveScene().name == scene && (gm.IsPlaying || gm.IsCutscene)) && Time.realtimeSinceStartup - start < 180f) yield return null;
+            // Act 1 opens with a cutscene: end it, and any reading card, until the game plays.
+            float t1 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t1 < 20f)
+            {
+                if (gm.IsCutscene) gm.EndCutscene();
+                else if (gm.IsReading) gm.EndReading();
+                if (Time.timeScale <= 0f) Time.timeScale = 1f;
+                yield return new WaitForSecondsRealtime(0.25f);
+                if (gm.IsPlaying && Time.realtimeSinceStartup - t1 > 3f) break;
+            }
             yield return new WaitForSecondsRealtime(2f);
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
             foreach (SoldierBrain s in FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None)) s.Hold(9999f); // no shot, no move
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
+            GlorifiedBody.Rooms.Room hallRoom = null;
+            if (InAct1)
+            {
+                // The big hard room: the concourse G2, else the Dining Hall G18. Her in its middle, the room camera that sees
+                // the most of its floor.
+                hallRoom = GlorifiedBody.Rooms.Room.Of("G2") ?? GlorifiedBody.Rooms.Room.Of("G18");
+                if (hallRoom == null) { Log("no G2 or G18 room"); Finish(); yield break; }
+                Vector3 at = hallRoom.Centre;
+                if (UnityEngine.AI.NavMesh.SamplePosition(at, out UnityEngine.AI.NavMeshHit nh, 4f, UnityEngine.AI.NavMesh.AllAreas)) at = nh.position;
+                lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(at, 0f);
+                yield return null;
+                GlorifiedBody.Cameras.FixedCamera best = null;
+                int bestSeen = -1;
+                foreach (GlorifiedBody.Cameras.FixedCamera fc in FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsSortMode.None))
+                {
+                    if (!hallRoom.Contains(fc.transform.position, 0.5f)) continue;
+                    int seen = 0;
+                    foreach (Vector3 p in FloorGrid(hallRoom, 2f))
+                    {
+                        Vector3 d = p + Vector3.up * 1.5f - fc.transform.position;
+                        if (Vector3.Angle(fc.transform.forward, d) < 30f && d.magnitude < 25f) seen++;
+                    }
+                    if (seen > bestSeen) { bestSeen = seen; best = fc; }
+                }
+                if (best == null) { Log($"no camera in {hallRoom.id}"); Finish(); yield break; }
+                GlorifiedBody.Cameras.FixedCameraDirector.Instance.Override(best);
+                yield return new WaitForSecondsRealtime(1f);
+                Vector4 rc = hallRoom.rect;
+                Log($"Act 1 room {hallRoom.id} ({rc.z - rc.x:0.0} x {rc.w - rc.y:0.0} m), camera {best.cameraName} ({bestSeen} floor points in its look)");
+            }
             Camera cam = Camera.main;
             target = new RenderTexture(Width, Height, 24);
             cam.targetTexture = target;
@@ -65,6 +109,13 @@ namespace GlorifiedBody.Automation
 
             // The room full of haze: puffs over the whole floor the camera sees, until every cell is at its cap or the rig is full.
             Bounds room = RoomBounds();
+            if (hallRoom != null)
+            {
+                Vector4 rc = hallRoom.rect;
+                Vector3 o = hallRoom.transform.position;
+                room = new Bounds();
+                room.SetMinMax(new Vector3(o.x + rc.x, o.y, o.z + rc.y), new Vector3(o.x + rc.z, o.y, o.z + rc.w));
+            }
             // The floor is where she stands (run 2: the bounds took the ceiling slab, 3.3 m up, and the haze hung over the roof).
             float floorY = lucy.transform.position.y;
             room.min = new Vector3(room.min.x, floorY, room.min.z);
@@ -109,6 +160,14 @@ namespace GlorifiedBody.Automation
             ShotRenderer.Render(cam, Path.Combine(BotArgs.RunDirOrData, "haze_perf_full.png"), Width, Height, useTargetTexture: true);
 
             Finish();
+        }
+
+        private static IEnumerable<Vector3> FloorGrid(GlorifiedBody.Rooms.Room r, float step)
+        {
+            Vector3 o = r.transform.position;
+            for (float x = r.rect.x + 0.5f; x <= r.rect.z - 0.5f; x += step)
+                for (float z = r.rect.y + 0.5f; z <= r.rect.w - 0.5f; z += step)
+                    yield return new Vector3(o.x + x, o.y, o.z + z);
         }
 
         private Bounds RoomBounds()
