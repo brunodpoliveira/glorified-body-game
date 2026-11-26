@@ -187,8 +187,15 @@ NOT PASSING: `BreakableTests.Soldiers_TakeCover_BehindTheBarricades` ("he fires 
 `SpectacleFx.Enabled` false (the main session's probe, run 20261125-232151): not T64. A separate task.
 
 NOT DONE: no refraction ring for the wave. No master-bus limiter (the
-overlap scale is in `SpectacleFx.ShotVolume`). No frame-time measure of the haze on the GTX 1050 (up to 320 haze puffs of
-3 to 4 m, unlit, alpha 0.075).
+overlap scale is in `SpectacleFx.ShotVolume`).
+
+The haze cost on this PC (2026-11-26, bot `haze_perf`, `Automation/HazePerfPlaythrough.cs`, run 20261126-015402): COVER
+TEST, the game camera into a 1920 x 1080 target, no vsync, GTX 1050. The room full of haze (194 puffs, every 2 m cell at
+its cap of 2, 192 in view): mean frame 7.10 ms with the haze drawn, 7.21 ms with the same haze not drawn. Drawing the
+haze costs less than the noise of the run (under 0.5 ms). With no haze at all: 6.20 ms. A batch editor run on a shared
+PC: the GPU timer is n/a, and the frame time moves 6 to 11 ms between runs, so compare cases inside one run only. A
+200 ms frame in earlier runs was the 1080p still (read-back and PNG), not the haze: run 4 takes the still last, max 22 ms.
+Batch: `tools/unity.sh play CoverTest Main_Menu haze_perf 600`.
 
 ## Round 2: Bruno's answers (2026-11-25, verbatim)
 
