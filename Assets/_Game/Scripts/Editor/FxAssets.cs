@@ -47,7 +47,10 @@ namespace GlorifiedBody.Editor
                 AssetDatabase.CreateAsset(m, path);
             }
             m.shader = shader;
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Folder}/T_Fx_{id}.png"));
+            // The flame is a sheet of 8 x 8 frames: its file is T_Fx_flame_8x8.png (without it the flames drew as white squares, 2026-11-26).
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Folder}/T_Fx_{id}.png") ?? AssetDatabase.LoadAssetAtPath<Texture2D>($"{Folder}/T_Fx_{id}_8x8.png");
+            if (texture == null) Debug.LogError($"[FxAssets] no texture for {id} in {Folder}");
+            m.SetTexture("_BaseMap", texture);
             m.SetColor("_BaseColor", colour);
             m.SetFloat("_Surface", 1f);
             m.SetFloat("_Blend", additive ? 2f : 0f);

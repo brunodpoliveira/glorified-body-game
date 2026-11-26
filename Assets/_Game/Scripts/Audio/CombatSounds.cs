@@ -30,7 +30,7 @@ namespace GlorifiedBody.Audio
             LockOnTargetable target = health.GetComponent<LockOnTargetable>();
             if (target != null && target.IsProp) return;
             int id = health.GetInstanceID();
-            float gap = hit.DamageType == DamageType.PsychicFire ? BurnGap : SameVictimGap;
+            float gap = hit.DamageType == DamageType.PsychicFire || hit.DamageType == DamageType.EnemyLaser ? BurnGap : SameVictimGap; // a laser ticks ten a second
             if (lastHit.TryGetValue(id, out float last) && Time.time - last < gap && !hit.WasFatal) return;
             lastHit[id] = Time.time;
             Vector3 at = hit.HitPoint != Vector3.zero ? hit.HitPoint : health.transform.position + Vector3.up * 1.2f;

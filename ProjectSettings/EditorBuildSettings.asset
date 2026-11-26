@@ -77,5 +77,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/EstateTest.unity
     guid: 2018cfc541366c314ac6db3391172f92
+  - enabled: 1
+    path: Assets/_Game/Scenes/LaserTest.unity
+    guid: 6b65f82931a6b1bbb8803375e1e1a353
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

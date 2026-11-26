@@ -248,7 +248,7 @@ namespace GlorifiedBody.Player
             return right.upperArm != null && right.hand != null && left.upperArm != null && left.hand != null;
         }
 
-        private bool Active => powers != null && (powers.ShownCharge > 0f || powers.SargonFiring || (lockOn != null && lockOn.HeldThing != null)); // mk_sargon: the pose while the bolts go
+        private bool Active => powers != null && (powers.ShownCharge > 0f || powers.SargonFiring || powers.Deflecting || (lockOn != null && lockOn.HeldThing != null)); // mk_sargon: the pose while the bolts go; the laser deflect: the palm to the stream
 
         private void LateUpdate()
         {
@@ -619,6 +619,7 @@ namespace GlorifiedBody.Player
 
         private Vector3 Target()
         {
+            if (powers != null && powers.Deflecting) return powers.DeflectSource; // the dome: the palm to the stream (rounds 407, 408)
             if (lockOn != null && lockOn.HeldThing != null) return lockOn.HeldThing.position; // mk_orzabal: the arm follows the floater
             if (lockOn != null && lockOn.CurrentTarget != null) return lockOn.CurrentTarget.GetLockPoint();
             return transform.position + Vector3.up * Body.ChestHeight + transform.forward * 3f;

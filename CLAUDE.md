@@ -872,6 +872,16 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   from the `_textured.blend`, the maps, the manifest, `StockWeapons.BuildAll`); then `BuildEnemyPrefabs -gbKinds ...`, restore
   `FSM_GB_Soldier.asset`, `HoldCalibration.Build`, the holds bot (`GB_HOLD_KINDS` limits the lineup). Holds bot 109 of 112: the 3 strike arm
   twist fails are not from this work. Numbers PROPOSED.
+- 2026-11-26, night, THE LASER STREAM (`devlog-notes/2026-11-26_laser_stream_deflect.md`, rounds 406, 407, 408, 445, 446; Bruno: "green
+  beam color. radius is the side wave"): `Weapon.Laser` fires `Attack.Stream` (`Enemy/LaserStream`): the normal aim and circle, then a
+  5 s hitscan stream from the muzzle (the first hit in the frame it starts), its end follows her chest at 1.4 m/s, no magazine. It burns
+  her, wears down her floor shield, ends on a figure unhurt. The fire (`Combat/LaserFire`, `ThingFire`): the place test, radius and
+  fall-off of `WaveSides` (2.5 m); wood, plastic, props and table things catch fire, debris does not. The deflect (`Player/LaserDeflect`,
+  shader `GB/ForceDome`): mk_orzabal and the defend key (the catch's input) raise a gold dome; the stream bends into two strands to the
+  sides, never back at the shooter; they burn the figures they strike; she slides back, the floor cracks; 10 MK + 4 MK/s. The look:
+  `Rendering/LaserBeamFx` (white core, green halo, scorches that stay, `LaserScorch`). `DamageType.EnemyLaser` does not bleed. LASER
+  TEST room (`LaserTestSetup`), `LaserTests` (4), bot `play LaserTest Main_Menu laser 300`. Fixed on the way: every fire drew white
+  squares since round 399 (`FxAssets` missed `T_Fx_flame_8x8.png`). Numbers PROPOSED.
 
 ## Rules
 

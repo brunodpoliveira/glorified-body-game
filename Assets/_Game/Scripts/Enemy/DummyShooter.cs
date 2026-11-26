@@ -28,7 +28,7 @@ namespace GlorifiedBody.Enemy
     {
         public enum State { Idle, Aiming, Telegraph, Firing, Cooldown, Staggered, Dead }
         public enum Weapon { Pistol, Rifle, GrenadeLauncher, GasLauncher, ArmourLaunchers, Knife, Shotgun, ArmourGuns, Laser } // Knife: melee only (2026-10-27); Shotgun, ArmourGuns: the Dining Hall (round 122); Laser: the Guard laser rifle (T66, round 453)
-        public enum Attack { None, Shot, Burst, Grenade, Melee, Gas, Rocket, Spread, Sweep }
+        public enum Attack { None, Shot, Burst, Grenade, Melee, Gas, Rocket, Spread, Sweep, Stream } // Stream: the laser (LaserStream, 2026-11-26)
 
         // The shotgun (round 122, PROPOSED: "a short wide cone instead of a line, close range only"): the cone shows in the
         // aim and the circle, then the pellets fly inside it. Numbers PROPOSED.
@@ -204,9 +204,9 @@ namespace GlorifiedBody.Enemy
                 case Weapon.Knife: return Attack.None; // a knife only strikes
                 case Weapon.Shotgun: return Attack.Spread;
                 case Weapon.ArmourGuns: return Attack.Sweep;
-                // The laser rifle: a PLACEHOLDER shot until its stream is built (a 5 s hitscan stream, the normal telegraph,
-                // deflected only by mk_orzabal, fire in the radius of the mk_warspite wave: rounds 407, 445, 446).
-                case Weapon.Laser: return Attack.Shot;
+                // The laser rifle: a 5 s hitscan stream after the normal telegraph, bent only by mk_orzabal, fire in the radius
+                // of the mk_warspite shockwave (LaserStream; rounds 407, 408, 445, 446).
+                case Weapon.Laser: return Attack.Stream;
                 default: return Attack.Shot;
             }
         }
@@ -463,6 +463,7 @@ namespace GlorifiedBody.Enemy
                     break;
 
                 case State.Firing:
+                    if (CurrentAttack == Attack.Stream) { UpdateStream(); break; }
                     timer -= dt;
                     if (timer <= 0f) FireRound();
                     break;
@@ -533,6 +534,27 @@ namespace GlorifiedBody.Enemy
         public float LastSweepSpan { get; private set; }
         private float sweepMin, sweepMax;
         public bool ConeShown => cone != null && cone.enabled;
+
+        private LaserStream stream;
+        private float nextStreamCheck;
+        /// <summary>The stream of a laser weapon (LaserStream), null before its first stream.</summary>
+        public LaserStream Stream => stream;
+        /// <summary>What the gun hunts now: her, or a figure for a dominated gun.</summary>
+        public Transform Hunted => player;
+        /// <summary>The stream moves the aim point, so the gun model follows its line (EnemyGun reads AimPoint).</summary>
+        public void SetStreamAim(Vector3 point)
+        {
+            if (CurrentAttack == Attack.Stream && Current == State.Firing) aimPoint = point;
+        }
+
+        // The stream runs: at its end the rest; a person who walks into its line makes him cut it (HumanShield).
+        private void UpdateStream()
+        {
+            if (stream == null || !stream.Running) { CancelAim(State.Cooldown, RestSeconds); return; }
+            if (Time.time < nextStreamCheck) return;
+            nextStreamCheck = Time.time + 0.25f;
+            if (ShieldStops(Attack.Stream, stream.EndPoint)) { stream.Stop(); HoldForShield(); }
+        }
 
         /// <summary>
         /// The lock of a shaky shooter: the point moves off her chest, square to the line of fire, up to aimSpread.
@@ -661,6 +683,16 @@ namespace GlorifiedBody.Enemy
                     roundsLeft = SweepRounds;
                     Current = State.Firing;
                     FireRound();
+                    return;
+                case Attack.Stream:
+                    // The laser (rounds 406, 407, 445, 446): the suit powers it (no magazine), a 5 s hitscan stream from the muzzle.
+                    laser.enabled = false;
+                    if (stream == null) stream = GetComponent<LaserStream>() ?? gameObject.AddComponent<LaserStream>();
+                    RoundsFired++;
+                    Current = State.Firing;
+                    timer = LaserStream.Seconds + 1f;
+                    nextStreamCheck = Time.time + 0.25f;
+                    stream.Begin(this, aimPoint, Suppressing ? null : player, enemyId);
                     return;
                 case Attack.Burst:
                     // The rounds go 0.1 s apart to the locked point: one dodge clears the burst.
@@ -802,6 +834,7 @@ namespace GlorifiedBody.Enemy
 
         private void CancelAim(State next, float seconds)
         {
+            if (stream != null && stream.Running) stream.Stop(); // a stagger, a lift, the death: the stream stops
             bool wasAiming = HoldsSlot;
             if (HoldsSlot) ShooterScheduler.Release(this);
             Suppressing = false;

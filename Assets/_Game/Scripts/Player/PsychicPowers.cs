@@ -35,6 +35,7 @@ namespace GlorifiedBody.Player
         private bool holdAfterLaunch; // the press that launched must not start a charge
         private float catchPressUntil = -1f; // an RMB press counts for CatchBuffer seconds (the bullet may still be on its way)
         private TankController tank;
+        private LaserDeflect deflect;
         private float defendHeldFor;
         private bool shieldLocked; // the shield's circle holds her feet
 
@@ -46,6 +47,16 @@ namespace GlorifiedBody.Player
         public float ShieldCharge { get; private set; }
         /// <summary>The circle the HUD shows: the attack's or the shield's.</summary>
         public float ShownCharge => Mathf.Max(Charge, ShieldCharge);
+        /// <summary>The dome of the laser deflect is up (PowerArm: the palm to the stream).</summary>
+        public bool Deflecting => deflect != null && deflect.Up;
+        /// <summary>The muzzle of the stream the dome faces.</summary>
+        public Vector3 DeflectSource => deflect != null ? deflect.Source : transform.position + transform.forward * 3f;
+        /// <summary>A result of the dome outside the input of the frame (a raise at the start of a stream, a break with no MK).</summary>
+        public void ReportDeflect(string result)
+        {
+            Result(result, 0f);
+            OnChanged?.Invoke();
+        }
 
         /// <summary>The MK boost (Bruno, 2026-10-22): at half the bar of the selected power or more, attacks do 2x damage and charge 2x as fast.</summary>
         public const float BoostThreshold = 0.5f;
@@ -228,6 +239,17 @@ namespace GlorifiedBody.Player
             if (Time.time <= catchPressUntil && TryCatchBullet())
             {
                 catchPressUntil = -1f;
+            }
+            // The laser stream (rounds 407 and 408): mk_orzabal cannot return it, only bend it on a dome of force (LaserDeflect),
+            // with the input of the catch. While the dome is up the defend key makes no slab, and after it the key must rise first.
+            if (deflect == null) deflect = LaserDeflect.Of(gameObject);
+            string bent = deflect.Tick(defendDown, GameInput.GetAction(InputManager.GameAction.Defend, KeyCode.Mouse1),
+                Selected.kind == PowerKind.Telekinesis, stats, tank, stats.Health.IsDead);
+            if (bent != null) Result(bent, 0f);
+            if (deflect.Up)
+            {
+                EndShieldCharge();
+                defendAfterCancel = true;
             }
 
             UpdateSendOffer();

@@ -31,6 +31,9 @@ namespace GlorifiedBody.Combat
 
         // ── Appended 2026-10-24 (append only: the gore rules store the numbers) ──
         EnemyGas,
-        EnemyRocket
+        EnemyRocket,
+
+        // ── Appended 2026-11-26: the stream of a laser weapon (LaserStream) ──
+        EnemyLaser
     }
 }

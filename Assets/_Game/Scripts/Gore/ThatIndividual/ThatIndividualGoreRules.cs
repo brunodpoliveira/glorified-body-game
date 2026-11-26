@@ -62,8 +62,9 @@ namespace GlorifiedBody.Gore.ThatIndividual
             }
 
             // THE GLORIFIED BODY: a burn does not bleed (its ticks would spray every half second); a death by fire
-            // is a plain death. The gas does not bleed. A death by the short is the gruesome one: the full burst.
-            if (type == DamageType.PsychicFire || type == DamageType.EnemyGas)
+            // is a plain death. The gas does not bleed. A laser stream burns, so it does not bleed either (its ticks come ten a
+            // second, 2026-11-26). A death by the short is the gruesome one: the full burst.
+            if (type == DamageType.PsychicFire || type == DamageType.EnemyGas || type == DamageType.EnemyLaser)
             {
                 return fatal ? GoreHitWeight.Fatal : GoreHitWeight.None;
             }

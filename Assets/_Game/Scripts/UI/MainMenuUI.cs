@@ -265,6 +265,9 @@ namespace GlorifiedBody.UI
         /// <summary>mk_estate, the drain of the dead (round 334: "an isolated room to test it, same as sargon").</summary>
         public const string EstateTestScene = "EstateTest";
         private void OnEstateTestClicked() => GameManager.Instance?.LoadLevel(EstateTestScene);
+        /// <summary>The Guard laser stream and its deflect (2026-11-26, LaserTestSetup). Not on the demo route.</summary>
+        public const string LaserTestScene = "LaserTest";
+        private void OnLaserTestClicked() => GameManager.Instance?.LoadLevel(LaserTestScene);
         private void OnTrainingClicked() => GameManager.Instance?.LoadGameplay();
         // Inside the glass doors from G2, the hall in front of her (the point of DiningHallTests).
         /// <summary>
@@ -639,6 +642,7 @@ namespace GlorifiedBody.UI
             tests.Add(CreateButton(testColumn.transform, "PHYSICS TEST", 280, OnPhysicsTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "SARGON TEST", 280, OnSargonTestClicked, TestButtonHeight, 20));
             tests.Add(CreateButton(testColumn.transform, "ESTATE TEST", 280, OnEstateTestClicked, TestButtonHeight, 20));
+            tests.Add(CreateButton(testColumn.transform, "LASER TEST", 280, OnLaserTestClicked, TestButtonHeight, 20));
 
             // ── The keys: left and right along a row (it wraps), down from the main row into the test rooms ──
             firstTestBtn = GameBuild.Dev ? tests[0] : null;
