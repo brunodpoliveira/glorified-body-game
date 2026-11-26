@@ -14,7 +14,7 @@ Round 447: "the cable should be a physics object".
    grip, support, muzzle (the stream starts here), trigger, cable.
 3. **The enemy kind `soldier_laser`**: the T49 soldier holds the rifle. The Guard of act 2 is not modelled yet. The
    kind is in no room. It is only in the holds bot lineup. `DummyShooter.Weapon.Laser` fires a PLACEHOLDER shot.
-4. **The cable** (`Enemy/GunCable.cs`): 25 links of the 6 cm link model (1.5 m, PROPOSED), from the rifle's "cable"
+4. **The cable** (`Enemy/GunCable.cs`): 25 links of the 6 cm link model (1.5 m, CANON since his answer), from the rifle's "cable"
    point to a socket on a PLACEHOLDER battery pack. The pack is a dark box under the chest bone, 0.24 x 0.30 x 0.10 m,
    with no collider.
 
@@ -27,7 +27,7 @@ Round 447: "the cable should be a physics object".
 - The damping takes only the swing against the holder's own motion. The first try damped against the world, and the
   cable trailed straight out behind a running soldier.
 - A jump of an end (a teleport) lays the cable down again. When the ends are more than 1.3 times the cable length
-  apart, the plug comes out of the rifle and the cable hangs from the pack (PROPOSED).
+  apart, the plug comes out of the rifle and the cable hangs from the pack (CANON since his answer).
 
 ## The tools
 
@@ -70,9 +70,9 @@ in the hands, the cable at rest, at the aim, in the walk and after the drop).
 The laser stream: a hitscan stream for 5 s, the normal telegraph, only mk_orzabal deflects it, and it sets things on
 fire in the radius of the mk_warspite wave. The `Attack.Shot` line in `DummyShooter.RangedAttackOf` is the place for it.
 
-## OPEN for Bruno
+## Bruno's answers (2026-11-26)
 
-1. The cable length, 1.5 m (25 links). 1.2 m was too short for the low ready.
-2. The plug comes out of the rifle when the gun falls farther than the cable reaches. Or must the cable hold the gun?
-3. The armour gun's lens has the Blender emission (strength 3). Round 452 says no cliche sci-fi glow. Is the red
-   sensor too bright?
+1. The cable length, 1.5 m (25 links): "it looks right to me". CANON.
+2. The plug comes out of the rifle when the gun falls farther than the cable reaches: "the plug comes out". CANON.
+3. The red lens of the armour gun (the Blender emission, strength 3): "no, it's good to me" (not too bright). CANON.
+4. The strike arm twist fails go to a new session.

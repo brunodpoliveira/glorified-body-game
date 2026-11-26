@@ -867,7 +867,8 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
 - 2026-11-26, THE TEXTURED GUNS AND THE CABLE (`devlog-notes/2026-11-26_textured_guns_laser_cable.md`, round 453: "Yes, both"): the armour
   gun is M5 (T57, the textured atlas, the red lens, the same points), the Guard laser rifle M4 (T66) is new, with the kind `soldier_laser`
   (the T49 soldier as a stand-in, in no room; `DummyShooter.Weapon.Laser` fires a PLACEHOLDER shot). `Enemy/GunCable` (round 447): a verlet
-  chain of 25 links of 6 cm from the rifle's "cable" point to a PLACEHOLDER pack on the chest bone. `tools/weapons_textured.sh` (Blender
+  chain of 25 links of 6 cm (1.5 m, Bruno: "it looks right to me") from the rifle's "cable" point to a PLACEHOLDER pack on the chest bone;
+  a gun that falls too far pulls the plug out (his pick). The red lens stays as is. `tools/weapons_textured.sh` (Blender
   from the `_textured.blend`, the maps, the manifest, `StockWeapons.BuildAll`); then `BuildEnemyPrefabs -gbKinds ...`, restore
   `FSM_GB_Soldier.asset`, `HoldCalibration.Build`, the holds bot (`GB_HOLD_KINDS` limits the lineup). Holds bot 109 of 112: the 3 strike arm
   twist fails are not from this work. Numbers PROPOSED.
