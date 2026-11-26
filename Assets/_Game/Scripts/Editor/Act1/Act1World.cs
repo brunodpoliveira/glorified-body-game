@@ -240,6 +240,7 @@ namespace GlorifiedBody.Editor.Act1
                 Debug.Log($"[Act1World] {Act1Logs.Build(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value))} pickups show their carriers (round 399)");
                 Act1Finish.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // rounds 399 and 400: the movable props, the sprinklers, the alarms, the hand truck
                 Act1Rooms399.Upper(rooms); // round 399: the landing H6
+                Act1NavProps.OutOfTheBake(world); // 2026-11-26: a prop that breaks carves its hole, and the hole goes with the prop
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
                 RoomKit.BakeNavMesh(world, navPath);
