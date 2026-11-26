@@ -44,6 +44,11 @@ namespace GlorifiedBody.Rooms
         private FixedCamera viewCamera;
         private static readonly HashSet<string> shown = new HashSet<string>();
         private readonly Dictionary<Renderer, ShadowCastingMode> shadowed = new Dictionary<Renderer, ShadowCastingMode>();
+        private readonly Dictionary<Light, LightShadows> unshadowed = new Dictionary<Light, LightShadows>();
+        private readonly List<Light> budgetLamps = new List<Light>();
+        private CameraSight sightNow;
+        private Light herLamp;
+        private float herCheck;
 
         private void Awake()
         {
@@ -67,6 +72,7 @@ namespace GlorifiedBody.Rooms
             // A cut to another camera shows other rooms.
             FixedCamera cut = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.Current : null;
             if (cut != viewCamera && Current != null) Cull();
+            HerShadow();
             Vector3 p = her.position + Vector3.up * 0.1f;
             if (Current != null && Current.Contains(p)) return; // a doorway belongs to the room she came from until she is through
             Room now = Room.At(p);
@@ -148,18 +154,110 @@ namespace GlorifiedBody.Rooms
         {
             foreach (KeyValuePair<Renderer, ShadowCastingMode> p in shadowed) if (p.Key != null) p.Key.shadowCastingMode = p.Value;
             shadowed.Clear();
+            foreach (KeyValuePair<Light, LightShadows> p in unshadowed) if (p.Key != null) p.Key.shadows = p.Value;
+            unshadowed.Clear();
+            sightNow = null;
+            herLamp = null;
+            herCheck = 0f;
             if (!CameraSight.Enabled || cam == null) return;
             CameraSight sight = cam.GetComponent<CameraSight>();
             if (sight == null) return;
+            sightNow = sight;
             foreach (Renderer r in sight.hidden) Show(r, false);
+            // The shadow budget (round 463): the first lamps of the rank that are on keep their shadows (CameraSight.ShadowBudget, Floor,
+            // KeepScore), the others lose them.
+            bool budget = CameraSight.ShadowBudget >= 0 && sight.shadowRank != null && sight.shadowRank.Length > 0;
+            budgetLamps.Clear();
+            if (budget)
+                for (int i = 0; i < sight.shadowRank.Length; i++)
+                {
+                    Light l = sight.shadowRank[i];
+                    if (l == null || l.shadows == LightShadows.None || !l.enabled || !l.gameObject.activeInHierarchy) continue;
+                    float score = sight.shadowScore != null && i < sight.shadowScore.Length ? sight.shadowScore[i] : 1f;
+                    bool keep = budgetLamps.Count < CameraSight.ShadowBudget && score >= CameraSight.ShadowMinScore
+                        && (budgetLamps.Count < CameraSight.ShadowFloor || score >= CameraSight.ShadowKeepScore);
+                    if (keep) { budgetLamps.Add(l); continue; }
+                    unshadowed[l] = l.shadows;
+                    l.shadows = LightShadows.None;
+                }
             foreach (Renderer r in sight.shadowOnly)
             {
                 if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
+                // Out of the frame, and no lamp that keeps its shadow reaches it: nothing of it shows, so it goes off.
+                if (budget && !sight.sun && !Reached(r.bounds)) { Show(r, false); continue; }
                 shadowed[r] = r.shadowCastingMode;
                 r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
             foreach (Light l in sight.dark) Lamp(l, null, false);
         }
+
+        /// <summary>
+        /// Her shadow (round 463): she moves, so the bake cannot rank her. Four times a second, the lamp of the rank that lights her most
+        /// keeps its shadow, when the budget took it away and its light is at least a quarter of the light on her. A new lamp takes the
+        /// place only when it gives 30 % more light than the lamp before it (no flicker at the edge between two lamps).
+        /// </summary>
+        private void HerShadow()
+        {
+            if (sightNow == null || her == null || unshadowed.Count == 0 || Time.unscaledTime < herCheck) return;
+            herCheck = Time.unscaledTime + 0.25f;
+            Vector3 at = her.position + Vector3.up * 1f;
+            Light best = null;
+            float bestLight = 0f, all = 0f, kept = 0f;
+            foreach (Light l in sightNow.shadowRank)
+            {
+                if (l == null || !l.enabled || !l.gameObject.activeInHierarchy) continue;
+                float c = LightAt(l, at);
+                if (c <= 0f) continue;
+                all += c;
+                if (!unshadowed.ContainsKey(l) || l == herLamp) { kept = Mathf.Max(kept, c); if (l == herLamp) continue; }
+                else if (c > bestLight) { bestLight = c; best = l; }
+            }
+            float now = herLamp != null && herLamp.enabled ? LightAt(herLamp, at) : 0f;
+            // The lamp that lights her most keeps its shadow already, or no lamp stands out: her lamp goes back to no shadow.
+            bool want = best != null && bestLight >= 0.25f * all && bestLight > kept;
+            if (!want && herLamp != null && now < 0.25f * all) Swap(null);
+            else if (want && (herLamp == null || bestLight > 1.3f * now)) Swap(best);
+        }
+
+        private void Swap(Light next)
+        {
+            if (herLamp != null && unshadowed.ContainsKey(herLamp)) herLamp.shadows = LightShadows.None;
+            herLamp = next;
+            if (next != null) next.shadows = unshadowed[next];
+        }
+
+        /// <summary>The light of a lamp at a point, as URP draws it with no shadow: the intensity, 1/d2 with the range end, the cone.</summary>
+        private static float LightAt(Light l, Vector3 p)
+        {
+            Vector3 d = l.transform.position - p;
+            float d2 = d.sqrMagnitude, r2 = l.range * l.range;
+            if (d2 >= r2) return 0f;
+            float fade = 1f - (d2 / r2) * (d2 / r2);
+            float att = fade * fade / Mathf.Max(d2, 0.01f);
+            if (l.type == LightType.Spot)
+            {
+                float cosOuter = Mathf.Cos(l.spotAngle * 0.5f * Mathf.Deg2Rad), cosInner = Mathf.Cos(Mathf.Min(l.innerSpotAngle, l.spotAngle - 0.1f) * 0.5f * Mathf.Deg2Rad);
+                float spot = Mathf.Clamp01((Vector3.Dot(-d.normalized, l.transform.forward) - cosOuter) / Mathf.Max(0.0001f, cosInner - cosOuter));
+                att *= spot * spot;
+            }
+            return l.intensity * att;
+        }
+
+        /// <summary>The lamp that keeps its shadow for her now (the tests); null: none.</summary>
+        public Light HerLamp => herLamp;
+
+        private bool Reached(Bounds b)
+        {
+            foreach (Light l in budgetLamps)
+            {
+                float range = l.range + 0.5f;
+                if (b.SqrDistance(l.transform.position) <= range * range) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Lamps whose shadows the budget takes away now (the tests).</summary>
+        public int UnshadowedCount => unshadowed.Count;
 
         /// <summary>Renderers the camera's sight makes shadow only now (the tests).</summary>
         public int ShadowOnlyCount => shadowed.Count;

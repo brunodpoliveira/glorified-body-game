@@ -90,8 +90,22 @@ namespace GlorifiedBody.Editor.Act1
                             if (f != null) { features.Add((f, f.isActive)); f.SetActive(false); }
             }
             Debug.Log($"[Act1CameraSight] renderer features off for the bake: {string.Join(", ", features.Select(x => x.f.name))}");
+            // The rays of the bake (the frame points for the lamps) hit colliders. A statue or a prop with no collider must give points too:
+            // a mesh collider on each mesh of the rooms with no collider, for the bake only.
+            var temp = new List<MeshCollider>();
             try
             {
+                foreach (Renderer r in all)
+                {
+                    if (!(r is MeshRenderer) || r.GetComponent<Collider>() != null || r.GetComponentInParent<Room>(true) == null) continue;
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null || SeeThrough(mats[r])) continue;
+                    MeshCollider mc = r.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    temp.Add(mc);
+                }
+                Physics.SyncTransforms();
+                Debug.Log($"[Act1CameraSight] {temp.Count} mesh colliders for the bake");
                 foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
                 {
                     Room own = fc.GetComponentInParent<Room>(true);
@@ -105,6 +119,7 @@ namespace GlorifiedBody.Editor.Act1
             }
             finally
             {
+                foreach (MeshCollider mc in temp) if (mc != null) Object.DestroyImmediate(mc);
                 foreach (Renderer r in all) if (r != null && r.enabled != wasOn[r]) r.enabled = wasOn[r];
                 RenderSettings.fog = fog;
                 foreach ((ScriptableRendererFeature f, bool on) in features) f.SetActive(on);
@@ -123,6 +138,7 @@ namespace GlorifiedBody.Editor.Act1
         {
             // The renderers the room cull draws for this camera: the shell, the props and the lamps of the rooms shown, and the wall pieces.
             var candidates = new List<Renderer>();
+            var drawn = new List<Renderer>();
             int moving = 0, other = 0;
             foreach (Renderer r in all)
             {
@@ -132,6 +148,7 @@ namespace GlorifiedBody.Editor.Act1
                 bool wall = r.name.StartsWith("Wall_") || r.name.StartsWith("Lintel_");
                 if (!wall && !shownIds.Contains(room.id)) continue;
                 if (!InPart(r, room)) continue;
+                drawn.Add(r);
                 if (!(r is MeshRenderer)) { other++; continue; }
                 if (Moves(r, room)) { moving++; continue; }
                 candidates.Add(r);
@@ -229,9 +246,13 @@ namespace GlorifiedBody.Editor.Act1
             sight.hidden = hidden.ToArray();
             sight.shadowOnly = shadowOnly.ToArray();
             sight.dark = dark.ToArray();
+            List<(Light l, float score)> rank = RankByRender(fc, shownIds, drawn, all, wasOn, kept, dark);
+            sight.shadowRank = rank.Select(x => x.l).ToArray();
+            sight.shadowScore = rank.Select(x => x.score).ToArray();
+            sight.sun = sun;
             long tris = 0, trisSeen = 0;
             foreach (Renderer r in candidates) { long t = Tris(r); tris += t; if (seen.Contains(r)) trisSeen += t; }
-            sight.baked = $"{System.DateTime.Now:yyyy-MM-dd HH:mm}: {candidates.Count} renderers ({tris} triangles) looked at, {seen.Count} seen ({trisSeen} triangles), {hidden.Count} off, {shadowOnly.Count} shadow only; lamps {kept.Count} on, {dark.Count} off; {moving} that move and {other} of other kinds kept";
+            sight.baked = $"{System.DateTime.Now:yyyy-MM-dd HH:mm}: {candidates.Count} renderers ({tris} triangles) looked at, {seen.Count} seen ({trisSeen} triangles), {hidden.Count} off, {shadowOnly.Count} shadow only; lamps {kept.Count} on, {dark.Count} off, {rank.Count} with shadows (top {string.Join(" ", rank.Take(6).Select(x => x.score.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)))}); {moving} that move and {other} of other kinds kept";
             EditorUtility.SetDirty(sight);
             Debug.Log($"[Act1CameraSight] {fc.name} ({poses.Count} poses, rooms {string.Join(",", shownIds.OrderBy(x => x))}): {sight.baked}{(bad > 0 ? $"; {bad} unknown colours" : "")}");
         }
@@ -322,6 +343,94 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (float pitch in new[] { -m, 0f, m })
                     if (yaw != 0f || pitch != 0f) list.Add(Quaternion.AngleAxis(yaw, Vector3.up) * b * Quaternion.AngleAxis(pitch, Vector3.right));
             return list;
+        }
+
+        private const int RankWidth = 1280, RankHeight = 548;
+
+        /// <summary>
+        /// The shadow rank (round 463), from renders. The frame as the game draws it for this camera (the rooms shown, the lamps that stay on,
+        /// every shadow, no post) at its base pose, then once more for each lamp with shadows, with that shadow off. The score of a lamp: the
+        /// part of the frame whose brightness moves more than 8 of 255. The girl moves, so her shadow is not in the frame: the lamps that
+        /// shape the frame shape her shadow too.
+        /// </summary>
+        private static List<(Light l, float score)> RankByRender(FixedCamera fc, HashSet<string> shownIds, List<Renderer> drawn, Renderer[] all,
+            Dictionary<Renderer, bool> wasOn, List<Light> kept, List<Light> dark)
+        {
+            var shadowed = kept.Where(l => l.shadows != LightShadows.None).ToList();
+            var result = new List<(Light l, float score)>();
+            if (shadowed.Count == 0) return result;
+            Light[] lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var lightOn = lights.ToDictionary(l => l, l => l.enabled);
+            var darkSet = new HashSet<Light>(dark);
+            AmbientMode ambMode = RenderSettings.ambientMode;
+            Color ambLight = RenderSettings.ambientLight;
+            var go = new GameObject("[SightRankCamera]");
+            var rt = new RenderTexture(new RenderTextureDescriptor(RankWidth, RankHeight, RenderTextureFormat.ARGB32, 24) { sRGB = true, msaaSamples = 1 });
+            var tex = new Texture2D(RankWidth, RankHeight, TextureFormat.RGBA32, false);
+            try
+            {
+                foreach (Renderer r in all) if (r != null) r.enabled = false;
+                foreach (Renderer r in drawn) r.enabled = true;
+                foreach (Light l in lights)
+                {
+                    if (l.type == LightType.Directional) continue;
+                    Room room = l.GetComponentInParent<Room>(true);
+                    if (room != null && (!shownIds.Contains(room.id) || darkSet.Contains(l))) l.enabled = false;
+                }
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientLight = GlorifiedBody.Story.Act1WalkMode.Ambient;
+                Camera cam = go.AddComponent<Camera>();
+                cam.enabled = false;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+                cam.allowHDR = false;
+                cam.allowMSAA = false;
+                cam.nearClipPlane = FixedCamera.NearClip;
+                cam.farClipPlane = Far;
+                cam.aspect = (float)RankWidth / RankHeight;
+                cam.fieldOfView = fc.fieldOfView;
+                cam.transform.SetPositionAndRotation(fc.transform.position, fc.transform.rotation);
+                UniversalAdditionalCameraData data = cam.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = false;
+                data.antialiasing = AntialiasingMode.None;
+                data.renderShadows = true;
+                cam.targetTexture = rt;
+                byte[] Luma()
+                {
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, RankWidth, RankHeight), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = null;
+                    Color32[] px = tex.GetPixels32();
+                    var y = new byte[px.Length];
+                    for (int i = 0; i < px.Length; i++) y[i] = (byte)((px[i].r * 54 + px[i].g * 183 + px[i].b * 19) >> 8);
+                    return y;
+                }
+                byte[] baseY = Luma();
+                foreach (Light l in shadowed)
+                {
+                    LightShadows mode = l.shadows;
+                    l.shadows = LightShadows.None;
+                    byte[] y = Luma();
+                    l.shadows = mode;
+                    int moved = 0;
+                    for (int i = 0; i < y.Length; i++) if (Mathf.Abs(y[i] - baseY[i]) > 8) moved++;
+                    result.Add((l, moved / (float)y.Length));
+                }
+            }
+            finally
+            {
+                foreach (Renderer r in all) if (r != null && r.enabled != wasOn[r]) r.enabled = wasOn[r];
+                foreach (KeyValuePair<Light, bool> p in lightOn) if (p.Key != null) p.Key.enabled = p.Value;
+                RenderSettings.ambientMode = ambMode;
+                RenderSettings.ambientLight = ambLight;
+                RenderTexture.active = null;
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+            return result.OrderByDescending(x => x.score).ToList();
         }
 
         private static bool Reaches(Light l, List<Vector3> points)

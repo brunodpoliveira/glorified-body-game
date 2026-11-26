@@ -30,6 +30,27 @@ Mean frame in ms, the player at 1920x1080, preset High, streaming on:
 5. The culling by camera gives 0 to 3 ms in the player.
 6. The T64 session saw 2 driver crashes in 5 editor runs of G2 with full textures (devlog-notes/2026-11-25_t64_combat_spectacle.md, "The crash"). The three player runs did not crash.
 
+## The shadow budget for each camera (round 463, afternoon)
+
+Each fixed camera keeps shadows only on the lamps that shape its frame. The bake renders the camera once with every shadow, then once for each lamp with its shadow off, and ranks the lamps by the part of the frame that changes. At run time a camera keeps its top 2 lamps, then each lamp that changes at least 1 % of the frame, up to 6. The lamp that lights the girl most also keeps its shadow, checked four times a second. Renderers out of the frame that no kept lamp reaches go off.
+
+G5, editor, textures one mip lower, the same run (the PC was under load, so the times are noisy):
+
+| Camera | Lamps with shadows: all, budget | Shadow casters: all, budget | Frame: all, budget | Pixels that change |
+|---|---|---|---|---|
+| Cam_G5_04 | 41, 6 | 2540, 1068 | 25.5, 21.4 ms | 1.9 % |
+| Cam_G5_car | 32, 4 | 4096, 1000 | 26.6, 21.3 ms | 2.7 % |
+| Cam_G5_lift | 41, 2 | 1886, 268 | 26.6, 16.1 ms | 1.4 % |
+| Cam_G5_20 | 27, 5 | 2150, 702 | 20.7, 14.3 ms | 0.2 % |
+| Cam_G5_add2 | 49, 3 | 2194, 476 | 25.1, 18.7 ms | 0.6 % |
+| Cam_G5_low_south | 47, 3 | 1898, 268 | 23.6, 16.5 ms | 0.1 % |
+| Cam_G5_07 | 30, 3 | 2536, 476 | 17.0, 19.0 ms | 1.7 % |
+
+"Pixels that change": the part of the frame whose brightness moves more than 12 of 255 against every shadow. The sheet: renders/game/act1_slice/r399/stills/g5_shadow_budget.jpg.
+
+1. Two first tries ranked the lamps with rays against the colliders. They missed the shadows of props with no collider, and the car showed a light leak. The render rank fixed that.
+2. The limits: the light on the girl still changes a little in Cam_G5_lift and Cam_G5_04, from weak lamps that light her with no shadow. When her lamp changes in a shot, one shadow can appear or go. Only G5 is baked: the other rooms keep every shadow until their bake (about 3 minutes for each room).
+
 ## The cost of one heavy G5 frame (before the fix)
 
 | Part | Cost | How I measured it |

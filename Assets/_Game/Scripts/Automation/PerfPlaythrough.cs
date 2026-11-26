@@ -127,6 +127,22 @@ namespace GlorifiedBody.Automation
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                         yield return Measure(fc.name, on ? "sight_on" : "sight_off", Path.Combine(dir, fc.name + (on ? "_on.png" : "_off.png")));
                     }
+                    // The shadow budget (round 463): GB_PERF_BUDGETS=-1,0,2,4,8 (-1: the sight on, every shadow kept).
+                    string budgets = System.Environment.GetEnvironmentVariable("GB_PERF_BUDGETS");
+                    if (!string.IsNullOrEmpty(budgets))
+                    {
+                        int budget0 = CameraSight.ShadowBudget;
+                        foreach (string b in budgets.Split(','))
+                        {
+                            if (!int.TryParse(b.Trim(), out int k)) continue;
+                            CameraSight.ShadowBudget = k;
+                            if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                            Debug.Log($"[Perf] {fc.name} budget {k}: {(RoomTracker.Instance != null ? RoomTracker.Instance.UnshadowedCount : 0)} lamps lose their shadows, {(RoomTracker.Instance != null ? RoomTracker.Instance.ShadowOnlyCount : 0)} renderers shadow only");
+                            yield return Measure(fc.name, "budget_" + (k < 0 ? "all" : k.ToString()), Path.Combine(dir, fc.name + "_budget_" + (k < 0 ? "all" : k.ToString()) + ".png"));
+                        }
+                        CameraSight.ShadowBudget = budget0;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                    }
                     // The anti-aliasing test (the post split: SMAA High took 33 to 38 ms of a G5 frame): the sight on, the shadows on, each mode.
                     if (System.Environment.GetEnvironmentVariable("GB_PERF_AA") == "1")
                     {
