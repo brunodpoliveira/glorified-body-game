@@ -1079,13 +1079,9 @@ namespace GlorifiedBody.Enemy
             LeftShoulderTurn = Protract(leftClavicle, leftUpper, LeftArm, target);
             if (leftIK == null) leftIK = new vIKSolver(animator, AvatarIKGoal.LeftHand);
             leftIK.SetIKWeight(1f);
-            if (StrikeElbow > 0f)
-            {
-                RestFrame(out Vector3 fRight, out Vector3 fForward);
-                leftIK.SetIKHintPosition(leftUpper.position + (fRight * strikeLeftElbow.x + Vector3.up * strikeLeftElbow.y + fForward * strikeLeftElbow.z).normalized);
-            }
-            else if (hold.aimFitted && clipWeight >= 1f && !Escorting)
-                leftIK.SetIKHintPosition(leftUpper.position + InBarrel(hold.aimLeftElbow).normalized);
+            Vector3? hint = null; // the side of the elbow from the shoulder
+            if (hold.aimFitted && clipWeight >= 1f && !Escorting)
+                hint = InBarrel(hold.aimLeftElbow).normalized;
             else if (hold.restFitted && clipWeight < 1f && !Escorting)
             {
                 // The low ready's elbow, toward the clip's own as the gun rises (the side vIKSolver takes with no hint).
@@ -1094,9 +1090,18 @@ namespace GlorifiedBody.Enemy
                 Vector3 whole = leftHand.position - leftUpper.position;
                 Vector3 clip = Vector3.Cross(whole, Vector3.Cross(whole, leftHand.position - leftLower.position));
                 if (hold.aimFitted) clip = InBarrel(hold.aimLeftElbow);
-                Vector3 side = clip.sqrMagnitude > 1e-10f ? Vector3.Slerp(rest.normalized, clip.normalized, clipWeight) : rest.normalized;
-                leftIK.SetIKHintPosition(leftUpper.position + side);
+                hint = clip.sqrMagnitude > 1e-10f ? Vector3.Slerp(rest.normalized, clip.normalized, clipWeight) : rest.normalized;
             }
+            if (StrikeElbow > 0f)
+            {
+                // The strike's elbow, by the strike's weight (2026-11-26): the arms and the gun blend from the hold to the
+                // strike, so the elbow does too. At full weight on the way back, the left upper arm twisted past its limit
+                // while the gun was half back at the low ready.
+                RestFrame(out Vector3 fRight, out Vector3 fForward);
+                Vector3 strike = (fRight * strikeLeftElbow.x + Vector3.up * strikeLeftElbow.y + fForward * strikeLeftElbow.z).normalized;
+                hint = hint.HasValue && StrikeElbow < 1f ? Vector3.Slerp(hint.Value, strike, StrikeElbow) : strike;
+            }
+            if (hint.HasValue) leftIK.SetIKHintPosition(leftUpper.position + hint.Value);
             leftIK.SetIKPosition(target);
             leftIK.SetIKRotation(hold.LeftHand(leftGrip.rotation));
             // The fingers round the fore-end (HoldCalibration.SupportGrip): the palm under it, the fingers up its right side.
@@ -1549,9 +1554,13 @@ namespace GlorifiedBody.Enemy
             // The vendor punch turns his chest about 70 degrees to his left (the bot holds, 2026-11-17). Under the knife's
             // sword arms the right shoulder came in front of his face, and behind a shield it went into the shield. So the
             // knife strike is the sword poses alone, and a strike behind a shield is the arm's swing alone.
+            // A gun with its own fitted strike (RunFit) strikes with that pose alone too (2026-11-26). The fit has no punch
+            // under it, and the punch clip lasts longer than the 0.35 s swing: on the way back his shoulders went on round to
+            // 50 degrees with the left hand still on the fore grip, and the left upper arm twisted to 1.5 times its limit.
             if (shield == null) shield = GetComponent<EnemyShield>();
             bool shieldUp = shield != null && shield.IsUp;
-            if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp && !shooter.Slaps) animator.SetTrigger(WeakAttackId); // the slap is the free arm's alone
+            bool ownStrike = hold != null && hold.strikeFitted;
+            if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp && !shooter.Slaps && !ownStrike) animator.SetTrigger(WeakAttackId); // the slap is the free arm's alone
             ShotEffects fx = ShotEffects.Load();
             if (fx != null) ShotEffects.PlayAt(hit ? ShotEffects.ForRoom(fx.meleeHitClips, fx.hallMeleeHitClips, transform.position) : fx.meleeSwingClips, transform.position + Vector3.up * 1.2f);
         }

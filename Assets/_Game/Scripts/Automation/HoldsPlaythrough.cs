@@ -202,6 +202,8 @@ namespace GlorifiedBody.Automation
                 Record($"{kind}_firearm", stock && pod == armour, $"stock model {stock}, the pod gun {pod}, set {gun.UpperBody}, hold of {gun.HoldEntry?.weapon}");
                 bool moves = MotionKinds.Contains(kind);
                 string fit = Environment.GetEnvironmentVariable("GB_HOLD_FIT"); // "1": all; "strike": the strike only
+#if UNITY_EDITOR
+                // The fit is editor code (EnemyGunFit.cs): a player has no RequestFit or FitLog, and ignores GB_HOLD_FIT.
                 if (gun.UpperBody != 0 && ((fit == "1" && gun.HoldEntry != null && (gun.HasLeftGrip || shooter.CanMelee)) || (fit == "strike" && gun.HoldEntry != null && shooter.CanMelee && !shooter.Slaps)))
                 {
                     // The search of the low ready and of the strike (EnemyGun.RunFit): it writes hold_offsets.asset.
@@ -213,6 +215,7 @@ namespace GlorifiedBody.Automation
                     fitted = true;
                     yield return BotClock.Wait(0.3f);
                 }
+#endif
                 yield return Views(kind, "rest", animator);
                 if (gun.HasLeftGrip) yield return HandViews(kind, "rest", animator);
                 Arms(kind, "rest", animator, gun);
@@ -256,10 +259,12 @@ namespace GlorifiedBody.Automation
                 if (Environment.GetEnvironmentVariable("GB_HOLD_FIT") == "1" && gun.HasLeftGrip && !kind.StartsWith("power_armour"))
                 {
                     // The search of the aim (the pod gun's aim stays: Bruno's picks of round 274).
-                    gun.RequestFit();
                     float f0 = BotClock.Now;
+#if UNITY_EDITOR
+                    gun.RequestFit();
                     while (gun.FitLog == null && BotClock.Now - f0 < 20f) yield return null;
                     Debug.Log($"[HoldsBot] FIT {kind}: {gun.FitLog ?? "no aim"}");
+#endif
                     yield return null;
                     yield return null;
                     while (!(shooter.HoldsSlot && shooter.CurrentAttack != Enemy.DummyShooter.Attack.Melee) && BotClock.Now - f0 < 40f) yield return null;
@@ -329,12 +334,15 @@ namespace GlorifiedBody.Automation
                     else
                     {
                         StartCoroutine(SampleSwing(strike, animator, gun));
+                        var twists = new StrikeTwists();
+                        StartCoroutine(SampleTwists(twists, animator, gun));
                         yield return BotClock.Wait(0.12f);
                         yield return Views(kind, "strike", animator);
                         yield return HandViews(kind, "strike", animator);
-                        Arms(kind, "strike", animator, gun);
-                        while (!strike.Done) yield return null;
+                        bool armsRead = Arms(kind, "strike", animator, gun, out bool armsOk, out string armsText);
+                        while (!strike.Done || !twists.Done) yield return null;
                         Record($"{kind}_strike_clear", strike.Bad == 0, strike.Summary());
+                        if (armsRead) Record($"{kind}_strike_arms", armsOk && twists.Ok, armsText + twists.Summary());
                     }
                 }
                 if (gun.Model != null && gun.Model.GetComponent<Enemy.GunCable>() != null)
@@ -447,6 +455,61 @@ namespace GlorifiedBody.Automation
                 yield return null;
             }
             strike.Done = true;
+        }
+
+        /// <summary>The worst twist muscle of both arms on every frame of a strike, the way back included.</summary>
+        private sealed class StrikeTwists
+        {
+            public bool Done;
+            public int Count;
+            private float worst;
+            private string worstName = "", worstAt = "";
+            public bool Ok => Mathf.Abs(worst) <= MaxMuscle;
+
+            public void Add(string name, float value, float phase)
+            {
+                if (Mathf.Abs(value) <= Mathf.Abs(worst)) return;
+                worst = value;
+                worstName = name;
+                worstAt = phase.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            public string Summary() => string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "; every frame of the swing and the way back ({0}): the worst twist {1} {2:0.00}{3} at swing {4}",
+                Count, worstName, worst, Ok ? "" : "!", worstAt);
+        }
+
+        /// <summary>
+        /// The twist muscles on every frame from the swing's start until the strike pose is gone (2026-11-26). The one
+        /// reading of the Arms check falls after the shots, so the frame time moved it on or off the peak: the vendor punch
+        /// under the fitted strike twisted the left upper arm to 1.53 at the end of the swing, and the check saw 1.13 or 1.44.
+        /// </summary>
+        private IEnumerator SampleTwists(StrikeTwists twists, Animator animator, Enemy.EnemyGun gun)
+        {
+            var pose = new HumanPose();
+            var muscles = new List<(string name, int index)>();
+            foreach (string side in new[] { "Right", "Left" })
+                foreach (string muscle in ArmMuscles)
+                    if (muscle.Contains("Twist"))
+                    {
+                        int index = Array.IndexOf(HumanTrait.MuscleName, side + " " + muscle);
+                        if (index >= 0) muscles.Add((side + " " + muscle, index));
+                    }
+            Enemy.EnemyShield strap = animator.GetComponent<Enemy.EnemyShield>();
+            float last = gun.SwingPhase, t0 = Time.realtimeSinceStartup;
+            // The strike's weight falls at 6 a second after the swing (EnemyGun.StrikeRate): gone at swing 1.48.
+            while (last < 1.6f && Time.realtimeSinceStartup - t0 < 5f)
+            {
+                yield return null;
+                if (animator == null || gun == null) break;
+                // Here the bones hold the last frame's whole pose (after its LateUpdate), so it belongs to the last phase.
+                using (var handler = new HumanPoseHandler(animator.avatar, animator.transform)) handler.GetHumanPose(ref pose);
+                foreach ((string name, int index) in muscles)
+                    if (!(name.StartsWith("Left") && strap != null && strap.IsUp)) twists.Add(name, pose.muscles[index], last);
+                twists.Count++;
+                last = gun.SwingPhase;
+            }
+            twists.Done = true;
         }
 
         private readonly Dictionary<Animator, Vector3> headForward = new Dictionary<Animator, Vector3>(); // the face's line in the head bone, from his rest
@@ -581,7 +644,15 @@ namespace GlorifiedBody.Automation
         /// </summary>
         private void Arms(string kind, string moment, Animator animator, Enemy.EnemyGun gun)
         {
-            if (gun.Model == null || gun.UpperBody == 0) return;
+            if (Arms(kind, moment, animator, gun, out bool pass, out string text)) Record($"{kind}_{moment}_arms", pass, text);
+        }
+
+        /// <summary>The reading of Arms without its record (the strike adds every frame of the swing to it). False: no reading.</summary>
+        private bool Arms(string kind, string moment, Animator animator, Enemy.EnemyGun gun, out bool pass, out string result)
+        {
+            pass = false;
+            result = "";
+            if (gun.Model == null || gun.UpperBody == 0) return false;
             float s = Scale(animator);
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             var text = new StringBuilder();
@@ -630,7 +701,9 @@ namespace GlorifiedBody.Automation
             float depth = Through(animator, gun, out string deepest);
             if (depth > MaxThrough * s && !kind.StartsWith("power_armour")) ok = false; // the armour's plates overlap: the reading shows only
             text.Append(string.Format(inv, "; through the trunk {0:0.000} m{1}", depth, deepest));
-            Record($"{kind}_{moment}_arms", ok, text.ToString());
+            pass = ok;
+            result = text.ToString();
+            return true;
         }
 
         private static readonly HumanBodyBones[] Trunk =

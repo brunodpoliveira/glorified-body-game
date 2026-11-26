@@ -882,6 +882,11 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   `Rendering/LaserBeamFx` (white core, green halo, scorches that stay, `LaserScorch`). `DamageType.EnemyLaser` does not bleed. LASER
   TEST room (`LaserTestSetup`), `LaserTests` (4), bot `play LaserTest Main_Menu laser 300`. Fixed on the way: every fire drew white
   squares since round 399 (`FxAssets` missed `T_Fx_flame_8x8.png`). Numbers PROPOSED.
+- 2026-11-26, THE STRIKE ARM TWIST (`devlog-notes/2026-11-26_strike_arm_twist.md`): a gun with its own fitted strike plays
+  no vendor punch (`EnemyGun.OnMelee`: the punch turned his shoulders to 50 degrees on the way back and twisted the left
+  arm to 1.53), and the left elbow hint blends by the strike weight (`LeftOnGrip`). The bot reads the twist on every frame
+  of the strike (`SampleTwists`). The fit calls of the holds bot are under `#if UNITY_EDITOR` (a player build failed). The
+  strike has no chest turn now: Bruno checks the look. Holds bot 112 of 112, two runs.
 
 ## Rules
 
