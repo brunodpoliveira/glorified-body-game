@@ -36,6 +36,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             ("soldier", 3, "GrenadeLauncher", "soldier_grenades"), ("soldier", 3, "GasLauncher", "soldier_gas"),
             ("guard", 1, "Pistol", "guard_pistol"), ("toll_guard", 1, "Pistol", "toll_guard_pistol"), ("labworker", 1, "Pistol", "labworker_pistol"),
             ("power_armour", 2, "ArmourGuns", "power_armour_guns"),
+            ("soldier", 2, "Laser", "soldier_laser"), // T66, the Guard laser rifle (round 453): the T49 soldier stands in for the Guard
         };
 
         /// <summary>The classes that hold a knife (InvectorEnemyFactory: labworker_knife).</summary>
@@ -223,6 +224,11 @@ namespace GlorifiedBody.Integration.Invector.Build
             // z 18.5, y 11 cm; the trigger housing's bottom at y 16.5 cm, the receiver's bottom at y 25 cm.
             ["ArmourGuns"] = new GunShape { trigger = new Vector3(0f, 0.110f, 0.212f), rake = 15f, knuckleSide = 0.076f, halfWidth = 0.048f,
                 thumbJoint = new Vector3(-0.075f, 0.130f, 0.020f), thumbTip = new Vector3(-0.075f, 0.120f, 0.100f) },
+            // T66, the Guard laser rifle (round 453), from its Blender script (build_rifle.py): the root at the middle of the
+            // pistol grip; the grip 3.2 cm wide, about 12 degrees back; the trigger's front face at z 7.9 cm, its middle at y 5 cm;
+            // the receiver (7.2 cm wide) over the grip from y 5.7 cm. The thumb along the grip's left side under the receiver.
+            ["Laser"] = new GunShape { trigger = new Vector3(0f, 0.050f, 0.088f), rake = 12f, knuckleSide = 0.025f, halfWidth = 0.016f,
+                thumbJoint = new Vector3(-0.024f, 0.045f, -0.010f), thumbTip = new Vector3(-0.022f, 0.042f, 0.022f) },
         };
 
         /// <summary>

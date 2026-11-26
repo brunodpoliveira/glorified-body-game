@@ -18,12 +18,15 @@ namespace GlorifiedBody.Editor.Props
     /// as its children. InvectorEnemyFactory puts the prefabs on the enemy kinds (EnemyGun and EnemyShield read the
     /// points by name). The whole chain: tools/weapons_stock.sh. Credits: CREDITS.md in the same folder.
     /// Some models carry the Sketchfab NoAI mark (W6c, the scalpel): never send one, or a shot of one, to an AI tool.
+    /// The bespoke guns (T57 armour gun, T66 laser rifle; rounds 451 to 453) come from tools/weapons_textured.sh: one textured
+    /// atlas material and a flat lens. A gun with "cable_link" (the laser rifle, round 447) gets a GunCable on its root: the
+    /// link mesh, its material and the "cable" point; InvectorEnemyFactory adds the battery pack on the holder's back.
     /// </summary>
     public static class StockWeapons
     {
         public const string Folder = "Assets/_Game/Art/Shared/Weapons";
         public const string ManifestPath = Folder + "/weapons_manifest.json";
-        public static readonly string[] PointNames = { "grip", "muzzle", "support", "forearm" };
+        public static readonly string[] PointNames = { "grip", "muzzle", "support", "forearm", "cable" };
 
         [Serializable] public sealed class Point { public string name; public float[] at; }
 
@@ -36,6 +39,11 @@ namespace GlorifiedBody.Editor.Props
             public bool double_sided;
             public StockProps.Mat[] materials;
             public Point[] points;
+            // The power cable (T66, round 447): the link model (a path in this folder), its material, the number of links, one link's length.
+            public string cable_link;
+            public StockProps.Mat cable_material;
+            public int cable_links;
+            public float cable_link_m;
         }
 
         [Serializable] public sealed class Manifest { public Weapon[] props; }
@@ -79,6 +87,9 @@ namespace GlorifiedBody.Editor.Props
                 string fbx = ModelPath(w.thing);
                 if (!(AssetImporter.GetAtPath(fbx) is ModelImporter mi)) { problems.Add($"{w.thing}: no model at {fbx}"); continue; }
                 StockProps.Apply(mi);
+                // A remap of a material the model no longer has goes (the flat M4 armour gun had five, M5 has two).
+                foreach (var old in mi.GetExternalObjectMap())
+                    if (old.Key.type == typeof(Material) && !materials.ContainsKey(old.Key.name)) mi.RemoveRemap(old.Key);
                 foreach (StockProps.Mat m in w.materials)
                     mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.name), materials[m.name]);
                 mi.SaveAndReimport();
@@ -146,12 +157,34 @@ namespace GlorifiedBody.Editor.Props
             if (any && (b.size - want).magnitude > 0.01f) bad.Add($"size {V(b.size)}, the Blender step gave {V(want)}");
             string pts = string.Join(", ", found.Keys);
             foreach (string s in bad) problems.Add($"{w.thing}: {s}");
+            if (!string.IsNullOrEmpty(w.cable_link)) Cable(w, root, problems);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(w.thing), out bool ok);
             Object.DestroyImmediate(root);
             if (!ok) problems.Add($"{w.thing}: the prefab did not save");
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "[StockWeapons] {0} ({1}): size {2}, points {3}, grip->muzzle {4}, roll {5}",
                 w.thing, w.code, V(b.size), pts, found.TryGetValue("muzzle", out Vector3 mz) ? $"{(mz - grip).magnitude:0.000} m" : "-", w.roll));
             return ok && bad.Count == 0;
+        }
+
+        /// <summary>
+        /// The power cable of a gun (T66, round 447): a GunCable on the prefab's root with the link mesh (cable_link), its
+        /// material and the links. The "cable" point must exist. The factory sets the plug and the socket on the holder.
+        /// </summary>
+        private static bool Cable(Weapon w, GameObject root, List<string> problems)
+        {
+            string path = $"{Folder}/{w.cable_link}";
+            if (AssetImporter.GetAtPath(path) is ModelImporter mi) { StockProps.Apply(mi); mi.SaveAndReimport(); }
+            Mesh mesh = null;
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (asset is Mesh m) { mesh = m; break; }
+            if (mesh == null) { problems.Add($"{w.thing}: no cable link mesh at {path}"); return false; }
+            if (root.transform.Find("cable") == null) { problems.Add($"{w.thing}: a cable link but no cable point"); return false; }
+            Material mat = BuildMaterial(w, w.cable_material, problems);
+            var cable = root.AddComponent<GlorifiedBody.Enemy.GunCable>();
+            cable.SetLook(mesh, mat, w.cable_links > 1 ? w.cable_links : 25, w.cable_link_m > 0f ? w.cable_link_m : 0.06f);
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[StockWeapons] {0}: the cable, {1} links of {2:0.000} m ({3}, {4} triangles)",
+                w.thing, cable.Links, cable.LinkLength, mesh.name, mesh.triangles.Length / 3));
+            return true;
         }
 
         /// <summary>A URP Lit material from the manifest (the same rules as StockProps' materials, in this folder).</summary>
@@ -194,9 +227,12 @@ namespace GlorifiedBody.Editor.Props
             mat.SetFloat("_AlphaClip", cutout ? 1f : 0f);
             mat.SetFloat("_Cutoff", 0.5f);
             mat.SetFloat("_Cull", cutout || transparent || w.double_sided ? (float)CullMode.Off : (float)CullMode.Back);
+            // A flat emission (the red sensor lens of the armour gun keeps its own glow, T57): the colour as SetColor takes it.
+            Color e = m.emission != null && m.emission.Length >= 3 ? new Color(m.emission[0], m.emission[1], m.emission[2]) : Color.black;
             mat.SetTexture("_EmissionMap", null);
-            mat.SetColor("_EmissionColor", Color.black);
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            mat.SetColor("_EmissionColor", e);
+            // A script-made URP Lit material with emission needs BakedEmissive, or URP drops _EMISSION later (T38).
+            mat.globalIlluminationFlags = e.maxColorComponent > 0f ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             global::UnityEditor.BaseShaderGUI.SetMaterialKeywords(mat, global::UnityEditor.Rendering.Universal.ShaderGUI.LitGUI.SetMaterialKeywords);
             EditorUtility.SetDirty(mat);
             return mat;

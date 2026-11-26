@@ -82,6 +82,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             "labworker_pistol", "labworker_knife", "patient",
             "soldier_shotgun", "soldier_grenades", "power_armour_guns", // the Dining Hall (rounds 121 and 122)
             "toll_guard_pistol", "lodge_staff", // round 179: the R3 guard and the G19 night manager (T49 models)
+            "soldier_laser", // the Guard laser rifle of act 2 (T66, round 453): the T49 soldier stands in for the Guard (not modelled yet); in no room
         };
 
         /// <summary>The spec of a kind: the class's spec with the kind's weapon and shield.</summary>
@@ -97,6 +98,8 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case "soldier_shotgun": { Spec s = SpecFor("soldier"); s.weapon = DummyShooter.Weapon.Shotgun; s.range = 6f; return s; }
                 case "soldier_grenades": { Spec s = SpecFor("soldier"); s.weapon = DummyShooter.Weapon.GrenadeLauncher; return s; }
                 case "power_armour_guns": { Spec s = SpecFor("power_armour"); s.weapon = DummyShooter.Weapon.ArmourGuns; s.range = 12f; return s; }
+                // The Guard laser rifle (T66): the holds, the cable and the pack only. Its stream (rounds 407, 445, 446) is for later.
+                case "soldier_laser": { Spec s = SpecFor("soldier"); s.weapon = DummyShooter.Weapon.Laser; return s; }
                 case "guard_pistol": return SpecFor("guard");
                 case "toll_guard_pistol": return SpecFor("toll_guard");
                 case "lodge_staff": return SpecFor("lodge_staff");
@@ -514,7 +517,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             // test doesn't give it the correct firearm"); the launcher kind fires its grenades and rockets from it.
             bool launcher = weapon == DummyShooter.Weapon.GrenadeLauncher || weapon == DummyShooter.Weapon.GasLauncher;
             bool longGun = weapon == DummyShooter.Weapon.Rifle || weapon == DummyShooter.Weapon.Shotgun || weapon == DummyShooter.Weapon.ArmourGuns
-                || weapon == DummyShooter.Weapon.ArmourLaunchers; // the vendor rifle stands in
+                || weapon == DummyShooter.Weapon.ArmourLaunchers || weapon == DummyShooter.Weapon.Laser; // the vendor rifle stands in
             string path = longGun ? RiflePrefabPath : launcher ? LauncherPrefabPath : GunPrefabPath;
             // The vendor animator's weapon set: handgun 1, rifle 2, shotgun 3 (the vendor prefabs' upperBodyID).
             int animatorId = longGun ? 2 : launcher ? 3 : 1;
@@ -571,6 +574,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case DummyShooter.Weapon.GasLauncher: return "gas_launcher";   // W5a
                 case DummyShooter.Weapon.ArmourGuns:
                 case DummyShooter.Weapon.ArmourLaunchers: return "armour_gun"; // T57, the pod gun of the power armour (round 274; the launcher kind since 2026-11-24)
+                case DummyShooter.Weapon.Laser: return "laser_rifle";          // T66, the Guard laser rifle (round 453)
                 default: return null;
             }
         }
@@ -594,10 +598,16 @@ namespace GlorifiedBody.Integration.Invector.Build
             var children = new List<Transform>();
             foreach (Transform child in stock.transform) children.Add(child);
             foreach (Transform child in children) child.SetParent(gun.transform, false);
+            GunCable cableLook = stock.GetComponent<GunCable>();
+            Mesh linkMesh = cableLook != null ? cableLook.LinkMesh : null;
+            Material linkMaterial = cableLook != null ? cableLook.LinkMaterial : null;
+            int linkCount = cableLook != null ? cableLook.Links : 0;
+            float linkLength = cableLook != null ? cableLook.LinkLength : 0f;
             Object.DestroyImmediate(stock);
             children[0].name = "StockModel";
             children[0].SetAsFirstSibling(); // the first Renderer under the gun is the gun (Drop sizes its collider by it), not a flash particle
             Transform stockMuzzle = children.Find(c => c.name == "muzzle"), support = children.Find(c => c.name == "support"), grip = children.Find(c => c.name == "grip");
+            Transform plug = children.Find(c => c.name == "cable"); // the laser rifle's cable point (found before the other points go)
             if (stockMuzzle != null) stockMuzzle.name = "stock_muzzle"; // so the vendor muzzle is the one FindDeep finds
             Transform muzzle = FindDeep(gun.transform, "muzzle");
             if (muzzle != null && stockMuzzle != null)
@@ -614,8 +624,53 @@ namespace GlorifiedBody.Integration.Invector.Build
             if (left != null && support != null) left.position = support.position;
             if (support != null) Object.DestroyImmediate(support.gameObject);
             if (grip != null) Object.DestroyImmediate(grip.gameObject); // the root is the grip (a knife reads "grip"; a gun must not)
+            if (linkMesh != null && plug != null) Cable(gun, plug, linkMesh, linkMaterial, linkCount, linkLength);
             Debug.Log($"[InvectorEnemyFactory] gun: the stock {thing} in place of the vendor mesh; muzzle {(muzzle != null ? muzzle.localPosition.ToString("F3") : "none")}, leftHandIK {(left != null ? left.localPosition.ToString("F3") : "none")}.");
             return true;
+        }
+
+        /// <summary>The PLACEHOLDER battery pack (T66, round 447): its size in metres, and how far behind and under the chest bone it sits. PROPOSED.</summary>
+        public static readonly Vector3 PackSize = new Vector3(0.24f, 0.30f, 0.10f);
+        private const float PackBack = 0.17f, PackDown = 0.08f;
+
+        /// <summary>
+        /// The power cable of a gun (the laser rifle, round 447): a PLACEHOLDER battery pack on the holder's back (a dark box
+        /// under the chest bone, no collider; the Guard is not modelled yet), its socket at the pack's lower right corner,
+        /// and the GunCable on the gun from the plug to the socket, round the torso (the hips to the upper chest).
+        /// </summary>
+        private static void Cable(GameObject gun, Transform plug, Mesh linkMesh, Material linkMaterial, int links, float linkLength)
+        {
+            Transform root = gun.transform.parent != null ? gun.transform.parent : gun.transform;
+            Animator animator = root.GetComponentInChildren<Animator>();
+            Transform Bone(HumanBodyBones b) => animator != null ? animator.GetBoneTransform(b) : null;
+            Transform chest = Bone(HumanBodyBones.UpperChest);
+            if (chest == null) chest = Bone(HumanBodyBones.Chest);
+            if (chest == null) chest = Bone(HumanBodyBones.Spine);
+            Transform hips = animator != null ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
+            if (chest == null) { Debug.LogWarning($"[InvectorEnemyFactory] {root.name}: no chest bone, the cable hangs from the plug."); }
+            Transform socket = null;
+            if (chest != null)
+            {
+                var pack = new GameObject("BatteryPack_PLACEHOLDER").transform;
+                Vector3 back = -root.forward, up = Vector3.up;
+                pack.SetPositionAndRotation(chest.position + back * PackBack - up * PackDown, Quaternion.LookRotation(root.forward, up));
+                pack.SetParent(chest, true);
+                GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(box.GetComponent<Collider>());
+                box.name = "Box";
+                box.transform.SetParent(pack, false);
+                box.transform.localScale = PackSize;
+                if (linkMaterial != null) box.GetComponent<MeshRenderer>().sharedMaterial = linkMaterial;
+                socket = new GameObject("cable_socket").transform;
+                socket.SetParent(pack, false);
+                socket.localPosition = new Vector3(PackSize.x * 0.35f, -PackSize.y * 0.5f - 0.01f, -PackSize.z * 0.2f);
+                socket.localRotation = Quaternion.Euler(90f, 0f, 0f); // the cable leaves the socket downward
+                SetLayer(pack.gameObject, LayerMask.NameToLayer("Enemy"));
+            }
+            var cable = gun.AddComponent<GunCable>();
+            cable.Bind(plug, socket, hips, chest, linkMesh, linkMaterial, links, linkLength);
+            EditorUtility.SetDirty(cable);
+            Debug.Log($"[InvectorEnemyFactory] {root.name}: the cable, {links} links of {linkLength:0.000} m from the plug to {(socket != null ? "the pack on his back" : "nothing")}.");
         }
 
         public const string KnifeMaterialFolder = "Assets/_Game/Rendering/Materials";

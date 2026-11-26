@@ -864,6 +864,13 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   flags stay off in the demo. Rooms SARGON TEST, ESTATE TEST (`SargonTestSetup.BuildAll`, `EstateTestSetup.BuildAll`); tests
   `SargonTests`, `EstateTests`; bots `play TrainingRoom Main_Menu chargepose`, `play SargonTest Main_Menu sargon`,
   `play EstateTest Main_Menu estate`. A new power: `PowerKind` grows at the end; a power with no bar uses `PsychicStats.HasBar`.
+- 2026-11-26, THE TEXTURED GUNS AND THE CABLE (`devlog-notes/2026-11-26_textured_guns_laser_cable.md`, round 453: "Yes, both"): the armour
+  gun is M5 (T57, the textured atlas, the red lens, the same points), the Guard laser rifle M4 (T66) is new, with the kind `soldier_laser`
+  (the T49 soldier as a stand-in, in no room; `DummyShooter.Weapon.Laser` fires a PLACEHOLDER shot). `Enemy/GunCable` (round 447): a verlet
+  chain of 25 links of 6 cm from the rifle's "cable" point to a PLACEHOLDER pack on the chest bone. `tools/weapons_textured.sh` (Blender
+  from the `_textured.blend`, the maps, the manifest, `StockWeapons.BuildAll`); then `BuildEnemyPrefabs -gbKinds ...`, restore
+  `FSM_GB_Soldier.asset`, `HoldCalibration.Build`, the holds bot (`GB_HOLD_KINDS` limits the lineup). Holds bot 109 of 112: the 3 strike arm
+  twist fails are not from this work. Numbers PROPOSED.
 
 ## Rules
 

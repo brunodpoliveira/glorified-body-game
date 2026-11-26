@@ -27,7 +27,7 @@ namespace GlorifiedBody.Enemy
     public sealed class DummyShooter : MonoBehaviour, IStaggerable
     {
         public enum State { Idle, Aiming, Telegraph, Firing, Cooldown, Staggered, Dead }
-        public enum Weapon { Pistol, Rifle, GrenadeLauncher, GasLauncher, ArmourLaunchers, Knife, Shotgun, ArmourGuns } // Knife: melee only (2026-10-27); Shotgun, ArmourGuns: the Dining Hall (round 122)
+        public enum Weapon { Pistol, Rifle, GrenadeLauncher, GasLauncher, ArmourLaunchers, Knife, Shotgun, ArmourGuns, Laser } // Knife: melee only (2026-10-27); Shotgun, ArmourGuns: the Dining Hall (round 122); Laser: the Guard laser rifle (T66, round 453)
         public enum Attack { None, Shot, Burst, Grenade, Melee, Gas, Rocket, Spread, Sweep }
 
         // The shotgun (round 122, PROPOSED: "a short wide cone instead of a line, close range only"): the cone shows in the
@@ -204,6 +204,9 @@ namespace GlorifiedBody.Enemy
                 case Weapon.Knife: return Attack.None; // a knife only strikes
                 case Weapon.Shotgun: return Attack.Spread;
                 case Weapon.ArmourGuns: return Attack.Sweep;
+                // The laser rifle: a PLACEHOLDER shot until its stream is built (a 5 s hitscan stream, the normal telegraph,
+                // deflected only by mk_orzabal, fire in the radius of the mk_warspite wave: rounds 407, 445, 446).
+                case Weapon.Laser: return Attack.Shot;
                 default: return Attack.Shot;
             }
         }
@@ -297,6 +300,7 @@ namespace GlorifiedBody.Enemy
                 Weapon.Knife => "knife",
                 Weapon.Shotgun => "shotgun",
                 Weapon.ArmourGuns => "guns",
+                Weapon.Laser => "laser",
                 _ => "pistol"
             };
             return classId + "_" + w;

@@ -156,6 +156,7 @@ namespace GlorifiedBody.Automation
         {
             "soldier_rifle", "guard_pistol", "guard_shield", "soldier_gas", "labworker_pistol", "power_armour_guns", "power_armour",
             "toll_guard_pistol", "labworker_knife", "soldier_pistol", "soldier_shotgun", "soldier_grenades", "soldier_shield",
+            "soldier_laser", // T66, the Guard laser rifle and its cable (round 453)
         };
 
         /// <summary>
@@ -173,7 +174,11 @@ namespace GlorifiedBody.Automation
             foreach (Enemy.CivilianBrain figure in FindObjectsByType<Enemy.CivilianBrain>(FindObjectsSortMode.None)) figure.gameObject.SetActive(false);
             var tank = lucy.GetComponent<TankController>();
             int seen = 0;
-            foreach (string kind in LineupKinds)
+            // GB_HOLD_KINDS (a list with commas, 2026-11-26): only these kinds stand in the lineup (a fit of one new gun leaves the others' fits as they are).
+            string[] only = (Environment.GetEnvironmentVariable("GB_HOLD_KINDS") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] lineup = only.Length > 0 ? LineupKinds.Where(k => only.Contains(k)).ToArray() : LineupKinds;
+            if (only.Length > 0) Debug.Log($"[HoldsBot] GB_HOLD_KINDS: {string.Join(", ", lineup)}");
+            foreach (string kind in lineup)
             {
                 if (Resources.Load<GameObject>(Enemy.EnemySpawn.Folder + kind) == null) { Record($"{kind}_prefab", false, "no prefab (InvectorEnemyFactory.BuildEnemyPrefabs)"); continue; }
                 tank.Teleport(spot - facing * Vector3.forward * 7f, 0f);
@@ -212,6 +217,7 @@ namespace GlorifiedBody.Automation
                 if (gun.HasLeftGrip) yield return HandViews(kind, "rest", animator);
                 Arms(kind, "rest", animator, gun);
                 if (moves) Clear(kind, "rest", animator, gun);
+                yield return CableViews(kind, "rest", gun);
                 if (moves)
                 {
                     // The walk: she stands far ahead, he comes for her.
@@ -276,6 +282,7 @@ namespace GlorifiedBody.Automation
                 Arms(kind, "aim", animator, gun);
                 if (moves) Clear(kind, "aim", animator, gun);
                 Record($"{kind}_hold", ok, detail);
+                yield return CableViews(kind, "aim", gun);
                 if (!moves)
                 {
                     // The low ready on the move (after the aim: the walk takes him off the lineup's place).
@@ -288,6 +295,7 @@ namespace GlorifiedBody.Automation
                         yield return BotClock.Wait(0.3f);
                         yield return Views(kind, "walk", animator);
                         Arms(kind, "walk", animator, gun);
+                        yield return CableViews(kind, "walk", gun);
                     }
                 }
                 if (shooter.CanMelee && !shooter.Slaps)
@@ -329,11 +337,61 @@ namespace GlorifiedBody.Automation
                         Record($"{kind}_strike_clear", strike.Bad == 0, strike.Summary());
                     }
                 }
+                if (gun.Model != null && gun.Model.GetComponent<Enemy.GunCable>() != null)
+                {
+                    // The cable when the gun falls from his hands: it hangs from the pack, or the plug pops out.
+                    gun.Drop();
+                    yield return BotClock.Wait(2.5f);
+                    yield return CableViews(kind, "drop", gun);
+                }
                 seen++;
                 Destroy(body);
                 yield return null;
             }
-            Record("hands_seen", seen == LineupKinds.Length, $"figures={seen} of {LineupKinds.Length}");
+            Record("hands_seen", seen == lineup.Length, $"figures={seen} of {lineup.Length}");
+        }
+
+        /// <summary>
+        /// The power cable of the laser rifle (T66, round 447): a chain of links from the plug to the pack on his back. The
+        /// check: every joint is a number, no link stretches more than 10 % (15 % after the drop), the cable sags under its
+        /// lower end or lies on the floor (after the drop it can also be taut), no joint is inside his torso. A shot from his right and behind.
+        /// </summary>
+        private IEnumerator CableViews(string kind, string phase, Enemy.EnemyGun gun)
+        {
+            Enemy.GunCable cable = gun != null && gun.Model != null ? gun.Model.GetComponent<Enemy.GunCable>() : null;
+            if (cable == null) yield break;
+            Vector3[] j = cable.Joints;
+            if (j == null || j.Length != cable.Links + 1) { Record($"{kind}_cable_{phase}", false, $"joints {(j == null ? 0 : j.Length)} for {cable.Links} links"); yield break; }
+            bool finite = j.All(p => !float.IsNaN(p.x) && !float.IsInfinity(p.x) && !float.IsNaN(p.y) && !float.IsInfinity(p.y) && !float.IsNaN(p.z) && !float.IsInfinity(p.z));
+            float worst = 0f, length = 0f;
+            for (int i = 0; i < cable.Links; i++)
+            {
+                float d = Vector3.Distance(j[i], j[i + 1]);
+                length += d;
+                worst = Mathf.Max(worst, Mathf.Abs(d / cable.LinkLength - 1f));
+            }
+            float lowest = j.Min(p => p.y), lowEnd = Mathf.Min(j[0].y, j[j.Length - 1].y);
+            float inside = 0f;
+            if (cable.TorsoLow != null && cable.TorsoHigh != null)
+            {
+                Vector3 a = cable.TorsoLow.position, ab = cable.TorsoHigh.position - a;
+                for (int i = 1; i < j.Length - 1; i++)
+                {
+                    Vector3 c = a + ab * Mathf.Clamp01(Vector3.Dot(j[i] - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+                    inside = Mathf.Max(inside, cable.TorsoRadius - Vector3.Distance(j[i], c));
+                }
+            }
+            // Under its ends, or on his floor. After the drop a taut cable also passes (the gun lies as far off as the cable reaches).
+            bool taut = Vector3.Distance(j[0], j[j.Length - 1]) > 0.95f * cable.Links * cable.LinkLength;
+            bool sags = lowest < lowEnd - 0.03f || lowest < gun.transform.position.y + 0.06f || (phase == "drop" && taut);
+            bool ok = finite && worst < (phase == "drop" ? 0.15f : 0.10f) && sags && inside < 0.02f && cable.Socket != null;
+            Record($"{kind}_cable_{phase}", ok, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0} links of {1:0.000} m, along the joints {2:0.00} m, the worst stretch {3:0.0} %, the lowest joint {4:0.00} m (the lower end {5:0.00} m), {6:0.0} cm inside the torso at most, plug {7}, socket {8}",
+                cable.Links, cable.LinkLength, length, worst * 100f, lowest, lowEnd, Mathf.Max(0f, inside) * 100f, cable.Released ? "OUT" : "in", cable.Socket != null ? "on the pack" : "NONE"));
+            Vector3 mid = j[j.Length / 2];
+            Vector3 r = gun.transform.right, f = gun.transform.forward;
+            if (cable.Socket != null) { Transform pack = cable.Socket.parent; r = pack.right; f = pack.forward; }
+            yield return Shot($"{kind}_{phase}_cable", mid + (r * 1.1f - f * 1.0f + Vector3.up * 0.35f), mid);
         }
 
         /// <summary>The kinds the lineup also shows walking and striking (the shield and the knife, Bruno 2026-11-17: "Yes, fix them first").</summary>

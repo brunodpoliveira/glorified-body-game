@@ -916,81 +916,19 @@
    "code": "T57",
    "group": "armour_gun",
    "bespoke": true,
-   "source": "~/MEGA/glorified/production/tests/T57_armour_gun/scripts/build_gun.py",
+   "source": "~/MEGA/glorified/renders/T57_armour_gun/textured_v3/armour_gun_textured.blend (M5, round 453)",
+   "note": "power_armour_guns and power_armour (round 274): the stacked-barrel pod, 3 x 3 barrels, 1.8 m. M5 (rounds 451 and 453): the small parts and the Nano Banana Pro swatch textures of T67 (bright worn edges, dark creases, real metal). The hold points of M4 (round 451: they do not move). The grip: the middle of the pistol grip. The support point: the middle of the upright fore grip. The lens keeps its red emission.",
    "fbx": "armour_gun/SM_Shared_armour_gun.fbx",
    "mount": "floor",
    "turn": 0,
    "scale": 1.0,
-   "tris": 13868,
+   "tris": 16834,
    "size_m": [
     0.46,
     1.82,
     1.024
    ],
    "materials": [
-    {
-     "name": "M_armour_gun_metal",
-     "stem": "armour_gun",
-     "maps": {},
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      0.1897,
-      0.1964,
-      0.2091,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 0.85,
-     "smoothness": 0.58,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_armour_gun_barrel",
-     "stem": "armour_gun",
-     "maps": {},
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      0.2601,
-      0.2624,
-      0.2717,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 0.9,
-     "smoothness": 0.65,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_armour_gun_rubber",
-     "stem": "armour_gun",
-     "maps": {},
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      0.1121,
-      0.1121,
-      0.1177,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 0.0,
-     "smoothness": 0.15,
-     "bump_scale": 1.0
-    },
     {
      "name": "M_armour_gun_lens",
      "stem": "armour_gun",
@@ -1010,58 +948,41 @@
      "alpha": 1.0,
      "metallic": 0.0,
      "smoothness": 0.85,
-     "bump_scale": 1.0
+     "bump_scale": 1.0,
+     "emission": [
+      1.6477,
+      0.4236,
+      0.3318
+     ]
     },
     {
-     "name": "M_armour_gun_bore",
+     "name": "M_armour_gun",
      "stem": "armour_gun",
-     "maps": {},
+     "maps": {
+      "BaseColor": "T_Shared_armour_gun_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_armour_gun_MetallicSmoothness.png",
+      "Normal": "T_Shared_armour_gun_Normal.png"
+     },
      "warnings": [],
      "tiling": [
       1.0,
       1.0
      ],
      "color": [
-      0.0507,
-      0.0507,
-      0.0507,
+      1,
+      1,
+      1,
       1
      ],
      "alpha_mode": "opaque",
      "alpha": 1.0,
-     "metallic": 0.0,
-     "smoothness": 0.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
      "bump_scale": 1.0
     }
    ],
-   "note": "power_armour_guns (round 274): the stacked-barrel pod, 3 x 3 barrels, 1.8 m, black gunmetal. Built in Blender from primitives. The grip: the middle of the pistol grip. The support point: the middle of the upright fore grip.",
    "double_sided": false,
    "points_m": {
-    "grip": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "support": [
-     0.0,
-     -0.745,
-     0.03
-    ],
-    "muzzle": [
-     0.0,
-     -1.345,
-     0.39
-    ],
-    "laser": [
-     0.0,
-     -1.273,
-     0.165
-    ],
-    "trigger": [
-     0.0,
-     -0.16,
-     0.095
-    ],
     "barrel_0": [
      -0.104,
      -1.345,
@@ -1106,50 +1027,35 @@
      0.104,
      -1.345,
      0.286
+    ],
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "laser": [
+     0.0,
+     -1.273,
+     0.165
+    ],
+    "muzzle": [
+     0.0,
+     -1.345,
+     0.39
+    ],
+    "support": [
+     0.0,
+     -0.745,
+     0.03
+    ],
+    "trigger": [
+     0.0,
+     -0.16,
+     0.095
     ]
    },
    "roll": 0,
    "points": [
-    {
-     "name": "grip",
-     "at": [
-      0.0,
-      0.0,
-      0.0
-     ]
-    },
-    {
-     "name": "support",
-     "at": [
-      0.0,
-      -0.745,
-      0.03
-     ]
-    },
-    {
-     "name": "muzzle",
-     "at": [
-      0.0,
-      -1.345,
-      0.39
-     ]
-    },
-    {
-     "name": "laser",
-     "at": [
-      0.0,
-      -1.273,
-      0.165
-     ]
-    },
-    {
-     "name": "trigger",
-     "at": [
-      0.0,
-      -0.16,
-      0.095
-     ]
-    },
     {
      "name": "barrel_0",
      "at": [
@@ -1220,6 +1126,208 @@
       0.104,
       -1.345,
       0.286
+     ]
+    },
+    {
+     "name": "grip",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "laser",
+     "at": [
+      0.0,
+      -1.273,
+      0.165
+     ]
+    },
+    {
+     "name": "muzzle",
+     "at": [
+      0.0,
+      -1.345,
+      0.39
+     ]
+    },
+    {
+     "name": "support",
+     "at": [
+      0.0,
+      -0.745,
+      0.03
+     ]
+    },
+    {
+     "name": "trigger",
+     "at": [
+      0.0,
+      -0.16,
+      0.095
+     ]
+    }
+   ]
+  },
+  {
+   "thing": "laser_rifle",
+   "code": "T66",
+   "group": "laser_rifle",
+   "bespoke": true,
+   "source": "~/MEGA/glorified/renders/T66_laser_rifle/textured_v3/laser_rifle_textured.blend (M4, round 453)",
+   "note": "The Guard laser rifle of act 2 (T66 M4, round 453): a boxy olive bullpup, the half-round lens (round 447), no magazine. The grip: the middle of the pistol grip. The support point: under the handguard. The muzzle: the mouth of the lens hood (the stream starts here). The cable point: the plug on the butt. The cable is a chain of the 6 cm link (round 447: a physics object), GunCable in the game; the far end on a PLACEHOLDER battery pack.",
+   "cable_link": "laser_rifle/SM_Shared_laser_rifle_cable_link.fbx",
+   "cable_material": {
+    "name": "M_laser_rifle_cable",
+    "stem": "laser_rifle",
+    "maps": {},
+    "warnings": [],
+    "tiling": [
+     1.0,
+     1.0
+    ],
+    "color": [
+     0.1121,
+     0.1121,
+     0.1177,
+     1
+    ],
+    "alpha_mode": "opaque",
+    "alpha": 1.0,
+    "metallic": 0.0,
+    "smoothness": 0.15,
+    "bump_scale": 1.0
+   },
+   "cable_links": 25,
+   "cable_link_m": 0.06,
+   "cable_link_tris": 132,
+   "fbx": "laser_rifle/SM_Shared_laser_rifle.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris": 10224,
+   "size_m": [
+    0.092,
+    0.876,
+    0.271
+   ],
+   "materials": [
+    {
+     "name": "M_laser_rifle_lens",
+     "stem": "laser_rifle",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0999,
+      0.1232,
+      0.1601,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.95,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_laser_rifle",
+     "stem": "laser_rifle",
+     "maps": {
+      "BaseColor": "T_Shared_laser_rifle_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_laser_rifle_MetallicSmoothness.png",
+      "Normal": "T_Shared_laser_rifle_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "bump_scale": 1.0
+    }
+   ],
+   "double_sided": false,
+   "points_m": {
+    "cable": [
+     0.0,
+     0.313,
+     0.118
+    ],
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "muzzle": [
+     0.0,
+     -0.563,
+     0.124
+    ],
+    "support": [
+     0.0,
+     -0.358,
+     0.058
+    ],
+    "trigger": [
+     0.0,
+     -0.073,
+     0.04
+    ]
+   },
+   "roll": 0,
+   "points": [
+    {
+     "name": "cable",
+     "at": [
+      0.0,
+      0.313,
+      0.118
+     ]
+    },
+    {
+     "name": "grip",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "muzzle",
+     "at": [
+      0.0,
+      -0.563,
+      0.124
+     ]
+    },
+    {
+     "name": "support",
+     "at": [
+      0.0,
+      -0.358,
+      0.058
+     ]
+    },
+    {
+     "name": "trigger",
+     "at": [
+      0.0,
+      -0.073,
+      0.04
      ]
     }
    ]
