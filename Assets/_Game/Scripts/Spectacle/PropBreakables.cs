@@ -18,8 +18,8 @@ namespace GlorifiedBody.Spectacle
     ///    tubes for metal, chunks for plastic, shards for glass;
     /// 2. gives the cut pieces of the old breakables the material of their model (no grey boxes fly out of a wood desk).
     /// A prop with a part of the story (an Interactable that is not Examinable, a movable prop, a body) stays whole.
-    /// The ids are stable ("rt_" + the room path), so the room damage ledger keeps what broke. The NavMesh keeps the hole
-    /// of a broken prop (it was baked with the box). Health PROPOSED.
+    /// The ids are stable ("rt_" + the room path), so the room damage ledger keeps what broke. The props of the level
+    /// carve their NavMesh hole while they stand (Editor/Act1/Act1NavProps), so a break opens the floor. Health PROPOSED.
     /// </summary>
     public static class PropBreakables
     {

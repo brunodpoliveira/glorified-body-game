@@ -147,7 +147,7 @@ lifted or thrown; at the break its colliders, body and lock go and the debris le
 plates and chunks. A monitor, a computer, a printer or a till sparks when it breaks. In Act 1: 123 imported props break,
 69 of them movable (the bot of 22:56).
 
-Not done: the NavMesh keeps the hole of a broken imported prop (it was baked with the box).
+Done on 2026-11-26: a broken prop opens the NavMesh (Act1NavProps, NavPropTests, commit a604234b).
 
 ## Item 5: the wave to the sides
 
@@ -186,7 +186,7 @@ starts a cutscene (time scale 0): the bot notes it and puts the game back in pla
 NOT PASSING: `BreakableTests.Soldiers_TakeCover_BehindTheBarricades` ("he fires over it"). It fails the same way with
 `SpectacleFx.Enabled` false (the main session's probe, run 20261125-232151): not T64. A separate task.
 
-NOT DONE: the NavMesh keeps the hole of a broken imported prop. No refraction ring for the wave. No master-bus limiter (the
+NOT DONE: no refraction ring for the wave. No master-bus limiter (the
 overlap scale is in `SpectacleFx.ShotVolume`). No frame-time measure of the haze on the GTX 1050 (up to 320 haze puffs of
 3 to 4 m, unlit, alpha 0.075).
 
