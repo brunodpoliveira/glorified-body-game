@@ -372,11 +372,13 @@ namespace GlorifiedBody.Automation
             if (j == null || j.Length != cable.Links + 1) { Record($"{kind}_cable_{phase}", false, $"joints {(j == null ? 0 : j.Length)} for {cable.Links} links"); yield break; }
             bool finite = j.All(p => !float.IsNaN(p.x) && !float.IsInfinity(p.x) && !float.IsNaN(p.y) && !float.IsInfinity(p.y) && !float.IsNaN(p.z) && !float.IsInfinity(p.z));
             float worst = 0f, length = 0f;
+            int worstLink = 0;
             for (int i = 0; i < cable.Links; i++)
             {
                 float d = Vector3.Distance(j[i], j[i + 1]);
                 length += d;
-                worst = Mathf.Max(worst, Mathf.Abs(d / cable.LinkLength - 1f));
+                float off = Mathf.Abs(d / cable.LinkLength - 1f);
+                if (off > worst) { worst = off; worstLink = i; }
             }
             float lowest = j.Min(p => p.y), lowEnd = Mathf.Min(j[0].y, j[j.Length - 1].y);
             float inside = 0f;
@@ -394,8 +396,8 @@ namespace GlorifiedBody.Automation
             bool sags = lowest < lowEnd - 0.03f || lowest < gun.transform.position.y + 0.06f || (phase == "drop" && taut);
             bool ok = finite && worst < (phase == "drop" ? 0.15f : 0.10f) && sags && inside < 0.02f && cable.Socket != null;
             Record($"{kind}_cable_{phase}", ok, string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "{0} links of {1:0.000} m, along the joints {2:0.00} m, the worst stretch {3:0.0} %, the lowest joint {4:0.00} m (the lower end {5:0.00} m), {6:0.0} cm inside the torso at most, plug {7}, socket {8}",
-                cable.Links, cable.LinkLength, length, worst * 100f, lowest, lowEnd, Mathf.Max(0f, inside) * 100f, cable.Released ? "OUT" : "in", cable.Socket != null ? "on the pack" : "NONE"));
+                "{0} links of {1:0.000} m, along the joints {2:0.00} m, the worst stretch {3:0.0} % (link {9}, link 0 at the plug), the lowest joint {4:0.00} m (the lower end {5:0.00} m), {6:0.0} cm inside the torso at most, plug {7}, socket {8}",
+                cable.Links, cable.LinkLength, length, worst * 100f, lowest, lowEnd, Mathf.Max(0f, inside) * 100f, cable.Released ? "OUT" : "in", cable.Socket != null ? "on the pack" : "NONE", worstLink));
             Vector3 mid = j[j.Length / 2];
             Vector3 r = gun.transform.right, f = gun.transform.forward;
             if (cable.Socket != null) { Transform pack = cable.Socket.parent; r = pack.right; f = pack.forward; }

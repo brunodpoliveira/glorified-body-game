@@ -76,3 +76,31 @@ fire in the radius of the mk_warspite wave. The `Attack.Shot` line in `DummyShoo
 2. The plug comes out of the rifle when the gun falls farther than the cable reaches: "the plug comes out". CANON.
 3. The red lens of the armour gun (the Blender emission, strength 3): "no, it's good to me" (not too bright). CANON.
 4. The strike arm twist fails go to a new session.
+
+## The cable walk flake, fixed (2026-11-26, afternoon)
+
+Bruno: "Yes, fix it here". The walk check failed in some runs: the worst stretch went from 0.6 to 26 % over ten runs, and
+in the bad runs the cable flew out at the height of the pack instead of a hang.
+
+The cause: the bot's frames take about 4 ms, with a frame of 0.1 to 0.3 s at each shot. In that long frame the holder
+walks up to 0.5 m. The rope took the move of the ends in the CURRENT step off the joint speed, so after a long frame the
+whole carry of that frame stayed in the joints as their own speed, and the cable flew out. An offline model of the rope
+with such frames (scratch only) gave the same: 10 to 21 % of stretch, one seed with the cable at the pack height.
+
+The fix (`GunCable.Step`):
+- The swing of a joint is its last move less the move the ends gave it in that SAME step, scaled to the time of this step.
+- The damping is for a step of 1/120 s at any frame rate (`damping` to the power of the step time x 120).
+- `Lay()` settles its curve with 120 sweeps (the curve had links of unequal length: 33 % for two frames after a lay).
+
+A direct solve of the whole chain (one tridiagonal system) also took the stretch to 0.0 %, but it made a V with a kink at
+rest and did not stop the fling. It is not in the code.
+
+| Run | Rest | Aim | Walk | Drop |
+|---|---|---|---|---|
+| `20261126-131924-play-949705` | 0.5 % | 0.2 % | 0.7 % | 0.3 % |
+| `20261126-132126-play-951134` | 0.5 % | 0.5 % | 0.6 % | 0.1 % |
+| `20261126-132524-play-953488` | 0.5 % | 0.5 % | 0.7 % | 0.1 % |
+
+The third run is DIRTY only for a compile error in `Editor/Act1/Act1CameraSight.cs`, another session's file in work. The
+bot now also names the worst link. Shots: `~/MEGA/glorified/renders/game/weapons_r453/cable_fix/` (the U loop to the knees
+at rest, at the aim and in the walk).

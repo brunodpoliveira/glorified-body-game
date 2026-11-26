@@ -102,6 +102,9 @@ namespace GlorifiedBody.Enemy
         }
 
         private Vector3 lastPlug, lastSocket;
+        // The move of the two ends in the last step, and its time: the speed a joint had against the holder.
+        private Vector3 lastMove0, lastMoveEnd;
+        private float lastStep = -1f;
 
         private void LateUpdate()
         {
@@ -129,6 +132,11 @@ namespace GlorifiedBody.Enemy
                 float t = (float)i / links;
                 now[i] = before[i] = Vector3.Lerp(a, b, t) + Vector3.down * (sag * 4f * t * (1f - t));
             }
+            lastMove0 = lastMoveEnd = Vector3.zero;
+            lastStep = -1f;
+            // The curve has links of unequal length (33 % in the offline model): the sweeps settle it before the first frame.
+            for (int k = 0; k < 120; k++) Sweep(socket != null);
+            for (int i = 0; i <= links; i++) before[i] = now[i];
         }
 
         /// <summary>One step of the rope. The ends move from their last places to the new ones over the steps of a frame (t 0 to 1).</summary>
@@ -152,29 +160,46 @@ namespace GlorifiedBody.Enemy
             Vector3 v0 = released ? Vector3.zero : now[0] - was0, vLast = pinnedEnd ? now[last] - wasLast : Vector3.zero;
             if (released) v0 = vLast;
             if (!pinnedEnd) vLast = v0;
+            // The swing of a joint is its last move less the move the ends gave it in that same step, scaled to this
+            // step's time. The ends' move of THIS step went in its place before (2026-11-26): after a long frame (a shot
+            // of the bot, 0.1 to 0.3 s, the holder 0.5 m on) the whole carry of that frame stayed in the joints as their
+            // own speed and the cable flew out at the height of the pack (the walk checks, 0.6 to 26 % of stretch).
+            float ratio = lastStep > 0f ? dt / lastStep : 1f;
+            float keep = Mathf.Pow(damping, dt * 120f); // the damping is for a step of 1/120 s, at any frame rate
             for (int i = first; i <= end; i++)
             {
-                Vector3 p = now[i], carried = Vector3.Lerp(v0, vLast, (float)i / last);
-                now[i] += carried + (p - before[i] - carried) * damping + g;
+                float along = (float)i / last;
+                Vector3 p = now[i], carried = Vector3.Lerp(v0, vLast, along), carriedBefore = Vector3.Lerp(lastMove0, lastMoveEnd, along);
+                now[i] += carried + (p - before[i] - carriedBefore) * (keep * ratio) + g;
                 before[i] = p;
             }
+            lastMove0 = v0;
+            lastMoveEnd = vLast;
+            lastStep = dt;
             if (!released) before[0] = now[0];
             if (pinnedEnd) before[last] = now[last];
             for (int k = 0; k < iterations; k++)
             {
                 Collide(first, end); // the push-out first, the lengths last: the links keep their length
-                for (int i = 0; i < last; i++)
-                {
-                    Vector3 d = now[i + 1] - now[i];
-                    float len = d.magnitude;
-                    if (len < 1e-6f) continue;
-                    Vector3 fix = d * ((len - linkLength) / len);
-                    bool lockA = i == 0 && !released, lockB = i + 1 == last && pinnedEnd;
-                    if (lockA && lockB) continue;
-                    if (lockA) now[i + 1] -= fix;
-                    else if (lockB) now[i] += fix;
-                    else { now[i] += fix * 0.5f; now[i + 1] -= fix * 0.5f; }
-                }
+                Sweep(pinnedEnd);
+            }
+        }
+
+        /// <summary>One sweep: each link to its length, one after the other. The plug (until it pops out) and the socket stay.</summary>
+        private void Sweep(bool pinnedEnd)
+        {
+            int last = links;
+            for (int i = 0; i < last; i++)
+            {
+                Vector3 d = now[i + 1] - now[i];
+                float len = d.magnitude;
+                if (len < 1e-6f) continue;
+                Vector3 fix = d * ((len - linkLength) / len);
+                bool lockA = i == 0 && !released, lockB = i + 1 == last && pinnedEnd;
+                if (lockA && lockB) continue;
+                if (lockA) now[i + 1] -= fix;
+                else if (lockB) now[i] += fix;
+                else { now[i] += fix * 0.5f; now[i + 1] -= fix * 0.5f; }
             }
         }
 
