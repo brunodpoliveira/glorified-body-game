@@ -158,6 +158,7 @@ namespace GlorifiedBody.Automation
                 yield return new WaitForSeconds(2f);
                 yield return Measure(room, "wreck", 4f, here, null);
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
+                if (Environment.GetEnvironmentVariable("GB_FIGHT_PARTS") == "1") yield return Parts(room, here);
             }
             Finish(!sleepFailed);
         }
@@ -184,6 +185,45 @@ namespace GlorifiedBody.Automation
         }
 
         private bool sleepFailed;
+
+        /// <summary>
+        /// The parts of the fight in the render (round 475, GB_FIGHT_PARTS=1): in the wreck, each part hidden in turn, then back. Debris
+        /// (DebrisPiece), figures (every AI figure, the bodies too), the shadows of the figures, the wall damage (Spec_ quads and chunks),
+        /// the decals (blood, contact shadows), the particles. Rows "no_&lt;part&gt;" with the count of what it hid.
+        /// </summary>
+        private IEnumerator Parts(Room room, SoldierBrain[] here)
+        {
+            var figures = new List<Renderer>();
+            foreach (HitReactions f in HitReactions.All) if (f != null) figures.AddRange(f.GetComponentsInChildren<Renderer>());
+            var parts = new List<(string name, List<Renderer> renderers, bool shadowOnly)>
+            {
+                ("debris", FindObjectsByType<DebrisPiece>(FindObjectsSortMode.None).SelectMany(d => d.GetComponentsInChildren<Renderer>()).ToList(), false),
+                ("figures", figures, false),
+                ("figure_shadows", figures, true),
+                ("wall_damage", FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("Spec_")).ToList(), false),
+                ("particles", FindObjectsByType<ParticleSystemRenderer>(FindObjectsSortMode.None).Cast<Renderer>().ToList(), false),
+            };
+            foreach ((string name, List<Renderer> list, bool shadowOnly) in parts)
+            {
+                var saved = new List<(Renderer r, bool on, UnityEngine.Rendering.ShadowCastingMode mode)>();
+                foreach (Renderer r in list)
+                {
+                    if (r == null || !r.enabled) continue;
+                    saved.Add((r, r.enabled, r.shadowCastingMode));
+                    if (shadowOnly) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    else r.enabled = false;
+                }
+                Note($"parts: {room.id} no_{name} hides {saved.Count} renderers");
+                yield return Measure(room, "no_" + name, 2.5f, here, null);
+                foreach ((Renderer r, bool on, UnityEngine.Rendering.ShadowCastingMode mode) in saved)
+                    if (r != null) { r.enabled = on; r.shadowCastingMode = mode; }
+            }
+            var decals = FindObjectsByType<UnityEngine.Rendering.Universal.DecalProjector>(FindObjectsSortMode.None).Where(d => d.enabled).ToList();
+            foreach (var d in decals) d.enabled = false;
+            Note($"parts: {room.id} no_decals hides {decals.Count} projectors");
+            yield return Measure(room, "no_decals", 2.5f, here, null);
+            foreach (var d in decals) if (d != null) d.enabled = true;
+        }
 
         /// <summary>The soldiers whose feet stand in the room now (the response team walks in).</summary>
         private static SoldierBrain[] Soldiers(Room room) =>

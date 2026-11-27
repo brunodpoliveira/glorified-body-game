@@ -89,7 +89,8 @@ namespace GlorifiedBody.Enemy
             holder = new GameObject("Cable").transform;
             holder.SetParent(socket != null ? socket : transform, false);
             drawn = new Transform[links];
-            if (linkMesh != null)
+            if (linkMesh != null && linkMesh.isReadable) MakeOneMesh();
+            else if (linkMesh != null)
                 for (int i = 0; i < links; i++)
                 {
                     var link = new GameObject($"link_{i:00}");
@@ -241,8 +242,79 @@ namespace GlorifiedBody.Enemy
             }
         }
 
+        // Round 475: the 25 links were 25 objects, each drawn in the depth pass, the colour pass and every shadow map that reached it
+        // (over 100 draws for each laser soldier). Now one mesh holds every link, rebuilt in the holder's space each frame: one draw a pass.
+        private Mesh joined;
+        private Vector3[] linkVerts, linkNormals, outVerts, outNormals;
+        private Vector4[] linkTangents, outTangents;
+
+        private void MakeOneMesh()
+        {
+            linkVerts = linkMesh.vertices;
+            linkNormals = linkMesh.normals;
+            linkTangents = linkMesh.tangents;
+            Vector2[] uv = linkMesh.uv;
+            int[] tris = linkMesh.triangles;
+            int nv = linkVerts.Length;
+            outVerts = new Vector3[nv * links];
+            outNormals = linkNormals.Length == nv ? new Vector3[nv * links] : null;
+            outTangents = linkTangents.Length == nv ? new Vector4[nv * links] : null;
+            var allUv = uv.Length == nv ? new Vector2[nv * links] : null;
+            var allTris = new int[tris.Length * links];
+            for (int i = 0; i < links; i++)
+            {
+                if (allUv != null) System.Array.Copy(uv, 0, allUv, i * nv, nv);
+                for (int k = 0; k < tris.Length; k++) allTris[i * tris.Length + k] = tris[k] + i * nv;
+            }
+            joined = new Mesh { name = "cable_links" };
+            joined.indexFormat = nv * links > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            joined.MarkDynamic();
+            joined.vertices = outVerts;
+            if (allUv != null) joined.uv = allUv;
+            joined.triangles = allTris;
+            var go = new GameObject("links");
+            go.layer = gameObject.layer;
+            go.transform.SetParent(holder, false);
+            go.AddComponent<MeshFilter>().sharedMesh = joined;
+            go.AddComponent<MeshRenderer>().sharedMaterial = linkMaterial;
+            Debug.Log($"[GunCable] {name}: one mesh of {links} links, {nv * links} vertices");
+        }
+
+        private void DrawOneMesh()
+        {
+            Vector3 up = socket != null ? socket.up : Vector3.up;
+            Quaternion turn = Quaternion.identity;
+            Matrix4x4 toHolder = holder.worldToLocalMatrix;
+            int nv = linkVerts.Length;
+            for (int i = 0; i < links; i++)
+            {
+                Vector3 dir = now[i + 1] - now[i];
+                if (dir.sqrMagnitude < 1e-10f) dir = Vector3.down;
+                turn = i == 0 ? Quaternion.LookRotation(dir, Mathf.Abs(Vector3.Dot(dir.normalized, up)) > 0.95f ? Vector3.forward : up)
+                              : Quaternion.FromToRotation(turn * Vector3.forward, dir) * turn;
+                Matrix4x4 m = toHolder * Matrix4x4.TRS(now[i], turn, Vector3.one);
+                int o = i * nv;
+                for (int k = 0; k < nv; k++)
+                {
+                    outVerts[o + k] = m.MultiplyPoint3x4(linkVerts[k]);
+                    if (outNormals != null) outNormals[o + k] = m.MultiplyVector(linkNormals[k]).normalized;
+                    if (outTangents != null)
+                    {
+                        Vector4 tg = linkTangents[k];
+                        Vector3 d = m.MultiplyVector(new Vector3(tg.x, tg.y, tg.z)).normalized;
+                        outTangents[o + k] = new Vector4(d.x, d.y, d.z, tg.w);
+                    }
+                }
+            }
+            joined.vertices = outVerts;
+            if (outNormals != null) joined.normals = outNormals;
+            if (outTangents != null) joined.tangents = outTangents;
+            joined.RecalculateBounds();
+        }
+
         private void Draw()
         {
+            if (joined != null) { DrawOneMesh(); return; }
             if (drawn == null) return;
             Vector3 up = socket != null ? socket.up : Vector3.up;
             Quaternion turn = Quaternion.identity;
