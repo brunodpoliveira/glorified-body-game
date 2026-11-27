@@ -49,6 +49,9 @@ namespace GlorifiedBody.Rooms
         private CameraSight sightNow;
         private Light herLamp;
         private float herCheck;
+        private readonly List<Light> faintOff = new List<Light>();
+        private readonly Dictionary<Light, BreakableLight> lampOf = new Dictionary<Light, BreakableLight>();
+        private float faintCheck;
 
         private void Awake()
         {
@@ -73,6 +76,7 @@ namespace GlorifiedBody.Rooms
             FixedCamera cut = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.Current : null;
             if (cut != viewCamera && Current != null) Cull();
             HerShadow();
+            HerLamps();
             Vector3 p = her.position + Vector3.up * 0.1f;
             if (Current != null && Current.Contains(p)) return; // a doorway belongs to the room she came from until she is through
             Room now = Room.At(p);
@@ -159,6 +163,8 @@ namespace GlorifiedBody.Rooms
             sightNow = null;
             herLamp = null;
             herCheck = 0f;
+            faintOff.Clear();
+            faintCheck = 0f;
             if (!CameraSight.Enabled || cam == null) return;
             CameraSight sight = cam.GetComponent<CameraSight>();
             if (sight == null) return;
@@ -166,7 +172,9 @@ namespace GlorifiedBody.Rooms
             foreach (Renderer r in sight.hidden) Show(r, false);
             // The dark lamps, and the faint lamps of the lamp budget (round 466), go off before the shadow budget counts the lamps that are on.
             foreach (Light l in sight.dark) Lamp(l, null, false);
-            if (CameraSight.LampBudget && sight.faint != null) foreach (Light l in sight.faint) Lamp(l, null, false);
+            if (CameraSight.LampBudget && sight.faint != null)
+                foreach (Light l in sight.faint)
+                    if (l != null && l.enabled) { Lamp(l, null, false); faintOff.Add(l); }
             // The shadow budget (round 463): the first lamps of the rank that are on keep their shadows (CameraSight.ShadowBudget, Floor,
             // KeepScore), the others lose them.
             bool budget = CameraSight.ShadowBudget >= 0 && sight.shadowRank != null && sight.shadowRank.Length > 0;
@@ -219,6 +227,39 @@ namespace GlorifiedBody.Rooms
             bool want = best != null && bestLight >= 0.25f * all && bestLight > kept;
             if (!want && herLamp != null && now < 0.25f * all) Swap(null);
             else if (want && (herLamp == null || bestLight > 1.3f * now)) Swap(best);
+        }
+
+        /// <summary>
+        /// Her lamps (round 466): a faint lamp of the lamp budget changes the frame little, but she can walk into its light. Four times a
+        /// second, each faint lamp whose light reaches her comes back on (no shadow: the shadow budget is full), and goes off again when
+        /// she leaves it. A broken lamp stays dark.
+        /// </summary>
+        private void HerLamps()
+        {
+            if (faintOff.Count == 0 || her == null || Time.unscaledTime < faintCheck) return;
+            faintCheck = Time.unscaledTime + 0.25f;
+            Vector3 at = her.position + Vector3.up * 1f;
+            foreach (Light l in faintOff)
+            {
+                if (l == null) continue;
+                bool near = Reaches(l, at);
+                if (near && !l.enabled)
+                {
+                    if (!lampOf.TryGetValue(l, out BreakableLight lamp)) { lamp = l.GetComponentInParent<BreakableLight>(true); lampOf[l] = lamp; }
+                    Lamp(l, lamp, true);
+                    if (l.enabled && l.shadows != LightShadows.None && !unshadowed.ContainsKey(l)) { unshadowed[l] = l.shadows; l.shadows = LightShadows.None; }
+                }
+                else if (!near && l.enabled) Lamp(l, null, false);
+            }
+        }
+
+        /// <summary>The lamp's light reaches the point: in 75 % of its range, and in its cone for a spot.</summary>
+        private static bool Reaches(Light l, Vector3 p)
+        {
+            Vector3 d = p - l.transform.position;
+            float m = d.magnitude;
+            if (m > l.range * 0.75f) return false;
+            return l.type != LightType.Spot || m < 0.3f || Vector3.Angle(l.transform.forward, d) <= l.spotAngle * 0.5f + 10f;
         }
 
         private void Swap(Light next)

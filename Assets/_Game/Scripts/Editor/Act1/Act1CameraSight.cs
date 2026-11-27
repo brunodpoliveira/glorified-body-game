@@ -476,6 +476,11 @@ namespace GlorifiedBody.Editor.Act1
                 var weak = new List<(Light l, float score)>();
                 foreach (Light l in kept)
                 {
+                    // A coloured lamp is never faint (2026-11-27: the budget took the blue cove of G18 and the soft blue fill of W8, the
+                    // tint of rounds 84 and 88): its colour is the art, even when it moves few pixels much.
+                    // Warm white is not a colour here: 188 lamps of the level are warm (Act1Art.Warm, saturation 0.24, hue 0.1).
+                    Color.RGBToHSV(l.color, out float hue, out float saturation, out _);
+                    if (saturation > 0.2f && (hue < 0.02f || hue > 0.17f)) continue;
                     l.enabled = false;
                     float m = Moved();
                     l.enabled = true;
