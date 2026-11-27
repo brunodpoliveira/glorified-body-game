@@ -44,7 +44,28 @@ PROJ="${GB_PROJECT:-$TOP}"
 TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mode="${1:-}"; shift || true
 
+free_gb() { df -BG --output=avail "$TOP" 2>/dev/null | tail -1 | tr -dc '0-9'; }
+
+prune_runs() {  # $1: age in minutes; deletes only the dated run folders (YYYYMMDD-HHMMSS-mode-pid), never the scripts of runs/
+  find "$TOP/runs" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9][01][0-9][0-3][0-9]-[0-9]*-*-*' \
+    -mmin +"$1" -exec rm -rf {} + 2>/dev/null || true
+}
+
 new_run() {
+  # Round 476 (Bruno: "the test runs keep filling up my hard drive"; "it may happen that the disk fills up during an overnight task"):
+  # every call deletes the run folders older than GB_RUNS_KEEP_DAYS (default 2). Under GB_DISK_LOW_GB free (default 15) it keeps
+  # only the last 3 hours; under GB_DISK_STOP_GB (default 5) it refuses to start, so a night job stops before the disk is full.
+  prune_runs $(( ${GB_RUNS_KEEP_DAYS:-2} * 1440 ))
+  local free; free="$(free_gb)"
+  if [ -n "$free" ] && [ "$free" -lt "${GB_DISK_LOW_GB:-15}" ]; then
+    echo "[unity.sh] only ${free} GB free: the run folders older than 3 hours go"
+    prune_runs 180
+    free="$(free_gb)"
+  fi
+  if [ -n "$free" ] && [ "$free" -lt "${GB_DISK_STOP_GB:-5}" ]; then
+    echo "[unity.sh] STOP: only ${free} GB free on the disk (GB_DISK_STOP_GB=${GB_DISK_STOP_GB:-5}). Free space first." >&2
+    exit 3
+  fi
   RUN="$TOP/runs/$(date +%Y%m%d-%H%M%S)-$1-$$"
   mkdir -p "$RUN"
   echo "[unity.sh] run dir: $RUN"
