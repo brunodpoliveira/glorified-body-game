@@ -349,7 +349,39 @@ namespace GlorifiedBody.Automation
                 {
                     // The cable when the gun falls from his hands: it hangs from the pack, or the plug pops out.
                     gun.Drop();
+                    // The test's drop lands on the floor (2026-11-27, Bruno: "Yes, fix the test"): the falling gun passes through
+                    // his own colliders (the capsule, the ragdoll's bones). On his foot it came to rest about 0.17 m up in half
+                    // the runs, the cable hung nearly straight and its lowest point was its own end. The game's drop stays as it is.
+                    int ignored = IgnoreOwnBody(gun.Model, body);
+                    // The test's drop lands in a set place (the first runs of the fix, 2026-11-27): the gun on its side, 0.15 m
+                    // over the floor, under the cable's socket. Where it came to rest on its own, the plug stayed 0.17 to 0.29 m up
+                    // and the pack's socket 1.3 m over it: 1.5 m of cable hung with too little slack to dip under its lower end, and
+                    // too much to be taut (the check's two ways to pass). Under the socket the slack lies on the floor.
+                    Enemy.GunCable laid = gun.Model.GetComponent<Enemy.GunCable>();
+                    Rigidbody falling = gun.Model.GetComponent<Rigidbody>();
+                    // Drop's push (AddForce, a velocity change) lands in the next physics step: the gun is laid after it.
+                    yield return new WaitForFixedUpdate();
+                    if (laid != null && laid.Socket != null && falling != null)
+                    {
+                        Vector3 under = laid.Socket.position;
+                        under.y = body.transform.position.y + 0.15f;
+                        falling.linearVelocity = Vector3.zero;
+                        falling.angularVelocity = Vector3.zero;
+                        // The barrel along his right, the gun on its left side (its up along his forward).
+                        falling.position = under + body.transform.right * 0.1f;
+                        falling.rotation = Quaternion.LookRotation(body.transform.right, body.transform.forward);
+                        gun.Model.SetPositionAndRotation(falling.position, falling.rotation);
+                        Physics.SyncTransforms();
+                    }
                     yield return BotClock.Wait(2.5f);
+                    Collider gunBox = gun.Model.GetComponent<Collider>();
+                    float rest = gunBox != null ? gunBox.bounds.min.y - body.transform.position.y : float.NaN;
+                    Enemy.GunCable dropped = gun.Model.GetComponent<Enemy.GunCable>();
+                    float lowest = dropped != null && dropped.Joints != null ? dropped.Joints.Min(p => p.y) - body.transform.position.y : float.NaN;
+                    Record($"{kind}_drop_rest", true, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "INFORMATION ONLY: the gun's lowest point {0:0.000} m over his floor, the plug {3:0.000} m, the cable's lowest joint {1:0.000} m, the socket {4:0.000} m; {2} of his colliders ignored by the falling gun",
+                        rest, lowest, ignored, dropped != null && dropped.Plug != null ? dropped.Plug.position.y - body.transform.position.y : float.NaN,
+                        dropped != null && dropped.Socket != null ? dropped.Socket.position.y - body.transform.position.y : float.NaN));
                     yield return CableViews(kind, "drop", gun);
                 }
                 seen++;
@@ -357,6 +389,21 @@ namespace GlorifiedBody.Automation
                 yield return null;
             }
             Record("hands_seen", seen == lineup.Length, $"figures={seen} of {lineup.Length}");
+        }
+
+        /// <summary>The test's drop: the falling gun ignores every collider of its holder (his capsule, his ragdoll's bones). The count.</summary>
+        private static int IgnoreOwnBody(Transform gunModel, GameObject holder)
+        {
+            if (gunModel == null || holder == null) return 0;
+            int n = 0;
+            foreach (Collider g in gunModel.GetComponentsInChildren<Collider>(true))
+                foreach (Collider c in holder.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c == g || c.transform.IsChildOf(gunModel)) continue;
+                    Physics.IgnoreCollision(g, c, true);
+                    n++;
+                }
+            return n;
         }
 
         /// <summary>

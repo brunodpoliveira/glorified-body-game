@@ -156,3 +156,30 @@ OPEN, for the final testing of the model and the gun (the next task):
   differently from the stand-in. I did not change the checks or the room.
 - His shock line has no voice: `voice_missing national_guard.oh_god_dont_look_at_it`. The barks of the Guard (the group
   "national_guard", from his name) have no recordings yet.
+
+## The cable drop check (2026-11-27)
+
+Bruno: "Yes, fix the test". `soldier_laser_cable_drop` failed in about half the runs.
+
+- The cause: where the dropped rifle came to rest. On his foot or his body, or on the floor with its butt up, the plug stayed
+  0.17 to 0.37 m up, 1.1 to 1.3 m under the pack's socket (1.44 m). Then 1.5 m of cable hangs with too little slack to dip
+  under its own lower end, and too much to be taut (the check passes a cable that sags under its lower end, lies on his
+  floor, or is taut after a drop).
+- The fix, in the holds bot only (the game's drop and the check do not change): after `EnemyGun.Drop` the falling gun ignores
+  every collider of its holder (`IgnoreOwnBody`: 12 colliders, his capsule and his ragdoll's bones). After the next physics
+  step (Drop's push lands there) the bot lays the gun in a set place: on its left side, 0.15 m over the floor, under the
+  socket. The slack then lies on the floor.
+- New information step `<kind>_drop_rest`: the gun's lowest point, the plug, the cable's lowest joint and the socket over
+  his floor.
+
+| Run | The plug | The cable's lowest joint | Result |
+|---|---|---|---|
+| `20261127-004946-play-211536` | 0.057 m | 0.037 m (on the floor) | pass |
+| `20261127-005106-play-212117` | 0.136 m | 0.086 m | pass |
+| `20261127-005212-play-212666` | 0.128 m | 0.080 m | pass |
+| `20261127-005325-play-213293` | soldier_rifle | | 9 of 9 |
+
+- In the game the same can happen: `EnemyGun.Drop` gives the gun a box collider on the Debris layer, and nothing stops it
+  from coming to rest on its holder's foot or body. This task does not change it.
+- OPEN: `soldier_laser_walk_arms` failed in 2 of 7 runs of the holds bot this night, with the same numbers each time: in the
+  walk's low ready the right forearm goes 5.3 cm into the trunk (the limit 2.7 cm for him). At rest and in the aim it passes.
