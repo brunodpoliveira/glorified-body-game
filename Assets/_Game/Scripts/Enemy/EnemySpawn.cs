@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using GlorifiedBody.DebugTools;
 
@@ -68,7 +69,18 @@ namespace GlorifiedBody.Enemy
         public static int Spawned { get; private set; }
         public static int Missing { get; private set; }
 
-        private void Awake() => Spawn();
+        private static readonly HashSet<EnemySpawn> all = new HashSet<EnemySpawn>();
+
+        /// <summary>Every marker that woke and is not destroyed yet (round 473: ChallengeRun reads this, not a scene search).</summary>
+        public static IReadOnlyCollection<EnemySpawn> All => all;
+
+        private void Awake()
+        {
+            all.Add(this);
+            Spawn();
+        }
+
+        private void OnDestroy() => all.Remove(this);
 
         /// <summary>Puts the figure in place of the marker. Null when the prefab is missing.</summary>
         public GameObject Spawn()

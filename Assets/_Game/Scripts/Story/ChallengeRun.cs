@@ -253,19 +253,31 @@ namespace GlorifiedBody.Story
             UpdateHud();
         }
 
+        // Round 472: five scene searches every 0.25 s took 5.7 to 11.4 ms a frame in a fight (more objects, slower searches). The
+        // shooters and the spawn markers keep their own lists, the brains, gates and arrivals are scene objects: found once.
+        private BrainFight[] brainFights;
+        private FlagGate[] gates;
+        private HeavyArrival[] arrivals;
+
+        private static bool Live(Component c) => c != null && c.gameObject.activeInHierarchy;
+
         /// <summary>The armed figures and the brains of the map that are not known yet.</summary>
         private void Scan()
         {
-            foreach (DummyShooter gun in FindObjectsByType<DummyShooter>(FindObjectsSortMode.None))
+            brainFights ??= FindObjectsByType<BrainFight>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            gates ??= FindObjectsByType<FlagGate>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            arrivals ??= FindObjectsByType<HeavyArrival>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (DummyShooter gun in DummyShooter.All)
             {
+                if (!Live(gun)) continue;
                 Health h = gun.GetComponent<Health>();
                 if (h == null || !known.Add(h)) continue;
                 if (firstScan && h.IsDead) continue; // a body of the scene, dead before the run
                 targets.Add(new Target { health = h });
             }
-            foreach (BrainFight brain in FindObjectsByType<BrainFight>(FindObjectsSortMode.None))
+            foreach (BrainFight brain in brainFights)
             {
-                if (!known.Add(brain)) continue;
+                if (!Live(brain) || !known.Add(brain)) continue;
                 if (brain.room == null || !ChallengeMode.MapRooms.Contains(brain.room.id) || brain.nodes == null || brain.nodes.Length == 0) continue;
                 var t = new Target { brain = brain };
                 if (firstScan && t.Dead) continue;
@@ -277,19 +289,21 @@ namespace GlorifiedBody.Story
         }
 
         /// <summary>Markers that a gate just showed (they spawn in their Awake) and gates that wait until she looks away.</summary>
-        private static int PendingSpawns()
+        private int PendingSpawns()
         {
-            int n = FindObjectsByType<EnemySpawn>(FindObjectsSortMode.None).Length;
-            foreach (FlagGate gate in FindObjectsByType<FlagGate>(FindObjectsSortMode.None)) if (gate.Waiting) n++;
+            int n = 0;
+            foreach (EnemySpawn spawn in EnemySpawn.All) if (Live(spawn)) n++;
+            foreach (FlagGate gate in gates) if (Live(gate) && gate.Waiting) n++;
             return n;
         }
 
         /// <summary>The power armour of the Dining Hall that its squad did not call yet (HeavyArrival).</summary>
-        private static int PendingArmour()
+        private int PendingArmour()
         {
             int n = 0;
-            foreach (HeavyArrival arrival in FindObjectsByType<HeavyArrival>(FindObjectsSortMode.None))
+            foreach (HeavyArrival arrival in arrivals)
             {
+                if (!Live(arrival)) continue;
                 // Pending until its flag is up: HeavyArrival raises it 1.5 s after the call (the squad's bark), then its gate shows the armour.
                 if (arrival.squad == null || (!string.IsNullOrEmpty(arrival.flag) && StoryFlags.Has(arrival.flag))) continue;
                 Room room = arrival.squad.GetComponentInParent<Room>();

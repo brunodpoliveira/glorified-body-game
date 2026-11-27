@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using GlorifiedBody.Characters;
@@ -80,8 +81,16 @@ namespace GlorifiedBody.Enemy
         /// <summary>The factory marks a heavy (editor code).</summary>
         public void SetHeavy(bool value) => heavy = value;
 
+        private static readonly HashSet<HitReactions> all = new HashSet<HitReactions>();
+
+        /// <summary>Every AI figure that woke and is not destroyed (round 473: FigureSleep walks this list).</summary>
+        public static IReadOnlyCollection<HitReactions> All => all;
+
+        private void OnDestroy() => all.Remove(this);
+
         private void Awake()
         {
+            all.Add(this);
             health = GetComponent<Health>();
             animator = GetComponentInChildren<Animator>();
             body = GetComponent<IEnemyBody>();

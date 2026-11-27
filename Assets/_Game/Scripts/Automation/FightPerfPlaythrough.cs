@@ -37,7 +37,7 @@ namespace GlorifiedBody.Automation
     {
         private static bool Requested => string.Equals(BotArgs.Bot, "fight", StringComparison.OrdinalIgnoreCase);
 
-        private readonly StringBuilder rows = new StringBuilder("room\tphase\tt\tcamera\tframe_ms\tframe_max_ms\trender_ms\trender_max_ms\tloop_ms\tloop_max_ms\tscripts_ms\tphysics_ms\tanim_ms\tsoldiers\talive\tbodies_awake\tparticles\tlights_on\tdraws\n");
+        private readonly StringBuilder rows = new StringBuilder("room\tphase\tt\tcamera\tframe_ms\tframe_max_ms\trender_ms\trender_max_ms\tloop_ms\tloop_max_ms\tscripts_ms\tphysics_ms\tanim_ms\tsoldiers\talive\tbodies_awake\tparticles\tlights_on\tdraws\tasleep\n");
         private readonly StringBuilder prof = new StringBuilder("room_phase\tsample\tself_ms\ttotal_ms\tcalls\tframes\n");
         private readonly List<string> log = new List<string>();
         private bool finished;
@@ -101,6 +101,7 @@ namespace GlorifiedBody.Automation
                 : all.Where(s => !s.Body.IsDead).GroupBy(s => Room.At(s.transform.position)).Where(g => g.Key != null)
                     .OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key).ToList();
             Note("the fight rooms: " + string.Join(", ", rooms.Select(r => $"{r.id} ({all.Count(s => Room.At(s.transform.position) == r)})")));
+            yield return SleepCheck(all);
             string shots = Path.Combine(BotArgs.RunDirOrData, "shots");
             Directory.CreateDirectory(shots);
             if (Environment.GetEnvironmentVariable("GB_FIGHT_EMPTY") == "1")
@@ -153,8 +154,31 @@ namespace GlorifiedBody.Automation
                 yield return Measure(room, "wreck", 4f, here, null);
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
             }
-            Finish(true);
+            Finish(!sleepFailed);
         }
+
+        /// <summary>
+        /// The check of FigureSleep (round 473): far figures sleep, and an alert wakes a sleeping soldier within the next check. A failure
+        /// fails the run.
+        /// </summary>
+        private IEnumerator SleepCheck(SoldierBrain[] all)
+        {
+            yield return new WaitForSeconds(1f);
+            int asleep = FigureSleep.Asleep;
+            SoldierBrain sleeper = all.FirstOrDefault(s => s != null && !s.Body.IsDead && s.TryGetComponent(out HitReactions h) && !h.enabled);
+            Note($"sleep: {asleep} figures asleep, the probe {(sleeper != null ? sleeper.name : "none")}");
+            if (!FigureSleep.Enabled) yield break;
+            if (asleep == 0 || sleeper == null) { sleepFailed = true; Note("sleep FAIL: no figure asleep"); yield break; }
+            Animator anim = sleeper.GetComponentInChildren<Animator>(true);
+            bool offBefore = anim != null && !anim.enabled;
+            sleeper.Alert("bot", callOthers: false);
+            yield return new WaitForSeconds(0.6f);
+            bool woke = sleeper.GetComponent<HitReactions>().enabled && (anim == null || anim.enabled);
+            Note($"sleep: the animator off asleep {offBefore}, the alert woke him {woke}");
+            if (!offBefore || !woke) sleepFailed = true;
+        }
+
+        private bool sleepFailed;
 
         /// <summary>The soldiers whose feet stand in the room now (the response team walks in).</summary>
         private static SoldierBrain[] Soldiers(Room room) =>
@@ -232,16 +256,17 @@ namespace GlorifiedBody.Automation
         private void Row(Room room, string phase, float t, Camera cam, List<float> render, List<float> loops, double scripts, double physics, double anim, SoldierBrain[] here, long draws)
         {
             if (render.Count == 0) return;
-            var frame = render.Zip(loops, (a, b) => a + b).ToList();
+            // The game loop holds the bot's own render (the coroutine runs in it): the frame is the loop, the game part is loop - render.
+            List<float> frame = loops;
             SoldierBrain[] now = Soldiers(room);
             int awake = FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Count(b => !b.isKinematic && !b.IsSleeping());
             int particles = FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Count(p => p.isPlaying && p.particleCount > 0);
             int lights = FindObjectsByType<Light>(FindObjectsSortMode.None).Count(l => l.enabled);
             FixedCamera fc = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.Current : null;
             string row = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "{0}\t{1}\t{2:0.0}\t{3}\t{4:0.0}\t{5:0.0}\t{6:0.0}\t{7:0.0}\t{8:0.0}\t{9:0.0}\t{10:0.00}\t{11:0.00}\t{12:0.00}\t{13}\t{14}\t{15}\t{16}\t{17}\t{18}",
+                "{0}\t{1}\t{2:0.0}\t{3}\t{4:0.0}\t{5:0.0}\t{6:0.0}\t{7:0.0}\t{8:0.0}\t{9:0.0}\t{10:0.00}\t{11:0.00}\t{12:0.00}\t{13}\t{14}\t{15}\t{16}\t{17}\t{18}\t{19}",
                 room.id, phase, t, fc != null ? fc.name : cam.name, frame.Average(), frame.Max(), render.Average(), render.Max(), loops.Average(), loops.Max(),
-                scripts, physics, anim, now.Length, now.Count(s => !s.Body.IsDead), awake, particles, lights, draws);
+                scripts, physics, anim, now.Length, now.Count(s => !s.Body.IsDead), awake, particles, lights, draws, FigureSleep.Asleep);
             rows.AppendLine(row);
             Debug.Log("[FightPerf] " + row.Replace('\t', ' '));
         }

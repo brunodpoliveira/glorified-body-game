@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using GlorifiedBody.Characters;
 using GlorifiedBody.Combat;
@@ -349,8 +350,16 @@ namespace GlorifiedBody.Enemy
         public bool FromCover { get; set; }
         public Vector3 Muzzle => MuzzleOverride != null ? MuzzleOverride.position : transform.position + Vector3.up * Body.MuzzleHeight + transform.forward * 0.5f;
 
+        private static readonly HashSet<DummyShooter> all = new HashSet<DummyShooter>();
+
+        /// <summary>Every shooter that woke in the scene and is not destroyed (round 473: ChallengeRun reads this, not a scene search).</summary>
+        public static IReadOnlyCollection<DummyShooter> All => all;
+
+        private void OnDestroy() => all.Remove(this);
+
         private void Awake()
         {
+            all.Add(this);
             health = GetComponent<Health>();
             if (IsArmourId(enemyId)) MakeSlapper();
             laser = MakeLine("Laser", new Color(1f, 0.1f, 0.1f), 0.03f, 2);
