@@ -68,7 +68,13 @@ namespace GlorifiedBody.Rooms
         }
 
         // Round 474: the cover map of the level builds at the start, not in the frame the soldiers first see her.
-        private void Start() => GlorifiedBody.Enemy.CoverMap.Warm();
+        // Round 476: the sound effects load their data at the start too (a first gunshot read a file for 220 ms).
+        private void Start()
+        {
+            GlorifiedBody.Enemy.CoverMap.Warm();
+            GlorifiedBody.Audio.Sfx.WarmAll();
+            if (!GlorifiedBody.UI.LoadingScreen.Busy) GlorifiedBody.Audio.MusicDirector.Preload(); // the loading screen does it as a step
+        }
 
         private void OnDestroy()
         {

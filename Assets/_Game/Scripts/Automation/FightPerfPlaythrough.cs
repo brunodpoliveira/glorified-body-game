@@ -31,6 +31,10 @@ namespace GlorifiedBody.Automation
     /// GB_FIGHT_EMPTY=1: the same rooms with every figure off ("empty"), the baseline. After the fight of each room (and in the empty
     /// rooms) the editor profiler takes 5 s of the game loop (Editor/Automation/FightProfile): profile.tsv, the largest samples.
     /// GB_PERF_TEXMIP as PerfPlaythrough (default 1).
+    /// Round 476: GB_FIGHT_LASER=n puts n laser soldiers (soldier_laser, the T70 Guard; Act1 places none yet) in each fight room before
+    /// its start. GB_FIGHT_BENCH=1: the figure bench instead of the fights. In one room (GB_BENCH_ROOM, default G10) with every figure
+    /// off: the empty frame, the frame with Lucy hidden and with her shadow off, then four of each kind (GB_BENCH_KINDS) around her,
+    /// frozen in their idle (no AI, the animator on), one kind at a time.
     /// Batch: tools/unity.sh play Act1 Main_Menu fight 1800
     /// </summary>
     public sealed class FightPerfPlaythrough : MonoBehaviour
@@ -81,6 +85,10 @@ namespace GlorifiedBody.Automation
             screens.PickOutfit("guard");
             yield return null;
             screens.StartRun();
+            // Round 476: a still of the loading screen while it works.
+            yield return Until(() => FindFirstObjectByType<LoadingScreen>() != null, 5f);
+            LoadingScreen loading = FindFirstObjectByType<LoadingScreen>();
+            if (loading != null) yield return OverlayShot.Capture(loading.GetComponent<Canvas>(), "loading_screen.png", 0.3f);
             yield return Until(() => SceneManager.GetActiveScene().name == ChallengeMode.Scene && GameManager.Instance.IsPlaying && ChallengeRun.Instance != null && ChallengeRun.Instance.Ready, 120f);
             ChallengeRun run = ChallengeRun.Instance;
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
@@ -104,6 +112,22 @@ namespace GlorifiedBody.Automation
             yield return SleepCheck(all);
             string shots = Path.Combine(BotArgs.RunDirOrData, "shots");
             Directory.CreateDirectory(shots);
+            // GB_FIGHT_RECORD=1 (round 476): the editor records the shader variants of the run (the fights, then every camera) to SVC_Act1.
+            Type recorder = Environment.GetEnvironmentVariable("GB_FIGHT_RECORD") == "1" ? Type.GetType("GlorifiedBody.Editor.Gore.Act1Warmup, Assembly-CSharp-Editor") : null;
+            recorder?.GetMethod("RecordBegin").Invoke(null, null);
+            if (recorder != null) Note("record: the shader variants from now");
+            if (Environment.GetEnvironmentVariable("GB_FIGHT_SHEETS") == "1")
+            {
+                yield return Sheets(tank, shots);
+                Finish(true);
+                yield break;
+            }
+            if (Environment.GetEnvironmentVariable("GB_FIGHT_BENCH") == "1")
+            {
+                yield return Bench(tank, lucy, shots);
+                Finish(!benchFailed);
+                yield break;
+            }
             if (Environment.GetEnvironmentVariable("GB_FIGHT_EMPTY") == "1")
             {
                 int off = 0;
@@ -136,6 +160,12 @@ namespace GlorifiedBody.Automation
                 if (!UnityEngine.AI.NavMesh.SamplePosition(room.Centre, out UnityEngine.AI.NavMeshHit hit, 6f, UnityEngine.AI.NavMesh.AllAreas)) { Note("no floor in " + room.id); continue; }
                 tank.Teleport(hit.position, 0f);
                 Physics.SyncTransforms();
+                if (int.TryParse(Environment.GetEnvironmentVariable("GB_FIGHT_LASER"), out int lasers) && lasers > 0)
+                {
+                    for (int i = 0; i < lasers; i++) Spawn(room, "soldier_laser", hit.position + Quaternion.Euler(0f, i * 360f / lasers, 0f) * Vector3.forward * 3.5f, hit.position);
+                    yield return null;
+                    Note($"laser: {lasers} laser soldiers in {room.id}");
+                }
                 SoldierBrain[] here = Soldiers(room);
                 // GB_FIGHT_PROFILE_START=1: the profiler over the start (the hitch when the soldiers first see her), worst frame included.
                 bool profileStart = Environment.GetEnvironmentVariable("GB_FIGHT_PROFILE_START") == "1";
@@ -160,7 +190,33 @@ namespace GlorifiedBody.Automation
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
                 if (Environment.GetEnvironmentVariable("GB_FIGHT_PARTS") == "1") yield return Parts(room, here);
             }
+            if (recorder != null)
+            {
+                yield return Tour();
+                Note("record: " + (string)recorder.GetMethod("RecordSave").Invoke(null, null));
+            }
             Finish(!sleepFailed);
+        }
+
+        /// <summary>Every fixed camera of the level, rendered twice (the shader variants of each room).</summary>
+        private IEnumerator Tour()
+        {
+            FixedCameraDirector director = FixedCameraDirector.Instance;
+            var rt = RenderTexture.GetTemporary(960, 540, 24, RenderTextureFormat.DefaultHDR);
+            int n = 0;
+            foreach (FixedCamera fc in FindObjectsByType<FixedCamera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).OrderBy(c => c.name))
+            {
+                director?.Override(fc);
+                if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                yield return null;
+                Camera cam = Camera.main;
+                if (cam == null) continue;
+                for (int i = 0; i < 2; i++) { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+                n++;
+            }
+            director?.Override(null);
+            RenderTexture.ReleaseTemporary(rt);
+            Note($"record: the tour rendered {n} cameras");
         }
 
         /// <summary>
@@ -223,6 +279,139 @@ namespace GlorifiedBody.Automation
             Note($"parts: {room.id} no_decals hides {decals.Count} projectors");
             yield return Measure(room, "no_decals", 2.5f, here, null);
             foreach (var d in decals) if (d != null) d.enabled = true;
+        }
+
+        private bool benchFailed;
+
+        /// <summary>
+        /// The plastic sheets (round 476, GB_FIGHT_SHEETS=1): every figure off, Lucy beside the first sheet (it wakes and runs), the
+        /// sheets off, then Lucy 9 m away (they sleep). The rows sheet_on, sheet_off, sheet_far.
+        /// </summary>
+        private IEnumerator Sheets(TankController tank, string shots)
+        {
+            foreach (Room r in FindObjectsByType<Room>(FindObjectsSortMode.None))
+            {
+                Transform figures = r.transform.Find("[Figures]");
+                if (figures != null) figures.gameObject.SetActive(false);
+            }
+            GlorifiedBody.Rendering.HangingSheet[] sheets = FindObjectsByType<GlorifiedBody.Rendering.HangingSheet>(FindObjectsSortMode.None);
+            if (sheets.Length == 0) { Note("sheets: none"); yield break; }
+            GlorifiedBody.Rendering.HangingSheet first = sheets[0];
+            Room room = Room.At(first.transform.position + Vector3.down * 1f) ?? Room.All.First();
+            Vector3 beside = first.transform.position + first.transform.forward * 0.9f;
+            if (UnityEngine.AI.NavMesh.SamplePosition(beside, out UnityEngine.AI.NavMeshHit at, 3f, UnityEngine.AI.NavMesh.AllAreas)) beside = at.position;
+            tank.Teleport(beside, 0f);
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(2f);
+            Note($"sheets: {sheets.Length} in the level, the first {first.name} in {(room != null ? room.id : "-")}, awake {sheets.Count(s => s.Awake_)}");
+            yield return Measure(room, "sheet_warmup", 3f, new SoldierBrain[0], null);
+            yield return Measure(room, "sheet_on", 4f, new SoldierBrain[0], null);
+            yield return Shot(Path.Combine(shots, "sheet_on.jpg"));
+            foreach (var s in sheets) s.enabled = false;
+            yield return Measure(room, "sheet_off", 4f, new SoldierBrain[0], null);
+            foreach (var s in sheets) s.enabled = true;
+            Vector3 far = beside - first.transform.forward * 0f + (beside - first.transform.position).normalized * 9f;
+            if (UnityEngine.AI.NavMesh.SamplePosition(far, out UnityEngine.AI.NavMeshHit away, 4f, UnityEngine.AI.NavMesh.AllAreas)) far = away.position;
+            tank.Teleport(far, 0f);
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(3.5f);
+            Note($"sheets: far, awake {sheets.Count(s => s.Awake_)}");
+            yield return Measure(room, "sheet_far", 4f, new SoldierBrain[0], null);
+        }
+
+        /// <summary>A figure of the kind at the point, facing the other point (an EnemySpawn marker, as the waves). Null when it failed.</summary>
+        private static GameObject Spawn(Room room, string kind, Vector3 at, Vector3 face)
+        {
+            if (UnityEngine.AI.NavMesh.SamplePosition(at, out UnityEngine.AI.NavMeshHit onFloor, 2f, UnityEngine.AI.NavMesh.AllAreas)) at = onFloor.position;
+            Vector3 look = face - at;
+            look.y = 0f;
+            string figureName = $"Bot_{kind}_{UnityEngine.Random.Range(0, 1000000)}";
+            var marker = new GameObject(figureName);
+            marker.SetActive(false);
+            marker.transform.SetParent(room.transform, true);
+            marker.transform.SetPositionAndRotation(at, look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look) : Quaternion.identity);
+            marker.AddComponent<EnemySpawn>().kind = kind;
+            marker.SetActive(true);
+            Transform figure = room.transform.Find(figureName);
+            return figure != null ? figure.gameObject : null;
+        }
+
+        /// <summary>The figure stands in its idle: its AI, brain and shooter off, its body kinematic; the animator, the gun pose and the cable stay.</summary>
+        private static void Freeze(GameObject figure)
+        {
+            foreach (Behaviour b in figure.GetComponentsInChildren<Behaviour>())
+                if (b is SoldierBrain || b is CivilianBrain || b is PatientBrain || b is DummyShooter || b is Invector.vCharacterController.AI.vAIMotor
+                    || b is Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController || b is UnityEngine.AI.NavMeshAgent)
+                    b.enabled = false;
+            if (figure.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
+        }
+
+        private IEnumerator Bench(TankController tank, GameObject lucy, string shots)
+        {
+            string id = Environment.GetEnvironmentVariable("GB_BENCH_ROOM");
+            Room room = Room.Of(string.IsNullOrEmpty(id) ? "G10" : id);
+            string list = Environment.GetEnvironmentVariable("GB_BENCH_KINDS");
+            string[] kinds = string.IsNullOrEmpty(list)
+                ? new[] { "soldier_rifle", "soldier_laser", "soldier_shield", "guard_pistol", "labworker", "nurse", "power_armour_guns", "agent_warspite" }
+                : list.Split(',');
+            if (room == null || !UnityEngine.AI.NavMesh.SamplePosition(room.Centre, out UnityEngine.AI.NavMeshHit hit, 6f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                Note("bench FAIL: no room"); benchFailed = true; yield break;
+            }
+            int off = 0;
+            foreach (Room r in FindObjectsByType<Room>(FindObjectsSortMode.None))
+            {
+                Transform figures = r.transform.Find("[Figures]");
+                if (figures != null && figures.gameObject.activeSelf) { off += figures.childCount; figures.gameObject.SetActive(false); }
+            }
+            foreach (UnityEngine.AI.NavMeshAgent agent in FindObjectsByType<UnityEngine.AI.NavMeshAgent>(FindObjectsSortMode.None))
+                if (!agent.CompareTag("Player") && agent.GetComponentInParent<TankController>() == null) { agent.gameObject.SetActive(false); off++; }
+            tank.Teleport(hit.position, 0f);
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(1.5f);
+            Note($"bench: {room.id}, {off} figures off, kinds {string.Join(",", kinds)}");
+            yield return Measure(room, "bench_warmup", 4f, new SoldierBrain[0], null); // the first frames compile shaders: not counted
+            yield return Measure(room, "bench_empty", 3f, new SoldierBrain[0], null);
+            yield return Shot(Path.Combine(shots, "bench_empty.jpg"));
+
+            Renderer[] hers = lucy.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToArray();
+            foreach (Renderer r in hers) r.enabled = false;
+            yield return Measure(room, "bench_no_lucy", 3f, new SoldierBrain[0], null);
+            foreach (Renderer r in hers) r.enabled = true;
+            var modes = hers.ToDictionary(r => r, r => r.shadowCastingMode);
+            foreach (Renderer r in hers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            yield return Measure(room, "bench_lucy_no_shadow", 3f, new SoldierBrain[0], null);
+            foreach (Renderer r in hers) r.shadowCastingMode = modes[r];
+
+            Vector3 her = lucy.transform.position;
+            foreach (string kind in kinds)
+            {
+                var made = new List<GameObject>();
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 at = her + Quaternion.Euler(0f, 45f + i * 90f, 0f) * Vector3.forward * 1.8f;
+                    GameObject f = Spawn(room, kind.Trim(), at, her);
+                    if (f != null) made.Add(f);
+                }
+                if (made.Count == 0) { Note($"bench: no figure of {kind}"); benchFailed = true; continue; }
+                yield return null;
+                foreach (GameObject f in made) Freeze(f);
+                yield return new WaitForSeconds(1.5f);
+                yield return Measure(room, "bench_warm_" + kind.Trim(), 1.5f, new SoldierBrain[0], null); // its shaders compile: not counted
+                int tris = made.Sum(f => f.GetComponentsInChildren<Renderer>().Where(r => r.enabled).Sum(r =>
+                {
+                    Mesh m = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent(out MeshFilter mf) ? mf.sharedMesh : null;
+                    long n = 0;
+                    if (m != null) for (int k = 0; k < m.subMeshCount; k++) n += m.GetIndexCount(k) / 3;
+                    return (int)n;
+                }));
+                Note($"bench: {kind} x{made.Count}, {tris} triangles drawn by their renderers");
+                yield return Measure(room, "bench_" + kind.Trim(), 3f, new SoldierBrain[0], null);
+                yield return Shot(Path.Combine(shots, $"bench_{kind.Trim()}.jpg"));
+                foreach (GameObject f in made) Destroy(f);
+                yield return new WaitForSeconds(0.5f);
+            }
+            yield return Measure(room, "bench_empty_end", 3f, new SoldierBrain[0], null); // the drift of the run
         }
 
         /// <summary>The soldiers whose feet stand in the room now (the response team walks in).</summary>

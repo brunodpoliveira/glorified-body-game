@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
@@ -58,11 +59,57 @@ namespace GlorifiedBody.Gore.Warmup
             Run(SceneManager.GetActiveScene().name);
         }
 
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Run(scene.name);
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (GlorifiedBody.UI.LoadingScreen.Busy) return; // round 476: the loading screen runs it, a step at a time (RunProgressive)
+            Run(scene.name);
+        }
+
+        /// <summary>
+        /// The warm-up for the loading screen (round 476): the shader variants a few at a time (ShaderVariantCollection.WarmUpProgressively),
+        /// so the bar moves, then the off-screen draw if the set asks for it. progress gets 0 to 1. Telemetry event: "warmup".
+        /// </summary>
+        public static IEnumerator RunProgressive(string sceneName, System.Action<float> progress)
+        {
+            bool rooms = GlorifiedBody.Rooms.Room.Any;
+            if (GoreManager.Instance == null && !rooms) yield break;
+            if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(DisableEnvVar)))
+            {
+                RunTelemetry.Event("warmup", $"scene={sceneName};disabled={DisableEnvVar}");
+                yield break;
+            }
+            WarmupSet set = rooms ? Resources.Load<WarmupSet>(WarmupSet.RoomsResourcePath) : null;
+            if (set == null) set = Resources.Load<WarmupSet>(WarmupSet.ResourcePath);
+            if (set == null) yield break;
+            var watch = Stopwatch.StartNew();
+            int total = 0, shaders = 0;
+            foreach (ShaderVariantCollection c in set.collections) if (c != null) { total += c.variantCount; shaders += c.shaderCount; }
+            int done = 0;
+            foreach (ShaderVariantCollection c in set.collections)
+            {
+                if (c == null || c.variantCount == 0 || c.isWarmedUp) continue;
+                while (!c.WarmUpProgressively(4))
+                {
+                    done = Mathf.Min(total, done + 4);
+                    progress?.Invoke(total > 0 ? done / (float)total : 1f);
+                    yield return null;
+                }
+                done = Mathf.Min(total, done + c.variantCount);
+            }
+            LastShaderMs = (float)watch.Elapsed.TotalMilliseconds;
+            watch.Restart();
+            LastDrawCount = set.drawOffscreen ? DrawOffscreen(set.drawPrefabs) : 0;
+            LastDrawMs = (float)watch.Elapsed.TotalMilliseconds;
+            progress?.Invoke(1f);
+            string detail = $"scene={sceneName};shaders={shaders};variants={total};shader_ms={LastShaderMs:0};draws={LastDrawCount};draw_ms={LastDrawMs:0};progressive=1";
+            RunTelemetry.Event("warmup", detail);
+            Debug.Log("[Warmup] " + detail);
+        }
 
         private static void Run(string sceneName)
         {
-            if (GoreManager.Instance == null)
+            bool rooms = GlorifiedBody.Rooms.Room.Any; // round 476: the room levels (Act1, the ward) warm too, with their own set
+            if (GoreManager.Instance == null && !rooms)
             {
                 return; // menus and empty scenes: nothing to warm
             }
@@ -73,7 +120,8 @@ namespace GlorifiedBody.Gore.Warmup
                 return; // A/B measurement: the "before" run
             }
 
-            WarmupSet set = Resources.Load<WarmupSet>(WarmupSet.ResourcePath);
+            WarmupSet set = rooms ? Resources.Load<WarmupSet>(WarmupSet.RoomsResourcePath) : null;
+            if (set == null) set = Resources.Load<WarmupSet>(WarmupSet.ResourcePath);
             if (set == null)
             {
                 Debug.LogWarning($"[Warmup] Resources/{WarmupSet.ResourcePath} missing. Run GlorifiedBody.Editor.Gore.WarmupBuilder.Build.");

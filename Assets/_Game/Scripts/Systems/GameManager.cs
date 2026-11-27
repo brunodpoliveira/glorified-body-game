@@ -247,7 +247,7 @@ namespace GlorifiedBody.Systems
             Time.timeScale = 1f;
 
             SetState(GameState.Loading);
-            SceneManager.LoadScene(gameplaySceneName);
+            GlorifiedBody.UI.LoadingScreen.Load(gameplaySceneName);
         }
 
         /// <summary>Load any level scene by name. The scene must be in Build Settings.</summary>
@@ -257,7 +257,7 @@ namespace GlorifiedBody.Systems
 
             SetState(GameState.Loading);
             RunTelemetry.Event("level_load", sceneName);
-            SceneManager.LoadScene(sceneName);
+            GlorifiedBody.UI.LoadingScreen.Load(sceneName); // round 476: the load and the preloads behind the loading screen
         }
 
         public void RestartLevel()
@@ -266,7 +266,7 @@ namespace GlorifiedBody.Systems
             Time.timeScale = 1f;
 
             SetState(GameState.Loading);
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            GlorifiedBody.UI.LoadingScreen.Load(SceneManager.GetActiveScene().name);
         }
 
         /// <summary>
@@ -292,6 +292,18 @@ namespace GlorifiedBody.Systems
 
         public void OnGameplaySceneReady()
         {
+            // Round 476: behind the loading screen the level waits for its preloads; the screen calls OnLoadingDone.
+            if (GlorifiedBody.UI.LoadingScreen.Busy) { readyAfterLoading = true; return; }
+            SetState(GameState.Playing);
+        }
+
+        private bool readyAfterLoading;
+
+        /// <summary>The loading screen finished its preloads: the level that said it was ready starts.</summary>
+        public void OnLoadingDone()
+        {
+            if (!readyAfterLoading) return;
+            readyAfterLoading = false;
             SetState(GameState.Playing);
         }
 

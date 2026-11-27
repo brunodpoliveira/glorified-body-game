@@ -11,6 +11,8 @@ namespace GlorifiedBody.Gore.Warmup
     public sealed class WarmupSet : ScriptableObject
     {
         public const string ResourcePath = "Warmup/WarmupSet";
+        /// <summary>The set of the room levels, Act1 and the ward (round 476): Editor/Gore/Act1Warmup.BuildSet.</summary>
+        public const string RoomsResourcePath = "Warmup/WarmupSet_Act1";
 
         [Tooltip("Shader variants recorded from playthroughs (GoreTest, Level01).")]
         public ShaderVariantCollection[] collections = System.Array.Empty<ShaderVariantCollection>();

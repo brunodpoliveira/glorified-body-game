@@ -1,0 +1,182 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using GlorifiedBody.DebugTools;
+
+namespace GlorifiedBody.UI
+{
+    /// <summary>
+    /// The loading screen (round 476, Bruno: "these preloads can be added to a loading screen?"; "yes, build the loading screen"). A level
+    /// load from GameManager (LoadLevel, LoadGameplay, RestartLevel) shows the AC3 frame of the menus (MenuStyle.Frame: LOADING, the act,
+    /// a bar, the step in the green status line) and loads the scene in the background. Then, with the game time stopped, it pays the
+    /// first-use costs before her first frame, a step at a time so the bar moves: the cover map (CoverMap: about 71,000 rays), the sound
+    /// effects (Sfx.WarmAll), the music of the level (MusicDirector.Preload), the shader variants (FirstUseWarmup, a few a frame), the characters of the game fonts. Then the game
+    /// enters play (GameManager.OnLoadingDone) and the screen fades out. Play in the editor straight into a level has no loading
+    /// screen: the same preloads run at the scene start (RoomTracker, FirstUseWarmup), as before.
+    /// </summary>
+    public sealed class LoadingScreen : MonoBehaviour
+    {
+        /// <summary>A load runs: FirstUseWarmup and GameManager wait for the screen.</summary>
+        public static bool Busy { get; private set; }
+
+        private const float Fade = 0.35f;
+        private static LoadingScreen current;
+
+        private CanvasGroup group;
+        private RectTransform fill;
+        private Text step, percent;
+
+        /// <summary>Loads the scene behind the loading screen.</summary>
+        public static void Load(string sceneName)
+        {
+            if (current != null) { Debug.LogWarning($"[Loading] a load runs already; {sceneName} waits for none"); return; }
+            var go = new GameObject("[LoadingScreen]");
+            DontDestroyOnLoad(go);
+            current = go.AddComponent<LoadingScreen>();
+            current.Build(sceneName);
+            Busy = true;
+            current.StartCoroutine(current.Run(sceneName));
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Busy = false;
+            current = null;
+        }
+
+        private static string ActName(string scene) =>
+            scene.StartsWith("Act1") ? "ACT 1" : scene.StartsWith("Act2") ? "ACT 2" : scene.ToUpperInvariant();
+
+        private void Build(string scene)
+        {
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30000;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            group = gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = true;
+
+            var back = new GameObject("Black", typeof(RectTransform), typeof(Image));
+            back.transform.SetParent(transform, false);
+            MenuStyle.Fill((RectTransform)back.transform, 0f);
+            back.GetComponent<Image>().color = new Color(0.01f, 0.012f, 0.018f, 1f);
+
+            MenuStyle.MenuFrame frame = MenuStyle.Frame(transform, "LOADING", ActName(scene), "LOAD", "continue", "");
+            Text label = MenuStyle.Words(frame.Content, "What", "PREPARING THE LEVEL", MenuStyle.Head, 40, MenuStyle.OffWhite, TextAnchor.MiddleLeft);
+            MenuStyle.Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(60f, 40f), new Vector2(900f, 60f));
+            Image track = MenuStyle.Plate(frame.Content, "Track", MenuStyle.Track, new Color(0.95f, 0.94f, 0.9f, 0.6f));
+            MenuStyle.Place(track.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(60f, 20f), new Vector2(1200f, 44f));
+            var fillObj = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillObj.transform.SetParent(track.transform, false);
+            fill = (RectTransform)fillObj.transform;
+            fill.anchorMin = new Vector2(0f, 0f);
+            fill.anchorMax = new Vector2(0f, 1f);
+            fill.offsetMin = new Vector2(6f, 6f);
+            fill.offsetMax = new Vector2(6f, -6f);
+            var fillImg = fillObj.GetComponent<Image>();
+            fillImg.color = MenuStyle.Orange;
+            fillImg.raycastTarget = false;
+            percent = MenuStyle.Words(frame.Content, "Percent", "0 %", MenuStyle.Head, 40, MenuStyle.Orange, TextAnchor.MiddleLeft);
+            MenuStyle.Place(percent.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(1290f, 20f), new Vector2(200f, 44f));
+            step = frame.Status;
+            if (step != null) step.text = "THE LEVEL";
+        }
+
+        private void Show(float progress, string what)
+        {
+            progress = Mathf.Clamp01(progress);
+            if (fill != null)
+            {
+                float width = ((RectTransform)fill.parent).rect.width - 12f;
+                fill.offsetMax = new Vector2(6f + width * progress, -6f);
+            }
+            if (percent != null) percent.text = Mathf.RoundToInt(progress * 100f) + " %";
+            if (step != null && what != null) step.text = what;
+        }
+
+        private IEnumerator Run(string sceneName)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Show(0f, "THE LEVEL");
+            yield return null; // the screen shows before the load starts
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
+            while (op != null && !op.isDone)
+            {
+                Show(0.5f * Mathf.Clamp01(op.progress / 0.9f), "THE LEVEL");
+                yield return null;
+            }
+            float levelMs = (float)clock.Elapsed.TotalMilliseconds;
+            Time.timeScale = 0f; // the scene waits behind the screen
+            yield return null; // its Awake and Start ran
+
+            var part = System.Diagnostics.Stopwatch.StartNew();
+            Show(0.55f, "THE COVER MAP");
+            yield return null;
+            GlorifiedBody.Enemy.CoverMap.Warm();
+            float coverMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
+            Show(0.62f, "THE SOUNDS");
+            yield return null;
+            GlorifiedBody.Audio.Sfx.WarmAll();
+            float soundMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
+            Show(0.64f, "THE MUSIC");
+            yield return null;
+            int tracks = GlorifiedBody.Audio.MusicDirector.Preload();
+            float musicMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
+            Show(0.66f, "THE SHADERS");
+            IEnumerator shaders = GlorifiedBody.Gore.Warmup.FirstUseWarmup.RunProgressive(sceneName, p => Show(0.66f + 0.3f * p, "THE SHADERS"));
+            while (shaders.MoveNext()) yield return shaders.Current;
+            float shaderMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
+            Show(0.97f, "THE TEXT");
+            yield return null;
+            WarmFonts();
+            float fontMs = (float)part.Elapsed.TotalMilliseconds;
+
+            Show(1f, "READY");
+            yield return null;
+            string detail = $"scene={sceneName};level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
+            RunTelemetry.Event("loading", detail);
+            Debug.Log("[Loading] " + detail);
+
+            Time.timeScale = 1f;
+            Busy = false;
+            GlorifiedBody.Systems.GameManager.Instance?.OnLoadingDone();
+            group.blocksRaycasts = false;
+            for (float t = 0f; t < Fade; t += Time.unscaledDeltaTime)
+            {
+                group.alpha = 1f - t / Fade;
+                yield return null;
+            }
+            current = null;
+            Destroy(gameObject);
+        }
+
+        /// <summary>The printable characters of the game fonts at the sizes of the HUD and the menus (a first text cost 9 ms in a fight).</summary>
+        private static void WarmFonts()
+        {
+            const string chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+            foreach (Font f in new[] { MenuStyle.Head, MenuStyle.Body, MenuStyle.Prose, MenuStyle.Names })
+            {
+                if (f == null || !f.dynamic) continue;
+                foreach (int size in new[] { 18, 22, 26, 30, 36, 44 }) f.RequestCharactersInTexture(chars, size, FontStyle.Normal);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (current == this) { current = null; Busy = false; if (Time.timeScale == 0f) Time.timeScale = 1f; }
+        }
+    }
+}

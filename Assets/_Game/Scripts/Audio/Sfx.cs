@@ -108,6 +108,20 @@ namespace GlorifiedBody.Audio
 
         public static bool Has(string key) => Clips(key).Length > 0;
 
+        private static AudioClip[] warm;
+
+        /// <summary>
+        /// Loads the data of every sound effect clip now and keeps it (round 476: the clips load their data at the first play, and a first
+        /// gunshot read a file for 220 ms in the frame the soldiers first saw her). About 5 MB. RoomTracker calls it when a level starts.
+        /// </summary>
+        public static int WarmAll()
+        {
+            if (warm != null) return warm.Length;
+            warm = Resources.LoadAll<AudioClip>(Folder.TrimEnd('/'));
+            foreach (AudioClip c in warm) if (c != null && c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
+            return warm.Length;
+        }
+
         /// <summary>The first clip of an event with no warning, or null (a looped tone that keeps a code-made fallback).</summary>
         public static AudioClip First(string key)
         {

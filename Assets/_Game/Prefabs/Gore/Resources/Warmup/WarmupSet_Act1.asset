@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3636d91c864455f97bd6933607f7b76c, type: 3}
+  m_Name: WarmupSet_Act1
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Gore.Warmup.WarmupSet
+  collections:
+  - {fileID: 20000000, guid: 98a862beb6ea309b9bfedd7ca71e61c4, type: 2}
+  drawPrefabs:
+  - {fileID: 6733293701652612931, guid: 72c55f765497a507a88956e3eb0f9091, type: 3}
+  - {fileID: 8782715868567110654, guid: e610fbedeeb7c94ae82027e0df95311f, type: 3}
+  - {fileID: 6332155111464353778, guid: 5be3b56581b8cfae1ae23a53385c132a, type: 3}
+  - {fileID: 3841829103923779948, guid: a4e53fb3ce988829c9b8d8b3ccd975a8, type: 3}
+  - {fileID: 4699198579198345913, guid: 35243df1d839b8e2e92f3f139a19d713, type: 3}
+  - {fileID: 5436397582038452475, guid: be98f8e9b29fe885abd6de79f977ad90, type: 3}
+  - {fileID: 2197363337613812785, guid: 41987f36c7b783a41b6e0baf62ccac4e, type: 3}
+  - {fileID: 5358237353682355629, guid: 3f716eba34c4fec3986be9d24ebeb354, type: 3}
+  - {fileID: 2538826973029672013, guid: 7d68dd964617ec714a05fd3dc9cc8d90, type: 3}
+  - {fileID: 6576275796153814147, guid: 4228faae65c823386b8723e074b719bc, type: 3}
+  - {fileID: 7669146612231864314, guid: 28dcaca09f47610fb8645a17a60a5043, type: 3}
+  - {fileID: 9097649398756204331, guid: f6a8f8e32a41894899f531e87b3dadd5, type: 3}
+  - {fileID: 4704952249953781164, guid: d8159de2ab06f71318f4799356d09caa, type: 3}
+  - {fileID: 3839325494485446578, guid: a98c293c7bdf877fa8656a0b4fd8baf7, type: 3}
+  - {fileID: 204993251409340421, guid: ce823b5576327a00ea7286c2224c1f8b, type: 3}
+  - {fileID: 2381116261559600550, guid: 198f3415ba41aca42a10f39ef9a49326, type: 3}
+  - {fileID: 7528540114968560305, guid: 62eb6fd2b6fe9893395d7b41da0dea65, type: 3}
+  - {fileID: 775320278814088691, guid: 119d338a4a7248c5e9533927be8b69d9, type: 3}
+  - {fileID: 6142470263097308495, guid: 5ed37b82b1cb9dca69f18479e102620d, type: 3}
+  - {fileID: 7956804113663661267, guid: d95e7eb46f37b6dbcafb2c0d9013438c, type: 3}
+  - {fileID: 5040302077345872625, guid: 004ddff9e41330e8fa108201d210b7cb, type: 3}
+  - {fileID: 6733972302407681378, guid: 3190d3ef8da30f0b48ea8c646e473082, type: 3}
+  - {fileID: 3634978440391104462, guid: c42eadab2754465d7ad05a7769bb3a91, type: 3}
+  - {fileID: 3636649313030696407, guid: b7ac535a0ed51628dbe2bad0b75f8afd, type: 3}
+  - {fileID: 5055033652186819571, guid: 4bc13de65914203b598ba90b04370f23, type: 3}
+  - {fileID: 2776476667282785933, guid: af7864b395224bee8a4e530d4e460130, type: 3}
+  - {fileID: 169407702359301620, guid: f255acbc35ad012a193f14a93b7f044b, type: 3}
+  - {fileID: 511017136008811078, guid: 9f4820b2c9fba3f34ae86077082bd3fe, type: 3}
+  - {fileID: 4399265584253361363, guid: 2056dd86fcf7e4f7894384dd5aac665b, type: 3}
+  - {fileID: 4163037116233365007, guid: eb561fc6dcc1fa4f9a15b9159e1277f8, type: 3}
+  drawOffscreen: 0

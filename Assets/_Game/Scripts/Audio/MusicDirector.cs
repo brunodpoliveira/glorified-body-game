@@ -177,6 +177,29 @@ namespace GlorifiedBody.Audio
             EnterRoom(SceneManager.GetActiveScene());
         }
 
+        private static readonly List<AudioClip> preloaded = new List<AudioClip>();
+
+        /// <summary>
+        /// Loads the music of the level now (round 476: a track loads its data at Resources.Load, and the first combat track read its file for
+        /// 159 ms in the frame the fight started): every clip of the keys of the scene's RoomMusic, of the demo set and of the placeholders.
+        /// The loading screen calls it ("THE MUSIC"), RoomTracker calls it at a level start with no loading screen. Returns the clip count.
+        /// </summary>
+        public static int Preload()
+        {
+            var keys = new HashSet<string> { DemoKey, Placeholder };
+            foreach (RoomMusic m in FindObjectsByType<RoomMusic>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (!string.IsNullOrEmpty(m.Key)) keys.Add(m.Key);
+            preloaded.Clear();
+            foreach (string key in keys)
+                foreach (AudioClip c in Resources.LoadAll<AudioClip>(Folder + key))
+                {
+                    if (c == null) continue;
+                    if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
+                    preloaded.Add(c);
+                }
+            return preloaded.Count;
+        }
+
         private GameObject player;
 
         /// <summary>Her object, found again only when it is gone (round 474: a tag search every frame).</summary>
