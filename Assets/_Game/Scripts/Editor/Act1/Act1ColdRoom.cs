@@ -1091,7 +1091,7 @@ namespace GlorifiedBody.Editor.Act1
                 l.type = LightType.Spot; l.spotAngle = 95f; l.range = 3.6f; l.intensity = 3.2f; l.color = new Color(0.72f, 0.86f, 1f); l.shadows = LightShadows.None;
                 l.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
             }
-            ColdMood(r.Root.GetComponent<Room>() ?? r.Root.GetComponentInChildren<Room>());
+            ColdMood(r.Root.TryGetComponent(out Room own) ? own : r.Root.GetComponentInChildren<Room>());
         }
 
         /// <summary>
@@ -1107,11 +1107,17 @@ namespace GlorifiedBody.Editor.Act1
             if (room == null) { Debug.LogError("[ColdMood] no W16 room"); return; }
             Transform lights = room.transform.Find("[Lights]");
             if (lights == null) { Debug.LogError("[ColdMood] W16 has no [Lights]"); return; }
-            foreach (string old in new[] { "Key_W16", "Emergency_W16", "Emergency_W16_housing", "Corridor_W16" })
+            // The lights are found by name and kept when they exist: the camera bake (CameraSight) points at them.
+            GameObject Named(string name, Transform parent)
             {
-                Transform t = lights.Find(old);
-                if (t != null) Object.DestroyImmediate(t.gameObject);
+                Transform t = parent.Find(name);
+                if (t != null) return t.gameObject;
+                var go = new GameObject(name);
+                go.transform.SetParent(parent, true);
+                return go;
             }
+            // TryGetComponent: a missing component in the editor is a fake null, which ?? does not see.
+            Light LightOn(GameObject go) => go.TryGetComponent(out Light l) ? l : go.AddComponent<Light>();
             Color teal = new Color(0.32f, 0.78f, 0.88f);
             var lamps = lights.GetComponentsInChildren<GlorifiedBody.Destruction.BreakableLight>(true).Where(b => b.name.StartsWith("Lamp_W16_")).ToArray();
             foreach (GlorifiedBody.Destruction.BreakableLight b in lamps)
@@ -1124,10 +1130,9 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Light l in niches) { l.color = teal; l.intensity = 3.2f * 0.55f; l.range = 3.6f; }
 
             Vector3 centre = room.transform.position + new Vector3((room.rect.x + room.rect.z) * 0.5f, 0f, (room.rect.y + room.rect.w) * 0.5f);
-            var keyGo = new GameObject("Key_W16");
-            keyGo.transform.SetParent(lights, true);
+            GameObject keyGo = Named("Key_W16", lights);
             keyGo.transform.SetPositionAndRotation(new Vector3(centre.x, room.BaseY + room.height - 0.25f, centre.z), Quaternion.LookRotation(Vector3.down));
-            Light key = keyGo.AddComponent<Light>();
+            Light key = LightOn(keyGo);
             key.type = LightType.Spot; key.spotAngle = 72f; key.innerSpotAngle = 30f; key.range = room.height + 3f; key.intensity = 26f;
             key.color = new Color(0.78f, 0.96f, 1f); key.shadows = LightShadows.Soft;
             key.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
@@ -1138,29 +1143,27 @@ namespace GlorifiedBody.Editor.Act1
             Vector3 inward = centre - at;
             inward.y = 0f;
             inward = inward.normalized;
-            var redGo = new GameObject("Emergency_W16");
-            redGo.transform.SetParent(lights, true);
+            GameObject redGo = Named("Emergency_W16", lights);
             redGo.transform.SetPositionAndRotation(at + inward * 0.5f + Vector3.down * 0.2f, Quaternion.LookRotation((inward + Vector3.down * 1.1f).normalized));
-            Light red = redGo.AddComponent<Light>();
+            Light red = LightOn(redGo);
             red.type = LightType.Spot; red.spotAngle = 125f; red.innerSpotAngle = 60f; red.range = 11f; red.intensity = 32f;
             red.color = new Color(1f, 0.1f, 0.06f); red.shadows = LightShadows.Soft; red.enabled = false;
             red.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
-            var housing = new GameObject("Emergency_W16_housing");
-            housing.transform.SetParent(lights, true);
+            GameObject housing = Named("Emergency_W16_housing", lights);
             housing.transform.SetPositionAndRotation(redGo.transform.position + Vector3.up * 0.12f, Quaternion.LookRotation(inward));
+            foreach (string part in new[] { "Body", "Lens" }) { Transform t = housing.transform.Find(part); if (t != null) Object.DestroyImmediate(t.gameObject); }
             Piece(housing, "Body", PrimitiveType.Cube, housing.transform.position, new Vector3(0.28f, 0.12f, 0.16f), housing.transform.rotation, Act1Art.Emissive("emergency_body_w16", Color.black, 0f));
             GameObject lens = Piece(housing, "Lens", PrimitiveType.Cube, housing.transform.position + inward * 0.081f, new Vector3(0.22f, 0.08f, 0.01f), housing.transform.rotation, Act1Art.Emissive("emergency_lens_w16", new Color(1f, 0.05f, 0.025f), 1.2f));
             foreach (Collider c in housing.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-            var spillGo = new GameObject("Corridor_W16");
-            spillGo.transform.SetParent(lights, true);
+            GameObject spillGo = Named("Corridor_W16", lights);
             spillGo.transform.SetPositionAndRotation(at + inward * 0.15f + Vector3.down * 0.35f, Quaternion.LookRotation((inward + Vector3.down * 0.45f).normalized));
-            Light spill = spillGo.AddComponent<Light>();
+            Light spill = LightOn(spillGo);
             spill.type = LightType.Spot; spill.spotAngle = 48f; spill.innerSpotAngle = 30f; spill.range = 16f; spill.intensity = 45f;
             spill.color = new Color(0.82f, 0.92f, 1f); spill.shadows = LightShadows.Hard; spill.enabled = false;
             spill.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
 
             ColdVolume(room);
-            var mood = lights.GetComponent<RoomLightMood>() ?? lights.gameObject.AddComponent<RoomLightMood>();
+            RoomLightMood mood = lights.TryGetComponent(out RoomLightMood m) ? m : lights.gameObject.AddComponent<RoomLightMood>();
             mood.room = room;
             mood.lamps = lamps;
             mood.brokenShare = 0.75f;
@@ -1170,6 +1173,12 @@ namespace GlorifiedBody.Editor.Act1
             mood.litGlow = 0.3f;
             mood.brokenGlow = 0.03f;
             mood.brokenAmbient = new Color(0.012f, 0.035f, 0.042f);
+            // The floor mist and the haze take no light: in the dark room they glowed (the play check of 2026-11-27).
+            Transform mist = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Cold_Mist");
+            mood.litObjects = mist != null ? new[] { mist.gameObject } : new GameObject[0];
+            mood.fog = room.TryGetComponent(out GlorifiedBody.Rendering.RoomFog f) ? f : room.GetComponentInChildren<GlorifiedBody.Rendering.RoomFog>(true);
+            mood.brokenFogColour = new Color(0.02f, 0.05f, 0.06f);
+            if (mist == null || mood.fog == null) Debug.LogWarning($"[ColdMood] W16: mist {(mist != null)}, fog {(mood.fog != null)}");
             EditorUtility.SetDirty(mood);
             Act1Art.Changes.Add($"W16\tColdMood\tthe light of rounds 452 and 454: {lamps.Length} lamps and {niches.Length} niche lamps teal, the key spot, the local volume; broken: the red lamp and the corridor light");
         }
@@ -1208,15 +1217,22 @@ namespace GlorifiedBody.Editor.Act1
             vol.sharedProfile = p;
         }
 
-        /// <summary>Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Details.ApplyColdMood (the W16 light on the built Act1 scene, saved).</summary>
+        /// <summary>
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Details.ApplyColdMood (the W16 light on the built scenes, saved: Act1
+        /// and the ward slice, which has its own copy of W16).
+        /// </summary>
         public static void ApplyColdMood()
         {
-            Scene scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
-            Room room = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == "W16");
-            ColdMood(room);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            Debug.Log("[ColdMood] W16 applied and saved");
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
+            {
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                Room room = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == "W16");
+                if (room == null) { Debug.Log($"[ColdMood] {scene.name}: no W16"); continue; }
+                ColdMood(room);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[ColdMood] {scene.name}: W16 applied and saved");
+            }
         }
     }
 }

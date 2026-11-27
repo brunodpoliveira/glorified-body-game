@@ -24,6 +24,11 @@ namespace GlorifiedBody.Rooms
         public Light[] brokenOnly = new Light[0];
         [Tooltip("Objects shown only when the room is broken (the lens of the emergency lamp).")]
         public GameObject[] brokenObjects = new GameObject[0];
+        [Tooltip("Objects shown only while the room is lit (the floor mist: its particles take no light, so in the dark they glow).")]
+        public GameObject[] litObjects = new GameObject[0];
+        [Tooltip("The haze of the room (RoomFog): its colour takes no light either, so it goes dark with the room.")]
+        public GlorifiedBody.Rendering.RoomFog fog;
+        public Color brokenFogColour = new Color(0.02f, 0.05f, 0.06f);
         [Tooltip("The glow of the room's glowing parts (not the lamp panels), lit and broken, as a share of their own.")]
         public float litGlow = 1f, brokenGlow = 0.03f;
         public Color brokenAmbient = new Color(0.012f, 0.035f, 0.042f);
@@ -84,6 +89,12 @@ namespace GlorifiedBody.Rooms
             if (Broken) return;
             Broken = true;
             foreach (GameObject o in brokenObjects) if (o != null) o.SetActive(true);
+            foreach (GameObject o in litObjects) if (o != null) o.SetActive(false);
+            if (fog != null)
+            {
+                fog.colour = brokenFogColour;
+                if (room != null && RoomTracker.Current == room && RenderSettings.fog) RenderSettings.fogColor = brokenFogColour;
+            }
             Glow(brokenGlow);
             Debug.Log($"[RoomLightMood] {(room != null ? room.id : name)}: broken");
         }
