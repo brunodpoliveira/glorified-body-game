@@ -44,7 +44,7 @@ namespace GlorifiedBody.Destruction
             Settled = false;
             still = 0f;
             born = Time.time;
-            foreach (Collider c in colliders) c.enabled = true;
+            foreach (Collider c in colliders) if (c != null) c.enabled = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.isKinematic = false;
             body.linearVelocity = velocity;
@@ -83,7 +83,7 @@ namespace GlorifiedBody.Destruction
             }
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.None;
-            foreach (Collider c in colliders) c.enabled = false;
+            foreach (Collider c in colliders) if (c != null) c.enabled = false; // a collider can go first (the fight test of round 472: MissingReferenceException)
             Renderer r = GetComponentInChildren<Renderer>();
             if (r != null && r.bounds.size.magnitude < SmallSize) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (note && Owner != null) RoomDamageLedger.NotePiece(Owner, Index, new Pose(transform.position, transform.rotation));

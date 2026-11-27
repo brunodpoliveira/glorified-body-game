@@ -1,0 +1,290 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using GlorifiedBody.Cameras;
+using GlorifiedBody.Combat;
+using GlorifiedBody.Core;
+using GlorifiedBody.Destruction;
+using GlorifiedBody.Enemy;
+using GlorifiedBody.Player;
+using GlorifiedBody.Rooms;
+using GlorifiedBody.Story;
+using GlorifiedBody.Systems;
+using GlorifiedBody.UI;
+
+namespace GlorifiedBody.Automation
+{
+    /// <summary>
+    /// The frame cost of a fight (round 472, Bruno: "do the enemies affect framerate? is it possible to make the player invincible and
+    /// run a gameplay test?"). The challenge mode (round 378: every enemy at its post, every power, every door open), Lucy cannot die.
+    /// In each fight room (GB_FIGHT_ROOMS, else the four rooms with the most soldiers) she stands in the room: "start" (the soldiers
+    /// see her), "fight" (she fires the Blast at a soldier every 1.2 s, a grenade splash breaks the props every 3 s, the soldiers
+    /// shoot back), "wreck" (the room after the fight: bodies, debris, wall damage). In the last room the response waves come too
+    /// ("waves"). Each second: the render of the game camera at 1080p with the wait for the GPU (as PerfPlaythrough), the game loop
+    /// (PlayerLoop: scripts, AI, physics, animation, particles), and the counts. Writes fight.tsv in the run folder, stills in shots/.
+    /// GB_FIGHT_EMPTY=1: the same rooms with every figure off ("empty"), the baseline. After the fight of each room (and in the empty
+    /// rooms) the editor profiler takes 5 s of the game loop (Editor/Automation/FightProfile): profile.tsv, the largest samples.
+    /// GB_PERF_TEXMIP as PerfPlaythrough (default 1).
+    /// Batch: tools/unity.sh play Act1 Main_Menu fight 1800
+    /// </summary>
+    public sealed class FightPerfPlaythrough : MonoBehaviour
+    {
+        private static bool Requested => string.Equals(BotArgs.Bot, "fight", StringComparison.OrdinalIgnoreCase);
+
+        private readonly StringBuilder rows = new StringBuilder("room\tphase\tt\tcamera\tframe_ms\tframe_max_ms\trender_ms\trender_max_ms\tloop_ms\tloop_max_ms\tscripts_ms\tphysics_ms\tanim_ms\tsoldiers\talive\tbodies_awake\tparticles\tlights_on\tdraws\n");
+        private readonly StringBuilder prof = new StringBuilder("room_phase\tsample\tself_ms\ttotal_ms\tcalls\tframes\n");
+        private readonly List<string> log = new List<string>();
+        private bool finished;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AutoStart()
+        {
+            if (!Requested || FindFirstObjectByType<FightPerfPlaythrough>() != null) return;
+            var go = new GameObject("[FightPerf]");
+            DontDestroyOnLoad(go);
+            go.AddComponent<FightPerfPlaythrough>();
+        }
+
+        private void Start() => StartCoroutine(Run());
+
+        private void Note(string line)
+        {
+            log.Add(line);
+            Debug.Log("[FightPerf] " + line);
+        }
+
+        private static IEnumerator Until(Func<bool> condition, float seconds)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (!condition() && Time.realtimeSinceStartup - t0 < seconds) yield return null;
+        }
+
+        private IEnumerator Run()
+        {
+            yield return Until(() => SceneManager.GetActiveScene().name == "Main_Menu" && GameManager.Instance != null && GameManager.Instance.IsInMenu, 30f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            MainMenuUI menu = FindFirstObjectByType<MainMenuUI>();
+            if (menu == null) { Note("no main menu"); Finish(false); yield break; }
+            menu.OpenChallenge();
+            yield return null;
+            ChallengeMenuUI screens = menu.ChallengeMenu;
+            screens.PickMap(ChallengeMode.MapId);
+            yield return null;
+            screens.PickOutfit("guard");
+            yield return null;
+            screens.StartRun();
+            yield return Until(() => SceneManager.GetActiveScene().name == ChallengeMode.Scene && GameManager.Instance.IsPlaying && ChallengeRun.Instance != null && ChallengeRun.Instance.Ready, 120f);
+            ChallengeRun run = ChallengeRun.Instance;
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            if (run == null || lucy == null) { Note("the challenge run did not load"); Finish(false); yield break; }
+            lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
+            TankController tank = lucy.GetComponent<TankController>();
+            PsychicPowers powers = lucy.GetComponentInChildren<PsychicPowers>();
+            GlorifiedBody.Rendering.GraphicsOptions.SetPreset(GlorifiedBody.Rendering.GraphicsPreset.High);
+            int mip = int.TryParse(Environment.GetEnvironmentVariable("GB_PERF_TEXMIP"), out int m) ? m : 1;
+            if (mip > 0) QualitySettings.globalTextureMipmapLimit = mip;
+            yield return new WaitForSecondsRealtime(3f);
+
+            SoldierBrain[] all = FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None);
+            Note($"the run: {all.Length} soldiers, {run.Enemies} enemies, textures {mip} mip lower, {SystemInfo.graphicsDeviceType}");
+            string wanted = Environment.GetEnvironmentVariable("GB_FIGHT_ROOMS");
+            List<Room> rooms = !string.IsNullOrEmpty(wanted)
+                ? wanted.Split(',').Select(id => Room.Of(id.Trim())).Where(r => r != null).ToList()
+                : all.Where(s => !s.Body.IsDead).GroupBy(s => Room.At(s.transform.position)).Where(g => g.Key != null)
+                    .OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key).ToList();
+            Note("the fight rooms: " + string.Join(", ", rooms.Select(r => $"{r.id} ({all.Count(s => Room.At(s.transform.position) == r)})")));
+            string shots = Path.Combine(BotArgs.RunDirOrData, "shots");
+            Directory.CreateDirectory(shots);
+            if (Environment.GetEnvironmentVariable("GB_FIGHT_EMPTY") == "1")
+            {
+                int off = 0;
+                foreach (Room r in FindObjectsByType<Room>(FindObjectsSortMode.None))
+                {
+                    Transform figures = r.transform.Find("[Figures]");
+                    if (figures != null && figures.gameObject.activeSelf) { off += figures.childCount; figures.gameObject.SetActive(false); }
+                }
+                foreach (UnityEngine.AI.NavMeshAgent agent in FindObjectsByType<UnityEngine.AI.NavMeshAgent>(FindObjectsSortMode.None))
+                    if (!agent.CompareTag("Player") && agent.GetComponentInParent<TankController>() == null) { agent.gameObject.SetActive(false); off++; }
+                Note($"empty: {off} figures off, {FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None).Length} soldiers left");
+                yield return new WaitForSeconds(1f);
+                foreach (Room room in rooms)
+                {
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(room.Centre, out UnityEngine.AI.NavMeshHit at, 6f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                    tank.Teleport(at.position, 0f);
+                    Physics.SyncTransforms();
+                    yield return new WaitForSeconds(1f);
+                    yield return Measure(room, "empty", 5f, new SoldierBrain[0], null);
+                    yield return Shot(Path.Combine(shots, $"fight_{room.id}_empty.jpg"));
+                    yield return Profile(room.id + "_empty", 5f, null);
+                }
+                Finish(true);
+                yield break;
+            }
+
+            for (int k = 0; k < rooms.Count; k++)
+            {
+                Room room = rooms[k];
+                if (!UnityEngine.AI.NavMesh.SamplePosition(room.Centre, out UnityEngine.AI.NavMeshHit hit, 6f, UnityEngine.AI.NavMesh.AllAreas)) { Note("no floor in " + room.id); continue; }
+                tank.Teleport(hit.position, 0f);
+                Physics.SyncTransforms();
+                SoldierBrain[] here = Soldiers(room);
+                yield return Measure(room, "start", 3f, here, null);
+                yield return Shot(Path.Combine(shots, $"fight_{room.id}_start.jpg"));
+                yield return Measure(room, "fight", 14f, here, () => Act(powers, room, here));
+                yield return Shot(Path.Combine(shots, $"fight_{room.id}_fight.jpg"));
+                yield return Profile(room.id + "_fight", 5f, () => Act(powers, room, here));
+                if (k == rooms.Count - 1)
+                {
+                    for (int w = 0; w < ChallengeRun.WaveCount; w++) run.CallWave();
+                    yield return new WaitForSeconds(2f);
+                    yield return Measure(room, "waves", 16f, null, () => Act(powers, room, null));
+                    yield return Shot(Path.Combine(shots, $"fight_{room.id}_waves.jpg"));
+                }
+                foreach (SoldierBrain s in Soldiers(room).Concat(here)) if (s != null && !s.Body.IsDead) s.GetComponent<Health>()?.Kill();
+                yield return new WaitForSeconds(2f);
+                yield return Measure(room, "wreck", 4f, here, null);
+                yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
+            }
+            Finish(true);
+        }
+
+        /// <summary>The soldiers whose feet stand in the room now (the response team walks in).</summary>
+        private static SoldierBrain[] Soldiers(Room room) =>
+            FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None).Where(s => Room.At(s.transform.position) == room).ToArray();
+
+        private float nextBlast, nextSplash;
+
+        /// <summary>Her side of the fight: a Blast at the nearest living soldier, a grenade splash among the props.</summary>
+        private void Act(PsychicPowers powers, Room room, SoldierBrain[] here)
+        {
+            if (Time.time >= nextBlast && powers != null)
+            {
+                nextBlast = Time.time + 1.2f;
+                Vector3 me = powers.transform.position;
+                SoldierBrain target = (here != null && here.Any(s => s != null && !s.Body.IsDead) ? here : Soldiers(room))
+                    .Where(s => s != null && !s.Body.IsDead).OrderBy(s => (s.transform.position - me).sqrMagnitude).FirstOrDefault();
+                LockOnTargetable lockOn = target != null ? target.GetComponentInChildren<LockOnTargetable>() : null;
+                if (lockOn != null)
+                {
+                    powers.Select(PowerKind.Blast);
+                    powers.FireAt(powers.Selected, 1f, lockOn);
+                }
+            }
+            if (Time.time >= nextSplash)
+            {
+                nextSplash = Time.time + 3f;
+                Vector3 c = room.Centre;
+                var p = new Vector3(c.x + UnityEngine.Random.Range(-1f, 1f) * Mathf.Abs(room.rect.z - room.rect.x) * 0.35f, room.BaseY + 0.5f,
+                    c.z + UnityEngine.Random.Range(-1f, 1f) * Mathf.Abs(room.rect.w - room.rect.y) * 0.35f);
+                Breakables.Splash(p, 2.6f, 110f, DamageType.Grenade);
+            }
+        }
+
+        private IEnumerator Measure(Room room, string phase, float seconds, SoldierBrain[] here, Action act)
+        {
+            using ProfilerRecorder loop = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "PlayerLoop", 1);
+            using ProfilerRecorder scripts = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "BehaviourUpdate", 1);
+            using ProfilerRecorder physics = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Simulate", 1);
+            using ProfilerRecorder anim = ProfilerRecorder.StartNew(ProfilerCategory.Animation, "Animators.Update", 1);
+            using ProfilerRecorder draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.DefaultHDR);
+            var one = new Texture2D(1, 1, TextureFormat.RGBAFloat, false);
+            float end = Time.realtimeSinceStartup + seconds, second = Time.realtimeSinceStartup + 1f, t0 = Time.realtimeSinceStartup;
+            var render = new List<float>();
+            var loops = new List<float>();
+            double sc = 0, ph = 0, an = 0;
+            int n = 0;
+            while (Time.realtimeSinceStartup < end)
+            {
+                act?.Invoke();
+                yield return null;
+                Camera cam = Camera.main;
+                if (cam == null) continue;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                one.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                render.Add((float)watch.Elapsed.TotalMilliseconds);
+                loops.Add(Ms(loop));
+                sc += Ms(scripts); ph += Ms(physics); an += Ms(anim); n++;
+                if (Time.realtimeSinceStartup < second) continue;
+                second += 1f;
+                Row(room, phase, Time.realtimeSinceStartup - t0, cam, render, loops, sc / n, ph / n, an / n, here, draws.LastValue);
+                render.Clear(); loops.Clear(); sc = ph = an = 0; n = 0;
+            }
+            RenderTexture.ReleaseTemporary(rt);
+            Destroy(one);
+        }
+
+        private static float Ms(ProfilerRecorder r) => r.Valid && r.Count > 0 ? r.LastValue / 1e6f : 0f;
+
+        private void Row(Room room, string phase, float t, Camera cam, List<float> render, List<float> loops, double scripts, double physics, double anim, SoldierBrain[] here, long draws)
+        {
+            if (render.Count == 0) return;
+            var frame = render.Zip(loops, (a, b) => a + b).ToList();
+            SoldierBrain[] now = Soldiers(room);
+            int awake = FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Count(b => !b.isKinematic && !b.IsSleeping());
+            int particles = FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Count(p => p.isPlaying && p.particleCount > 0);
+            int lights = FindObjectsByType<Light>(FindObjectsSortMode.None).Count(l => l.enabled);
+            FixedCamera fc = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.Current : null;
+            string row = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0}\t{1}\t{2:0.0}\t{3}\t{4:0.0}\t{5:0.0}\t{6:0.0}\t{7:0.0}\t{8:0.0}\t{9:0.0}\t{10:0.00}\t{11:0.00}\t{12:0.00}\t{13}\t{14}\t{15}\t{16}\t{17}\t{18}",
+                room.id, phase, t, fc != null ? fc.name : cam.name, frame.Average(), frame.Max(), render.Average(), render.Max(), loops.Average(), loops.Max(),
+                scripts, physics, anim, now.Length, now.Count(s => !s.Body.IsDead), awake, particles, lights, draws);
+            rows.AppendLine(row);
+            Debug.Log("[FightPerf] " + row.Replace('\t', ' '));
+        }
+
+        private static IEnumerator Shot(string file)
+        {
+            yield return null;
+            Camera cam = Camera.main;
+            if (cam == null) yield break;
+            var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = null;
+            var shot = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            RenderTexture.active = rt;
+            shot.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+            RenderTexture.active = null;
+            File.WriteAllBytes(file, shot.EncodeToJPG(88));
+            Destroy(shot);
+            RenderTexture.ReleaseTemporary(rt);
+        }
+
+        /// <summary>The editor profiler over the game loop for some seconds (FightProfile, by reflection: the editor assembly).</summary>
+        private IEnumerator Profile(string label, float seconds, Action act)
+        {
+            Type helper = Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor");
+            if (helper == null) { Note("no profiler helper (not an editor run)"); yield break; }
+            helper.GetMethod("Begin").Invoke(null, null);
+            float end = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < end) { act?.Invoke(); yield return null; }
+            prof.Append((string)helper.GetMethod("End").Invoke(null, new object[] { label }));
+        }
+
+        private void Finish(bool pass)
+        {
+            if (finished) return;
+            finished = true;
+            File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "fight.tsv"), rows.ToString());
+            File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "profile.tsv"), prof.ToString());
+            File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "playthrough.json"),
+                "{\"bot\": \"fight\", \"pass\": " + (pass ? "true" : "false") + ", \"steps\": []}\n");
+            Debug.Log("[FightPerf] done: " + string.Join(" | ", log));
+            if (!Application.isEditor) Application.Quit();
+        }
+    }
+}
