@@ -183,3 +183,20 @@ Bruno: "Yes, fix the test". `soldier_laser_cable_drop` failed in about half the 
   from coming to rest on its holder's foot or body. This task does not change it.
 - OPEN: `soldier_laser_walk_arms` failed in 2 of 7 runs of the holds bot this night, with the same numbers each time: in the
   walk's low ready the right forearm goes 5.3 cm into the trunk (the limit 2.7 cm for him). At rest and in the aim it passes.
+
+## The low ready in the walk (2026-11-27): tried, not fixed
+
+Bruno: "Yes, fix the walk". `soldier_laser_walk_arms` fails in about 2 of 7 runs with the same numbers: in the walk's low
+ready the right forearm goes 5.3 cm into the trunk (the limit 2.7 cm for him).
+
+- What the logs show: the arms do not move between the rest and the walk (the right wrist 0.05 m ahead of and 0.35 m under
+  the shoulder in both). At rest the forearm is only 0.6 cm clear of his belly, and that low ready comes from the old sparse
+  fit (about 700 trunk points, before `FitTrunkPoints`). In the walk the trunk moves under the arm.
+- The try: `EnemyGunFit.CaptureFitPose` (the trunk's bone turns, places and skin of a frame) and `RequestRestFit` (the low
+  ready alone, costed on the frame's pose and on the worst captured pose), with the holds bot's `GB_HOLD_FIT=walk` (his
+  standing pose and 12 poses of his run toward her). The fit gave a new low ready (the wrist higher and more forward, cost
+  4.30 over 13 poses). It broke the strike (the forearm 4.3 to 13.6 cm in the trunk at the strike); after a strike fit the
+  strike passed, but the walk still failed in 2 of 3 runs (6.7 and 6.9 cm). So the captured poses did not catch the phase
+  that the check reads.
+- Back to the committed data and code (hold_offsets and the two scripts as in e82432af). Check run
+  `20261127-011109-play-220438`: 14 of 14 (the walk 0.000 m). The fault stays OPEN; the try's files are kept outside the repo.
