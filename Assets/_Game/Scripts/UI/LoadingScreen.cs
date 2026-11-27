@@ -139,6 +139,17 @@ namespace GlorifiedBody.UI
             float shaderMs = (float)part.Elapsed.TotalMilliseconds;
 
             part.Restart();
+            Show(0.93f, "THE ROOMS");
+            yield return null;
+            int toured = 0;
+            if (System.Environment.GetEnvironmentVariable("GB_NO_TOUR") != "1")
+            {
+                IEnumerator tour = Tour(p => Show(0.93f + 0.04f * p, "THE ROOMS"), n => toured = n);
+                while (tour.MoveNext()) yield return tour.Current;
+            }
+            float tourMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
             Show(0.97f, "THE TEXT");
             yield return null;
             WarmFonts();
@@ -146,7 +157,7 @@ namespace GlorifiedBody.UI
 
             Show(1f, "READY");
             yield return null;
-            string detail = $"scene={sceneName};level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
+            string detail = $"scene={sceneName};level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
             RunTelemetry.Event("loading", detail);
             Debug.Log("[Loading] " + detail);
 
@@ -161,6 +172,41 @@ namespace GlorifiedBody.UI
             }
             current = null;
             Destroy(gameObject);
+        }
+
+        /// <summary>
+        /// The camera tour (round 477, Bruno: "have camera tour behind the loading screen to see if improves hitching"): every fixed camera
+        /// of the level in turn, as the game draws it (the director takes the camera, RoomTracker shows its rooms and lamps), one small
+        /// frame each. The first draw of a room (its meshes, textures and shader states, 50 ms and more in H7) happens here, not in play.
+        /// Then her own camera comes back. GB_NO_TOUR=1 skips it (the A/B).
+        /// </summary>
+        private static IEnumerator Tour(System.Action<float> progress, System.Action<int> count)
+        {
+            GlorifiedBody.Cameras.FixedCameraDirector director = GlorifiedBody.Cameras.FixedCameraDirector.Instance;
+            if (director == null) yield break;
+            GlorifiedBody.Cameras.FixedCamera[] cams = FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var rt = RenderTexture.GetTemporary(640, 360, 24, RenderTextureFormat.DefaultHDR);
+            int n = 0;
+            for (int i = 0; i < cams.Length; i++)
+            {
+                if (cams[i] == null) continue;
+                director.Override(cams[i]);
+                GlorifiedBody.Rooms.RoomTracker.Instance?.Recull();
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    RenderTexture keep = cam.targetTexture;
+                    cam.targetTexture = rt;
+                    cam.Render();
+                    cam.targetTexture = keep;
+                    n++;
+                }
+                if (i % 4 == 3) { progress?.Invoke(i / (float)cams.Length); yield return null; }
+            }
+            director.Override(null);
+            GlorifiedBody.Rooms.RoomTracker.Instance?.Recull();
+            RenderTexture.ReleaseTemporary(rt);
+            count?.Invoke(n);
         }
 
         /// <summary>The printable characters of the game fonts at the sizes of the HUD and the menus (a first text cost 9 ms in a fight).</summary>

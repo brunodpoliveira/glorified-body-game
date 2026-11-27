@@ -526,6 +526,9 @@ namespace GlorifiedBody.Automation
         /// <summary>The editor profiler over the game loop for some seconds (FightProfile, by reflection: the editor assembly).</summary>
         private IEnumerator Profile(string label, float seconds, Action act)
         {
+            // GB_FIGHT_NO_PROFILE=1 (round 477): no profiler. With many objects loaded (the camera tour) the editor profiler crashed
+            // in its object dump (Profiler.SetEnabled, signal 11).
+            if (Environment.GetEnvironmentVariable("GB_FIGHT_NO_PROFILE") == "1") yield break;
             Type helper = Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor");
             if (helper == null) { Note("no profiler helper (not an editor run)"); yield break; }
             helper.GetMethod("Begin").Invoke(null, null);

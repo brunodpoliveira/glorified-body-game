@@ -77,11 +77,13 @@ namespace GlorifiedBody.Rendering
             switch (preset)
             {
                 case GraphicsPreset.Low: return new Knobs { aa = AntiAliasing.Off, scale = 67, textures = TextureQuality.Medium, filtering = TextureFiltering.Off, shadows = ShadowLevel.Low, ao = false };
-                case GraphicsPreset.Medium: return new Knobs { aa = AntiAliasing.Fxaa, scale = 85, textures = TextureQuality.High, filtering = TextureFiltering.X4, shadows = ShadowLevel.Medium, ao = false };
+                // Round 477: Medium at 75 % too (at 85 % it drew more pixels than High).
+                case GraphicsPreset.Medium: return new Knobs { aa = AntiAliasing.Fxaa, scale = 75, textures = TextureQuality.High, filtering = TextureFiltering.X4, shadows = ShadowLevel.Medium, ao = false };
                 // Round 399: SMAA, not MSAA 4x (PROPOSED: it was not measured alone; the preset as a whole took 50 ms and more on the GTX 1050).
                 case GraphicsPreset.Ultra: return new Knobs { aa = AntiAliasing.Smaa, scale = 100, textures = TextureQuality.High, filtering = TextureFiltering.X16, shadows = ShadowLevel.High, ao = true };
                 // Round 399: no ambient occlusion on High. It took 15 to 24 ms of a frame on the GTX 1050 (the B-game pick of T26 had it off too). Ultra keeps it.
-                default: return new Knobs { aa = AntiAliasing.Smaa, scale = 100, textures = TextureQuality.High, filtering = TextureFiltering.X8, shadows = ShadowLevel.High, ao = false };
+                // Round 477 (Bruno: "75%"): High renders at 75 % of the screen, scaled up. Nine cameras: 12.4 to 7.9 ms of render, a softer grain.
+                default: return new Knobs { aa = AntiAliasing.Smaa, scale = 75, textures = TextureQuality.High, filtering = TextureFiltering.X8, shadows = ShadowLevel.High, ao = false };
             }
         }
 
