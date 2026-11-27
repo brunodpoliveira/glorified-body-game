@@ -76,6 +76,21 @@ namespace GlorifiedBody.Audio
         public const string PaChime = "pa_chime";
         public const string DeathSting = "death_sting";
 
+        /// <summary>
+        /// The level of an event's files now, against the files its callers were tuned to: a new file keeps the old one's
+        /// place in the mix (the import normalizes each clip to its peak, so the level in the game is the RMS over the peak).
+        /// The T71 picks (Bruno, 2026-11-26: "burn_a seems good enough for all burn sfx, not just this one; deflect_b"):
+        /// burn_a (RMS/peak 0.217) in place of the RFab burn loop (0.134) and of the laser burn placeholder (0.103 at 0.7);
+        /// deflect_b (0.255) in place of the deflect placeholder (0.307). PROPOSED.
+        /// </summary>
+        private static readonly Dictionary<string, float> Levels = new Dictionary<string, float>
+        {
+            [BurnLoop] = 0.62f, ["laser_burn"] = 0.48f, ["laser_deflect"] = 1.2f,
+        };
+
+        /// <summary>The level of an event's files (Levels), 1 for the others.</summary>
+        public static float Level(string key) => key != null && Levels.TryGetValue(key, out float v) ? v : 1f;
+
         private static readonly Dictionary<string, AudioClip[]> cache = new Dictionary<string, AudioClip[]>();
         private static readonly Dictionary<string, int> lastPick = new Dictionary<string, int>();
         private static readonly HashSet<string> warned = new HashSet<string>();
@@ -131,7 +146,7 @@ namespace GlorifiedBody.Audio
             AudioClip clip = Pick(key);
             if (clip == null) return null;
             float pitch = 1f + (pitchJitter > 0f ? Random.Range(-pitchJitter, pitchJitter) : 0f);
-            return GameAudio.PlayClip(clip, at, channel, volume, spatial, pitch, key);
+            return GameAudio.PlayClip(clip, at, channel, Mathf.Min(1f, volume * Level(key)), spatial, pitch, key);
         }
 
         /// <summary>A menu or HUD sound: 2D, on the UI channel, it plays during the pause.</summary>
@@ -143,7 +158,7 @@ namespace GlorifiedBody.Audio
             AudioClip clip = Pick(key);
             if (clip == null || host == null) return null;
             var source = host.AddComponent<AudioSource>();
-            GameAudio.Bind(source, channel, volume, spatial);
+            GameAudio.Bind(source, channel, Mathf.Min(1f, volume * Level(key)), spatial);
             source.clip = clip;
             source.loop = true;
             source.Play();

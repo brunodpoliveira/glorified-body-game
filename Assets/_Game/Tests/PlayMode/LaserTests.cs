@@ -115,8 +115,13 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             Assert.IsTrue(GlorifiedBody.Audio.Sfx.Has(LaserStream.StartSfx), "the power-up clip (Resources/Audio/Sfx/laser_start)");
             Assert.IsTrue(GlorifiedBody.Audio.Sfx.Has(LaserStream.HumSfx), "the hum clip (Resources/Audio/Sfx/laser_stream)");
-            foreach (AudioClip clip in GlorifiedBody.Audio.Sfx.Clips(LaserStream.HumSfx))
-                StringAssert.Contains("_t71_", clip.name, "only the T71 hum (Bruno's v1b) in the hum folder: no placeholder");
+            // Bruno's T71 picks: v1b (the hum and the power-up), burn_a (every burn loop), deflect_b. No placeholder plays.
+            foreach (string key in new[] { LaserStream.HumSfx, LaserStream.StartSfx, LaserStream.BurnSfx, GlorifiedBody.Audio.Sfx.BurnLoop, LaserDeflect.DeflectSfx })
+            {
+                AudioClip[] clips = GlorifiedBody.Audio.Sfx.Clips(key);
+                Assert.Greater(clips.Length, 0, $"a clip for {key}");
+                foreach (AudioClip clip in clips) StringAssert.Contains("_t71_", clip.name, $"only the T71 pick in {key}");
+            }
             yield return WaitUntil(() => gun.Current == DummyShooter.State.Firing, 12f);
             LaserStream stream = gun.Stream;
             Assert.IsNotNull(stream, "a stream");
