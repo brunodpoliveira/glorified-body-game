@@ -76,11 +76,29 @@ Stills for Bruno: `~/MEGA/glorified/renders/T70_guard_soldier/game/` (`T70_game_
   feet, so the cable was almost straight and did not sag (the lowest joint is its end, 0.17 m). That check passed in the run
   before. The hold itself passes: the barrel is 0.0 degrees off the aim, and both hands are on their grips.
 
-- The body is glossy: the 3D Studio metal-rough map gives a smoothness of 0.63 (median). In LASER TEST the edges catch
-  the blue sky reflection, so they show a pale blue rim. A matte map (roughness 0.82, as in the T70 v5 step) would remove
-  it. Bruno decides.
+- CLOSED (the same night): the body was glossy, and the edges caught the blue reflection. See "The gloss pick" below.
 - The enemy uses Invector's clips, as every enemy does. The model's own idle, walk and run play only on the class prefab
   (the catalog figure, the death stage).
 - The death screen has no row for `guard_soldier_laser`. It falls back to `guard_soldier`, then to `guard` (the security
   guard's line). The writer gives the Guard his own lines.
 - The Guard is in no demo room (LASER TEST and the holds bot only).
+
+## The gloss pick and the closed gaps (the same night)
+
+Bruno: "seems that the metal is reflecting the default blue hdr sphere. is there a way to test screencaps on the demo level
+to see if metal or matte is better?" The body has no metal. The rim came from the smoothness (median 0.40, and 10 % of the
+map at 1.0 on empty texels).
+
+- The look test: `Automation/GlossPlaythrough.cs`, `tools/unity.sh play Act1 Main_Menu gloss 900`. In Act 1 (W5 the ward,
+  G2 the lobby, H7 the Hold, with their own lights, probes and game cameras) the Guard stands where the camera's middle
+  line meets his chest. The bot takes the game still and a close still with each map of `GB_GLOSS_DIR`, on the renderer's
+  own material copy (the asset does not change). `GB_GLOSS_CAMS` picks the cameras, and `GB_GLOSS_ASSET=1` keeps the
+  asset's map. In the first room it also takes the upper back with the pack and the hose hidden (the hole check).
+  Sheet: `~/MEGA/glorified/renders/T70_guard_soldier/game/gloss/T70_gloss_sheet.jpg`.
+- Bruno's pick: "C, by material. And close the gaps". Map C keeps the faceplate, the tubes and the gloves plastic (median
+  0.44) and makes the armour, the cloth and the helmet matte (median 0.19). The production chat closed the holes in the
+  blend (the 9.4 cm hole in the upper back, the gap beside the hose, the sliver beside the radio: 26 cap triangles; 17
+  loose flap faces removed) and put map C in the body's metal-rough image.
+- Import again: `tools/guard_t70_glb.py` on the new `guard_t70_radio.blend`, `tools/characters.sh guard_soldier`,
+  `BuildGuardSoldier`, `BuildEnemyPrefabs -gbKinds soldier_laser`. The new `guard_soldier_ms.png` has the same alpha as
+  `C_by_material_ms.png` (no texel differs). The body has 8,888 triangles.
