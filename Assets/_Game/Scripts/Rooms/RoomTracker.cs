@@ -170,7 +170,7 @@ namespace GlorifiedBody.Rooms
             if (sight == null) return;
             sightNow = sight;
             foreach (Renderer r in sight.hidden) Show(r, false);
-            // The dark lamps, and the faint lamps of the lamp budget (round 466), go off before the shadow budget counts the lamps that are on.
+            // The dark lamps, and the faint lamps of the lamp budget (round 469), go off before the shadow budget counts the lamps that are on.
             foreach (Light l in sight.dark) Lamp(l, null, false);
             if (CameraSight.LampBudget && sight.faint != null)
                 foreach (Light l in sight.faint)
@@ -230,7 +230,7 @@ namespace GlorifiedBody.Rooms
         }
 
         /// <summary>
-        /// Her lamps (round 466): a faint lamp of the lamp budget changes the frame little, but she can walk into its light. Four times a
+        /// Her lamps (round 469): a faint lamp of the lamp budget changes the frame little, but she can walk into its light. Four times a
         /// second, each faint lamp whose light reaches her comes back on (no shadow: the shadow budget is full), and goes off again when
         /// she leaves it. A broken lamp stays dark.
         /// </summary>

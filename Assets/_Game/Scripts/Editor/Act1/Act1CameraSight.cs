@@ -419,7 +419,7 @@ namespace GlorifiedBody.Editor.Act1
             catch (System.Exception) { }
             return 0;
         }
-        /// <summary>The lamp budget (round 466): a lamp whose light moves less than this part of the frame is faint (0.002: 0.2 %).</summary>
+        /// <summary>The lamp budget (round 469): a lamp whose light moves less than this part of the frame is faint (0.002: 0.2 %).</summary>
         private const float FaintScore = 0.002f;
         /// <summary>All the faint lamps of a camera off together move at most this part of the frame (0.01: 1 %).</summary>
         private const float FaintTogether = 0.01f;
@@ -471,7 +471,7 @@ namespace GlorifiedBody.Editor.Act1
                     l.shadows = mode;
                     result.Add((l, m));
                 }
-                // The lamp budget (round 466): each lamp that stays on, off in turn. A lamp under FaintScore is faint. Then all the faint lamps
+                // The lamp budget (round 469): each lamp that stays on, off in turn. A lamp under FaintScore is faint. Then all the faint lamps
                 // off together: while the frame moves more than FaintTogether, the strongest faint lamp stays on.
                 var weak = new List<(Light l, float score)>();
                 foreach (Light l in kept)

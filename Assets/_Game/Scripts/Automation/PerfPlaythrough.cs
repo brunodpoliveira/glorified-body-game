@@ -127,7 +127,7 @@ namespace GlorifiedBody.Automation
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                         yield return Measure(fc.name, on ? "sight_on" : "sight_off", Path.Combine(dir, fc.name + (on ? "_on.png" : "_off.png")));
                     }
-                    // The lamp budget (round 466): GB_PERF_LAMPS=1 measures the frame with the faint lamps on (lamps_all).
+                    // The lamp budget (round 469): GB_PERF_LAMPS=1 measures the frame with the faint lamps on (lamps_all).
                     if (System.Environment.GetEnvironmentVariable("GB_PERF_LAMPS") == "1")
                     {
                         CameraSight.LampBudget = false;

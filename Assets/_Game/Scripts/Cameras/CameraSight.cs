@@ -26,7 +26,7 @@ namespace GlorifiedBody.Cameras
         public static float ShadowKeepScore = 0.01f;
         /// <summary>A lamp under this score loses its shadow in any case: its shadow changes less than this part of the frame.</summary>
         public static float ShadowMinScore = 0.002f;
-        /// <summary>The lamp budget (round 466): the faint lamps of this camera go off while it is on. False: they stay on (the perf bot).</summary>
+        /// <summary>The lamp budget (round 469): the faint lamps of this camera go off while it is on. False: they stay on (the perf bot).</summary>
         public static bool LampBudget = true;
 
         [Tooltip("Drawn by the room cull, but never in this camera's frame: off while this camera is on.")]
