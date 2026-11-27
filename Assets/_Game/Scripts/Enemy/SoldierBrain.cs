@@ -227,8 +227,8 @@ namespace GlorifiedBody.Enemy
             BarkBook.Say(gameObject, BarkSituation.Cower, CowerLineSeconds);
         }
 
-        private bool IsArmedCivilian => GetComponent<EnemyMorale>() is EnemyMorale m && m.RankOf == EnemyMorale.Rank.ArmedCivilian;
-        private EnemyMorale.Rank RankOf => GetComponent<EnemyMorale>() is EnemyMorale m ? m.RankOf : EnemyMorale.Rank.Soldier;
+        private bool IsArmedCivilian => TryGetComponent(out EnemyMorale m) && m.RankOf == EnemyMorale.Rank.ArmedCivilian;
+        private EnemyMorale.Rank RankOf => TryGetComponent(out EnemyMorale m) ? m.RankOf : EnemyMorale.Rank.Soldier;
         public string AlertReason { get; private set; } = "";
         /// <summary>Where she is: her real position once alerted (a team: what the team saw), else the last seen position.</summary>
         public Vector3 TargetPosition => Alerted && player != null ? (Team != null && Team.HerHidden && quarry == null ? Team.LastSeen : player.position) : body.TargetPosition;
@@ -655,7 +655,7 @@ namespace GlorifiedBody.Enemy
                 return;
             }
 
-            TelekinesisLift lift = GetComponent<TelekinesisLift>();
+            TryGetComponent(out TelekinesisLift lift); // round 477: no error string in the editor when it finds none
             // Lifted, or limp on the floor and standing up (EnemyRagdoll): the body does nothing.
             if ((lift != null && lift.IsLifted) || RagdollBodies.IsDown(this))
             {

@@ -466,14 +466,19 @@ namespace GlorifiedBody.Story
             UpdateHud();
         }
 
+        // Round 477: the HUD texts change only when their values change (new strings every frame were garbage).
+        private int shownHundredths = -1, shownKills = -1, shownLeft = -1, shownWave = -1;
+
         private void UpdateHud()
         {
             if (timeText == null) return;
-            timeText.text = ChallengeRecords.Clock(Seconds);
+            int hundredths = Mathf.FloorToInt(Seconds * 100f);
+            if (hundredths != shownHundredths) { shownHundredths = hundredths; timeText.text = ChallengeRecords.Clock(Seconds); }
             timeText.color = Finished ? (Cleared ? MenuStyle.Green : MenuStyle.Orange) : MenuStyle.OffWhite;
-            killsText.text = $"KILLS  {Kills}     LEFT  {Alive + Coming}";
-            waveText.text = $"WAVE  {WavesCalled} / {WaveCount}";
-            hintText.gameObject.SetActive(Ready && !Started && !Finished);
+            if (Kills != shownKills || Alive + Coming != shownLeft) { shownKills = Kills; shownLeft = Alive + Coming; killsText.text = $"KILLS  {Kills}     LEFT  {Alive + Coming}"; }
+            if (WavesCalled != shownWave) { shownWave = WavesCalled; waveText.text = $"WAVE  {WavesCalled} / {WaveCount}"; }
+            bool hint = Ready && !Started && !Finished;
+            if (hintText.gameObject.activeSelf != hint) hintText.gameObject.SetActive(hint);
         }
     }
 }

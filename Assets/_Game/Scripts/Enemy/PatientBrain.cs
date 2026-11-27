@@ -68,7 +68,7 @@ namespace GlorifiedBody.Enemy
         private void Update()
         {
             if (health.IsDead || Time.deltaTime <= 0f) return;
-            TelekinesisLift lift = GetComponent<TelekinesisLift>();
+            TryGetComponent(out TelekinesisLift lift); // round 477: no error string in the editor when it finds none
             bool held = (lift != null && lift.IsLifted) || RagdollBodies.IsDown(this);
             if (held)
             {

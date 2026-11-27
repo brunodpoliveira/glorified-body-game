@@ -43,6 +43,19 @@ namespace GlorifiedBody.Rooms
         private readonly HashSet<Light> darkened = new HashSet<Light>();
         private readonly List<(Renderer renderer, Room[] rooms)> walls = new List<(Renderer, Room[])>();
         private bool wallsFound;
+        // Round 477: the incremental cull. A room change or a camera cut touches only the rooms whose drawn state changed (the full pass
+        // walked about 5,800 renderers and 573 lamps: 6 to 11 ms in the frame she crossed a door). Sight keeps what it hid and darkened,
+        // and the next cull gives each one back the state its room needs.
+        private readonly Dictionary<Room, bool> lastDrawn = new Dictionary<Room, bool>();
+        private readonly Dictionary<Room, List<int>> wallsOf = new Dictionary<Room, List<int>>();
+        private readonly Dictionary<Renderer, int> wallIndex = new Dictionary<Renderer, int>();
+        private readonly Dictionary<Renderer, Room> roomOfRenderer = new Dictionary<Renderer, Room>();
+        private readonly Dictionary<Light, Room> roomOfLight = new Dictionary<Light, Room>();
+        private readonly List<Renderer> sightHid = new List<Renderer>();
+        private readonly List<Light> sightDark = new List<Light>();
+        private readonly List<Room> changedRooms = new List<Room>();
+        private readonly HashSet<int> wallsToDo = new HashSet<int>();
+        private bool fullCull = true;
         private FixedCamera viewCamera;
         private static readonly HashSet<string> shown = new HashSet<string>();
         private readonly Dictionary<Renderer, ShadowCastingMode> shadowed = new Dictionary<Renderer, ShadowCastingMode>();
@@ -73,6 +86,7 @@ namespace GlorifiedBody.Rooms
         {
             GlorifiedBody.Enemy.CoverMap.Warm();
             GlorifiedBody.Audio.Sfx.WarmAll();
+            GlorifiedBody.Destruction.PropSleep.Apply(); // round 477: props sleep sooner
             if (!GlorifiedBody.UI.LoadingScreen.Busy) GlorifiedBody.Audio.MusicDirector.Preload(); // the loading screen does it as a step
         }
 
@@ -183,6 +197,14 @@ namespace GlorifiedBody.Rooms
             if (viewCamera != null && viewCamera.sees != null && viewCamera.sees.Length > 0) foreach (string id in viewCamera.sees) shown.Add(id);
             else foreach (string id in Current.neighbours) shown.Add(id);
             if (!wallsFound) FindWalls();
+            bool full = fullCull || lastDrawn.Count == 0;
+            fullCull = false;
+            // What the last camera's sight hid and darkened takes the state its room needs now.
+            foreach (Renderer r in sightHid) if (r != null) Show(r, RendererDrawn(r));
+            sightHid.Clear();
+            foreach (Light l in sightDark) if (l != null) Lamp(l, LampOfLight(l), !roomOfLight.TryGetValue(l, out Room lr) || IsDrawn(lr));
+            sightDark.Clear();
+            changedRooms.Clear();
             foreach (Room room in Room.All)
             {
                 if (!drawn.TryGetValue(room, out List<Renderer> list))
@@ -193,27 +215,106 @@ namespace GlorifiedBody.Rooms
                         Transform t = room.transform.Find(part);
                         if (t == null) continue;
                         foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
-                            if (!IsWall(r) && !Travels(r)) list.Add(r);
+                            if (!IsWall(r) && !Travels(r)) { list.Add(r); roomOfRenderer[r] = room; }
                     }
                     drawn[room] = list;
                 }
                 bool show = IsDrawn(room);
+                if (!full && lastDrawn.TryGetValue(room, out bool was) && was == show) continue;
+                lastDrawn[room] = show;
+                changedRooms.Add(room);
                 foreach (Renderer r in list) Show(r, show);
                 foreach ((Light light, BreakableLight lamp) in LampsOf(room)) Lamp(light, lamp, show);
             }
-            foreach ((Renderer r, Room[] rooms) in walls)
+            if (full)
             {
-                bool show = rooms.Length == 0;
-                foreach (Room room in rooms) show |= IsDrawn(room);
-                Show(r, show);
+                for (int i = 0; i < walls.Count; i++) ShowWall(i);
+            }
+            else
+            {
+                wallsToDo.Clear();
+                foreach (Room room in changedRooms)
+                    if (wallsOf.TryGetValue(room, out List<int> ws)) foreach (int w in ws) wallsToDo.Add(w);
+                foreach (int w in wallsToDo) ShowWall(w);
             }
             Sight(viewCamera);
+        }
+
+        private void ShowWall(int i)
+        {
+            (Renderer r, Room[] rooms) = walls[i];
+            Show(r, WallDrawn(rooms));
+        }
+
+        private static bool WallDrawn(Room[] rooms)
+        {
+            bool show = rooms.Length == 0;
+            foreach (Room room in rooms) show |= IsDrawn(room);
+            return show;
+        }
+
+        /// <summary>The state the cull gives a renderer now: its room's, a wall's rooms', or on.</summary>
+        private bool RendererDrawn(Renderer r)
+        {
+            if (roomOfRenderer.TryGetValue(r, out Room room)) return IsDrawn(room);
+            if (wallIndex.TryGetValue(r, out int w)) return WallDrawn(walls[w].rooms);
+            return true;
+        }
+
+        private BreakableLight LampOfLight(Light l)
+        {
+            if (!lampOf.TryGetValue(l, out BreakableLight lamp)) { lamp = l.GetComponentInParent<BreakableLight>(true); lampOf[l] = lamp; }
+            return lamp;
+        }
+
+        /// <summary>A renderer made in play (the merged debris of a prop, DebrisMerge) joins its room's cull and takes the room's state now.</summary>
+        public void Adopt(Renderer r)
+        {
+            if (r == null) return;
+            Room room = r.GetComponentInParent<Room>(true);
+            if (room == null) return;
+            if (drawn.TryGetValue(room, out List<Renderer> list) && !list.Contains(r)) list.Add(r);
+            roomOfRenderer[r] = room;
+            if (Current != null) Show(r, IsDrawn(room));
+        }
+
+        /// <summary>
+        /// The check of the incremental cull (round 477, the fight bot): the state of every renderer and lamp of the cull now, against the
+        /// state a full pass gives. Returns how many differ (0: the same). It leaves the full pass in place.
+        /// </summary>
+        public int CheckCull() => CheckCull(out _);
+
+        /// <summary>The check, with the names of what differs (up to eight: "Light name on->off").</summary>
+        public int CheckCull(out string detail)
+        {
+            detail = "";
+            if (Current == null) return 0;
+            var before = new Dictionary<UnityEngine.Object, bool>();
+            // A renderer under a blinking alarm (Blink switches it) and a faint lamp near her (HerLamps keeps it on) are left out: other code owns them.
+            foreach (List<Renderer> list in drawn.Values) foreach (Renderer r in list) if (r != null && r.GetComponentInParent<GlorifiedBody.Rendering.Blink>(true) == null) before[r] = r.enabled;
+            foreach ((Renderer r, Room[] _) in walls) if (r != null) before[r] = r.enabled;
+            foreach (List<(Light light, BreakableLight lamp)> list in lit.Values) foreach ((Light l, BreakableLight _) in list) if (l != null) before[l] = l.enabled;
+            Recull();
+            int differ = 0;
+            var names = new List<string>();
+            foreach (KeyValuePair<UnityEngine.Object, bool> p in before)
+            {
+                if (p.Key == null) continue;
+                bool now = p.Key is Renderer r ? r.enabled : ((Light)p.Key).enabled;
+                if (now == p.Value || (p.Key is Light fl && faintOff.Contains(fl))) continue;
+                differ++;
+                if (names.Count < 8) names.Add($"{(p.Key is Light ? "Light" : "Renderer")} {p.Key.name} {(p.Value ? "on" : "off")}->{(now ? "on" : "off")}{(p.Key is Light lg && faintOff.Contains(lg) ? " (faint)" : "")}");
+            }
+            detail = string.Join("; ", names);
+            return differ;
         }
 
         /// <summary>Culls again now (CameraSight.Enabled changed: the perf bot).</summary>
         public void Recull()
         {
-            if (Current != null) Cull();
+            if (Current == null) return;
+            fullCull = true;
+            Cull();
         }
 
         /// <summary>
@@ -235,12 +336,12 @@ namespace GlorifiedBody.Rooms
             CameraSight sight = cam.GetComponent<CameraSight>();
             if (sight == null) return;
             sightNow = sight;
-            foreach (Renderer r in sight.hidden) Show(r, false);
+            foreach (Renderer r in sight.hidden) if (r != null) { Show(r, false); sightHid.Add(r); }
             // The dark lamps, and the faint lamps of the lamp budget (round 469), go off before the shadow budget counts the lamps that are on.
-            foreach (Light l in sight.dark) Lamp(l, null, false);
+            foreach (Light l in sight.dark) if (l != null) { Lamp(l, null, false); sightDark.Add(l); }
             if (CameraSight.LampBudget && sight.faint != null)
                 foreach (Light l in sight.faint)
-                    if (l != null && l.enabled) { Lamp(l, null, false); faintOff.Add(l); }
+                    if (l != null && l.enabled) { Lamp(l, null, false); faintOff.Add(l); sightDark.Add(l); }
             // The shadow budget (round 463): the first lamps of the rank that are on keep their shadows (CameraSight.ShadowBudget, Floor,
             // KeepScore), the others lose them.
             bool budget = CameraSight.ShadowBudget >= 0 && sight.shadowRank != null && sight.shadowRank.Length > 0;
@@ -261,7 +362,7 @@ namespace GlorifiedBody.Rooms
             {
                 if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
                 // Out of the frame, and no lamp that keeps its shadow reaches it: nothing of it shows, so it goes off.
-                if (budget && !sight.sun && !Reached(r.bounds)) { Show(r, false); continue; }
+                if (budget && !sight.sun && !Reached(r.bounds)) { Show(r, false); sightHid.Add(r); continue; }
                 shadowed[r] = r.shadowCastingMode;
                 r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
@@ -396,6 +497,7 @@ namespace GlorifiedBody.Rooms
                 if (l.type == LightType.Directional || l.GetComponentInParent<GlorifiedBody.Rendering.Blink>(true) != null) continue;
                 if (l.GetComponentInParent<GlorifiedBody.Interaction.Rideable>(true) != null || l.GetComponentInParent<Animator>(true) != null) continue;
                 list.Add((l, l.GetComponentInParent<BreakableLight>(true)));
+                roomOfLight[l] = room;
             }
             lit[room] = list;
             return list;
@@ -451,6 +553,12 @@ namespace GlorifiedBody.Rooms
                         if (plan && height) owners.Add(room);
                     }
                     if (!owners.Contains(builder)) owners.Add(builder);
+                    wallIndex[r] = walls.Count;
+                    foreach (Room o in owners)
+                    {
+                        if (!wallsOf.TryGetValue(o, out List<int> ws)) wallsOf[o] = ws = new List<int>();
+                        ws.Add(walls.Count);
+                    }
                     walls.Add((r, owners.ToArray()));
                 }
             }

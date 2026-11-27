@@ -414,7 +414,7 @@ namespace GlorifiedBody.Enemy
             float dt = Time.deltaTime;
             if (dt <= 0f || IsDead) return;
 
-            TelekinesisLift lift = GetComponent<TelekinesisLift>();
+            TryGetComponent(out TelekinesisLift lift); // round 477: no error string in the editor when it finds none
             if ((lift != null && lift.IsLifted) || RagdollBodies.IsDown(this))
             {
                 if (HoldsSlot) CancelAim(State.Cooldown, cooldownSeconds * 0.5f);

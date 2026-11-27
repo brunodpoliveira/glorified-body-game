@@ -1015,7 +1015,7 @@ namespace GlorifiedBody.Enemy
             if (leftGrip == null)
             {
                 // One hand: ahead and down, not across (the clip's hold crosses the body: the gun went through the shield).
-                if (shield == null) shield = GetComponent<EnemyShield>();
+                if (shield == null) TryGetComponent(out shield); // round 477: no error string when there is none
                 float clear = shield != null && shield.IsUp ? ShieldClear : 0f;
                 Vector3 want = Quaternion.AngleAxis(clear, Vector3.up) * Quaternion.AngleAxis(LowReadyDown, right) * flatForward;
                 rightUpper.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(muzzle.forward, Shake(want)), weight) * rightUpper.rotation;
@@ -1149,7 +1149,7 @@ namespace GlorifiedBody.Enemy
         {
             if (FreeHandTo != null) return;
             if (leftIK == null) leftIK = new vIKSolver(animator, AvatarIKGoal.LeftHand);
-            if (shield == null) shield = GetComponent<EnemyShield>();
+            if (shield == null) TryGetComponent(out shield); // round 477: no error string when there is none
             float arm = Vector3.Distance(leftUpper.position, leftLower.position) + Vector3.Distance(leftLower.position, leftHand.position);
             leftIK.SetIKWeight(1f);
             if (shield != null && shield.IsUp && shield.HasPoints)
@@ -1586,7 +1586,7 @@ namespace GlorifiedBody.Enemy
             // A gun with its own fitted strike (RunFit) strikes with that pose alone too (2026-11-26). The fit has no punch
             // under it, and the punch clip lasts longer than the 0.35 s swing: on the way back his shoulders went on round to
             // 50 degrees with the left hand still on the fore grip, and the left upper arm twisted to 1.5 times its limit.
-            if (shield == null) shield = GetComponent<EnemyShield>();
+            if (shield == null) TryGetComponent(out shield); // round 477: no error string when there is none
             bool shieldUp = shield != null && shield.IsUp;
             bool ownStrike = hold != null && hold.strikeFitted;
             if (animator != null && hasWeakAttack && knifeHold == null && !shieldUp && !shooter.Slaps && !ownStrike) animator.SetTrigger(WeakAttackId); // the slap is the free arm's alone

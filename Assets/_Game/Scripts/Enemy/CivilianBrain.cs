@@ -494,7 +494,7 @@ namespace GlorifiedBody.Enemy
             if (body == null || Current == Phase.Dead) return;
             if (Time.deltaTime <= 0f) return;
 
-            TelekinesisLift lift = GetComponent<TelekinesisLift>();
+            TryGetComponent(out TelekinesisLift lift); // round 477: no error string in the editor when it finds none
             if ((lift != null && lift.IsLifted) || RagdollBodies.IsDown(this))
             {
                 if (!suspended)

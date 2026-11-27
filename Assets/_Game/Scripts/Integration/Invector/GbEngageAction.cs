@@ -16,7 +16,7 @@ namespace GlorifiedBody.Integration.Invector
         public override void DoAction(vIFSMBehaviourController fsmBehaviour, vFSMComponentExecutionType executionType = vFSMComponentExecutionType.OnStateUpdate)
         {
             if (fsmBehaviour == null) return;
-            SoldierBrain brain = fsmBehaviour.gameObject.GetComponent<SoldierBrain>();
+            fsmBehaviour.gameObject.TryGetComponent(out SoldierBrain brain); // round 477: a civilian has none
             if (brain == null) return;
             if (executionType == vFSMComponentExecutionType.OnStateExit) brain.Disengage();
             else brain.TickEngage();

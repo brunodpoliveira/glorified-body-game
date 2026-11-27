@@ -14,7 +14,8 @@ namespace GlorifiedBody.Integration.Invector
 
         public override bool Decide(vIFSMBehaviourController fsmBehaviour)
         {
-            SoldierBrain brain = fsmBehaviour != null ? fsmBehaviour.gameObject.GetComponent<SoldierBrain>() : null;
+            SoldierBrain brain = null;
+            if (fsmBehaviour != null) fsmBehaviour.gameObject.TryGetComponent(out brain); // round 477: a civilian has none
             return brain != null && brain.Alerted;
         }
     }

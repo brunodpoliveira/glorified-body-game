@@ -136,7 +136,7 @@ namespace GlorifiedBody.Enemy
             get
             {
                 // A brain adds the PoseOverride at its first pose: look again while there is none.
-                if (pose == null && animator != null) pose = animator.GetComponent<PoseOverride>();
+                if (pose == null && animator != null) animator.TryGetComponent(out pose); // round 477: no error string when there is none
                 return pose != null && pose.Playing;
             }
         }
@@ -260,7 +260,7 @@ namespace GlorifiedBody.Enemy
                 return;
             }
             // A fire: the panic at the start of the burn, and the figure does not attack.
-            BurningStatus burn = GetComponent<BurningStatus>();
+            TryGetComponent(out BurningStatus burn);
             bool burning = burn != null && burn.IsBurning;
             if (burning && !burnSeen && !heavy && !Busy)
             {

@@ -173,6 +173,11 @@ namespace GlorifiedBody.Automation
                 helper?.GetMethod("Begin").Invoke(null, null);
                 yield return Measure(room, "start", 3f, here, null);
                 if (helper != null) prof.Append((string)helper.GetMethod("End").Invoke(null, new object[] { room.id + "_start" }));
+                // Round 477: the incremental cull against a full pass (the room change and the camera cuts of the start).
+                string differs = "";
+                int differ = RoomTracker.Instance != null ? RoomTracker.Instance.CheckCull(out differs) : 0;
+                Note($"cull check {room.id}: {differ} renderers and lamps differ from a full pass: {differs}");
+                if (differ > 0) cullFailed = true;
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_start.jpg"));
                 yield return Measure(room, "fight", 14f, here, () => Act(powers, room, here));
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_fight.jpg"));
@@ -187,6 +192,13 @@ namespace GlorifiedBody.Automation
                 foreach (SoldierBrain s in Soldiers(room).Concat(here)) if (s != null && !s.Body.IsDead) s.GetComponent<Health>()?.Kill();
                 yield return new WaitForSeconds(2f);
                 yield return Measure(room, "wreck", 4f, here, null);
+                // Round 477: the census of the particle systems in the wreck, and the merged debris.
+                var census = FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)
+                    .GroupBy(p => p.transform.root.name + "/" + p.name)
+                    .Select(g => (name: g.Key, n: g.Count(), playing: g.Count(p => p.isPlaying), alive: g.Sum(p => p.particleCount)))
+                    .OrderByDescending(x => x.n).Take(12).ToList();
+                Note($"particles {room.id}: {census.Sum(c => c.n)} in the top names; " + string.Join("; ", census.Select(c => $"{c.name} x{c.n} playing {c.playing} alive {c.alive}")));
+                Note($"debris {room.id}: {GlorifiedBody.Destruction.DebrisMerge.Built} merged meshes so far");
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
                 if (Environment.GetEnvironmentVariable("GB_FIGHT_PARTS") == "1") yield return Parts(room, here);
             }
@@ -195,7 +207,7 @@ namespace GlorifiedBody.Automation
                 yield return Tour();
                 Note("record: " + (string)recorder.GetMethod("RecordSave").Invoke(null, null));
             }
-            Finish(!sleepFailed);
+            Finish(!sleepFailed && !cullFailed);
         }
 
         /// <summary>Every fixed camera of the level, rendered twice (the shader variants of each room).</summary>
@@ -227,20 +239,29 @@ namespace GlorifiedBody.Automation
         {
             yield return new WaitForSeconds(1f);
             int asleep = FigureSleep.Asleep;
-            SoldierBrain sleeper = all.FirstOrDefault(s => s != null && !s.Body.IsDead && s.TryGetComponent(out HitReactions h) && !h.enabled);
-            Note($"sleep: {asleep} figures asleep, the probe {(sleeper != null ? sleeper.name : "none")}");
             if (!FigureSleep.Enabled) yield break;
-            if (asleep == 0 || sleeper == null) { sleepFailed = true; Note("sleep FAIL: no figure asleep"); yield break; }
-            Animator anim = sleeper.GetComponentInChildren<Animator>(true);
-            bool offBefore = anim != null && !anim.enabled;
-            sleeper.Alert("bot", callOthers: false);
+            // The probe: a sleeping soldier that takes the alert (a held or passive soldier ignores it, round 477).
+            SoldierBrain sleeper = null;
+            Animator anim = null;
+            bool offBefore = false;
+            foreach (SoldierBrain s in all.Where(s => s != null && !s.Body.IsDead && s.TryGetComponent(out HitReactions h) && !h.enabled).Take(8))
+            {
+                Animator a = s.GetComponentInChildren<Animator>(true);
+                bool off = a != null && !a.enabled;
+                s.Alert("bot", callOthers: false);
+                if (!s.Alerted) continue;
+                sleeper = s; anim = a; offBefore = off;
+                break;
+            }
+            Note($"sleep: {asleep} figures asleep, the probe {(sleeper != null ? sleeper.name : "none")}");
+            if (asleep == 0 || sleeper == null) { sleepFailed = true; Note("sleep FAIL: no figure asleep that takes an alert"); yield break; }
             yield return new WaitForSeconds(0.6f);
             bool woke = sleeper.GetComponent<HitReactions>().enabled && (anim == null || anim.enabled);
             Note($"sleep: the animator off asleep {offBefore}, the alert woke him {woke}");
             if (!offBefore || !woke) sleepFailed = true;
         }
 
-        private bool sleepFailed;
+        private bool sleepFailed, cullFailed;
 
         /// <summary>
         /// The parts of the fight in the render (round 475, GB_FIGHT_PARTS=1): in the wreck, each part hidden in turn, then back. Debris

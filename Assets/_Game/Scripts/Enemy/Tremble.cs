@@ -66,6 +66,10 @@ namespace GlorifiedBody.Enemy
             weights = w.ToArray();
         }
 
+        private bool looked;
+        private TelekinesisLift lift;
+        private IRagdollBody ragdoll;
+
         private void LateUpdate()
         {
             float dt = Time.deltaTime;
@@ -75,8 +79,9 @@ namespace GlorifiedBody.Enemy
             bool jolt = Jolting;
             float amount = jolt ? JoltAmount : current;
             if (amount <= 0.001f || bones.Length == 0) return;
-            if ((health != null && health.IsDead) || RagdollBodies.IsDown(this)) return;
-            TelekinesisLift lift = GetComponent<TelekinesisLift>();
+            // Round 477: the lift and the ragdoll are found once (a GetComponent that finds nothing makes an error string in the editor, each frame).
+            if (!looked) { looked = true; TryGetComponent(out lift); ragdoll = GetComponentInParent<IRagdollBody>(); }
+            if ((health != null && health.IsDead) || (ragdoll != null && ragdoll.IsDown)) return;
             if (lift != null && lift.IsLifted) return;
 
             float t = Time.time * frequency * (jolt ? JoltFrequency : 1f);

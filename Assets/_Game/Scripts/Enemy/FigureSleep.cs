@@ -51,7 +51,7 @@ namespace GlorifiedBody.Enemy
             {
                 if (f == null) continue;
                 bool dead = f.TryGetComponent(out Health h) && h.IsDead;
-                bool sleep = Enabled && her != null && !dead && f.gameObject.activeInHierarchy && Calm(f) && Far(f, her);
+                bool sleep = Enabled && her != null && !dead && f.gameObject.activeInHierarchy && Calm(f) && Far(f, her) && !Stirred(f);
                 if (sleep && !asleep.ContainsKey(f)) Sleep(f);
                 else if (!sleep && asleep.ContainsKey(f)) Wake(f, dead);
             }
@@ -68,6 +68,21 @@ namespace GlorifiedBody.Enemy
             asleep.Clear();
             Asleep = 0;
         }
+
+        /// <summary>
+        /// Round 477: other code turned a sleeping part on again (an alert that starts the AI motor another way): the figure wakes, body and
+        /// all, or the motor runs on a kinematic body ("Setting linear velocity of a kinematic body", 4,445 times in one run).
+        /// </summary>
+        private bool Stirred(HitReactions f)
+        {
+            if (awakeUntil.TryGetValue(f, out float until) && Time.time < until) return true; // stirred a moment ago: it stays awake
+            if (!asleep.TryGetValue(f, out Sleeping s)) return false;
+            foreach (Behaviour b in s.off)
+                if (b != null && b.enabled) { awakeUntil[f] = Time.time + 10f; return true; }
+            return false;
+        }
+
+        private readonly Dictionary<HitReactions, float> awakeUntil = new Dictionary<HitReactions, float>();
 
         private static bool Far(HitReactions f, Room her)
         {
@@ -105,8 +120,9 @@ namespace GlorifiedBody.Enemy
         {
             if (!asleep.TryGetValue(f, out Sleeping s)) return;
             asleep.Remove(f);
+            // A figure that died asleep gets back neither its animator (its death owns it) nor its AI (it needs none).
             foreach (Behaviour b in s.off)
-                if (b != null && !(dead && b is Animator)) b.enabled = true;
+                if (b != null && !(dead && (b is Animator || b is Invector.vCharacterController.AI.vAIMotor || b is Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController))) b.enabled = true;
             if (s.body != null && !dead) s.body.isKinematic = false;
             Wakes++;
         }

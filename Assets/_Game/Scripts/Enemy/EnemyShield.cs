@@ -240,7 +240,7 @@ namespace GlorifiedBody.Enemy
 
         private void LateUpdate()
         {
-            if (lift == null) lift = GetComponent<TelekinesisLift>();
+            if (lift == null) TryGetComponent(out lift); // round 477: no error string when there is none
             if (!Dropped && ((lift != null && lift.IsLifted) || RagdollBodies.IsDown(this))) Drop(); // a lift or a fall
             if (Dropped || model == null) return;
             float scale = transform.lossyScale.y;
