@@ -103,9 +103,9 @@ namespace GlorifiedBody.Automation
                 AgentDraw d = a.GetComponent<AgentDraw>();
                 AgentLook look = a.GetComponent<AgentLook>();
                 Record($"street_{a.name}", d.Current == AgentDraw.Phase.Street && d.Box != null && !d.BoxIsPlaceholder && d.StreetDistance > 0.3f
-                    && look != null && look.Current == AgentLook.Look.Street && look.StreetShown && !look.BattleShown && look.HeadMiss < 0.15f,
+                    && look != null && look.Current == AgentLook.Look.Street && look.StreetShown && !look.BattleShown && look.HeadMiss < 0.15f && look.HandMiss < 0.06f,
                     $"phase {d.Current}, box {(d.Box != null ? (d.BoxIsPlaceholder ? "placeholder" : "model") : "none")}, walked {d.StreetDistance:0.00} m, " +
-                    $"look {(look != null ? $"{look.Current}, street shown {look.StreetShown}, battle shown {look.BattleShown} ({look.BattleParts} parts) {look.Error}; head miss {look.HeadMiss:0.00} m; {look.Describe()}" : "none")}");
+                    $"look {(look != null ? $"{look.Current}, street shown {look.StreetShown}, battle shown {look.BattleShown} ({look.BattleParts} parts) {look.Error}; head miss {look.HeadMiss:0.00} m, hand miss {look.HandMiss:0.000} m; {look.Describe()}" : "none")}");
                 yield return Shot($"street_{a.name}", a.transform.position + a.transform.forward * 2.6f + Vector3.up * 1.4f, a.transform.position + Vector3.up * 1.05f);
             }
             yield return Shot("street_wide", new Vector3(0f, 3.2f, -1.5f), new Vector3(0f, 1f, 6f));

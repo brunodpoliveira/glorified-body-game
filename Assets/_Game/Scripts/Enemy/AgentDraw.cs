@@ -8,7 +8,8 @@ namespace GlorifiedBody.Enemy
 {
     /// <summary>
     /// The street walk and the draw of a men in black agent (CANON rounds 431, 443): on the street every agent carries a long flat
-    /// florist box of roses under his left arm, as the T-800 carries the shotgun in Terminator 2. The fight starts with the draw: he
+    /// florist box of roses (round 431: as the T-800 carries the shotgun in Terminator 2), in the carry of P2 (round 433): across the
+    /// front at the belt, in both hands. The fight starts with the draw: he
     /// stops, brings the box round, it bursts open, the roses fly as debris, the weapon comes out. The draw is the telegraph of the
     /// fight start (rounds 431 item 3, 443 item 4): no aim starts before it ends (DummyShooter.Sheathed).
     /// - Street: unaware, he walks between his street points (or back and forth along his facing) at a walk.
@@ -34,7 +35,10 @@ namespace GlorifiedBody.Enemy
         public const float StreetLeg = 4f;        // m each way of his street walk when no points are set
         public const float StreetPause = 1.5f;    // s at each end
         public static readonly Vector3 BoxSize = new Vector3(0.28f, 0.11f, 0.95f); // the placeholder: a long flat florist box
-        public static readonly Vector3 CarryOffset = new Vector3(-0.24f, -0.32f, 0.08f); // from the chest bone, in his frame: under the left arm
+        // The carry of P2 (CANON round 433, renders/selected/act2/characters/warspite_street_carry_P2.png): across the front at the belt,
+        // the near end out to his right and forward, the far end at his left hip. His hands hold it (AgentLook).
+        public static readonly Vector3 CarryAt = new Vector3(0.08f, 1.10f, 0.30f); // the middle of the box from his feet, in his frame, metres
+        public static readonly Quaternion CarryTurn = Quaternion.LookRotation(new Vector3(0.966f, 0f, 0.259f)); // the long side (+z) to his right, 15 degrees forward
 
         [Tooltip("The Warspite gauntlets travel in the box (round 431): hidden until the draw.")]
         public bool hideWeaponUntilDraw;
@@ -183,9 +187,8 @@ namespace GlorifiedBody.Enemy
             Box = model != null ? Instantiate(model) : Placeholder();
             Box.name = "RoseBox";
             Transform parent = chest != null ? chest : transform;
-            Vector3 at = parent.position + transform.rotation * CarryOffset;
-            if (chest == null) at = transform.position + Vector3.up * (Body.ChestHeight - 0.3f) + transform.rotation * new Vector3(CarryOffset.x, 0f, CarryOffset.z);
-            Box.transform.SetPositionAndRotation(at, transform.rotation);
+            Vector3 at = transform.position + transform.rotation * CarryAt; // then it rides on his chest bone
+            Box.transform.SetPositionAndRotation(at, transform.rotation * CarryTurn);
             Box.transform.SetParent(parent, true);
             carryLocal = Box.transform.localPosition;
             carryRot = Box.transform.localRotation;
