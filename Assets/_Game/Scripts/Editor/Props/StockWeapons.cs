@@ -266,11 +266,7 @@ namespace GlorifiedBody.Editor.Props
         private void OnPreprocessModel()
         {
             if (assetPath.StartsWith(StockWeapons.Folder + "/") && assetPath.EndsWith(".fbx"))
-            {
                 StockProps.Apply((ModelImporter)assetImporter);
-                // Round 475: GunCable builds one mesh of all its links from the link's vertices, so the link stays readable.
-                if (assetPath.Contains("cable_link")) ((ModelImporter)assetImporter).isReadable = true;
-            }
         }
     }
 }
