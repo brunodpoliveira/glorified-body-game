@@ -20,7 +20,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// mk_sargon, the controlled short (CANON, rounds 320, 322 and 324; Bruno, 2026-11-23: the bolts), in the SARGON TEST room
     /// (SargonTestSetup.BuildSargonTest): the press fires a bolt at once and the held key keeps the pace of the short; each bolt is
     /// one shock of the short, at the lock; no freeze; it costs HP, not MK; with it the SHORT bar is gone and no short starts by
-    /// itself; without the flag the short is as before; it does nothing to a boss.
+    /// itself; without the flag the short is as before; it hurts the power armour and does nothing to a boss.
     /// Batch: tools/unity.sh test playmode SargonTests
     /// </summary>
     public class SargonTests
@@ -266,26 +266,71 @@ namespace GlorifiedBody.Tests.PlayMode
             shortController.End(byDrug: false);
         }
 
-        [UnityTest]
-        public IEnumerator Sargon_DoesNothingToABoss()
+        private GlorifiedBody.Combat.LockOnTargetable LockArmour(Health armour)
         {
+            var target = armour.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() ?? armour.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>();
+            lucy.GetComponent<LockOnController>().SetTarget(target);
+            return target;
+        }
+
+        [UnityTest]
+        public IEnumerator Sargon_HurtsThePowerArmour_AsTheShortDoesInTheGame()
+        {
+            // Bruno, 2026-11-23: "in the real game, the short does damage power armor; just bosses that don't get damaged by it".
             stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
             yield return null;
-            Health boss = Figure("Boss_D");
-            tank.Teleport(SargonBossSide(), 90f);
+            Health armour = Figure("Armour_D");
+            tank.Teleport(SargonArmourSide(), 90f);
             yield return new WaitForSeconds(0.3f);
-            var lockOn = lucy.GetComponent<LockOnController>();
-            lockOn.SetTarget(boss.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() ?? boss.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>());
-            float bossHp = boss.CurrentHealth;
-            Assert.Less(Vector3.Distance(lucy.transform.position, boss.transform.position), 6f, "the boss stand-in is in reach");
+            Assert.IsFalse(LockArmour(armour).IsShockImmune, "the power armour is not a boss");
+            Assert.Less(Vector3.Distance(lucy.transform.position, armour.transform.position), 6f, "in reach");
+            herHealth.SetInvulnerable(false);
+            float hp0 = herHealth.CurrentHealth, armourHp = armour.CurrentHealth;
             int bolts = shortController.Bolts;
             pad.SetHeld(InputManager.GameAction.Charge, true);
             yield return new WaitForSeconds(1.5f);
             pad.ReleaseAll();
-            Debug.Log($"[SargonTests] the boss stand-in: HP {bossHp:0} -> {boss.CurrentHealth:0}; bolts {shortController.Bolts - bolts}, victim {(shortController.LastBoltVictim != null ? shortController.LastBoltVictim.name : "none")}");
-            Assert.Greater(shortController.Bolts, bolts, "the bolts fly");
+            int fired = shortController.Bolts - bolts;
+            Debug.Log($"[SargonTests] the power armour: HP {armourHp:0} -> {armour.CurrentHealth:0}; her HP {hp0:0} -> {herHealth.CurrentHealth:0}; bolts {fired}, victim {(shortController.LastBoltVictim != null ? shortController.LastBoltVictim.name : "none")}");
+            Assert.Greater(fired, 2, "the bolts fly");
+            Assert.AreEqual(armour, shortController.LastBoltVictim, "at the armour");
+            Assert.Less(armour.CurrentHealth, armourHp, "the bolts hurt it");
+            Assert.AreEqual(fired * shortController.SelfPerShock, hp0 - herHealth.CurrentHealth, 0.01f, "her HP for each bolt");
+        }
+
+        [UnityTest]
+        public IEnumerator Sargon_DoesNothingToABoss_AndCostsNoHp()
+        {
+            // The boss rule (the short passes a boss): the armour made a boss here, in code.
+            stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
+            yield return null;
+            Health boss = Figure("Armour_D");
+            tank.Teleport(SargonArmourSide(), 90f);
+            yield return new WaitForSeconds(0.3f);
+            LockArmour(boss).SetShockImmune(true);
+            float bossHp = boss.CurrentHealth;
+            Assert.Less(Vector3.Distance(lucy.transform.position, boss.transform.position), 6f, "the boss is in reach");
+            herHealth.SetInvulnerable(false);
+            float hp0 = herHealth.CurrentHealth;
+            int bolts = shortController.Bolts;
+            pad.SetHeld(InputManager.GameAction.Charge, true);
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsTrue(powers.SargonFiring, "the key held keeps the pose");
+            string result = powers.LastResult;
+            float notice = Time.time - powers.LastResultTime;
+            pad.ReleaseAll();
+            int fired = shortController.Bolts - bolts;
+            Debug.Log($"[SargonTests] the boss stand-in: HP {bossHp:0} -> {boss.CurrentHealth:0}; her HP {hp0:0} -> {herHealth.CurrentHealth:0}; bolts {fired}; result {result}");
             Assert.AreNotEqual(boss, shortController.LastBoltVictim, "the boss is never a victim, locked or not");
             Assert.AreEqual(bossHp, boss.CurrentHealth, 0.01f, "no damage to the boss");
+            // Bruno, 2026-11-23: "not firing on power armor enemy, but still consuming hp anyway?". A bolt costs HP only when it fires.
+            Assert.AreEqual(fired * shortController.SelfPerShock, hp0 - herHealth.CurrentHealth, 0.01f, "HP only for a bolt that fired");
+            if (fired == 0)
+            {
+                Assert.AreEqual("sargon_boss", result, "nothing to hit: refused");
+                Assert.AreEqual(hp0, herHealth.CurrentHealth, 0.01f, "and no HP");
+                Assert.AreEqual("IT RESISTS", PlayerHud.Notice(result, 0f), "the HUD says so");
+            }
         }
 
         /// <summary>Her HP set to a value (a hit with no hit bus: the damage path, then nothing else).</summary>
@@ -294,6 +339,37 @@ namespace GlorifiedBody.Tests.PlayMode
             herHealth.SetInvulnerable(false);
             if (herHealth.CurrentHealth > hp) herHealth.TakeDamage(herHealth.CurrentHealth - hp);
             else herHealth.Heal(hp - herHealth.CurrentHealth);
+        }
+
+        [UnityTest]
+        public IEnumerator Sargon_WithNothingInReach_DoesNotFire_AndCostsNoHp()
+        {
+            // She stands in the empty south-east corner, the lock on Soldier_A out of reach.
+            stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
+            yield return null;
+            herHealth.SetInvulnerable(false);
+            var lockOn = lucy.GetComponent<LockOnController>();
+            Health soldier = Figure("Soldier_A");
+            tank.Teleport(new Vector3(3f, 0f, -7f), 0f); // 9 m or more from every figure
+            yield return new WaitForSeconds(0.3f);
+            lockOn.SetTarget(soldier.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() ?? soldier.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>());
+            string why = shortController.BoltRefusal(lockOn.CurrentTarget);
+            Debug.Log($"[SargonTests] nothing in reach: lock {lockOn.TargetName} at {Vector3.Distance(lucy.transform.position, soldier.transform.position):0.0} m, refusal {why ?? "none (something to hit)"}");
+            if (why == null) Assert.Inconclusive("a lamp, a thing or a figure is in reach of this spot");
+            float hp0 = herHealth.CurrentHealth;
+            int bolts = shortController.Bolts;
+            pad.SetHeld(InputManager.GameAction.Charge, true);
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(why, powers.LastResult, "refused, with the reason");
+            Assert.AreEqual(bolts, shortController.Bolts, "no bolt");
+            Assert.AreEqual(hp0, herHealth.CurrentHealth, 0.01f, "no HP");
+            Assert.IsTrue(powers.SargonFiring, "the key held keeps the pose");
+            // The figure comes into reach while the key is held: the bolts start at once.
+            tank.Teleport(soldier.transform.position + new Vector3(0f, 0f, -3f), 0f);
+            yield return new WaitForSeconds(0.3f);
+            pad.ReleaseAll();
+            Assert.Greater(shortController.Bolts, bolts, "in reach: it fires");
+            Assert.Less(herHealth.CurrentHealth, hp0, "and costs HP");
         }
 
         [UnityTest]
@@ -355,7 +431,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.GreaterOrEqual(herHealth.CurrentHealth, 0.99f, "never under 1 HP");
         }
 
-        private static Vector3 SargonBossSide() => new Vector3(6f, 0f, -2.5f); // SargonTestSetup.BossSide (an editor class)
+        private static Vector3 SargonArmourSide() => new Vector3(6f, 0f, -2.5f); // SargonTestSetup.BossSide (an editor class)
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeout)
         {

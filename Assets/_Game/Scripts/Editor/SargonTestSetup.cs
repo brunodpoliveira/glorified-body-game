@@ -15,7 +15,9 @@ namespace GlorifiedBody.Editor
     /// <summary>
     /// The SARGON TEST room (round 324, Bruno: "add code for sargon, test it in an isolated room"). Not on the demo route. A
     /// hall: on the west side a soldier, a guard and a lab worker near her start, inside the short's 6 m; on the east side the
-    /// power armour as a boss stand-in (shock immune, heavy), out of reach from the start. The room raises mk_sargon_unlocked,
+    /// power armour (Armour_D, heavy), out of reach from the start. It is a normal enemy, as in the game: the short and the
+    /// bolts hurt it (Bruno, 2026-11-23: "in the real game, the short does damage power armor; just bosses that don't get
+    /// damaged by it"). The boss rule is tested on it in code (SargonTests: LockOnTargetable.SetShockImmune). The room raises mk_sargon_unlocked,
     /// empties every MK bar and selects mk_sargon (SargonTestStart). The figures stay passive until the switch beside her
     /// start wakes them. SargonTests drive it.
     /// Batch: tools/unity.sh exec GlorifiedBody.Editor.SargonTestSetup.BuildAll
@@ -26,7 +28,7 @@ namespace GlorifiedBody.Editor
         public const string ScenePath = MenuLoopSetup.ScenesFolder + "/" + SceneName + ".unity";
         public const string AwakeFlag = "sargon_test_awake";
         public const float Width = 24f, Depth = 16f, Height = 3.5f;
-        /// <summary>Her start, and the point beside the boss stand-in (the tests).</summary>
+        /// <summary>Her start, and the point beside the power armour (the tests).</summary>
         public static readonly Vector3 Start = new Vector3(-4f, 0f, -2.5f), BossSide = new Vector3(6f, 0f, -2.5f); // her start off the HUD, the camera's middle
 
         /// <summary>The power asset (power_sargon) and the room, in one batch run:
@@ -37,7 +39,7 @@ namespace GlorifiedBody.Editor
             BuildSargonTest();
         }
 
-        [MenuItem("GlorifiedBody/Test Rooms/Sargon Test (the controlled short, three figures, a boss)", priority = 112)]
+        [MenuItem("GlorifiedBody/Test Rooms/Sargon Test (the controlled short, three figures, a power armour)", priority = 112)]
         public static void BuildSargonTest()
         {
             Scene scene = MenuLoopSetup.OpenOrCreate(ScenePath);
@@ -62,8 +64,7 @@ namespace GlorifiedBody.Editor
             RoomKit.Spawn(figures, "Soldier_A", "soldier_rifle", new Vector3(-6f, 0f, 1f), 180f);
             RoomKit.Spawn(figures, "Guard_B", "guard_pistol", new Vector3(-1.5f, 0f, 1f), 200f);
             RoomKit.Spawn(figures, "Worker_C", "labworker", new Vector3(-8f, 0f, -1f), 120f, 0);
-            EnemySpawn boss = RoomKit.Spawn(figures, "Boss_D", "power_armour", new Vector3(8.5f, 0f, 0.5f), 240f);
-            boss.boss = true; // shock immune: the short does nothing to it
+            RoomKit.Spawn(figures, "Armour_D", "power_armour", new Vector3(8.5f, 0f, 0.5f), 240f); // not a boss: the shocks hurt it
             foreach (EnemySpawn spawn in figures.GetComponentsInChildren<EnemySpawn>())
             {
                 spawn.passiveUntilFlag = AwakeFlag;
@@ -102,7 +103,7 @@ namespace GlorifiedBody.Editor
             EditorSceneManager.SaveScene(scene);
             MenuLoopSetup.CleanBuildSettings();
             AssetDatabase.SaveAssets();
-            Debug.Log("[SargonTestSetup] built SargonTest: three figures in the short's reach, a boss stand-in out of it, the flag, empty bars.");
+            Debug.Log("[SargonTestSetup] built SargonTest: three figures in the short's reach, a power armour out of it, the flag, empty bars.");
         }
     }
 }

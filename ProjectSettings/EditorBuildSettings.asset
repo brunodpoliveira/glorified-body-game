@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/TrainingRoom.unity
     guid: 7ea10558d54fcbf168e1f261856fe570
   - enabled: 1
+    path: Assets/_Game/Scenes/SargonTest.unity
+    guid: ec284b8f6a83a225793eb80ea8bbfcf9
+  - enabled: 1
     path: Assets/_Game/Scenes/CodeTest.unity
     guid: 28a04ab5e94ffb96f9a151a0c9e8d86d
   - enabled: 1
@@ -71,9 +74,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Act1/Act1_Ward.unity
     guid: 7077bade7798e060eba05619e0442d23
-  - enabled: 1
-    path: Assets/_Game/Scenes/SargonTest.unity
-    guid: ec284b8f6a83a225793eb80ea8bbfcf9
   - enabled: 1
     path: Assets/_Game/Scenes/EstateTest.unity
     guid: 2018cfc541366c314ac6db3391172f92

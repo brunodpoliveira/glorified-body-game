@@ -274,14 +274,24 @@ namespace GlorifiedBody.Player
                 return;
             }
             if (SargonFiring) StopSargon();
+            // Low MK (Bruno, 2026-11-23: "if there is not enough mk, then the power shouldn't even trigger in the first place"):
+            // with MK for less than the least circle, no circle starts.
+            float cap = ChargeCap;
+            if (charging && !wasCharging && cap < Selected.minCharge - 0.0001f)
+            {
+                Result("no_nalcon", 0f);
+                EndAttackCharge();
+                charging = false;
+            }
             UpdateDomination(ref charging);
             if (charging)
             {
                 float before = Charge;
                 float rate = IsBoosted && stats.HasBar(Selected.kind) && Selected.kind != PowerKind.Domination ? BoostMultiplier : 1f; // the MK boost charges 2x as fast
-                Charge = Mathf.Min(1f, Charge + dt * rate / Selected.fullChargeTime);
+                // The circle fills only as far as her MK can pay, and it fires there, as a full circle does.
+                Charge = Mathf.Min(cap, Charge + dt * rate / Selected.fullChargeTime);
                 if (!Mathf.Approximately(before, Charge)) OnChanged?.Invoke();
-                if (Charge >= 1f)
+                if (cap >= 1f ? Charge >= 1f : Charge >= cap - 0.0001f)
                 {
                     float full = Charge;
                     EndAttackCharge();
@@ -504,6 +514,14 @@ namespace GlorifiedBody.Player
             if (TryCarry(Selected))
             {
                 defendHeldFor = 0f;
+                return;
+            }
+            // No slab without its MK: no circle (2026-11-23, as the attack circle).
+            if (ShieldCharge <= 0f && !stats.CanSpendMk(Selected.kind, Selected.nalconCost))
+            {
+                Result("no_nalcon", 0f);
+                defendHeldFor = 0f;
+                defendAfterCancel = true; // the key must rise first
                 return;
             }
             if (!shieldLocked && tank != null)
@@ -769,6 +787,24 @@ namespace GlorifiedBody.Player
             return shortController.IsActive;
         }
 
+        /// <summary>
+        /// How far the circle of the selected power can fill on the MK of its bar: 1 for a full circle, less for a part one (Bruno,
+        /// 2026-11-23: "you can flot an enemy and not have enough to slam or throw him, yet you still charge up and then nothing
+        /// happens"). A circle costs nalconCost times its charge (the difficulty scales it, PsychicStats.CostOf). A power with no
+        /// bar or no cost: 1. mk_orzabal with a floater: a part circle throws it, so the MK for half a slam gives a half throw.
+        /// </summary>
+        public float ChargeCap
+        {
+            get
+            {
+                PowerDefinition p = Selected;
+                if (p == null || stats == null || !stats.HasBar(p.kind) || p.nalconCost <= 0f) return 1f;
+                float full = PsychicStats.CostOf(p.nalconCost);
+                if (full <= 0f) return 1f;
+                return Mathf.Clamp01((stats.Mk(p.kind) + 0.0005f) / full); // CanSpendMk allows 0.001 under the cost
+            }
+        }
+
         /// <summary>The attack key is held with mk_sargon, and the bolts go (PowerArm: the charge pose).</summary>
         public bool SargonFiring { get; private set; }
         private float nextBoltAt;
@@ -783,17 +819,22 @@ namespace GlorifiedBody.Player
             if (!held) { StopSargon(); return; }
             float now = Time.time;
             if (SargonFiring && now < nextBoltAt) return;
-            if (!ReleaseSargon(1f))
+            bool fired = ReleaseSargon(1f);
+            if (!fired && !IsBoltMiss(LastResult))
             {
                 StopSargon();
                 EndAttackCharge();
                 return;
             }
+            if (!SargonFiring) { SargonFiring = true; nextBoltAt = now; OnChanged?.Invoke(); }
+            // Nothing to hit: the key stays held and the pose stays, and the next frame looks again, at no cost.
+            if (!fired) return;
             float gap = shortController.ShockInterval;
-            // The pace holds through frame steps: the next bolt is one gap after this one was due, never in the past.
-            nextBoltAt = SargonFiring ? Mathf.Max(nextBoltAt + gap, now) : now + gap;
-            if (!SargonFiring) { SargonFiring = true; OnChanged?.Invoke(); }
+            // The pace holds through frame steps: one gap after this bolt was due. After a wait with nothing to hit, it starts again.
+            nextBoltAt = now - nextBoltAt < gap ? nextBoltAt + gap : now + gap;
         }
+
+        private static bool IsBoltMiss(string result) => result == "sargon_boss" || result == "sargon_far" || result == "sargon_none";
 
         private void StopSargon()
         {
@@ -804,15 +845,22 @@ namespace GlorifiedBody.Player
         }
 
         /// <summary>
-        /// One bolt of mk_sargon (ShortController.Bolt), at the lock. It needs no target and no MK: with no one in reach it goes
-        /// to a lamp or a thing. It costs the HP of one shock of the short. Refused at low HP.
+        /// One bolt of mk_sargon (ShortController.Bolt), at the lock. It needs no MK: with no one in reach it goes to a lamp or a
+        /// thing. It costs the HP of one shock of the short. Refused at low HP, and with nothing to hit (no HP then).
         /// </summary>
         private bool ReleaseSargon(float charge)
         {
             if (!SargonUnlocked) return Result("locked", charge);
             if (SargonHpTooLow) return Result("hp_too_low", charge);
             if (shortController == null || shortController.IsActive || stats.Health.IsDead) return false;
-            shortController.Bolt(lockOn.CurrentTarget);
+            string miss = shortController.BoltRefusal(lockOn.CurrentTarget);
+            if (miss != null)
+            {
+                // The held key asks each frame: say it once, then again only after the notice is gone.
+                if (LastResult == miss && Time.time - LastResultTime < GlorifiedBody.UI.PlayerHud.NoticeSeconds) return false;
+                return Result(miss, charge);
+            }
+            if (!shortController.Bolt(lockOn.CurrentTarget)) return Result("sargon_none", charge);
             Result("sargon", charge);
             OnPowerFired?.Invoke(Selected, charge, lockOn.CurrentTarget);
             return true;

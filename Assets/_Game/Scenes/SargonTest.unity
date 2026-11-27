@@ -1513,7 +1513,7 @@ GameObject:
   - component: {fileID: 859512431}
   - component: {fileID: 859512432}
   m_Layer: 0
-  m_Name: Boss_D
+  m_Name: Armour_D
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1564,7 +1564,7 @@ MonoBehaviour:
   passiveUntilFlag: sargon_test_awake
   leashUntilFlag: 
   dominableUnhurt: 0
-  boss: 1
+  boss: 0
   escapeTo: {fileID: 0}
   escapeLines: []
   cowerFlag: 

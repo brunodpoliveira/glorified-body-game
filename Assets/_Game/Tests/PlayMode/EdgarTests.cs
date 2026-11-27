@@ -598,7 +598,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             yield return FullCircle();
             Assert.IsFalse(Mind(guard).IsDominated, "25 MK is not enough");
-            Assert.AreEqual("no_nalcon", powers.LastResult);
+            // 2026-11-23: the circle fills only as far as the MK pays (a third), and a part circle stuns.
+            Assert.AreEqual("dom_stun", powers.LastResult, "the circle the 25 MK pays: a stun");
 
             DrugInventory drugs = lucy.GetComponent<DrugInventory>();
             drugs.DebugSet(DrugType.NalconMind, 1);

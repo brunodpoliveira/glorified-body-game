@@ -524,6 +524,9 @@ namespace GlorifiedBody.UI
                 case "dom_broken": return "BROKEN";
                 case "dom_no_switch": return "NOTHING TO SEND IT TO";
                 case "blocked": return "BLOCKED";
+                case "sargon_boss": return "IT RESISTS"; // mk_sargon at a boss: no bolt, no HP (PROPOSED words)
+                case "sargon_far": return "TOO FAR"; // mk_sargon: the lock is out of the bolt's reach
+                case "sargon_none": return "NOTHING IN REACH"; // mk_sargon: no enemy, lamp or thing in reach
                 case "hp_too_low": return "HP TOO LOW"; // mk_sargon at low HP (round 339, PROPOSED words)
                 case "estate_none": return "NO DEAD TO DRAIN"; // mk_estate in a room with no undrained body (PROPOSED words)
                 default: return "";

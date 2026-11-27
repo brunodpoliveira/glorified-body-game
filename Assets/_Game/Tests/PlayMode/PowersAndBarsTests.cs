@@ -164,11 +164,13 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             powers.Select(PowerKind.Blast);
             stats.SetOutfit(Resources.Load<OutfitProfile>("Outfits/outfit_guard"));
-            stats.DebugSet(5f, 0f);
+            // Under the least circle (2026-11-23): no circle, no fire. More MK fires the circle it pays (LowMkTests).
+            stats.DebugSet(PsychicStats.CostOf(powers.Selected.nalconCost * powers.Selected.minCharge) * 0.5f, 0f);
             Health target = dummyA.GetComponent<Health>();
             float hp0 = target.CurrentHealth;
             pad.SetHeld(InputManager.GameAction.Charge, true);
             yield return new WaitForSeconds(powers.Selected.fullChargeTime + 0.2f);
+            Assert.AreEqual(0f, powers.Charge, 0.001f, "no circle");
             pad.ReleaseAll();
             yield return null;
             yield return null;
