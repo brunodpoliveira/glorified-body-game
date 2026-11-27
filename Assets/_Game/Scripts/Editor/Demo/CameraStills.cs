@@ -127,7 +127,7 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>
-        /// The foyer greybox (round 148: "a circular lift lobby", the picture lobby_round_skylight_chrome_lift.jpg; Bruno,
+        /// The foyer greybox (round 148: "a circular lift lobby", the picture takamatsu_elevator_lobby_chrome.jpg; Bruno,
         /// 2026-11-14: "in the middle of the map ... the other rooms connected to it like spokes on a wheel"): the place of
         /// G5, 15 m across, 6 m high, curved frosted panels, the nine spoke doorways of G5's rooms, the lift on the north-west
         /// arc, eight chrome columns lit from below, a lit skylight with a cross grid, a dark round floor, and Modesty on a

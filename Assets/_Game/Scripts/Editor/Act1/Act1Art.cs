@@ -1871,7 +1871,7 @@ namespace GlorifiedBody.Editor.Act1
 
         /// <summary>
         /// W14, the roof (round 290, Bruno: "remodel the roof", the pick W14_day_room_v3_1 and reference/act1_raven/
-        /// w14_roof_slanted_beams.jpg): frames of board-formed concrete across the room. On each long wall a rib leans in as it
+        /// brutalist_church_skylight_beams.jpg): frames of board-formed concrete across the room. On each long wall a rib leans in as it
         /// rises (from the wall at the floor to 1.4 m in at the roof), and a beam joins the two rib tops over the room, so the
         /// frames lean in and meet. Between two frames a long light strip runs across the roof (two breakable lamps, round 282).
         /// The colour bays of the walls show between the ribs. No rib stands within 0.8 m of a camera on its wall or in a doorway.
