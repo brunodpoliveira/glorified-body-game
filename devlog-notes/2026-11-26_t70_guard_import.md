@@ -251,3 +251,17 @@ Bruno: "Yes, try again later". The second try.
 - Stills (run 261373): `~/MEGA/glorified/renders/T70_guard_soldier/game/T70_game_walk_fixed_rest_side.png`, `_rest_front`,
   `_sprint_side`, `_strike_side`. The new low ready holds the rifle a little higher and more ahead, clear of the vest.
 
+
+## The normal map cleaned (2026-11-27)
+
+Bruno: "the materials still look a bit wonky"; "just take a look at it if materials are assigned correctly?"; "Yes, flatten them".
+- The check: each of the four parts has its own material, and the body maps are the final ones (the olive base colour,
+  the v2 normal map and map C, the same pixels as the files of the production chat). The import settings are correct.
+- Found: 2.0 % of the body normal map pointed into the surface (z < 0), in blobs at the edges of the small UV islands.
+  The bake ray hit the wrong surface there.
+- The fix: `production/tests/T70_guard_soldier/scripts/clean_normal.py` gives each texel with z under 0.45 the mean of the
+  good texels near it (4.3 % of the texels change, none points inward now). Then `guard_t70_radio.blend` got the new map,
+  and `tools/guard_t70_glb.py` and `tools/characters.sh guard_soldier` ran again. Only the normal map and the FBX change.
+- The effect is small: in a close Cycles render, 0.1 to 0.2 % of the pixels change. The look test (GB_GLOSS_ASSET=1,
+  run `20261127-034457-play-20731`, CLEAN) shows W5, H7 and G2. Most of what still looks uneven is in the base colour:
+  pieces of the woodland camo and dark smears of the 3D Studio texture on the arms and plates.
