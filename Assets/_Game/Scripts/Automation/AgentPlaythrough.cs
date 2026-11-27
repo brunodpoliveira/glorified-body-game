@@ -131,8 +131,8 @@ namespace GlorifiedBody.Automation
                     $"bounds {drawn.size.x:0.00} x {drawn.size.y:0.00} x {drawn.size.z:0.00} m, middle {off.magnitude:0.00} m off the hips");
                 // The particle readings (Cloth.vertices) are in no space this code can pin down (a pinned particle "moves" 0.5 to 0.7 m
                 // in them while the drawn coat stays on him): information only. The pass is the cloth on, with no NaN.
-                bool ok = coat != null && coat.Cloth != null && !nan;
-                Record($"coat_particles_{a.name}", ok, coat == null ? "no coat" : $"INFORMATION ONLY: {coat.Vertices} particles, {coat.Pinned} pinned; widest swing {widest:0.000} m, pinned {pinned:0.000} m, " +
+                bool ok = coat != null && (coat.Cloth != null || coat.Swaying) && !nan;
+                Record($"coat_particles_{a.name}", ok, coat == null ? "no coat" : $"INFORMATION ONLY: {(coat.Swaying ? "sway (round 476)" : "cloth")}, {coat.Vertices} vertices, {coat.Pinned} pinned; widest swing {widest:0.000} m, pinned {pinned:0.000} m, " +
                     $"readings behind the body {lag:0.00} m (space {coat.Space}), inside a body capsule {inside}, nan {nan}");
             }
 

@@ -6,7 +6,9 @@ namespace GlorifiedBody.Rendering
     /// <summary>
     /// A hanging plastic sheet (round 399, Bruno: "plastic tarps should be physic objects not solid"): a small cloth of points and
     /// links, held along its top. Bodies and moving things push it aside and it swings back; it stops nobody and it stops no shot. It
-    /// sleeps until something comes near, and it only runs while the camera can see it. The builder sets the size; the top edge of the sheet is
+    /// sleeps until something comes near, and it only runs while the camera can see it. Round 476: it looks for bodies only while Lucy
+    /// or a figure stands within Watch metres (the search took every collider near it, twelve times a second, even asleep), and the
+    /// links take four passes, not five. The builder sets the size; the top edge of the sheet is
     /// this object's place, the sheet hangs down, its width along local x.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
@@ -20,7 +22,8 @@ namespace GlorifiedBody.Rendering
         [Tooltip("The split up the middle (two flaps to walk through).")]
         public bool split;
 
-        private const float Step = 1f / 60f, Near = 2.4f, SleepSpeed = 0.03f;
+        private const float Step = 1f / 60f, Near = 2.4f, SleepSpeed = 0.03f, Watch = 6f;
+        private static Transform player;
         private static readonly Collider[] found = new Collider[32];
 
         private Vector3[] now, before, rest;
@@ -83,7 +86,8 @@ namespace GlorifiedBody.Rendering
             if (Time.time >= nextLook)
             {
                 nextLook = Time.time + 0.08f;
-                Look();
+                if (SomeoneNear()) Look();
+                else bodies.Clear();
             }
             if (Time.time >= awakeUntil) return;
             owed = Mathf.Min(owed + Time.deltaTime, Step * 3f);
@@ -97,6 +101,22 @@ namespace GlorifiedBody.Rendering
             if (!moved) return;
             mesh.vertices = now;
             mesh.RecalculateNormals();
+        }
+
+        /// <summary>Lucy or a figure within Watch metres of the sheet (a cheap test before the search).</summary>
+        private bool SomeoneNear()
+        {
+            Vector3 centre = transform.TransformPoint(new Vector3(0f, -height * 0.5f, 0f));
+            float reach = Watch + width * 0.5f;
+            if (player == null)
+            {
+                GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+                player = lucy != null ? lucy.transform : null;
+            }
+            if (player != null && (player.position - centre).sqrMagnitude < reach * reach) return true;
+            foreach (GlorifiedBody.Enemy.HitReactions f in GlorifiedBody.Enemy.HitReactions.All)
+                if (f != null && (f.transform.position - centre).sqrMagnitude < reach * reach) return true;
+            return false;
         }
 
         /// <summary>The bodies and the moving things near the sheet.</summary>
@@ -129,7 +149,7 @@ namespace GlorifiedBody.Rendering
                 most = Mathf.Max(most, v.sqrMagnitude);
             }
             float dx = width / (columns - 1) * gather, dy = height / (rows - 1);
-            for (int pass = 0; pass < 5; pass++)
+            for (int pass = 0; pass < 4; pass++)
             {
                 for (int r = 0; r < rows; r++)
                     for (int c = 0; c < columns; c++)

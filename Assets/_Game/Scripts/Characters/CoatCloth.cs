@@ -18,11 +18,22 @@ namespace GlorifiedBody.Characters
     ///   the armour, and the cloth must not push it back in). Each radius is small: the nearest coat vertex at rest, less
     ///   ColliderGap, between ColliderMin and ColliderMax. They are triggers on Ignore Raycast, children of the bones: the cloth
     ///   reads their shape, the game's rays and bodies do not meet them.
+    /// Round 476 (Bruno: "i don't need a full cloth simulation, i just need the capes to move in a verosimilar way"): by default the
+    /// coat is no Cloth. Two spring bones under the hips (the front and the back panel) take the skirt below the hips, more of it the
+    /// lower it hangs (SwayShare at SwayDepth under the hips), with the two strongest of its own leg and hip weights, so the stride still
+    /// moves it. Each frame the panels swing from the motion of the hips: they trail the walk, swing on a stop or a start, flare out
+    /// in a turn, and spring back (SwayStiffness, SwayDamping, SwayMax). The GPU skinning moves the vertices: no cloth solver.
+    /// GB_COAT_CLOTH=1 keeps the Unity Cloth of round 455 (the comparison).
     /// Numbers PROPOSED.
     /// </summary>
     public sealed class CoatCloth : MonoBehaviour
     {
         public const string CoatSuffix = "_coat";
+        public static bool UseCloth = System.Environment.GetEnvironmentVariable("GB_COAT_CLOTH") == "1";
+        public const float SwayDepth = 0.45f;     // m under the hips: the skirt takes its full share of the sway here
+        public const float SwayShare = 0.85f;     // the share of the panel bones at the hem
+        public const float SwayStiffness = 55f, SwayDamping = 8f; // the spring of a panel (1/s^2, 1/s)
+        public const float SwayMax = 24f;         // degrees out; 8 degrees into the legs
         public const float ShoulderDrop = 0.10f;   // m under the upper arms: pinned above
         public const float SleeveRadius = 0.16f;   // m round the arm bones: the sleeves are pinned
         public const float TorsoSlack = 0.04f;     // m at the waist
@@ -57,6 +68,7 @@ namespace GlorifiedBody.Characters
             Animator animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) { Error = "no Humanoid rig"; yield break; }
             Rehome();
+            if (!UseCloth) { Sway(animator); yield break; }
             Cloth = Coat.TryGetComponent(out Cloth had) ? had : Coat.gameObject.AddComponent<Cloth>(); // no ?? on a component: a missing one is a fake null
             Cloth.useGravity = true;
             Cloth.stretchingStiffness = 0.9f;
@@ -107,7 +119,7 @@ namespace GlorifiedBody.Characters
             coat.rootBone = old.rootBone;
             coat.sharedMaterials = old.sharedMaterials;
             coat.shadowCastingMode = old.shadowCastingMode;
-            coat.updateWhenOffscreen = true;
+            coat.updateWhenOffscreen = UseCloth; // the sway stays inside the coat's own bounds
             old.enabled = false;
             Coat = coat;
         }
@@ -280,6 +292,107 @@ namespace GlorifiedBody.Characters
             return w;
         }
 
+        /// <summary>The coat sways on two panel bones (no Cloth).</summary>
+        public bool Swaying { get; private set; }
+        private Transform[] panels;
+        private Vector2[] swing, swingSpeed; // x: about his right axis (the hem back), y: about his forward axis (the hem to his right), degrees
+        private Vector3 lastHips, smoothVelocity, lastVelocity;
+        private float lastYaw;
+        private bool swayStarted;
+
+        private void Sway(Animator animator)
+        {
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            Mesh mesh = Coat.sharedMesh; // the Rehome copy: ours to change
+            Transform[] bones = Coat.bones;
+            int hipsIndex = hips != null ? System.Array.IndexOf(bones, hips) : -1;
+            if (hipsIndex < 0) { Error = "no hips bone in the coat"; Debug.LogWarning($"[CoatCloth] {name}: {Error}: the coat stays as skinned."); return; }
+            hipsBone = hips;
+            Matrix4x4[] bind = mesh.bindposes;
+            Matrix4x4 hipsBind = bind[hipsIndex];
+            Vector3 hipM = hipsBind.inverse.MultiplyPoint3x4(Vector3.zero); // the hips at bind, in the coat's space (his axes, metres)
+            panels = new Transform[2];
+            var allBones = new Transform[bones.Length + 2];
+            var allBind = new Matrix4x4[bind.Length + 2];
+            System.Array.Copy(bones, allBones, bones.Length);
+            System.Array.Copy(bind, allBind, bind.Length);
+            for (int k = 0; k < 2; k++)
+            {
+                var b = new GameObject(k == 0 ? "CoatSway_front" : "CoatSway_back").transform;
+                b.SetParent(hips, false);
+                Vector3 local = hipsBind.MultiplyPoint3x4(hipM + Vector3.forward * (k == 0 ? 0.1f : -0.1f));
+                b.localPosition = local;
+                b.localRotation = Quaternion.identity;
+                b.localScale = Vector3.one;
+                panels[k] = b;
+                allBones[bones.Length + k] = b;
+                allBind[bind.Length + k] = Matrix4x4.TRS(local, Quaternion.identity, Vector3.one).inverse * hipsBind; // the panel under the hips at bind
+            }
+            Vector3[] v = mesh.vertices;
+            BoneWeight[] w = mesh.boneWeights;
+            int front = bones.Length, back = bones.Length + 1;
+            Pinned = Free = 0;
+            for (int i = 0; i < v.Length && i < w.Length; i++)
+            {
+                float depth = hipM.y - v[i].y;
+                if (depth <= 0f) { Pinned++; continue; }
+                Free++;
+                float s = SwayShare * Mathf.SmoothStep(0f, 1f, depth / SwayDepth);
+                float backShare = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, -0.08f, v[i].z - hipM.z));
+                var own = new[] { (w[i].boneIndex0, w[i].weight0), (w[i].boneIndex1, w[i].weight1), (w[i].boneIndex2, w[i].weight2), (w[i].boneIndex3, w[i].weight3) }
+                    .OrderByDescending(x => x.Item2).Take(2).ToArray();
+                float keep = Mathf.Max(0.0001f, own[0].Item2 + own[1].Item2);
+                var all = new[] { (own[0].Item1, own[0].Item2 / keep * (1f - s)), (own[1].Item1, own[1].Item2 / keep * (1f - s)), (front, s * (1f - backShare)), (back, s * backShare) }
+                    .OrderByDescending(x => x.Item2).ToArray();
+                w[i] = new BoneWeight
+                {
+                    boneIndex0 = all[0].Item1, weight0 = all[0].Item2, boneIndex1 = all[1].Item1, weight1 = all[1].Item2,
+                    boneIndex2 = all[2].Item1, weight2 = all[2].Item2, boneIndex3 = all[3].Item1, weight3 = all[3].Item2,
+                };
+            }
+            mesh.bindposes = allBind;
+            mesh.boneWeights = w;
+            Coat.bones = allBones;
+            Vertices = v.Length;
+            swing = new Vector2[2];
+            swingSpeed = new Vector2[2];
+            Swaying = true;
+            Debug.Log($"[CoatCloth] {name}: the coat sways on two panel bones, {Free} of {v.Length} vertices below the hips");
+            RunTelemetry.Event("coat_sway", $"{name}:{Free} of {v.Length} vertices");
+        }
+
+        private void LateUpdate()
+        {
+            if (!Swaying || hipsBone == null) return;
+            float dt = Mathf.Clamp(Time.deltaTime, 0.0001f, 0.05f);
+            Vector3 p = hipsBone.position;
+            float yaw = transform.eulerAngles.y;
+            if (!swayStarted) { lastHips = p; lastYaw = yaw; swayStarted = true; }
+            Vector3 velocity = (p - lastHips) / dt;
+            lastHips = p;
+            smoothVelocity = Vector3.Lerp(smoothVelocity, velocity, 1f - Mathf.Exp(-dt / 0.08f)); // the step bob of the hips out
+            Vector3 accel = (smoothVelocity - lastVelocity) / dt;
+            lastVelocity = smoothVelocity;
+            float turn = Mathf.DeltaAngle(lastYaw, yaw) / dt;
+            lastYaw = yaw;
+            Vector3 fwd = transform.forward, right = transform.right;
+            float vF = Vector3.Dot(smoothVelocity, fwd), vR = Vector3.Dot(smoothVelocity, right);
+            float aF = Vector3.Dot(accel, fwd), aR = Vector3.Dot(accel, right);
+            // The hem trails the motion and swings against a change of speed; a turn flares it out (positive x: the hem back).
+            var target = new Vector2(vF * 8f + aF * 1.2f, -(vR * 8f + aR * 1.2f) - turn * 0.03f);
+            for (int k = 0; k < 2; k++)
+            {
+                Vector2 t = k == 1 ? target * 1.15f : target;
+                swingSpeed[k] += ((t - swing[k]) * SwayStiffness - swingSpeed[k] * SwayDamping) * dt;
+                swing[k] += swingSpeed[k] * dt;
+                // The front panel stops at the legs going back, the back panel going forward.
+                float lo = k == 0 ? -SwayMax : -8f, hi = k == 0 ? 8f : SwayMax;
+                if (swing[k].x < lo || swing[k].x > hi) { swing[k].x = Mathf.Clamp(swing[k].x, lo, hi); swingSpeed[k].x = 0f; }
+                if (Mathf.Abs(swing[k].y) > SwayMax) { swing[k].y = Mathf.Clamp(swing[k].y, -SwayMax, SwayMax); swingSpeed[k].y = 0f; }
+                panels[k].rotation = Quaternion.AngleAxis(swing[k].x, right) * Quaternion.AngleAxis(swing[k].y, fwd) * hipsBone.rotation;
+            }
+        }
+
         /// <summary>The shift Particles applied last, metres (the readings behind the body).</summary>
         public Vector3 Offset { get; private set; }
 
@@ -290,6 +403,13 @@ namespace GlorifiedBody.Characters
         public float WidestSwing(out float pinnedWidest)
         {
             pinnedWidest = -1f;
+            if (Swaying)
+            {
+                pinnedWidest = 0f;
+                float most = 0f;
+                foreach (Vector2 s in swing) most = Mathf.Max(most, s.magnitude);
+                return 2f * Mathf.Sin(most * Mathf.Deg2Rad * 0.5f) * SwayDepth; // the hem's move, metres
+            }
             Vector3[] w = Particles();
             if (w == null) return -1f;
             ClothSkinningCoefficient[] c = Cloth.coefficients;
@@ -308,6 +428,7 @@ namespace GlorifiedBody.Characters
         /// <summary>The cloth particles inside a body capsule by more than depth metres now (the coat in the armour). -1 with no cloth.</summary>
         public int InsideBody(float depth)
         {
+            if (Swaying) return 0; // the panels stop at the legs (no particles to test)
             Vector3[] now = Particles();
             if (now == null) return -1;
             int inside = 0;
