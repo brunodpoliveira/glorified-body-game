@@ -18446,6 +18446,7 @@ GameObject:
   m_Component:
   - component: {fileID: 54087203}
   - component: {fileID: 54087204}
+  - component: {fileID: 54087205}
   m_Layer: 0
   m_Name: '[W14]'
   m_TagString: Untagged
@@ -18516,6 +18517,22 @@ MonoBehaviour:
     width: 1.6
     to: W6
     noShot: 0
+--- !u!114 &54087205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 54087202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &54358947
 GameObject:
   m_ObjectHideFlags: 0
@@ -54237,6 +54254,7 @@ GameObject:
   m_Component:
   - component: {fileID: 155515660}
   - component: {fileID: 155515661}
+  - component: {fileID: 155515662}
   m_Layer: 0
   m_Name: '[W3]'
   m_TagString: Untagged
@@ -54298,6 +54316,22 @@ MonoBehaviour:
     width: 1.6
     to: W2
     noShot: 0
+--- !u!114 &155515662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 155515659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &155533144
 GameObject:
   m_ObjectHideFlags: 0
@@ -81996,6 +82030,7 @@ GameObject:
   m_Component:
   - component: {fileID: 233368152}
   - component: {fileID: 233368153}
+  - component: {fileID: 233368154}
   m_Layer: 0
   m_Name: '[W9]'
   m_TagString: Untagged
@@ -82089,6 +82124,22 @@ MonoBehaviour:
     width: 1.4
     to: 
     noShot: 0
+--- !u!114 &233368154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233368151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &233681593
 GameObject:
   m_ObjectHideFlags: 0
@@ -93989,6 +94040,7 @@ GameObject:
   m_Component:
   - component: {fileID: 270382716}
   - component: {fileID: 270382717}
+  - component: {fileID: 270382718}
   m_Layer: 0
   m_Name: '[W4]'
   m_TagString: Untagged
@@ -94055,6 +94107,22 @@ MonoBehaviour:
     width: 1.6
     to: W2
     noShot: 0
+--- !u!114 &270382718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 270382715}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &271483988
 GameObject:
   m_ObjectHideFlags: 0
@@ -100428,6 +100496,7 @@ GameObject:
   m_Component:
   - component: {fileID: 291339818}
   - component: {fileID: 291339819}
+  - component: {fileID: 291339820}
   m_Layer: 0
   m_Name: '[W5]'
   m_TagString: Untagged
@@ -100510,6 +100579,22 @@ MonoBehaviour:
     width: 1.6
     to: W9
     noShot: 0
+--- !u!114 &291339820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291339817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &292356309
 GameObject:
   m_ObjectHideFlags: 0
@@ -107828,6 +107913,7 @@ GameObject:
   m_Component:
   - component: {fileID: 309159494}
   - component: {fileID: 309159495}
+  - component: {fileID: 309159496}
   m_Layer: 0
   m_Name: '[W17]'
   m_TagString: Untagged
@@ -107889,6 +107975,22 @@ MonoBehaviour:
     width: 1.6
     to: W11
     noShot: 0
+--- !u!114 &309159496
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309159493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &309355734
 GameObject:
   m_ObjectHideFlags: 0
@@ -155316,6 +155418,7 @@ GameObject:
   m_Component:
   - component: {fileID: 437524762}
   - component: {fileID: 437524763}
+  - component: {fileID: 437524764}
   m_Layer: 0
   m_Name: '[W8]'
   m_TagString: Untagged
@@ -155388,6 +155491,22 @@ MonoBehaviour:
     width: 1.6
     to: W9
     noShot: 0
+--- !u!114 &437524764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 437524761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &437742157
 GameObject:
   m_ObjectHideFlags: 0
@@ -156262,6 +156381,7 @@ GameObject:
   m_Component:
   - component: {fileID: 440616046}
   - component: {fileID: 440616047}
+  - component: {fileID: 440616048}
   m_Layer: 0
   m_Name: '[W13]'
   m_TagString: Untagged
@@ -156330,6 +156450,22 @@ MonoBehaviour:
     width: 1.6
     to: W10
     noShot: 0
+--- !u!114 &440616048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440616045}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &440927141
 GameObject:
   m_ObjectHideFlags: 0
@@ -157997,6 +158133,7 @@ GameObject:
   m_Component:
   - component: {fileID: 442811027}
   - component: {fileID: 442811028}
+  - component: {fileID: 442811029}
   m_Layer: 0
   m_Name: '[W6]'
   m_TagString: Untagged
@@ -158065,6 +158202,22 @@ MonoBehaviour:
     width: 1.6
     to: W14
     noShot: 0
+--- !u!114 &442811029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 442811026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &443476629
 GameObject:
   m_ObjectHideFlags: 0
@@ -163245,6 +163398,7 @@ GameObject:
   m_Component:
   - component: {fileID: 459321568}
   - component: {fileID: 459321569}
+  - component: {fileID: 459321570}
   m_Layer: 0
   m_Name: '[W15]'
   m_TagString: Untagged
@@ -163307,6 +163461,22 @@ MonoBehaviour:
     width: 1.6
     to: W2
     noShot: 0
+--- !u!114 &459321570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459321567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &459880960
 GameObject:
   m_ObjectHideFlags: 0
@@ -235034,6 +235204,7 @@ GameObject:
   m_Component:
   - component: {fileID: 660026272}
   - component: {fileID: 660026273}
+  - component: {fileID: 660026274}
   m_Layer: 0
   m_Name: '[W10]'
   m_TagString: Untagged
@@ -235102,6 +235273,22 @@ MonoBehaviour:
     width: 1.6
     to: W13
     noShot: 0
+--- !u!114 &660026274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 660026271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &660524615
 GameObject:
   m_ObjectHideFlags: 0
@@ -383331,6 +383518,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1082835487}
   - component: {fileID: 1082835488}
+  - component: {fileID: 1082835489}
   m_Layer: 0
   m_Name: '[W7]'
   m_TagString: Untagged
@@ -383399,6 +383587,22 @@ MonoBehaviour:
     width: 1.6
     to: W8
     noShot: 0
+--- !u!114 &1082835489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082835486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!43 &1083254545
 Mesh:
   m_ObjectHideFlags: 0
@@ -585590,6 +585794,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1651154644}
   - component: {fileID: 1651154645}
+  - component: {fileID: 1651154646}
   m_Layer: 0
   m_Name: '[W2]'
   m_TagString: Untagged
@@ -585686,6 +585891,22 @@ MonoBehaviour:
     width: 1.6
     to: W15
     noShot: 0
+--- !u!114 &1651154646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651154643}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &1651708581
 GameObject:
   m_ObjectHideFlags: 0
@@ -653180,6 +653401,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1833135958}
   - component: {fileID: 1833135959}
+  - component: {fileID: 1833135960}
   m_Layer: 0
   m_Name: '[W11]'
   m_TagString: Untagged
@@ -653255,6 +653477,22 @@ MonoBehaviour:
     width: 1.6
     to: W17
     noShot: 0
+--- !u!114 &1833135960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1833135957}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &1833631302
 GameObject:
   m_ObjectHideFlags: 0
@@ -659788,6 +660026,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1853913969}
   - component: {fileID: 1853913970}
+  - component: {fileID: 1853913971}
   m_Layer: 0
   m_Name: '[S1]'
   m_TagString: Untagged
@@ -659845,6 +660084,22 @@ MonoBehaviour:
     width: 1.6
     to: W12
     noShot: 0
+--- !u!114 &1853913971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1853913968}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1001 &1854119629
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -682573,6 +682828,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1922582700}
   - component: {fileID: 1922582701}
+  - component: {fileID: 1922582702}
   m_Layer: 0
   m_Name: '[W12]'
   m_TagString: Untagged
@@ -682645,6 +682901,22 @@ MonoBehaviour:
     width: 1.6
     to: W13
     noShot: 0
+--- !u!114 &1922582702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1922582699}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057f6d5f85d007846b8fea03cd2f3926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Rooms.RoomTint
+  purple: {r: 0.62, g: 0.22, b: 1, a: 1}
+  blue: {r: 0.12, g: 0.45, b: 1, a: 1}
+  strength: 0.6
+  purpleFrom: {x: 1, y: 0.35, z: 0.4}
 --- !u!1 &1923157205
 GameObject:
   m_ObjectHideFlags: 0

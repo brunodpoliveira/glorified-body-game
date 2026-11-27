@@ -136,6 +136,19 @@ namespace GlorifiedBody.Automation
                         CameraSight.LampBudget = true;
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                     }
+                    // The tint of the hospital (round 470): GB_PERF_TINT=0,1,1.6 shoots the frame at each RoomTint.Scale (0: no tint).
+                    string tints = System.Environment.GetEnvironmentVariable("GB_PERF_TINT");
+                    if (!string.IsNullOrEmpty(tints))
+                    {
+                        foreach (string s in tints.Split(','))
+                        {
+                            if (!float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float scale)) continue;
+                            RoomTint.Scale = scale;
+                            yield return null;
+                            yield return Measure(fc.name, "tint_" + s, Path.Combine(dir, fc.name + "_tint" + s + ".png"));
+                        }
+                        RoomTint.Scale = 1f;
+                    }
                     // The parts of a frame with the sight and the shadow budget on (GB_PERF_PARTS=1): each part off in turn, then back.
                     if (System.Environment.GetEnvironmentVariable("GB_PERF_PARTS") == "1") yield return Parts(fc.name);
                     // The shadow budget (round 463): GB_PERF_BUDGETS=-1,0,2,4,8 (-1: the sight on, every shadow kept).

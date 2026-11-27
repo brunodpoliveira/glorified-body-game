@@ -19,6 +19,8 @@ namespace GlorifiedBody.Rooms
     /// Round 399: the lamps of a room that is not drawn are off too (530 live lights, 253 with shadows, were on in the whole level at
     /// all times). A lamp that broke, or that another system put out, stays out.
     /// Round 449: inside the rooms drawn, the baked sight of the camera of the moment (CameraSight) takes away what its frame never shows.
+    /// Round 470: the ambient light is the one of her room: its RoomTint (the purple and blue of the hospital), the broken ambient of its
+    /// RoomLightMood, or the level's base ambient.
     /// </summary>
     public sealed class RoomTracker : MonoBehaviour
     {
@@ -52,6 +54,11 @@ namespace GlorifiedBody.Rooms
         private readonly List<Light> faintOff = new List<Light>();
         private readonly Dictionary<Light, BreakableLight> lampOf = new Dictionary<Light, BreakableLight>();
         private float faintCheck;
+        private bool tintBase;
+        private AmbientMode baseMode;
+        private Color baseLight;
+        private SphericalHarmonicsL2 baseProbe;
+        private (UnityEngine.Object source, bool broken, float scale) tintNow;
 
         private void Awake()
         {
@@ -82,6 +89,55 @@ namespace GlorifiedBody.Rooms
             Room now = Room.At(p);
             if (now == null || now == Current) return;
             Enter(now);
+        }
+
+        private void LateUpdate() => Tint();
+
+        /// <summary>The ambient light of her room (round 470). It writes the render settings only when the source changes.</summary>
+        private void Tint()
+        {
+            if (!tintBase)
+            {
+                tintBase = true;
+                baseMode = RenderSettings.ambientMode;
+                baseLight = RenderSettings.ambientLight;
+                baseProbe = RenderSettings.ambientProbe;
+            }
+            RoomLightMood mood = RoomLightMood.Of(Current);
+            RoomTint tint = Current != null && Current.TryGetComponent(out RoomTint t) && t.enabled ? t : null;
+            (UnityEngine.Object source, bool broken, float scale) want = mood != null && mood.Broken ? (mood, true, 1f) : tint != null ? (tint, false, RoomTint.Scale) : (null, false, 1f);
+            if (want.source == tintNow.source && want.broken == tintNow.broken && want.scale == tintNow.scale) return;
+            tintNow = want;
+            if (want.broken)
+            {
+                var sh = new SphericalHarmonicsL2();
+                sh.AddAmbientLight(mood.brokenAmbient);
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientLight = mood.brokenAmbient;
+                RenderSettings.ambientProbe = sh;
+            }
+            else if (tint != null)
+            {
+                // Custom: with Flat, Unity builds the probe again from the flat colour, and the tint never shows.
+                RenderSettings.ambientMode = AmbientMode.Custom;
+                RenderSettings.ambientLight = baseLight;
+                RenderSettings.ambientProbe = tint.Probe(baseLight);
+            }
+            else
+            {
+                RenderSettings.ambientMode = baseMode;
+                RenderSettings.ambientLight = baseLight;
+                RenderSettings.ambientProbe = baseProbe;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (!tintBase || tintNow.source == null) return;
+            RenderSettings.ambientMode = baseMode;
+            RenderSettings.ambientLight = baseLight;
+            RenderSettings.ambientProbe = baseProbe;
+            tintNow = default;
         }
 
         /// <summary>Makes the room hers now (a load puts her in a room; the tests). Raises OnChanged.</summary>

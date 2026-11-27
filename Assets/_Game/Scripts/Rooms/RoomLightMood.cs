@@ -9,7 +9,7 @@ namespace GlorifiedBody.Rooms
     /// The mood of a room's light, lit or broken (round 449: "breaking the light will make a substantial change in the mood of the room";
     /// W16, rounds 452 and 454). The room is broken when brokenShare of its breakable lamps are dark. Then the lamps of litOnly go off, the
     /// lamps and objects of brokenOnly come on (an emergency lamp, the light through a door), the glowing parts of the room drop to
-    /// brokenGlow of their light, and while she is in the room the ambient light is brokenAmbient. Lit, the glowing parts keep litGlow.
+    /// brokenGlow of their light, and while she is in the room the ambient light is brokenAmbient (RoomTracker sets it, round 470). Lit, the glowing parts keep litGlow.
     /// The room cull still decides what is drawn: a brokenOnly lamp is on only while the room is drawn. A broken room stays broken.
     /// </summary>
     [DefaultExecutionOrder(700)]
@@ -36,13 +36,24 @@ namespace GlorifiedBody.Rooms
         private readonly List<(Renderer r, int slot, Color glow)> glows = new List<(Renderer, int, Color)>();
         private MaterialPropertyBlock block;
         private float next;
-        private bool ambientOn;
-        private Color savedLight;
-        private SphericalHarmonicsL2 savedProbe;
-        private AmbientMode savedMode;
+        private static readonly Dictionary<Room, RoomLightMood> moods = new Dictionary<Room, RoomLightMood>();
         private static readonly int Emission = Shader.PropertyToID("_EmissionColor");
 
         public bool Broken { get; private set; }
+
+        /// <summary>The mood of the room, or null.</summary>
+        public static RoomLightMood Of(Room room) => room != null && moods.TryGetValue(room, out RoomLightMood m) && m != null && m.isActiveAndEnabled ? m : null;
+
+        private void Awake()
+        {
+            if (room == null) room = GetComponentInParent<Room>();
+            if (room != null) moods[room] = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (room != null && moods.TryGetValue(room, out RoomLightMood m) && m == this) moods.Remove(room);
+        }
 
         private void Start()
         {
@@ -80,7 +91,6 @@ namespace GlorifiedBody.Rooms
             bool drawn = room == null || RoomTracker.IsDrawn(room);
             foreach (Light l in litOnly) if (l != null && l.enabled) l.enabled = false;
             foreach (Light l in brokenOnly) if (l != null && l.enabled != drawn) l.enabled = drawn;
-            Ambient(room != null && RoomTracker.Current == room);
         }
 
         /// <summary>The room goes to its broken mood now (the lamps, the tests).</summary>
@@ -111,30 +121,5 @@ namespace GlorifiedBody.Rooms
                 r.SetPropertyBlock(block, slot);
             }
         }
-
-        private void Ambient(bool on)
-        {
-            if (on == ambientOn) return;
-            ambientOn = on;
-            if (on)
-            {
-                savedMode = RenderSettings.ambientMode;
-                savedLight = RenderSettings.ambientLight;
-                savedProbe = RenderSettings.ambientProbe;
-                var sh = new SphericalHarmonicsL2();
-                sh.AddAmbientLight(brokenAmbient);
-                RenderSettings.ambientMode = AmbientMode.Flat;
-                RenderSettings.ambientLight = brokenAmbient;
-                RenderSettings.ambientProbe = sh;
-            }
-            else
-            {
-                RenderSettings.ambientMode = savedMode;
-                RenderSettings.ambientLight = savedLight;
-                RenderSettings.ambientProbe = savedProbe;
-            }
-        }
-
-        private void OnDisable() => Ambient(false);
     }
 }
