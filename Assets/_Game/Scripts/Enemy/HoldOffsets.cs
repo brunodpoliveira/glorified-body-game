@@ -64,6 +64,10 @@ namespace GlorifiedBody.Enemy
             public Vector3 restWrist;
             [Tooltip("The side each elbow hangs to: right, up, ahead.")]
             public Vector3 restElbow, restLeftElbow;
+            [Tooltip("The low ready leans with his chest (2026-11-27, the T70 Guard): in a run the chest leans ahead and its armour went into the hanging forearm. Off: the frame stays level.")]
+            public bool restTilts;
+            [Tooltip("His chest's lean ahead in the standing pose the low ready was fitted on, degrees (EnemyGun.ChestLean): the tilt is the lean past it.")]
+            public float restLeanZero;
             /// <summary>The low ready as a pose.</summary>
             public HoldPose Rest => new HoldPose { aim = restAim, wrist = restWrist, elbow = restElbow, leftElbow = restLeftElbow };
             [Header("The strike with the gun (EnemyGun.RunFit): raised in the wind-up, then down ahead")]

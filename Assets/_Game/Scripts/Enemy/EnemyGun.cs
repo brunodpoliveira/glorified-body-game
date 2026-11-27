@@ -940,18 +940,47 @@ namespace GlorifiedBody.Enemy
         /// The low ready of a two-hand gun by its fit (RunFit): the barrel's line, the right wrist's place and the elbow in
         /// the frame of the shoulders, the hand on the gun by its grip. The weight blends to the aim clip's arm.
         /// </summary>
-        private void RestArms(float aimWeight) => PoseArms(hold.Rest, aimWeight, hand.localRotation * hold.HandTurn);
+        private void RestArms(float aimWeight) => PoseArms(hold.Rest, aimWeight, hand.localRotation * hold.HandTurn, hold.restTilts);
 
-        private void PoseArms(HoldOffsets.HoldPose pose, float clipWeightNow, Quaternion clipHand)
+        /// <summary>
+        /// His chest's lean ahead now, degrees: the line from the spine bone to the neck against the vertical, in the frame of his
+        /// shoulders (RestFrame). Ahead is positive.
+        /// </summary>
+        public float ChestLean
+        {
+            get
+            {
+                Transform spine = animator != null ? animator.GetBoneTransform(HumanBodyBones.Spine) : null;
+                Transform neck = animator != null ? animator.GetBoneTransform(HumanBodyBones.Neck) : null;
+                if (spine == null || neck == null || rightUpper == null || leftUpper == null) return 0f;
+                RestFrame(out _, out Vector3 forward);
+                Vector3 v = neck.position - spine.position;
+                return Mathf.Atan2(Vector3.Dot(v, forward), v.y) * Mathf.Rad2Deg;
+            }
+        }
+
+        private const float MinRestTilt = -10f, MaxRestTilt = 40f; // degrees the low ready leans with the chest, PROPOSED
+
+        private void PoseArms(HoldOffsets.HoldPose pose, float clipWeightNow, Quaternion clipHand, bool tilts = false)
         {
             Quaternion clipUpper = rightUpper.localRotation, clipLower = rightLower.localRotation;
             RestFrame(out Vector3 fRight, out Vector3 fForward);
-            Vector3 aim = Quaternion.AngleAxis(-pose.aim.x, Vector3.up) * Quaternion.AngleAxis(pose.aim.y, fRight) * fForward;
+            // The low ready leans with the chest (2026-11-27, the T70 Guard's run): the frame of the shoulders stays level, so in a
+            // run the chest leaned ahead into the hanging forearm (5.7 cm through his chest armour). The whole hold turns about his
+            // shoulder line by the lean past the standing pose it was fitted on: standing, it is the fitted hold.
+            Vector3 fUp = Vector3.up;
+            if (tilts)
+            {
+                Quaternion tilt = Quaternion.AngleAxis(Mathf.Clamp(ChestLean - hold.restLeanZero, MinRestTilt, MaxRestTilt), fRight);
+                fForward = tilt * fForward;
+                fUp = tilt * Vector3.up;
+            }
+            Vector3 aim = Quaternion.AngleAxis(-pose.aim.x, fUp) * Quaternion.AngleAxis(pose.aim.y, fRight) * fForward;
             aim = Shake(aim).normalized;
             Quaternion muzzleLocal = Quaternion.Inverse(gun.rotation) * muzzle.rotation;
-            Quaternion gunTurn = Quaternion.AngleAxis(pose.aim.z, aim) * Quaternion.LookRotation(aim, Vector3.up) * Quaternion.Inverse(muzzleLocal);
+            Quaternion gunTurn = Quaternion.AngleAxis(pose.aim.z, aim) * Quaternion.LookRotation(aim, fUp) * Quaternion.Inverse(muzzleLocal);
             float arm = Vector3.Distance(rightUpper.position, rightLower.position) + Vector3.Distance(rightLower.position, hand.position);
-            Vector3 InFrame(Vector3 v) => fRight * v.x + Vector3.up * v.y + fForward * v.z;
+            Vector3 InFrame(Vector3 v) => fRight * v.x + fUp * v.y + fForward * v.z;
             RestWristTarget = rightUpper.position + InFrame(pose.wrist) * arm;
             Reach(rightUpper, rightLower, hand, null, RestWristTarget, InFrame(pose.elbow), Vector3.zero);
             hand.rotation = gunTurn * Quaternion.Inverse(hold.GripRotation);

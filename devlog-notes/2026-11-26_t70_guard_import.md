@@ -181,7 +181,7 @@ Bruno: "Yes, fix the test". `soldier_laser_cable_drop` failed in about half the 
 
 - In the game the same can happen: `EnemyGun.Drop` gives the gun a box collider on the Debris layer, and nothing stops it
   from coming to rest on its holder's foot or body. This task does not change it.
-- OPEN: `soldier_laser_walk_arms` failed in 2 of 7 runs of the holds bot this night, with the same numbers each time: in the
+- CLOSED (2026-11-27, see "The low ready in the run, fixed" below): `soldier_laser_walk_arms` failed in 2 of 7 runs of the holds bot this night, with the same numbers each time: in the
   walk's low ready the right forearm goes 5.3 cm into the trunk (the limit 2.7 cm for him). At rest and in the aim it passes.
 
 ## The low ready in the walk (2026-11-27): tried, not fixed
@@ -199,4 +199,55 @@ ready the right forearm goes 5.3 cm into the trunk (the limit 2.7 cm for him).
   strike passed, but the walk still failed in 2 of 3 runs (6.7 and 6.9 cm). So the captured poses did not catch the phase
   that the check reads.
 - Back to the committed data and code (hold_offsets and the two scripts as in e82432af). Check run
-  `20261127-011109-play-220438`: 14 of 14 (the walk 0.000 m). The fault stays OPEN; the try's files are kept outside the repo.
+  `20261127-011109-play-220438`: 14 of 14 (the walk 0.000 m). The fault was OPEN here; the try's files are kept outside the repo. CLOSED: see the next section.
+
+## The low ready in the run, fixed (2026-11-27)
+
+Bruno: "Yes, try again later". The second try.
+
+- Step 0. With no change, 3 runs of the holds bot gave 14 of 14 or 15 of 15 (runs `20261127-012455-play-226266`,
+  `-012805-play-227906`, `-012923-play-228732`). The walk check read 0.000 m each time. But the check reads one frame. A
+  new probe in the bot (`LateProbe`, execution order 10000, after every LateUpdate) reads the same depth on every frame of
+  his move. In 227906, 8 of 27 frames were over the limit (the deepest 4.1 cm). In 228732, 2 of 17 frames were over (the
+  deepest 5.7 cm, in a sprint at 7 m/s). So the fault was in every run. The one reading found it only by chance.
+- The frame order is not the cause. The Animator updates in Normal mode, and no script after EnemyGun (30) moves the trunk.
+  The bot's coroutine reads the bones of the last frame after its LateUpdate. The proof, run 228732: "the check's reading
+  (frame 1721): 0.000 m ... the end of frame 1720 (after every LateUpdate): 0.000 m". The tilt run 257987 shows the same
+  match with a depth: 0.020 m in both.
+- The cause. The low ready holds the right wrist in a frame of the shoulders that stays level (world up). In a run, and
+  more in a sprint to cover, his chest leans ahead 11 to 29 degrees. The chest armour then moves into the forearm, which
+  hangs from the shoulder. The first try fitted 12 poses of a plain run toward her (lean up to about 15 degrees), so it
+  did not see the sprint.
+- The fit over captured poses (the plan of this try) did not work. The poses were captured from the probe at the end of the
+  frame, and the fit cleared them (deepest 0.004 over 11 poses, run `20261127-023418-play-253315`). But the new low ready
+  broke the strike in the next 2 runs: `strike_arms` 4.8 and 4.9 cm through the trunk, because the strike's way back blends
+  from the low ready. The walk frames also showed the left forearm 14 cm deep. That data went back.
+- The fix. The low ready leans with his chest (`EnemyGun.PoseArms`, only when the entry has `restTilts`). The frame of the
+  shoulders turns about the shoulder line by the chest's lean (`ChestLean`, the spine bone to the neck) past his standing
+  lean (`restLeanZero`, 7.3 degrees, measured in run `20261127-024112-play-257234`). Standing, the tilt is about 0, so the
+  low ready is the fitted one. The tilt alone brought the worst frame from 5.1 cm to 3.1 cm (run 257987). Then
+  `GB_HOLD_FIT=rest` (new: the low ready and the strike together on the standing pose, not the aim) refitted the low ready
+  with the 3000 trunk points and the tilt on (run `20261127-024358-play-258551`): Rest cost 1.81, Up 0.66, Down 2.32.
+- The data. Only the guard_soldier entry of `hold_offsets.asset` changes: `restAim`, `restWrist`, `restElbow`,
+  `restLeftElbow`, `strikeUp`, `strikeDown`, and the new `restTilts: 1` and `restLeanZero: 7.3`. The fit's save wrote the
+  two new fields with 0 into every other entry. I took those lines out (0 is the default), so no other entry changes.
+- The check is stricter now. `<kind>_walk_frames` fails when any frame of his move goes over the limit (2.7 cm for him).
+  Before, the walk check passed on one frame. It applies to every two-hand gun that walks after the aim. soldier_rifle
+  passes it.
+- `EnemyGunFit.cs` is as before. The walk fit of this try is kept outside the repo.
+
+| Run | What | Result | Walk: frames over / deepest | Strike arms |
+|---|---|---|---|---|
+| `20261127-024527-play-259200` | holds, soldier_laser | 16 of 16 | 0 of 50 / 0.000 m (run) | 0.000 m |
+| `20261127-024614-play-259558` | holds, soldier_laser | 16 of 16 | 0 of 45 / 0.000 m (run) | 0.000 m |
+| `20261127-024713-play-259932` | holds, soldier_laser, walk_frames a check | 16 of 16 | 0 of 48 / 0.000 m (run) | 0.000 m |
+| `20261127-024827-play-260450` | holds, soldier_laser | 16 of 16 | 0 of 45 / 0.000 m (run) | 0.000 m |
+| `20261127-024914-play-260859` | holds, soldier_laser | 16 of 16 | 0 of 36 / 0.000 m (run) | 0.000 m |
+| `20261127-025001-play-261373` | holds, soldier_laser | 16 of 16 | 0 of 38 / 0.000 m (sprint to cover, lean up to 26 deg) | 0.000 m |
+| `20261127-025057-play-261820` | holds, soldier_rifle | 11 of 11 | 0 of 25 / 0.000 m | 0.000 m |
+| `20261127-025138-play-262155` | the Guard bot | 10 of 10 | | |
+
+- The holds bot now has 16 steps for soldier_laser (the new `rest_lean` information and `walk_frames`).
+- Stills (run 261373): `~/MEGA/glorified/renders/T70_guard_soldier/game/T70_game_walk_fixed_rest_side.png`, `_rest_front`,
+  `_sprint_side`, `_strike_side`. The new low ready holds the rifle a little higher and more ahead, clear of the vest.
+

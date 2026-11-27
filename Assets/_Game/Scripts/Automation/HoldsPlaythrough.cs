@@ -40,6 +40,62 @@ namespace GlorifiedBody.Automation
             private void Update() => Pad?.Commit();
         }
 
+        /// <summary>
+        /// The walk's every frame (2026-11-27, the T70 Guard's walk low ready): after all the LateUpdates of the frame (EnemyGun
+        /// is 30, the cable 40), the depth through the trunk (Through, the same reading as the Arms check), the trunk's lean and
+        /// his speed. The check reads in the bot's coroutine on the next frame: LastDepth is the same frame's pose, the proof
+        /// that the check reads what the frame shows.
+        /// </summary>
+        [DefaultExecutionOrder(10000)]
+        private sealed class LateProbe : MonoBehaviour
+        {
+            public Animator Animator;
+            public Enemy.EnemyGun Gun;
+            public bool Recording;
+            public float LastDepth;
+            public int LastFrame = -1, Frames, Over;
+            public float Limit;
+            public string LastLean = "", Worst = "", LastDeepest = "";
+            public float WorstDepth = -1f, MinLean = float.MaxValue, MaxLean = float.MinValue;
+            private Vector3 lastPlace;
+
+            private void LateUpdate()
+            {
+                if (Animator == null || Gun == null || Gun.Dropped) return;
+                Vector3 place = Animator.transform.position;
+                float speed = Time.deltaTime > 0f ? Vector3.ProjectOnPlane(place - lastPlace, Vector3.up).magnitude / Time.deltaTime : 0f;
+                lastPlace = place;
+                if (!Recording) return;
+                LastDepth = Through(Animator, Gun, out LastDeepest);
+                LastFrame = Time.frameCount;
+                float lean = Lean(Animator, out LastLean);
+                LastLean += string.Format(System.Globalization.CultureInfo.InvariantCulture, ", {0:0.0} m/s", speed);
+                MinLean = Mathf.Min(MinLean, lean);
+                MaxLean = Mathf.Max(MaxLean, lean);
+                Frames++;
+                if (LastDepth > Limit) Over++;
+                if (LastDepth > WorstDepth) { WorstDepth = LastDepth; Worst = $"{LastDepth:0.000} m{LastDeepest} at {LastLean}"; }
+            }
+        }
+
+        /// <summary>The trunk's lean ahead (degrees, the hips to the neck against the vertical, in his forward plane), its lean to the side, and the hips' twist under the shoulders.</summary>
+        private static float Lean(Animator animator, out string text)
+        {
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips), neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            Transform ru = animator.GetBoneTransform(HumanBodyBones.RightUpperArm), lu = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            Transform rl = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg), ll = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            Vector3 forward = Vector3.ProjectOnPlane(animator.transform.forward, Vector3.up).normalized, right = Vector3.Cross(Vector3.up, forward);
+            Vector3 up = neck.position - hips.position;
+            float ahead = Mathf.Atan2(Vector3.Dot(up, forward), up.y) * Mathf.Rad2Deg, side = Mathf.Atan2(Vector3.Dot(up, right), up.y) * Mathf.Rad2Deg;
+            float twist = Vector3.SignedAngle(Vector3.ProjectOnPlane(ru.position - lu.position, Vector3.up), Vector3.ProjectOnPlane(rl.position - ll.position, Vector3.up), Vector3.up);
+            bool crouched = false;
+            foreach (AnimatorControllerParameter p in animator.parameters)
+                if (p.type == AnimatorControllerParameterType.Bool && p.name == "IsCrouching") crouched = animator.GetBool(p.nameHash);
+            text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "lean ahead {0:0} deg, to the side {1:0} deg, hips {2:0} deg under the shoulders, hips {3:0.00} m up{4}",
+                ahead, side, twist, hips.position.y - animator.transform.position.y, crouched ? ", crouched" : "");
+            return ahead;
+        }
+
         private readonly List<Step> steps = new List<Step>();
         private float startTime;
         private bool finished;
@@ -201,10 +257,10 @@ namespace GlorifiedBody.Automation
                 bool armour = kind.StartsWith("power_armour");
                 Record($"{kind}_firearm", stock && pod == armour, $"stock model {stock}, the pod gun {pod}, set {gun.UpperBody}, hold of {gun.HoldEntry?.weapon}");
                 bool moves = MotionKinds.Contains(kind);
-                string fit = Environment.GetEnvironmentVariable("GB_HOLD_FIT"); // "1": all; "strike": the strike only; "aim": the aim only
+                string fit = Environment.GetEnvironmentVariable("GB_HOLD_FIT"); // "1": all; "rest": the low ready and the strike (not the aim); "strike": the strike only; "aim": the aim only
 #if UNITY_EDITOR
                 // The fit is editor code (EnemyGunFit.cs): a player has no RequestFit or FitLog, and ignores GB_HOLD_FIT.
-                if (gun.UpperBody != 0 && ((fit == "1" && gun.HoldEntry != null && (gun.HasLeftGrip || shooter.CanMelee)) || (fit == "strike" && gun.HoldEntry != null && shooter.CanMelee && !shooter.Slaps)))
+                if (gun.UpperBody != 0 && (((fit == "1" || fit == "rest") && gun.HoldEntry != null && (gun.HasLeftGrip || shooter.CanMelee)) || (fit == "strike" && gun.HoldEntry != null && shooter.CanMelee && !shooter.Slaps)))
                 {
                     // The search of the low ready and of the strike (EnemyGun.RunFit): it writes hold_offsets.asset.
                     gun.RequestFit(fit == "strike");
@@ -219,6 +275,10 @@ namespace GlorifiedBody.Automation
                 yield return Views(kind, "rest", animator);
                 if (gun.HasLeftGrip) yield return HandViews(kind, "rest", animator);
                 Arms(kind, "rest", animator, gun);
+                if (gun.HasLeftGrip && gun.HoldEntry != null)
+                    Record($"{kind}_rest_lean", true, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "INFORMATION ONLY: the chest's lean ahead at rest {0:0.0} deg; the low ready tilts with it {1} (from {2:0.0} deg)",
+                        gun.ChestLean, gun.HoldEntry.restTilts, gun.HoldEntry.restLeanZero));
                 if (moves) Clear(kind, "rest", animator, gun);
                 yield return CableViews(kind, "rest", gun);
                 if (moves)
@@ -294,14 +354,39 @@ namespace GlorifiedBody.Automation
                     tank.Teleport(body.transform.position + body.transform.forward * 14f, 0f);
                     Vector3 from = body.transform.position;
                     float w0 = BotClock.Now;
-                    while (BotClock.Now - w0 < 12f && (shooter.HoldsSlot || Vector3.Distance(from, body.transform.position) < 0.8f)) yield return null;
+                    // Every frame of the move, from 0.3 s after he lowers the gun (the raise's blend is gone) to the check's reading.
+                    LateProbe probe = gun.HasLeftGrip ? body.AddComponent<LateProbe>() : null;
+                    if (probe != null) { probe.Animator = animator; probe.Gun = gun; probe.Limit = MaxThrough * Scale(animator); }
+                    float lowered = -1f;
+                    while (BotClock.Now - w0 < 12f && (shooter.HoldsSlot || Vector3.Distance(from, body.transform.position) < 0.8f))
+                    {
+                        if (!shooter.HoldsSlot && lowered < 0f) lowered = BotClock.Now;
+                        if (probe != null && lowered >= 0f && BotClock.Now - lowered > 0.3f) probe.Recording = true;
+                        yield return null;
+                    }
                     if (!shooter.HoldsSlot)
                     {
+                        if (probe != null) probe.Recording = true;
                         yield return BotClock.Wait(0.3f);
                         yield return Views(kind, "walk", animator);
+                        // The frame order: the check below reads the bones in the coroutine, after this frame's Update and before
+                        // its animation. They still hold the last frame's whole pose (after EnemyGun's LateUpdate, 30): the
+                        // probe (10000) read the same pose at the end of that frame.
+                        if (probe != null) probe.Recording = false;
+                        float now = Through(animator, gun, out string nowDeepest);
+                        Lean(animator, out string leanNow);
                         Arms(kind, "walk", animator, gun);
+                        if (probe != null)
+                            // Every frame of the move against the same limit as the Arms check (2026-11-27): one reading after the
+                            // shots landed on any phase of his run, so a forearm through the chest on a few frames passed or failed by chance.
+                            Record($"{kind}_walk_frames", probe.Frames > 0 && probe.Over == 0, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                "{0} frames of the move after the lowered gun, {1} over {2:0.000} m; the deepest {3}; the lean ahead {4:0} to {5:0} deg; " +
+                                "the check's reading (frame {6}): {7:0.000} m{8} at {9}; the end of frame {10} (after every LateUpdate): {11:0.000} m{12}",
+                                probe.Frames, probe.Over, probe.Limit, probe.Worst, probe.MinLean, probe.MaxLean,
+                                Time.frameCount, now, nowDeepest, leanNow, probe.LastFrame, probe.LastDepth, probe.LastDeepest));
                         yield return CableViews(kind, "walk", gun);
                     }
+                    if (probe != null) Destroy(probe);
                 }
                 if (shooter.CanMelee && !shooter.Slaps)
                 {
