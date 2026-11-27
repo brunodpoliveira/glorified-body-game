@@ -265,3 +265,18 @@ Bruno: "the materials still look a bit wonky"; "just take a look at it if materi
 - The effect is small: in a close Cycles render, 0.1 to 0.2 % of the pixels change. The look test (GB_GLOSS_ASSET=1,
   run `20261127-034457-play-20731`, CLEAN) shows W5, H7 and G2. Most of what still looks uneven is in the base colour:
   pieces of the woodland camo and dark smears of the 3D Studio texture on the arms and plates.
+
+## The base colour painted (2026-11-27, night)
+
+Bruno: "Yes, paint them out"; "save this texture first just in case you screw up".
+- The backup: `~/MEGA/glorified/renders/T70_guard_soldier/backup_before_paint_20261127/` (the olive base colour, the
+  blend, the game glb, the game texture). The old texture is also in git (commit fc593287).
+- `production/tests/T70_guard_soldier/scripts/uv_place.py` gives each texel its place on the body. `paint_out.py` then:
+  fills the bake holes (1.9 % of the body, pure black), gives the olive parts one olive tint (15 % of their own stays),
+  halves the baked light and shadow (the fine detail stays) and takes the coloured speckle out of the dark parts.
+  It keeps the head (the helmet camo, the faceplate, the hood), the boots, the plastic parts of map C, the black suit and
+  the matte black of the hood and the tubes.
+- The file: `final_paint/guard_t70_painted.blend` and `final_paint/guard_t70_game_unity.glb`. `tools/characters.sh`
+  now reads the final_paint glb. Only the base colour and the FBX change.
+- The look test (GB_GLOSS_ASSET=1, run `20261127-040235-play-26452`): CLEAN. The camo pieces on the arms and the
+  shoulders are gone. The uneven shading that stays comes from the shape of the 3D Studio mesh.
