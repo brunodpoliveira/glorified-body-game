@@ -922,6 +922,24 @@ namespace GlorifiedBody.Player
         public void FireAt(PowerDefinition power, float charge, LockOnTargetable target) => FireAt(power, charge, target, DamageScale);
 
         /// <summary>Applies the power with a damage scale (DamageScale: 2 under the MK boost, times her level's).</summary>
+        /// <summary>The bounds of a thing: its renderers, else its colliders, else a small box at it.</summary>
+        private static Bounds ThingBounds(GameObject thing)
+        {
+            bool any = false;
+            var b = new Bounds(thing.transform.position, Vector3.one * 0.3f);
+            foreach (Renderer r in thing.GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer || r is LineRenderer) continue;
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            if (!any)
+                foreach (Collider c in thing.GetComponentsInChildren<Collider>())
+                {
+                    if (!any) { b = c.bounds; any = true; } else b.Encapsulate(c.bounds);
+                }
+            return b;
+        }
+
         public void FireAt(PowerDefinition power, float charge, LockOnTargetable target, float damageScale)
         {
             charge = Mathf.Clamp01(charge);
@@ -958,6 +976,8 @@ namespace GlorifiedBody.Player
                     {
                         cover.Damage(onCover, power.kind == PowerKind.Blast ? DamageType.PsychicBlast : DamageType.PsychicFire, coverPoint, along);
                         Breakables.Splash(coverPoint, CoverSplashRadius, onCover * 0.3f, power.kind == PowerKind.Blast ? DamageType.PsychicBlast : DamageType.PsychicFire, cover);
+                        // Round 483: a full circle of mk_erebus sets a cover of wood or plastic alight (the linen and the tables of G18).
+                        if (power.kind == PowerKind.Fire && !cover.IsBroken && LaserFire.Burnable(cover.gameObject)) ThingFire.Start(cover.gameObject, cover.Bounds);
                     }
                     if (power.kind == PowerKind.Blast) PressureWave(eye, coverPoint, victim, charge); // the wave ends at the cover
                     RunTelemetry.Event("cover_took", $"{power.kind}:{charge:0.00}:{cover.Id}:{cover.Health:0}");
@@ -999,7 +1019,10 @@ namespace GlorifiedBody.Player
                         float heat = damage * 0.5f;
                         health?.TakeDamage(heat);
                         RaiseHit(victim, health, point, normal, heat, DamageType.PsychicFire, charge);
-                        BurningStatus.Ignite(health != null ? health.gameObject : victim, gameObject, power.burnPerSecond * damageScale, power.burnSeconds);
+                        // A person burns (BurningStatus). A thing that burns catches fire (ThingFire, round 483: the burn of a thing with no
+                        // health went out at its first tick). A thing that does not burn only takes the heat. The drapes of H4 burn by their alarm.
+                        if (health != null) BurningStatus.Ignite(health.gameObject, gameObject, power.burnPerSecond * damageScale, power.burnSeconds);
+                        else if (LaserFire.Burnable(victim) && !GlorifiedBody.Interaction.FireAlarm.OwnsFlames(victim)) ThingFire.Start(victim, ThingBounds(victim));
                         Breakables.Splash(point, CoverSplashRadius, heat * BlastSplashShare, DamageType.PsychicFire);
                     }
                     else

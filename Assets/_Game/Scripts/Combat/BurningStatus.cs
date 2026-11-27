@@ -7,7 +7,7 @@ namespace GlorifiedBody.Combat
     /// <summary>
     /// FIRE leaves this on the victim: damage over time in ticks, each tick a hit on the bus. A new burn
     /// refreshes the timer and keeps the stronger rate. The look (round 399): flames, embers and smoke off the body (FireFx) and a victim
-    /// that chars darker while it burns. Water (Sprinklers) puts it out early.
+    /// that chars darker while it burns. The sprinklers make steam on it and do not shorten the burn (Sprinklers; Douse is for a later rule).
     /// </summary>
     public sealed class BurningStatus : MonoBehaviour
     {

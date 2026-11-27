@@ -37,6 +37,11 @@ namespace GlorifiedBody.Rendering
         /// <summary>The fires that burn now (the tests).</summary>
         public static int Burning { get; private set; }
         private bool counted;
+        private static readonly System.Collections.Generic.List<FireFx> live = new System.Collections.Generic.List<FireFx>();
+        /// <summary>The fires on now, with no search of the scene (the sprinklers read it each half second).</summary>
+        public static System.Collections.Generic.IReadOnlyList<FireFx> Live => live;
+        /// <summary>True after Stop: no new flames.</summary>
+        public bool Stopping => stopping;
 
         /// <summary>Fire on a figure. A second call keeps the first fire.</summary>
         public static FireFx On(GameObject victim)
@@ -64,13 +69,13 @@ namespace GlorifiedBody.Rendering
         {
             seed = Random.value * 100f;
             Make();
-            if (!counted) { counted = true; Burning++; }
+            if (!counted) { counted = true; Burning++; live.Add(this); }
             stopping = false;
         }
 
         private void OnDisable()
         {
-            if (counted) { counted = false; Burning--; }
+            if (counted) { counted = false; Burning--; live.Remove(this); }
         }
 
         /// <summary>No new flames; it is gone when the last one dies (a fire of the room only goes off).</summary>
@@ -237,6 +242,7 @@ namespace GlorifiedBody.Rendering
         private static void ResetOnLoad()
         {
             Burning = 0;
+            live.Clear();
             flame = dot = puff = null;
         }
     }

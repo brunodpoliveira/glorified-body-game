@@ -114,6 +114,61 @@ namespace GlorifiedBody.Combat
             return lit;
         }
 
+        /// <summary>
+        /// Heat on the burnable things round a point (the spread of a fire in a paper room, ThingFire; round 483, DEMO_PLAN §3.5 rule 4:
+        /// "Fire spreads in paper rooms (G8)"). The same three kinds of thing as the beam, the same heat and cool. "add" at the centre,
+        /// a third at the edge. Returns the things that caught fire.
+        /// </summary>
+        public static int HeatAround(Vector3 at, float radius, float add, GameObject except = null)
+        {
+            if (add <= 0f || radius <= 0f) return 0;
+            int lit = 0;
+            var seen = new HashSet<int>();
+            bool Out(Transform t) => t == null || (except != null && t.IsChildOf(except.transform));
+            float Near(Vector3 p) => Mathf.Lerp(1f, 0.33f, Mathf.Clamp01(Vector3.Distance(p, at) / radius));
+
+            foreach (Breakable b in new List<Breakable>(Breakable.All))
+            {
+                if (b == null || b.IsBroken || !b.isActiveAndEnabled || Out(b.transform)) continue;
+                Vector3 closest = b.Bounds.ClosestPoint(at);
+                if ((closest - at).sqrMagnitude > radius * radius) continue;
+                seen.Add(b.gameObject.GetInstanceID());
+                if (!Burns(b.Material)) continue;
+                if (Warmed(b.gameObject, Near(closest) * add) && ThingFire.Start(b.gameObject, b.Bounds) != null) lit++;
+            }
+            foreach (Collider c in Physics.OverlapSphere(at, radius, ~LayerMask.GetMask("Player"), QueryTriggerInteraction.Ignore))
+            {
+                if (Out(c.transform) || c.GetComponentInParent<Health>() != null) continue;
+                LockOnTargetable prop = c.GetComponentInParent<LockOnTargetable>();
+                if (prop == null || !prop.IsProp || c.GetComponentInParent<DebrisPiece>() != null) continue;
+                if (!seen.Add(prop.gameObject.GetInstanceID())) continue;
+                if (c.GetComponentInParent<Breakable>() is Breakable owner && !owner.IsBroken) continue; // done above
+                if (Warmed(prop.gameObject, Near(c.bounds.center) * add) && ThingFire.Start(prop.gameObject, c.bounds) != null) lit++;
+            }
+            foreach (Greeble g in new List<Greeble>(Greeble.All))
+            {
+                if (g == null || Out(g.transform) || (g.transform.position - at).sqrMagnitude > radius * radius) continue;
+                Renderer r = g.GetComponentInChildren<Renderer>();
+                Bounds bounds = r != null ? r.bounds : new Bounds(g.transform.position, Vector3.one * 0.2f);
+                if (Warmed(g.gameObject, Near(g.transform.position) * add) && ThingFire.Start(g.gameObject, bounds) != null) lit++;
+            }
+            Cool();
+            return lit;
+        }
+
+        /// <summary>
+        /// True when her fire sets this thing alight (round 483): a breakable of wood or plastic, or a prop with no breakable (a crate, a
+        /// box, the linen). Not the living, not metal, glass or plaster.
+        /// </summary>
+        public static bool Burnable(GameObject thing)
+        {
+            if (thing == null || thing.GetComponentInParent<Health>() != null) return false;
+            Breakable b = thing.GetComponentInParent<Breakable>();
+            if (b != null) return !b.IsBroken && Burns(b.Material);
+            LockOnTargetable prop = thing.GetComponentInParent<LockOnTargetable>();
+            return prop != null && prop.IsProp && thing.GetComponentInParent<DebrisPiece>() == null;
+        }
+
         /// <summary>Wood and plastic burn. Metal, glass and plaster do not.</summary>
         public static bool Burns(Breakable.Kind kind) => kind == Breakable.Kind.Wood || kind == Breakable.Kind.Plastic;
 

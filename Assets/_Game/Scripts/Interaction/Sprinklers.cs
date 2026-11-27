@@ -13,7 +13,9 @@ namespace GlorifiedBody.Interaction
     /// round 399, Bruno: "apply the water sprinkler logic"). A victim on fire in the room, or the room's fire alarm, starts them: water
     /// falls from every head, the bell rings and the strobes of the pull stations flash for Seconds. The water makes steam on a burning
     /// body and puts out a fire of the room (drapes, crates) after QuenchSeconds. It does not shorten her burn on a victim: the damage
-    /// of mk_erebus does not change. PROPOSED: the seconds, and which rooms are dry (the builder: Act1Alarm).
+    /// of mk_erebus does not change. PROPOSED: the seconds, and which rooms are dry (the builder: Act1Finish.Water).
+    /// Round 483: the strobes. The builder gave none, so at the first run each pull station of the room (the fire alarm model on a
+    /// fire door lever, Act1Finish.Levers) gets a small white strobe that flashes while the water runs.
     /// </summary>
     public sealed class Sprinklers : MonoBehaviour
     {
@@ -69,6 +71,7 @@ namespace GlorifiedBody.Interaction
             Starts++;
             quenchAt = Time.time + QuenchSeconds;
             Make();
+            if (strobes.Length == 0) strobes = MakeStrobes();
             foreach (ParticleSystem p in water) if (p != null) p.Play(true);
             bell = Sfx.Loop(Sfx.FireAlarmBell, gameObject, 0.5f);
             spray = Sfx.Loop(Sfx.Sprinklers, gameObject, 0.7f);
@@ -96,9 +99,10 @@ namespace GlorifiedBody.Interaction
             foreach (GameObject s in strobes) if (s != null && s.activeSelf != flash) s.SetActive(flash);
             if (Time.time < nextWet) return;
             nextWet = Time.time + 0.5f;
-            foreach (FireFx fire in FindObjectsByType<FireFx>(FindObjectsSortMode.None))
+            for (int i = FireFx.Live.Count - 1; i >= 0; i--)
             {
-                if (room == null || !room.Contains(fire.transform.position + Vector3.up * 0.1f, 0.2f)) continue;
+                FireFx fire = FireFx.Live[i];
+                if (fire == null || room == null || !room.Contains(fire.transform.position + Vector3.up * 0.1f, 0.2f)) continue;
                 fire.Wet(1f);
                 if (Time.time >= quenchAt && fire.GetComponentInParent<BurningStatus>() == null) fire.Stop(); // a fire of the room
             }
@@ -170,6 +174,39 @@ namespace GlorifiedBody.Interaction
             }
         }
 
+        /// <summary>A strobe on each pull station of the room: a white dot on the front of the alarm model (round 483).</summary>
+        private GameObject[] MakeStrobes()
+        {
+            if (room == null) return new GameObject[0];
+            if (puffDot == null) puffDot = Resources.Load<Material>("Effects/Fx/M_Fx_dot");
+            var made = new List<GameObject>();
+            foreach (DoorLever lever in room.GetComponentsInChildren<DoorLever>(true))
+            {
+                Transform model = lever.transform.Find("Alarm_Model");
+                if (model == null || puffDot == null) continue;
+                Bounds b = new Bounds(model.position, Vector3.zero);
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                go.name = "Strobe";
+                Destroy(go.GetComponent<Collider>());
+                go.transform.SetParent(model, true);
+                Vector3 front = lever.transform.forward;
+                go.transform.position = new Vector3(b.center.x, b.max.y + 0.06f, b.center.z) + front * (Vector3.Dot(b.extents, new Vector3(Mathf.Abs(front.x), 0f, Mathf.Abs(front.z))) + 0.01f);
+                go.transform.rotation = Quaternion.LookRotation(-front, Vector3.up);
+                go.transform.localScale = Vector3.one;
+                go.transform.localScale = new Vector3(0.22f / Mathf.Max(0.001f, go.transform.lossyScale.x), 0.22f / Mathf.Max(0.001f, go.transform.lossyScale.y), 1f);
+                Renderer qr = go.GetComponent<Renderer>();
+                qr.sharedMaterial = puffDot;
+                qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                qr.receiveShadows = false;
+                go.SetActive(false);
+                made.Add(go);
+            }
+            return made.ToArray();
+        }
+
+        private static Material puffDot;
+
         private ParticleSystem New(Transform head, string name, Material material, int max)
         {
             var go = new GameObject(name);
@@ -195,7 +232,7 @@ namespace GlorifiedBody.Interaction
         private static void ResetOnLoad()
         {
             byRoom.Clear();
-            streak = puff = null;
+            streak = puff = puffDot = null;
         }
     }
 }

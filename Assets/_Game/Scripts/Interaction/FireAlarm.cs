@@ -26,14 +26,36 @@ namespace GlorifiedBody.Interaction
         public bool Ringing => StoryFlags.Has(flag);
         public string LastCause { get; private set; } = "";
 
+        private static readonly System.Collections.Generic.List<FireAlarm> all = new System.Collections.Generic.List<FireAlarm>();
+
+        /// <summary>True when an alarm shows its own flames for this thing (the drapes of H4): her fire does not light it again (round 483).</summary>
+        public static bool OwnsFlames(GameObject thing)
+        {
+            if (thing == null) return false;
+            foreach (FireAlarm a in all)
+                if (a != null && a.flames != null && thing.name.Contains("Drape") && a.Inside(thing.transform.position)) return true;
+            return false;
+        }
+
+        private bool Inside(Vector3 at)
+        {
+            Vector3 local = transform.InverseTransformPoint(at);
+            return Mathf.Abs(local.x) <= size.x * 0.5f && Mathf.Abs(local.z) <= size.z * 0.5f && local.y >= -1f && local.y <= size.y;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnLoad() => all.Clear();
+
         private void OnEnable()
         {
+            if (!all.Contains(this)) all.Add(this);
             HitEventBus.OnHit += OnHit;
             StoryFlags.OnChanged += OnFlag;
         }
 
         private void OnDisable()
         {
+            all.Remove(this);
             HitEventBus.OnHit -= OnHit;
             StoryFlags.OnChanged -= OnFlag;
         }
@@ -59,8 +81,9 @@ namespace GlorifiedBody.Interaction
             if (lamps != null) lamps.SetActive(on);
             if (flames != null && !on) flames.SetActive(false);
             bool ringing = on && Time.time < ringUntil;
+            // The room's sprinklers ring and rain: Raise starts them once (round 483: a call here ran them again at each story flag, so
+            // they never stopped while flags changed). With sprinklers the bell is theirs.
             Sprinklers water = ringing ? Sprinklers.Of(GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id) : null;
-            if (water != null) water.Run(name); // the room's sprinklers ring and rain
             // Round 290: the bell and the sprinklers (DEMO_PLAN §3.5 rule 4) run while the alarm rings; the flames crackle while they burn.
             Keep(ref bell, ringing && water == null, Sfx.FireAlarmBell, gameObject, 0.6f);
             Keep(ref sprinklers, ringing && water == null, Sfx.Sprinklers, gameObject, 0.75f);
@@ -90,8 +113,7 @@ namespace GlorifiedBody.Interaction
         {
             if (hit == null || hit.Victim == null || Ringing) return;
             if (hit.DamageType != DamageType.PsychicFire || hit.Charge < 0.999f) return;
-            Vector3 local = transform.InverseTransformPoint(hit.Victim.transform.position);
-            if (Mathf.Abs(local.x) > size.x * 0.5f || Mathf.Abs(local.z) > size.z * 0.5f || local.y < -1f || local.y > size.y) return;
+            if (!Inside(hit.Victim.transform.position)) return;
             Raise(hit.Victim.name);
         }
 
@@ -102,6 +124,7 @@ namespace GlorifiedBody.Interaction
             LastCause = cause;
             ringUntil = Time.time + RingSeconds;
             if (flames != null && cause.Contains("Drape")) flames.SetActive(true);
+            Sprinklers.Of(GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id)?.Run(name);
             StoryFlags.Raise(flag);
             Show(); // the bell, the sprinklers and the flames (round 290: the bell was the flame sound, a placeholder)
             if (paLines.Length > 0) StartCoroutine(Call());

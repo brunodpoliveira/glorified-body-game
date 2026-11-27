@@ -11,6 +11,8 @@ namespace GlorifiedBody.Combat
     /// (DamageType.PsychicFire: wood and plastic take it in full), so a table burns until it breaks, and the fire goes out at the
     /// break. The thing chars darker while it burns, and the sprinklers of the room start (Sprinklers.FireAt, the rule of §3.5);
     /// their water puts the fire out (it stops the flames, and the fire ends). The fire is its own object, not a child: a scaled thing would scale the flames.
+    /// In a paper room (PaperRooms, round 483: DEMO_PLAN §3.5 rule 4, CANON "Fire spreads in paper rooms (G8)") each tick heats the
+    /// burnable things round it (LaserFire.HeatAround), so the fire walks from desk to shelf until the sprinklers put it out.
     /// Numbers PROPOSED.
     /// </summary>
     public sealed class ThingFire : MonoBehaviour
@@ -18,6 +20,10 @@ namespace GlorifiedBody.Combat
         public const float Seconds = 9f;
         public const float DamagePerSecond = 6f;
         public const float TickSeconds = 0.5f;
+        /// <summary>The spread in a paper room: the reach in metres, and the heat a second at the fire (a third at the edge). PROPOSED.</summary>
+        public const float SpreadRadius = 1.6f, SpreadHeatPerSecond = 1.4f;
+        /// <summary>The rooms where fire spreads from thing to thing (CANON: G8, the offices and records).</summary>
+        public static readonly HashSet<string> PaperRooms = new HashSet<string> { "G8" };
         private static readonly Color Char = new Color(0.32f, 0.28f, 0.25f);
 
         private static readonly Dictionary<int, ThingFire> byThing = new Dictionary<int, ThingFire>();
@@ -33,7 +39,9 @@ namespace GlorifiedBody.Combat
         private AudioSource crackle;
         private readonly List<Renderer> tinted = new List<Renderer>();
         private MaterialPropertyBlock block;
-        private bool ending;
+        private bool ending, paper;
+        /// <summary>Things this fire set alight by the spread (the tests).</summary>
+        public int Spread { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnLoad() => byThing.Clear();
@@ -68,6 +76,8 @@ namespace GlorifiedBody.Combat
                 if (!(r is LineRenderer) && !(r is ParticleSystemRenderer) && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor")) tinted.Add(r);
             crackle = GlorifiedBody.Audio.Sfx.Loop(GlorifiedBody.Audio.Sfx.BurnLoop, gameObject, 0.4f);
             GlorifiedBody.Interaction.Sprinklers.FireAt(top, thing.name);
+            GlorifiedBody.Rooms.Room room = GlorifiedBody.Rooms.Room.Any ? GlorifiedBody.Rooms.Room.At(top + Vector3.up * 0.1f) : null;
+            paper = room != null && PaperRooms.Contains(room.id);
             LaserFire.NoteIgnited(thing);
         }
 
@@ -86,6 +96,7 @@ namespace GlorifiedBody.Combat
             if (tick < TickSeconds) return;
             tick -= TickSeconds;
             if (breakable != null) breakable.Damage(DamagePerSecond * TickSeconds, DamageType.PsychicFire, transform.position, Vector3.down);
+            if (paper && fx != null && !fx.Stopping) Spread += LaserFire.HeatAround(transform.position, SpreadRadius, SpreadHeatPerSecond * TickSeconds, thing);
         }
 
         private void Tint()
