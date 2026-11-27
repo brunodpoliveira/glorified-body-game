@@ -101,6 +101,13 @@ namespace GlorifiedBody.Automation
             if (ok) Debug.Log(line); else Debug.LogWarning(line);
         }
 
+        private DummyShooter freeGun;
+
+        private void Update()
+        {
+            if (freeGun != null) freeGun.HoldFire = false;
+        }
+
         private IEnumerator Run()
         {
             yield return BotClock.Wait(1f);
@@ -135,6 +142,24 @@ namespace GlorifiedBody.Automation
             gun.HoldFire = false;
             LockOnTargetable soldierTarget = soldier.GetComponent<LockOnTargetable>();
             if (soldierTarget != null) lockOn.SetTarget(soldierTarget);
+
+            // The film (tools/unity.sh record, 2026-11-26): the first stream and the deflect, from her side, with the game's sound.
+            bool filming = FrameRecorder.Enabled;
+            Camera film = null;
+            AudioCapture sound = null;
+            if (filming)
+            {
+                film = new GameObject("[LaserFilm]").AddComponent<Camera>();
+                if (Camera.main != null) film.CopyFrom(Camera.main);
+                film.enabled = false;
+                film.fieldOfView = 50f;
+                Vector3 eye = Side(lucy.transform, soldier.transform, 5.2f, 1.9f);
+                film.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(Mid(lucy.transform, soldier.transform, 0.5f) - eye));
+                FrameRecorder.CameraProvider = () => film;
+                FrameRecorder.Ensure().Begin("laser_fight");
+                sound = AudioCapture.Ensure();
+                sound.Begin(Path.Combine(BotArgs.RunDir, "frames", "laser_fight.wav"));
+            }
 
             // 1. The stream on her.
             float aimStart = -1f, fireAt = -1f;
@@ -180,6 +205,8 @@ namespace GlorifiedBody.Automation
             while (stream.Streams == streamsBefore && BotClock.Now - t0 < 18f) yield return null;
             Record("the_dome_rises_with_the_stream", dome.Up && stream.HitsOnHer == hitsBefore && stream.LastHit == LaserStream.Hit.Dome,
                 $"up={dome.Up} hit={stream.LastHit} hits on her {stream.HitsOnHer - hitsBefore} result={powers.LastResult}");
+            var path = new StrandPath();
+            if (bystander != null) StartCoroutine(SampleStrands(path, stream, dome, bystander.transform, gun));
             yield return BotClock.Wait(1.4f);
             yield return Shot("deflect_wide");
             yield return Shot("deflect_side", Side(lucy.transform, soldier.transform, 3.6f, 1.25f, true), dome.Centre + Vector3.down * 0.1f);
@@ -195,10 +222,24 @@ namespace GlorifiedBody.Automation
             Record("the_mk_goes", mkSpent >= LaserDeflect.RaiseCost + 10f, $"{mkSpent:0.0} MK for one stream");
             float burnt = bystanderHealth != null ? bystanderHp - bystanderHealth.CurrentHealth : 0f;
             Record("a_strand_burns_a_figure", stream.StrandHitsOnFigures > 0 || burnt > 0f, $"the bystander lost {burnt:0} HP, strand hits {stream.StrandHitsOnFigures}");
+            Record("strand_path", true, "INFORMATION ONLY: " + path.Summary());
+            if (filming)
+            {
+                FrameRecorder.Instance?.End();
+                sound.End();
+                FrameRecorder.CameraProvider = null;
+                Destroy(film.gameObject);
+                Record("film", true, string.Format(System.Globalization.CultureInfo.InvariantCulture, "INFORMATION ONLY: {0:0.0} s of the game's sound, peak {1:0.000}", sound.Seconds, sound.Peak));
+            }
             yield return BotClock.Wait(0.5f);
             herHealth.SetHealth(herHealth.MaxHealth);
 
             // 3. No MK, no dome.
+            // His gun stays free while his brain is off (2026-11-26, the T70 Guard): when the strand burns the bystander to death,
+            // SoldierBrain.Shock holds him (HoldFire), and only his brain, which is off here, lets go after the shock's 2 s. The
+            // death can come in this step (the burn), so the bot frees the gun on every frame of it (Update).
+            Hold(soldier, brain, true);
+            freeGun = gun;
             stats.DebugSetMk(PowerKind.Telekinesis, 0f);
             hitsBefore = stream.HitsOnHer;
             streamsBefore = stream.Streams;
@@ -213,14 +254,87 @@ namespace GlorifiedBody.Automation
             herHealth.SetHealth(herHealth.MaxHealth);
 
             // 4. His brain on: he fights with the stream.
+            freeGun = null;
             Hold(soldier, brain, false);
             streamsBefore = stream.Streams;
             t0 = BotClock.Now;
             while (stream.Streams == streamsBefore && BotClock.Now - t0 < 30f) yield return null;
             yield return BotClock.Wait(1f);
             Record("he_fights_with_it", stream.Streams > streamsBefore, $"streams {stream.Streams}");
+            // The T71 sounds played (Bruno's picks): the power-up, the hum, the burn on a surface, a burning figure, the dome.
+            string[] keys = { LaserStream.StartSfx, LaserStream.HumSfx, LaserStream.BurnSfx, GlorifiedBody.Audio.Sfx.BurnLoop, LaserDeflect.DeflectSfx };
+            Record("the_sounds_play", keys.All(k => GlorifiedBody.Audio.GameAudio.PlayedCount(k) > 0),
+                string.Join(", ", keys.Select(k => $"{k} {GlorifiedBody.Audio.GameAudio.PlayedCount(k)}")));
             yield return Shot("in_the_fight");
             Finish();
+        }
+
+        /// <summary>Where the strands pass the bystander, over the frames of a deflect (the cause of a miss or a kill).</summary>
+        private sealed class StrandPath
+        {
+            public int frames, onHim;
+            public float t0;
+            public float missMin = float.MaxValue, missMax, heightMin = float.MaxValue, heightMax = float.MinValue;
+            public float contactMin = float.MaxValue, contactMax = float.MinValue, muzzle, slideFrom = float.NaN, slideTo;
+            public Vector3 firstNear, lastNear, firstWay, lastWay, him;
+            public readonly System.Collections.Generic.List<string> track = new System.Collections.Generic.List<string>();
+            public string Summary() => frames == 0 ? "no bent frames" : string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0} frames; the nearer strand passes {1:0.00} to {2:0.00} m beside his axis, at {3:0.00} to {4:0.00} m high (his body 0 to 1.8 m, radius 0.3 m); " +
+                "inside his body {5} frames; the dome contact {6:0.00} to {7:0.00} m high; the muzzle {8:0.00} m high; her z {9:0.00} to {10:0.00}; " +
+                "him at ({11:0.00}, {12:0.00}); the strand's nearest point to him first ({13:0.00}, {14:0.00}) way ({15:0.00}, {16:0.00}), last ({17:0.00}, {18:0.00}) way ({19:0.00}, {20:0.00})",
+                frames, missMin, missMax, heightMin, heightMax, onHim, contactMin, contactMax, muzzle, slideFrom, slideTo,
+                him.x, him.z, firstNear.x, firstNear.z, firstWay.x, firstWay.z, lastNear.x, lastNear.z, lastWay.x, lastWay.z)
+                + "; track (t s: her z, the strand's side offset from his spawn, m): " + string.Join(" ", track);
+        }
+
+        private static IEnumerator SampleStrands(StrandPath path, LaserStream stream, LaserDeflect dome, Transform him, DummyShooter gun)
+        {
+            int seen = stream.FramesBent;
+            while (stream.Running)
+            {
+                yield return null;
+                if (stream.FramesBent == seen) continue;
+                seen = stream.FramesBent;
+                Vector3 from = dome.LastContact, axis = him.position;
+                float bestMiss = float.MaxValue, bestHeight = 0f;
+                Vector3 bestPoint = Vector3.zero, bestWay = Vector3.zero;
+                foreach (Vector3 way in new[] { stream.LastStrandOutA, stream.LastStrandOutB })
+                {
+                    Vector2 flat = new Vector2(way.x, way.z);
+                    if (flat.sqrMagnitude < 1e-6f) continue;
+                    Vector2 to = new Vector2(axis.x - from.x, axis.z - from.z);
+                    float along = Vector2.Dot(to, flat) / flat.sqrMagnitude; // the ray's step where it is nearest his axis
+                    if (along <= 0f) continue;
+                    Vector3 p = from + way * along;
+                    float miss = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(axis.x, axis.z));
+                    if (miss < bestMiss) { bestMiss = miss; bestHeight = p.y - axis.y; bestPoint = p; bestWay = way; }
+                }
+                if (bestMiss == float.MaxValue) continue;
+                if (path.frames == 0) { path.firstNear = bestPoint; path.firstWay = bestWay; path.him = axis; path.t0 = Time.time; }
+                if (path.frames % 30 == 0)
+                {
+                    // The signed side offset of the strand from his first place (n: the strand's flat way turned 90 degrees).
+                    Vector2 wf = new Vector2(bestWay.x, bestWay.z).normalized, nrm = new Vector2(wf.y, -wf.x);
+                    float side = Vector2.Dot(new Vector2(path.him.x - bestPoint.x, path.him.z - bestPoint.z), nrm);
+                    float herZ = GameObject.FindGameObjectWithTag("Player").transform.position.z;
+                    path.track.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}:{1:0.00}/{2:+0.00;-0.00}", Time.time - path.t0, herZ, side));
+                }
+                path.lastNear = bestPoint;
+                path.lastWay = bestWay;
+                path.frames++;
+                path.missMin = Mathf.Min(path.missMin, bestMiss);
+                path.missMax = Mathf.Max(path.missMax, bestMiss);
+                path.heightMin = Mathf.Min(path.heightMin, bestHeight);
+                path.heightMax = Mathf.Max(path.heightMax, bestHeight);
+                if (bestMiss < 0.3f && bestHeight > 0f && bestHeight < 1.8f) path.onHim++;
+                path.contactMin = Mathf.Min(path.contactMin, from.y);
+                path.contactMax = Mathf.Max(path.contactMax, from.y);
+                Transform m = gun.MuzzleOverride;
+                if (m != null) path.muzzle = m.position.y;
+                float z = GameObject.FindGameObjectWithTag("Player").transform.position.z;
+                if (float.IsNaN(path.slideFrom)) path.slideFrom = z;
+                path.slideTo = z;
+            }
         }
 
         // His brain off and his body still (the gun alone runs, on his spot), or both on again.

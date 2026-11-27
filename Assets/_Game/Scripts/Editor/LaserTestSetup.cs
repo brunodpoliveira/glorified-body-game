@@ -28,7 +28,11 @@ namespace GlorifiedBody.Editor
         public const float X0 = -8f, X1 = 8f, Z0 = -7f, Z1 = 7f;
         public static readonly Vector3 Start = new Vector3(0f, 0f, -2.5f);
         public static readonly Vector3 SoldierAt = new Vector3(0f, 0f, 5f);
-        public static readonly Vector3 GuardAt = new Vector3(-4.3f, 0f, -4.3f);
+        // The bystander stands at the edge of the left strand's path (2026-11-26, the T70 Guard): the strand leaves the dome level
+        // at 1.29 m (his chest) and sweeps 0.8 to 0.9 m across as she slides back. On (-4.3, -4.3) it started 0.12 to 0.34 m
+        // inside his body and often stayed on him: he burnt to death, the Guard saw it, was shocked and stopped firing. Here
+        // it starts at his edge and leaves him, so it burns him without a kill. PROPOSED.
+        public static readonly Vector3 GuardAt = new Vector3(-4.49f, 0f, -4.01f);
 
         [MenuItem("GlorifiedBody/Test Rooms/Laser Test (the Guard laser stream and the deflect)", priority = 116)]
         public static void BuildLaserTest()
