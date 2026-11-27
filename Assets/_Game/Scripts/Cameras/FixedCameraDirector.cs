@@ -127,10 +127,13 @@ namespace GlorifiedBody.Cameras
                 }
             }
 
+            // Round 474: the test of every zone of the level (over 400) took 0.5 to 0.9 ms a frame. Only the zones of her room and the
+            // rooms next to it, and the zones of no room, can take her.
+            GlorifiedBody.Rooms.Room her = GlorifiedBody.Rooms.RoomTracker.Current;
             for (int i = 0; i < zones.Count; i++)
             {
                 CameraZone zone = zones[i];
-                if (zone == null || !zone.isActiveAndEnabled || activeZones.Contains(zone)) continue;
+                if (zone == null || !Near(zone, her) || !zone.isActiveAndEnabled || activeZones.Contains(zone)) continue;
                 if (zone.Contains(position))
                 {
                     activeZones.Add(zone);
@@ -139,6 +142,19 @@ namespace GlorifiedBody.Cameras
             }
 
             return changed;
+        }
+
+        private static readonly Dictionary<CameraZone, GlorifiedBody.Rooms.Room> roomOf = new Dictionary<CameraZone, GlorifiedBody.Rooms.Room>();
+
+        private static bool Near(CameraZone zone, GlorifiedBody.Rooms.Room her)
+        {
+            if (her == null) return true;
+            if (!roomOf.TryGetValue(zone, out GlorifiedBody.Rooms.Room room))
+            {
+                room = zone.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+                roomOf[zone] = room;
+            }
+            return room == null || room == her || her.IsNeighbour(room.id) || room.IsNeighbour(her.id);
         }
 
         private void Resolve(bool force)

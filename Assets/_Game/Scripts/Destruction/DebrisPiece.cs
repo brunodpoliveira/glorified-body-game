@@ -42,6 +42,7 @@ namespace GlorifiedBody.Destruction
         {
             Cache();
             Settled = false;
+            enabled = true; // round 474: a settled piece is off (610 settled pieces ran FixedUpdate in a fight)
             still = 0f;
             born = Time.time;
             foreach (Collider c in colliders) if (c != null) c.enabled = true;
@@ -76,6 +77,7 @@ namespace GlorifiedBody.Destruction
         private void Freeze(bool note)
         {
             Settled = true;
+            enabled = false;
             if (!body.isKinematic)
             {
                 body.linearVelocity = Vector3.zero;

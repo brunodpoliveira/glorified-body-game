@@ -263,8 +263,14 @@ namespace GlorifiedBody.Enemy
         private Vector3? suppressPlace;
         private bool suppressTried;
 
+        private static readonly HashSet<SoldierBrain> all = new HashSet<SoldierBrain>();
+
+        /// <summary>Every soldier that woke and is not destroyed (round 474: MusicDirector reads this, not a scene search).</summary>
+        public static IReadOnlyCollection<SoldierBrain> All => all;
+
         private void Awake()
         {
+            all.Add(this);
             body = GetComponent<IEnemyBody>();
             gun = GetComponent<DummyShooter>();
             health = GetComponent<Health>();
@@ -495,6 +501,7 @@ namespace GlorifiedBody.Enemy
 
         private void OnDestroy()
         {
+            all.Remove(this);
             if (gun != null) gun.OnStaggered -= Hold;
             FlankBoard.Release(this);
         }

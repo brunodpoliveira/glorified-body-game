@@ -137,7 +137,12 @@ namespace GlorifiedBody.Automation
                 tank.Teleport(hit.position, 0f);
                 Physics.SyncTransforms();
                 SoldierBrain[] here = Soldiers(room);
+                // GB_FIGHT_PROFILE_START=1: the profiler over the start (the hitch when the soldiers first see her), worst frame included.
+                bool profileStart = Environment.GetEnvironmentVariable("GB_FIGHT_PROFILE_START") == "1";
+                Type helper = profileStart ? Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor") : null;
+                helper?.GetMethod("Begin").Invoke(null, null);
                 yield return Measure(room, "start", 3f, here, null);
+                if (helper != null) prof.Append((string)helper.GetMethod("End").Invoke(null, new object[] { room.id + "_start" }));
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_start.jpg"));
                 yield return Measure(room, "fight", 14f, here, () => Act(powers, room, here));
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_fight.jpg"));

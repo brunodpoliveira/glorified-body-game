@@ -27,13 +27,15 @@ namespace GlorifiedBody.Editor.Automation
             var total = new Dictionary<string, double>();
             var self = new Dictionary<string, double>();
             var calls = new Dictionary<string, double>();
-            int frames = 0;
+            int frames = 0, worst = -1;
+            float worstMs = 0f;
             var children = new List<int>();
             for (int f = first; f >= 0 && f <= last; f++)
             {
                 using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnTotalTime, false);
                 if (view == null || !view.valid) continue;
                 frames++;
+                if (view.frameTimeMs > worstMs) { worstMs = view.frameTimeMs; worst = f; }
                 var stack = new Stack<int>();
                 stack.Push(view.GetRootItemID());
                 while (stack.Count > 0)
@@ -57,6 +59,29 @@ namespace GlorifiedBody.Editor.Automation
                   .Append((total[p.Key] / frames).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append('\t')
                   .Append((calls[p.Key] / frames).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append('\t')
                   .Append(frames).Append('\n');
+            // The worst frame alone (round 474, the hitch when the soldiers first see her): its largest samples by self time.
+            if (worst >= 0)
+            {
+                using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(worst, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnTotalTime, false);
+                var one = new List<(string name, float self, float total, float calls)>();
+                var stack = new Stack<int>();
+                stack.Push(view.GetRootItemID());
+                while (stack.Count > 0)
+                {
+                    int id = stack.Pop();
+                    children.Clear();
+                    view.GetItemChildren(id, children);
+                    foreach (int c in children) stack.Push(c);
+                    if (id == view.GetRootItemID()) continue;
+                    one.Add((view.GetItemName(id), view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnSelfTime),
+                        view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnTotalTime), view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnCalls)));
+                }
+                foreach (var s in one.OrderByDescending(s => s.self).Take(30))
+                    sb.Append(label).Append("_worst_").Append(worstMs.ToString("0", System.Globalization.CultureInfo.InvariantCulture)).Append("ms\t").Append(s.name).Append('\t')
+                      .Append(s.self.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append('\t')
+                      .Append(s.total.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append('\t')
+                      .Append(s.calls.ToString("0", System.Globalization.CultureInfo.InvariantCulture)).Append("\t1\n");
+            }
             return sb.ToString();
         }
     }

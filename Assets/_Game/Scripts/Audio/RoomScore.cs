@@ -44,6 +44,9 @@ namespace GlorifiedBody.Audio
             }
         }
 
+        // Round 474: the set piece files loaded at the first alert (20 ms of file reads in the frame the fireteam saw her): now at the level start.
+        private void Start() => _ = Kit;
+
         private void Update()
         {
             if (Ended || Time.time < nextCheck) return;

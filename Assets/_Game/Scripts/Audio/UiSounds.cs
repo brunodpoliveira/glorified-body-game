@@ -27,6 +27,7 @@ namespace GlorifiedBody.Audio
 
         private void OnStateChanged(GameManager.GameState state)
         {
+            nextScan = 0f; // a new screen: hook its buttons at once
             bool stopped = state == GameManager.GameState.Paused || state == GameManager.GameState.Inventory;
             bool wasStopped = lastState == GameManager.GameState.Paused || lastState == GameManager.GameState.Inventory;
             if (stopped && !wasStopped) Sfx.Ui(Sfx.UiOpen, 0.6f);
@@ -36,7 +37,10 @@ namespace GlorifiedBody.Audio
 
         private void Update()
         {
-            if (Time.unscaledTime >= nextScan)
+            // Round 474: the search of every button and toggle of the scene took 0.9 to 2.5 ms a frame in a fight. In play no new button
+            // comes without a change of state (the pause, the inventory), so the search runs in the menus and after a change of state.
+            GameManager gm = GameManager.Instance;
+            if (Time.unscaledTime >= nextScan && (nextScan == 0f || gm == null || !gm.IsPlaying))
             {
                 nextScan = Time.unscaledTime + ScanSeconds;
                 Hook();

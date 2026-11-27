@@ -23,6 +23,7 @@ namespace GlorifiedBody.Interaction
 
         public State Current { get; private set; } = State.Free;
         public Interactable Focus { get; private set; }
+        private float nextFocus;
         public Interactable Pending { get; private set; }
         public ItemDefinition Reading { get; private set; }
         /// <summary>The words on screen: the question or the message.</summary>
@@ -68,7 +69,13 @@ namespace GlorifiedBody.Interaction
             switch (Current)
             {
                 case State.Free:
-                    Focus = FindFocus();
+                    // Round 474: the test of every interactable of the level took about 1 ms a frame. Ten times a second is enough for the
+                    // hint; a key press finds the focus at once.
+                    if (interact || Time.time >= nextFocus)
+                    {
+                        Focus = FindFocus();
+                        nextFocus = Time.time + 0.1f;
+                    }
                     bool scanBusy = scanner != null && (scanner.IsViewing || scanner.EndFrame == Time.frameCount);
                     if (interact && Focus != null && !scanBusy) Approach(Focus);
                     break;

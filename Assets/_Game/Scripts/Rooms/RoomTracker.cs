@@ -67,6 +67,9 @@ namespace GlorifiedBody.Rooms
             Current = null;
         }
 
+        // Round 474: the cover map of the level builds at the start, not in the frame the soldiers first see her.
+        private void Start() => GlorifiedBody.Enemy.CoverMap.Warm();
+
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;

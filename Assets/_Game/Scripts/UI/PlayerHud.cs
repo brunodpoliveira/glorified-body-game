@@ -101,8 +101,6 @@ namespace GlorifiedBody.UI
         private readonly List<Image> threatRingImages = new List<Image>();
         private readonly List<RectTransform> threatArrows = new List<RectTransform>();
         private readonly List<Image> threatArrowImages = new List<Image>();
-        private DummyShooter[] shooters = System.Array.Empty<DummyShooter>();
-        private float shootersRefreshAt;
 
         // The attack icons (Bruno, 2026-10-24: "an ui symbol for the attack that will come", also when the enemy is
         // off-screen, so the player has time for a counterplay). One icon next to each circle (from the laser on),
@@ -1113,13 +1111,7 @@ namespace GlorifiedBody.UI
             ShownAttacks.Clear();
             if (cam != null)
             {
-                if (Time.unscaledTime >= shootersRefreshAt)
-                {
-                    shooters = FindObjectsByType<DummyShooter>(FindObjectsSortMode.None);
-                    shootersRefreshAt = Time.unscaledTime + 0.5f;
-                }
-
-                foreach (DummyShooter shooter in shooters)
+                foreach (DummyShooter shooter in DummyShooter.All) // round 474: the list the shooters keep, not a scene search
                 {
                     if (shooter == null || !shooter.isActiveAndEnabled) continue;
                     // Suppression aims at a place, not at her: its laser is the warning, and it counts only as alerted.

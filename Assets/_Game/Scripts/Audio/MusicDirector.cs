@@ -177,6 +177,15 @@ namespace GlorifiedBody.Audio
             EnterRoom(SceneManager.GetActiveScene());
         }
 
+        private GameObject player;
+
+        /// <summary>Her object, found again only when it is gone (round 474: a tag search every frame).</summary>
+        private bool HasPlayer()
+        {
+            if (player == null) player = GameObject.FindGameObjectWithTag("Player");
+            return player != null;
+        }
+
         /// <summary>A new room: its key, its room tone. The music goes on if the new room has the same track.</summary>
         public void EnterRoom(Scene scene)
         {
@@ -289,16 +298,16 @@ namespace GlorifiedBody.Audio
                 case GameManager.GameState.GameOver: return MusicState.Silent;
                 case GameManager.GameState.Cutscene: return MusicState.Silent;
             }
-            if (GameObject.FindGameObjectWithTag("Player") == null) return MusicState.Silent;
+            if (!HasPlayer()) return MusicState.Silent;
             if (ShooterScheduler.ActiveCount > 0 || Time.time - lastThreat < CombatHoldSeconds) return MusicState.Combat;
             if (Time.unscaledTime >= nextHuntCheck)
             {
                 nextHuntCheck = Time.unscaledTime + HuntCheckSeconds;
                 hunting = false;
                 GlorifiedBody.Rooms.Room here = GlorifiedBody.Rooms.RoomTracker.Current;
-                foreach (SoldierBrain brain in FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None))
+                foreach (SoldierBrain brain in SoldierBrain.All) // round 474: the list the soldiers keep, not a scene search
                 {
-                    if (!brain.Alerted) continue;
+                    if (brain == null || !brain.isActiveAndEnabled || !brain.Alerted) continue;
                     if (!InSearchScope(brain.transform.position, here)) continue;
                     SoldierBrain.Phase p = brain.Current;
                     if (p == SoldierBrain.Phase.Dead || p == SoldierBrain.Phase.Retreat || p == SoldierBrain.Phase.Cower) continue;

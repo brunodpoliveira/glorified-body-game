@@ -52,6 +52,15 @@ namespace GlorifiedBody.Enemy
 
         public static float BuildMilliseconds { get; private set; }
 
+        /// <summary>
+        /// Builds the spots now, if they are not built (round 474: the build at the first need fired about 71,000 raycasts in the frame
+        /// the soldiers first saw her, a 130 ms hitch; RoomTracker calls this when the level starts).
+        /// </summary>
+        public static void Warm()
+        {
+            if (!built) Build();
+        }
+
         /// <summary>The spots of the scene (they build at the first call).</summary>
         public static IReadOnlyList<CoverSpot> Spots
         {
