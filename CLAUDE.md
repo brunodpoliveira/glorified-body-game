@@ -895,7 +895,10 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   the `guard_pack` mesh, rigid on Spine2; a class with no pack mesh keeps the placeholder). The PRC-152 radio is CC BY 4.0:
   `Characters/CREDITS.md` (read by `tools/credits_build.py`). Bot `play LaserTest Main_Menu guard 300` (`GuardPlaythrough`).
   The arm fit runs on a rig with no finger bones now (`EnemyGunFit.FitCost`: no wrist bend). Holds bot (`GB_HOLD_KINDS=soldier_laser`)
-  11 of 13. OPEN: in the aim the right forearm is 3.2 cm in the chest armour; the body is glossy (the edges catch the sky).
+  11 of 13. OPEN: in the aim the right forearm is 3.2 cm in the chest armour. The same night, Bruno's gloss pick "C, by
+  material. And close the gaps": the body map C (plastic tubes and faceplate, matte armour), the back holes closed in the
+  blend. The look test he used: bot `play Act1 Main_Menu gloss 900` (`GlossPlaythrough`, `GB_GLOSS_DIR`, `GB_GLOSS_CAMS`,
+  `GB_GLOSS_ASSET=1`): the same game-camera still with each map, on the renderer's own material copy.
 
 ## Rules
 
