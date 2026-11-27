@@ -10,7 +10,8 @@
   "  support: the left palm on a long gun (the vendor gun's leftHandIK moves there).",
   "  forearm: the middle of the shield's cuff, where the left forearm lies.",
   "roll: degrees about the muzzle line, applied in Unity (the knife's flat side to his side).",
-  "alpha_mode: the alpha of every material of the weapon in Unity (opaque, cutout, transparent), over the maps step. The shield: cutout, so its window is a hole and it casts a shadow."
+  "alpha_mode: the alpha of every material of the weapon in Unity (opaque, cutout, transparent), over the maps step. The shield: cutout, so its window is a hole and it casts a shadow.",
+  "atlas: the map size of one atlas material in place of the stock materials (round 481, tools/weapon_atlas.sh after the maps step). The grenade launcher: 11 materials became 1."
  ],
  "weapons": [
   {
@@ -151,6 +152,7 @@
   {
    "thing": "grenade_launcher",
    "code": "W4b",
+   "atlas": 1024,
    "turn": 180,
    "scale": [
     "y",

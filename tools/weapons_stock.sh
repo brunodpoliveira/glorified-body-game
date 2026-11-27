@@ -9,7 +9,9 @@
 # 2. python3: tools/props_stock_maps.py (the textures, weapons_manifest.json), tools/props_stock_credits.py (CREDITS.md).
 # 3. Unity (through tools/unity.sh, one batch slot): GlorifiedBody.Editor.Props.StockWeapons.BuildAll, the prefabs with
 #    the root at the grip. Then InvectorEnemyFactory.BuildT49EnemyPrefabs puts them on the enemy kinds.
-# GB_PROPS_SKIP_UNITY=1 stops after step 2.
+# 2b. tools/weapon_atlas.sh: a weapon with "atlas" in the list (the grenade launcher, round 481) gets its one atlas
+#    material again, so a new run does not bring back the stock materials.
+# GB_PROPS_SKIP_UNITY=1 stops after step 2b.
 # Some models carry the Sketchfab NoAI mark (W6c, the scalpel): never send a T51 model or a shot of one to an AI tool.
 set -u
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,6 +53,7 @@ python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); json.dump({"prop
 python3 -I "$TOP/tools/props_stock_credits.py" "$DOWNLOADS" "$LISTING" "$ASSETS/CREDITS.md" || exit 1
 sed -i -e 's/^# Credits: the stock props$/# Credits: the stock weapons/' \
   -e 's/Made by `tools\/props_stock.sh` (`tools\/props_stock_credits.py`)/Made by `tools\/weapons_stock.sh` (`tools\/props_stock_credits.py`)/' "$ASSETS/CREDITS.md"
+GB_PROPS_SKIP_UNITY=1 bash "$TOP/tools/weapon_atlas.sh" || exit 1
 [ "${GB_PROPS_SKIP_UNITY:-0}" = 1 ] && exit 0
 cd "$TOP" || exit 1
 tools/unity.sh exec GlorifiedBody.Editor.Props.StockWeapons.BuildAll || exit 1

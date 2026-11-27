@@ -206,12 +206,12 @@
    ],
    "materials": [
     {
-     "name": "M_Shared_grenade_launcher_material_008",
-     "stem": "grenade_launcher_material_008",
+     "name": "M_Shared_grenade_launcher_atlas",
+     "stem": "grenade_launcher_atlas",
      "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_008_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_008_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_008_Normal.png"
+      "BaseColor": "T_Shared_grenade_launcher_atlas_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_grenade_launcher_atlas_MetallicSmoothness.png",
+      "Normal": "T_Shared_grenade_launcher_atlas_Normal.png"
      },
      "warnings": [],
      "tiling": [
@@ -228,278 +228,6 @@
      "alpha": 1.0,
      "metallic": 1.0,
      "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.574,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_009",
-     "stem": "grenade_launcher_material_009",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_009_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_009_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_009_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.626,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_010",
-     "stem": "grenade_launcher_material_010",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_010_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_010_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_010_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.557,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material",
-     "stem": "grenade_launcher_material",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.904,
-     "smoothness_mean": 0.504,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_001",
-     "stem": "grenade_launcher_material_001",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_001_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_001_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_001_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.612,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_002",
-     "stem": "grenade_launcher_material_002",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_002_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_002_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_002_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.549,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_003",
-     "stem": "grenade_launcher_material_003",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_003_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_003_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_003_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.64,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_004",
-     "stem": "grenade_launcher_material_004",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_004_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_004_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_004_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.739,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_005",
-     "stem": "grenade_launcher_material_005",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_005_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_005_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_005_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.567,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_006",
-     "stem": "grenade_launcher_material_006",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_006_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_006_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_006_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 1.0,
-     "smoothness_mean": 0.605,
-     "bump_scale": 1.0
-    },
-    {
-     "name": "M_Shared_grenade_launcher_material_007",
-     "stem": "grenade_launcher_material_007",
-     "maps": {
-      "BaseColor": "T_Shared_grenade_launcher_material_007_BaseColor.png",
-      "MetallicSmoothness": "T_Shared_grenade_launcher_material_007_MetallicSmoothness.png",
-      "Normal": "T_Shared_grenade_launcher_material_007_Normal.png"
-     },
-     "warnings": [],
-     "tiling": [
-      1.0,
-      1.0
-     ],
-     "color": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "alpha_mode": "opaque",
-     "alpha": 1.0,
-     "metallic": 1.0,
-     "smoothness": 1.0,
-     "metal_mean": 0.506,
-     "smoothness_mean": 0.568,
      "bump_scale": 1.0
     }
    ],
@@ -548,7 +276,26 @@
       0.0873
      ]
     }
-   ]
+   ],
+   "atlas": {
+    "size": 1024,
+    "island_scale": 0.9442,
+    "from_materials": [
+     "M_Shared_grenade_launcher_material_008",
+     "M_Shared_grenade_launcher_material_009",
+     "M_Shared_grenade_launcher_material_010",
+     "M_Shared_grenade_launcher_material",
+     "M_Shared_grenade_launcher_material_001",
+     "M_Shared_grenade_launcher_material_002",
+     "M_Shared_grenade_launcher_material_003",
+     "M_Shared_grenade_launcher_material_004",
+     "M_Shared_grenade_launcher_material_005",
+     "M_Shared_grenade_launcher_material_006",
+     "M_Shared_grenade_launcher_material_007"
+    ],
+    "record": "~/MEGA/glorified/renders/T51_stock_props/unity_weapons/grenade_launcher/atlas/stock",
+    "note": "Round 481: the stock materials baked into one atlas by tools/weapon_atlas.sh (the same mesh, size and points)."
+   }
   },
   {
    "thing": "pistol",

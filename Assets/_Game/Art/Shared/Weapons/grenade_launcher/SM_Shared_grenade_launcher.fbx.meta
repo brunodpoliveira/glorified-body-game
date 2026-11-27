@@ -7,58 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material
-    second: {fileID: 2100000, guid: ba0d6b7f1efb1e8488919d5f411d2e43, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_001
-    second: {fileID: 2100000, guid: e17736d499344f978a635e90b92a753f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_002
-    second: {fileID: 2100000, guid: b235ccdbf5b909702a7c1d01a1c1b7ee, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_003
-    second: {fileID: 2100000, guid: aa396804d8e4bd5a798153d43e377d64, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_004
-    second: {fileID: 2100000, guid: 17d9f74f89774faaeb9780ba87adcf94, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_005
-    second: {fileID: 2100000, guid: 619e83db9a1ecb5538f95d306ff547a6, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_006
-    second: {fileID: 2100000, guid: 2b75d9f492d18674bb26986fa8f0eeb6, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_007
-    second: {fileID: 2100000, guid: 37d5da6dcde4c59238418d68f222c2ff, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_008
-    second: {fileID: 2100000, guid: 49656c94af72fe9e8b5aecde4b61862b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_009
-    second: {fileID: 2100000, guid: 8c1941a028c9cf019ae6da69c4603930, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Shared_grenade_launcher_material_010
-    second: {fileID: 2100000, guid: 16fdfdc6869cd2f03a1e0b79bb5316d3, type: 2}
+      name: M_Shared_grenade_launcher_atlas
+    second: {fileID: 2100000, guid: 9d04ad4743841fd04b584b47596d2d23, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
