@@ -125,3 +125,34 @@ Bruno: "Yes, fix the aim". In the aim the Guard's right forearm went 3.2 cm into
   so the cable's lowest joint was its own end and did not sag. In the check run the same drop passed (the lowest joint
   0.08 m, the lower end 0.11 m). That is the place the rifle falls, not a fault of the cable. The check does not change.
 - Stills: `~/MEGA/glorified/renders/T70_guard_soldier/game/T70_game_aim_fixed_side.png` and `_front.png`.
+
+## The Guard in the demo rooms (the same night)
+
+Bruno: "put the guardsmen in the demo rooms, especially the LASER TEST one; the next task will be to generate a final sfx
+for the laser and do final testing with this model + gun".
+
+- Act 1 (the demo) has no National Guard. DEMO_PLAN §3.2 lists no Guard class, and the Guard is the enemy of act 2
+  (DEMO_PLAN, round 106). The Act 1 spawns are guard_pistol, guard_shield (the security guard) and soldier_* (the
+  response soldier), all different classes. No room got a new encounter.
+- LASER TEST (L1, a TEST ROOMS button, not on the demo route) is the only room with a laser Guard: the spawn Guard_Laser,
+  kind soldier_laser. The scene loads the prefab at run time, so the room has the T70 Guard (map C, the rifle, the cable on
+  the pack) with no change to the scene. The bystander (Guard_Bystander, guard_pistol, passive) stays a security guard:
+  he is the target of the left strand.
+- The Guard bot takes the room's game camera (Cam_L1) first, with the Guard on his own spawn (step room_game_camera).
+- Sheet: `~/MEGA/glorified/renders/T70_guard_soldier/game/rooms/T70_rooms_sheet.jpg`.
+
+| Run | What | Result |
+|---|---|---|
+| `20261126-230807-play-158883` | the Guard bot | 10 of 10 |
+| `20261126-230914-play-159411` | the laser bot | 12 of 13: `a_strand_burns_a_figure` (the left strand passed over the bystander's head: 0 hits) |
+| `20261126-231053-play-160096` | the laser bot again | 12 of 13: `no_mk_no_dome` (see below) |
+| `20261126-231206-test-playmode-160516` | PlayMode `LaserTests` | 4 of 4 |
+
+OPEN, for the final testing of the model and the gun (the next task):
+- The laser bot does not pass reliably with the T70 Guard (13 of 13 twice with the T49 stand-in). In the second run the
+  strand hit the bystander 30 times (60 HP, all his health): he burnt to death, the Guard saw it (fear 2), was shocked
+  and staggered, his stream ended at 3.8 s, and in step 3 he aimed no more in 15 s, so no stream came. In the first run
+  the strand missed the bystander. The strands go where the stream meets the dome, and the T70 holds the rifle
+  differently from the stand-in. I did not change the checks or the room.
+- His shock line has no voice: `voice_missing national_guard.oh_god_dont_look_at_it`. The barks of the Guard (the group
+  "national_guard", from his name) have no recordings yet.

@@ -18,6 +18,7 @@ namespace GlorifiedBody.Automation
 {
     /// <summary>
     /// The Guard bot (T70, round 468): the Guard soldier with the laser rifle in LASER TEST, for the eye.
+    /// 0. The room's game camera with the Guard on his own spawn (the room as the player sees it).
     /// 1. The idle: Guard_Laser (kind soldier_laser) in the middle of the room, his brain off, the rifle at the low ready, the cable
     ///    from the rifle to the port of his battery pack. Shots from the front, the side, the back and the back right, and close
     ///    shots of the pack port, the rifle plug and the radio. Checks: he faces his forward (the pack behind him), the cable ends on the pack.
@@ -92,6 +93,19 @@ namespace GlorifiedBody.Automation
             if (gun == null || shooter == null || brain == null || animator == null) { Record("guard_in_room", false, "no Guard_Laser with a gun (LaserTestSetup, BuildEnemyPrefabs -gbKinds soldier_laser)"); Finish(); yield break; }
             string cls = HoldOffsets.ClassOf(animator);
             Record("guard_in_room", cls == "guard_soldier", $"class {cls}, hold {(gun.HoldEntry != null ? gun.HoldEntry.classId + " " + gun.HoldEntry.weapon : "NONE")}, avatar {animator.avatar?.name}");
+            // 0. The room as the player sees it: the room's game camera, the Guard on his own spawn, before the bot moves anything.
+            Camera game = Camera.main;
+            if (game != null)
+            {
+                shotIndex++;
+                yield return null;
+                var hud = new List<Canvas>();
+                foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.enabled && c.isRootCanvas) { c.enabled = false; hud.Add(c); }
+                try { ShotRenderer.Render(game, Path.Combine(BotArgs.RunDir, "shots", $"guard_{shotIndex:00}_room_game_camera.png"), 1920, 1080, useTargetTexture: true); }
+                finally { foreach (Canvas c in hud) if (c != null) c.enabled = true; }
+                Vector3 vp = game.WorldToViewportPoint(guard.transform.position + Vector3.up * 1.2f);
+                Record("room_game_camera", vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f, $"{game.name}: his chest at the viewport {vp.x:0.00}, {vp.y:0.00}, {vp.z:0.0} m away");
+            }
             foreach (DummyShooter other in FindObjectsByType<DummyShooter>(FindObjectsSortMode.None)) if (other != shooter) other.gameObject.SetActive(false);
             foreach (CivilianBrain other in FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None)) other.gameObject.SetActive(false);
 
