@@ -111,6 +111,35 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TheSound_PowerUpOnce_ThenTheHum_ThatFadesOutAtTheEnd()
+        {
+            Assert.IsTrue(GlorifiedBody.Audio.Sfx.Has(LaserStream.StartSfx), "the power-up clip (Resources/Audio/Sfx/laser_start)");
+            Assert.IsTrue(GlorifiedBody.Audio.Sfx.Has(LaserStream.HumSfx), "the hum clip (Resources/Audio/Sfx/laser_stream)");
+            foreach (AudioClip clip in GlorifiedBody.Audio.Sfx.Clips(LaserStream.HumSfx))
+                StringAssert.Contains("_t71_", clip.name, "only the T71 hum (Bruno's v1b) in the hum folder: no placeholder");
+            yield return WaitUntil(() => gun.Current == DummyShooter.State.Firing, 12f);
+            LaserStream stream = gun.Stream;
+            Assert.IsNotNull(stream, "a stream");
+            float began = Time.time;
+            Assert.AreEqual(1, stream.StartsPlayed, "the power-up plays once when the stream starts");
+            yield return new WaitForSeconds(LaserStream.HumInAt * 0.6f);
+            if (her.CurrentHealth < 30f) her.SetHealth(her.MaxHealth);
+            Assert.AreEqual(0f, stream.HumLevel, 0.001f, "no hum under the power-up");
+            yield return new WaitForSeconds(LaserStream.HumInAt + LaserStream.HumInSeconds + 0.1f - (Time.time - began));
+            Assert.IsTrue(stream.HumPlaying, "the hum after the power-up");
+            Assert.AreEqual(1f, stream.HumLevel, 0.001f, "the hum at its full level");
+            Assert.AreEqual(1, stream.StartsPlayed, "still one power-up");
+            stream.Stop();
+            float stopped = Time.time;
+            yield return new WaitForSeconds(LaserStream.HumOutSeconds * 0.4f);
+            Assert.IsTrue(stream.HumPlaying, "the hum fades, no hard stop");
+            Assert.Less(stream.HumLevel, 1f, "the hum goes down");
+            Assert.Greater(stream.HumLevel, 0f, "the hum is not off at once");
+            yield return new WaitForSeconds(LaserStream.HumOutSeconds + 0.1f - (Time.time - stopped));
+            Assert.IsFalse(stream.HumPlaying, "the hum is off after its fade");
+        }
+
+        [UnityTest]
         public IEnumerator TheFire_UsesTheShockwaveRadius_ThingsInsideBurn_ThingsOutsideDoNot()
         {
             gun.enabled = false;

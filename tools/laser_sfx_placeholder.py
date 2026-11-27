@@ -7,6 +7,8 @@
 Each loop is 2.0 s, mono, 44.1 kHz, 16 bit, and its ends cross-fade so it loops with no click. They replace nothing: the real
 sounds come later (Bruno, round 2026-10-31: replace the temp audio). Run from the repo root:
   python3 -I tools/laser_sfx_placeholder.py
+laser_stream is the T71 sound now (Bruno's pick v1b, laser_stream_t71_v1b.wav, with laser_start): this script no longer
+writes it.
 """
 import pathlib
 import wave
@@ -97,6 +99,6 @@ def deflect():
 
 
 if __name__ == "__main__":
-    save("laser_stream", stream())
+    # laser_stream: the T71 sound (laser_stream_t71_v1b.wav) replaced the placeholder; stream() stays for the record.
     save("laser_burn", burn())
     save("laser_deflect", deflect())

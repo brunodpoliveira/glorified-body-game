@@ -38,7 +38,12 @@ namespace GlorifiedBody.Enemy
         public const float StrandDamagePerSecond = 14f; // her bent stream on a figure, PROPOSED
         public const float StrandRange = 25f;
         public const float BeamRadius = 0.05f;
-        public const string HumSfx = "laser_stream", BurnSfx = "laser_burn";
+        public const string HumSfx = "laser_stream", BurnSfx = "laser_burn", StartSfx = "laser_start";
+        // The T71 sounds (Bruno's pick v1b): the power-up plays once at the muzzle, the hum comes in over its last 0.1 s and
+        // fades out when the stream ends. The levels keep the placeholder's place in the mix: the import normalizes each clip
+        // to its peak, so the start (peak 0.51) plays at 0.8 to meet the loop (peak 0.63) at the join. PROPOSED.
+        public const float HumVolume = 1f, StartVolume = 0.8f;
+        public const float HumInAt = 0.45f, HumInSeconds = 0.1f, HumOutSeconds = 0.3f;
 
         public enum Hit { None, Her, Dome, Shield, Figure, Room }
 
@@ -55,6 +60,7 @@ namespace GlorifiedBody.Enemy
         private bool faded;
         private LaserBeamFx fx;
         private AudioSource hum, sizzle;
+        private float humLevel, humFrom = -1f, humOutFrom = -1f;
         private GameObject sizzleHost;
         private readonly List<Vector3> beam = new List<Vector3>(2) { Vector3.zero, Vector3.zero };
         private readonly List<Vector3> arcA = new List<Vector3>(), arcB = new List<Vector3>();
@@ -112,8 +118,9 @@ namespace GlorifiedBody.Enemy
             if (!live.Contains(this)) live.Add(this);
             if (fx == null) fx = LaserBeamFx.Make(transform);
             fx.Begin();
-            if (hum == null) hum = GlorifiedBody.Audio.Sfx.Loop(HumSfx, gameObject, 0.85f);
-            else hum.Play();
+            if (hum == null) hum = GlorifiedBody.Audio.Sfx.Loop(HumSfx, gameObject, HumVolume);
+            if (hum != null) { hum.Stop(); SetHum(0f); }
+            humOutFrom = -1f;
             if (sizzleHost == null)
             {
                 sizzleHost = new GameObject("LaserBurnSound");
@@ -127,6 +134,10 @@ namespace GlorifiedBody.Enemy
             RunTelemetry.Event("laser_stream", $"{id}:start");
             // Her dome may rise in this same frame (the key held, a press in its buffer), before the first hit.
             Measure();
+            // The power-up at the muzzle, then the hum (with no power-up clip, the hum at once).
+            bool powerUp = GlorifiedBody.Audio.Sfx.Has(StartSfx) && GlorifiedBody.Audio.Sfx.Play(StartSfx, Origin, StartVolume, 0f) != null;
+            humFrom = Time.time + (powerUp ? HumInAt : 0f);
+            StartsPlayed += powerUp ? 1 : 0;
             GameObject her = GameObject.FindWithTag("Player");
             if (her != null && Threatens) her.GetComponent<LaserDeflect>()?.OnStreamStart(this);
             Step(0f);
@@ -140,15 +151,55 @@ namespace GlorifiedBody.Enemy
             lastLength = Time.time - startedAt;
             live.Remove(this);
             if (fx != null) fx.End();
-            if (hum != null) hum.Stop();
+            humOutFrom = Time.time; // the hum fades out (Hum), no hard stop
+            humFrom = -1f;
             if (sizzle != null) sizzle.Stop();
             RunTelemetry.Event("laser_stream", $"{killerId}:end {lastLength:0.00}s");
         }
 
-        private void OnDisable() => Stop();
+        private void OnDisable()
+        {
+            Stop();
+            if (hum != null) hum.Stop(); // no frame left to fade in
+        }
+
+        /// <summary>The power-up clips played (tests).</summary>
+        public int StartsPlayed { get; private set; }
+        /// <summary>The hum's level now, 0 to 1 of HumVolume (tests).</summary>
+        public float HumLevel => humLevel;
+        public bool HumPlaying => hum != null && hum.isPlaying;
+
+        // The hum's fades: in from humFrom over HumInSeconds, out from humOutFrom over HumOutSeconds.
+        private void Hum()
+        {
+            if (hum == null) return;
+            float level = humLevel;
+            if (humOutFrom >= 0f)
+            {
+                level = Mathf.Min(level, Mathf.Clamp01(1f - (Time.time - humOutFrom) / HumOutSeconds));
+                if (level <= 0f) { hum.Stop(); humOutFrom = -1f; }
+            }
+            else if (humFrom >= 0f && Time.time >= humFrom)
+            {
+                if (!hum.isPlaying) hum.Play();
+                level = HumInSeconds > 0f ? Mathf.Clamp01((Time.time - humFrom) / HumInSeconds) : 1f;
+            }
+            if (!Mathf.Approximately(level, humLevel)) SetHum(level);
+        }
+
+        private void SetHum(float level)
+        {
+            humLevel = level;
+            GlorifiedBody.Audio.ChannelSource bound = null;
+            foreach (GlorifiedBody.Audio.ChannelSource c in hum.GetComponents<GlorifiedBody.Audio.ChannelSource>())
+                if (c.Source == hum) bound = c;
+            if (bound != null) bound.Set(hum, bound.Channel, HumVolume * level);
+            else hum.volume = HumVolume * level;
+        }
 
         private void Update()
         {
+            Hum();
             if (!Running)
             {
                 // The last line thins out (LaserBeamFx.FadeSeconds), then hides.
