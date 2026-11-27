@@ -11,7 +11,8 @@ namespace GlorifiedBody.Enemy
     /// gun takes its pose (EnemyGun runs at 30). The links are drawn at the joints in world space.
     /// When the two ends are farther apart than the cable reaches (the gun falls from his hands, he dies), the plug pops
     /// out of the rifle and the cable hangs from the pack (PROPOSED). Numbers PROPOSED.
-    /// The holder is not modelled yet (the National Guard of act 2): the factory puts a PLACEHOLDER pack on his back.
+    /// The holder is the T70 Guard soldier (round 468): the socket is on the port of his own battery pack (the guard_pack mesh,
+    /// InvectorEnemyFactory.ModelPort). A holder with no pack mesh gets a PLACEHOLDER pack on his back.
     /// </summary>
     [DefaultExecutionOrder(40)]
     public sealed class GunCable : MonoBehaviour

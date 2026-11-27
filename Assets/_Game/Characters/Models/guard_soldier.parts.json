@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "node": "guard_body",
+   "stem": "guard_soldier"
+  },
+  {
+   "node": "guard_hose",
+   "stem": "guard_soldier_guard_hose"
+  },
+  {
+   "node": "guard_radio",
+   "stem": "guard_soldier_guard_radio"
+  },
+  {
+   "node": "guard_pack",
+   "stem": "guard_soldier_guard_pack"
+  }
+ ]
+}

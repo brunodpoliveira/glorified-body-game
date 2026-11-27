@@ -46,6 +46,10 @@ declare -A ONE_FILE=(
   [agent_warspite]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_warspite_game.glb"
   [agent_erebus]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_erebus_game.glb"
   [agent_orzabal]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_orzabal_game.glb"
+  # T70 (round 468): the Guard soldier of act 2, the olive drab, the battery pack and the hose (rigid on Spine2), the PRC-152 radio
+  # (CC BY 4.0, Characters/CREDITS.md). The file comes from tools/guard_t70_glb.py on final_radio/guard_t70_radio.blend: one
+  # copy of each clip, each clip over its Root bone (the 3D Studio run stood 0.39 of the height in front of it).
+  [guard_soldier]="$HOME/MEGA/glorified/renders/T70_guard_soldier/final_radio/guard_t70_game_unity.glb"
 )
 classes=("$@")
 [ ${#classes[@]} -eq 0 ] && classes=(lucy_bare lucy_guard patient nurse labworker guard soldier fireman power_armour lodge_staff toll_guard)

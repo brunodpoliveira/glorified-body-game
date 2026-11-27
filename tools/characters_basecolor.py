@@ -13,7 +13,8 @@ the material of the largest mesh (the body) is <class>; a material on one other 
 lucy_bare_crown_t27; the nurse's chest_patch); a material on more than one mesh is <class>_<material> (the soldier's
 mask_fittings on the filter, the valve and the speech disc, round 215).
   <stem>_basecolor.png  the base colour (sRGB). RGBA when the material is alphaMode MASK or BLEND (a decal: the nurse's
-                        chest_patch, the armour's waist_gear); the import clips it at 0.5.
+                        chest_patch, the armour's waist_gear); the import clips it at 0.5. A material with no base colour
+                        map (the T70 Guard's pack and hose) gets a flat 4 x 4 map from its base colour factor.
   <stem>_normal.png     the normal map as delivered (glTF and Unity both read +Y up: no flip). None when the material
                         has none (the soldier's eyepieces, the decals).
   <stem>_ms.png         Unity's metallic-smoothness map (linear): R = metal (glTF B), A = smoothness (1 - glTF G), times
@@ -80,10 +81,17 @@ def write_maps(doc, blob, material, stem, Image):
     base_data, _ = image_of(doc, blob, pbr.get("baseColorTexture"))
     normal_data, _ = image_of(doc, blob, material.get("normalTexture"))
     mr_data, _ = image_of(doc, blob, pbr.get("metallicRoughnessTexture"))
-    if base_data is None:
-        raise SystemExit(f"--maps: the material {material.get('name')} lacks a base colour map")
     cutout = material.get("alphaMode", "OPAQUE") in ("MASK", "BLEND")
-    picture = Image.open(io.BytesIO(base_data)).convert("RGBA" if cutout else "RGB")
+    if base_data is None:
+        # A part with a flat colour only (the T70 Guard's pack and hose): a flat 4 x 4 map from its factor (linear in
+        # glTF, sRGB in the map).
+        factor = pbr.get("baseColorFactor")
+        if factor is None:
+            raise SystemExit(f"--maps: the material {material.get('name')} lacks a base colour map and a base colour factor")
+        srgb = [round(255 * (c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055)) for c in factor[:3]]
+        picture = Image.new("RGBA" if cutout else "RGB", (4, 4), tuple(srgb + ([round(255 * factor[3])] if cutout else [])))
+    else:
+        picture = Image.open(io.BytesIO(base_data)).convert("RGBA" if cutout else "RGB")
     picture.save(stem + "_basecolor.png", optimize=True)
     if normal_data is not None:
         Image.open(io.BytesIO(normal_data)).convert("RGB").save(stem + "_normal.png", optimize=True)
@@ -103,6 +111,8 @@ def write_maps(doc, blob, material, stem, Image):
     Image.fromarray(ms, "RGBA").save(stem + "_ms.png", optimize=True)
     hard = metal >= 0.5
     extra = []
+    if base_data is None:
+        extra.append("flat base colour from the factor")
     if normal_data is None:
         extra.append("no normal map")
     if mr_data is None:

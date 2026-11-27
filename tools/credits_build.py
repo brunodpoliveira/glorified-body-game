@@ -6,7 +6,7 @@ line: "# TITLE" a section heading, "## title" a small heading, "* name" a name (
 (the label font), an empty line a gap, any other line prose (the body font).
 
   tools/credits/staff.txt, references.txt, ai.txt, tools.txt   the pages written by hand
-  Assets/_Game/Art/Shared/Props/CREDITS.md, Art/Shared/Weapons/CREDITS.md   the models page, from their tables
+  Assets/_Game/Art/Shared/Props/CREDITS.md, Art/Shared/Weapons/CREDITS.md, Characters/CREDITS.md   the models page, from their tables
 
 Usage: python3 -I tools/credits_build.py
 """
@@ -26,7 +26,8 @@ def link_text(cell):
 
 def models():
     rows = []
-    for kind, path in (("PROPS", "Art/Shared/Props/CREDITS.md"), ("WEAPONS", "Art/Shared/Weapons/CREDITS.md")):
+    for kind, path in (("PROPS", "Art/Shared/Props/CREDITS.md"), ("WEAPONS", "Art/Shared/Weapons/CREDITS.md"),
+                       ("CHARACTER PARTS", "Characters/CREDITS.md")):
         full = os.path.join(TOP, "Assets", "_Game", path)
         if not os.path.isfile(full):
             continue
@@ -42,7 +43,7 @@ def models():
             rows.append((kind, author, title, site, licence))
     lines = ["# MODELS AND ARTISTS",
              "These models are free to share under their licences. We changed their size, pivot and textures for the game.", ""]
-    for kind in ("PROPS", "WEAPONS"):
+    for kind in ("PROPS", "WEAPONS", "CHARACTER PARTS"):
         part = sorted({r for r in rows if r[0] == kind}, key=lambda r: (r[1].lower(), r[2].lower()))
         if not part:
             continue

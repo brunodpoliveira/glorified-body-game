@@ -160,8 +160,9 @@ namespace GlorifiedBody.Enemy
             SpreadTwists();
             float arm = Vector3.Distance(rightUpper.position, rightLower.position) + Vector3.Distance(rightLower.position, hand.position);
             float s = arm / 0.5f;
-            float bendR = Vector3.Angle(hand.position - rightLower.position, rightKnuckle.position - hand.position);
-            float bendL = Vector3.Angle(leftHand.position - leftLower.position, leftKnuckle.position - leftHand.position);
+            // A rig with no finger bones (the T70 Guard, 23 bones): the hand has no line of its own, so no wrist bend.
+            float bendR = rightKnuckle != null ? Vector3.Angle(hand.position - rightLower.position, rightKnuckle.position - hand.position) : 0f;
+            float bendL = leftKnuckle != null ? Vector3.Angle(leftHand.position - leftLower.position, leftKnuckle.position - leftHand.position) : 0f;
             float liftR = (rightLower.position.y - rightUpper.position.y) / s, liftL = (leftLower.position.y - leftUpper.position.y) / s;
             if (!two) { bendL = 0f; liftL = -1f; }
             float gapR = Vector3.Distance(hand.position, RestWristTarget) / s, gapL = two ? LeftGap / s : 0f;

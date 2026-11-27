@@ -64,6 +64,11 @@ namespace GlorifiedBody.Editor.Characters
             new ClassDef("agent_warspite", "AGENT (WARSPITE)", 1.85f, "", CharacterRole.Enemy),
             new ClassDef("agent_erebus", "AGENT (EREBUS)", 1.85f, "", CharacterRole.Enemy),
             new ClassDef("agent_orzabal", "AGENT (ORZABAL)", 1.85f, "", CharacterRole.Enemy),
+            // The Guard soldier of act 2 (T70, round 468): the National Guard (DEMO_PLAN, round 106) with the laser rifle (T66) and its
+            // battery pack on the back (the guard_pack mesh, the cable socket: InvectorEnemyFactory.Cable). The olive drab, the ribbed
+            // hose from the mask into the pack (rigid on Spine2). The file is 1.00 m tall: 1.80 m in the game, the height of the soldier
+            // and the security guard. Not in a room of the demo: the kind soldier_laser (LASER TEST, the holds bot).
+            new ClassDef("guard_soldier", "NATIONAL GUARD", 1.80f, "", CharacterRole.Enemy),
         };
 
         /// <summary>The three agent classes (T68).</summary>
@@ -85,6 +90,12 @@ namespace GlorifiedBody.Editor.Characters
         /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Characters.CreateCharacterAssets.BuildHybrid
         /// </summary>
         public static void BuildHybrid() => BuildOne("cryo_hybrid");
+
+        /// <summary>
+        /// The T70 Guard soldier only (round 468): its import, materials (the body, the pack, the hose), controller, prefab and catalog row.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Characters.CreateCharacterAssets.BuildGuardSoldier
+        /// </summary>
+        public static void BuildGuardSoldier() => BuildOne("guard_soldier");
 
         public static void BuildOne(string id)
         {

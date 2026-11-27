@@ -92,7 +92,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             "labworker_pistol", "labworker_knife", "patient",
             "soldier_shotgun", "soldier_grenades", "power_armour_guns", // the Dining Hall (rounds 121 and 122)
             "toll_guard_pistol", "lodge_staff", // round 179: the R3 guard and the G19 night manager (T49 models)
-            "soldier_laser", // the Guard laser rifle of act 2 (T66, round 453): the T49 soldier stands in for the Guard (not modelled yet); in no room
+            "soldier_laser", // the Guard laser rifle of act 2 (T66, round 453) in the hands of the T70 Guard soldier (round 468); in no demo room
             "agent_warspite", "agent_erebus", "agent_orzabal", // the men in black of the later acts (T68, 2026-11-26): AGENT TEST only
         };
 
@@ -109,8 +109,9 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case "soldier_shotgun": { Spec s = SpecFor("soldier"); s.weapon = DummyShooter.Weapon.Shotgun; s.range = 6f; return s; }
                 case "soldier_grenades": { Spec s = SpecFor("soldier"); s.weapon = DummyShooter.Weapon.GrenadeLauncher; return s; }
                 case "power_armour_guns": { Spec s = SpecFor("power_armour"); s.weapon = DummyShooter.Weapon.ArmourGuns; s.range = 12f; return s; }
-                // The Guard laser rifle (T66): the holds, the cable and the pack only. Its stream (rounds 407, 445, 446) is for later.
-                case "soldier_laser": { Spec s = SpecFor("soldier"); s.weapon = DummyShooter.Weapon.Laser; return s; }
+                // The Guard laser rifle (T66) and its stream (LaserStream, rounds 407, 445, 446), held by the T70 Guard soldier (round 468:
+                // the class guard_soldier, the soldier's numbers). The kind keeps its name: LASER TEST, the bots and the holds use it.
+                case "soldier_laser": { Spec s = SpecFor("guard_soldier"); s.weapon = DummyShooter.Weapon.Laser; return s; }
                 case "guard_pistol": return SpecFor("guard");
                 case "toll_guard_pistol": return SpecFor("toll_guard");
                 case "lodge_staff": return SpecFor("lodge_staff");
@@ -668,10 +669,16 @@ namespace GlorifiedBody.Integration.Invector.Build
         public static readonly Vector3 PackSize = new Vector3(0.24f, 0.30f, 0.10f);
         private const float PackBack = 0.17f, PackDown = 0.08f;
 
+        /// <summary>The battery pack mesh of a class model (T70, the Guard soldier): the cable plugs into it, no placeholder.</summary>
+        public const string ModelPackName = "guard_pack";
+        /// <summary>The cable port on the model pack (T70): its radius and length (a short dark collar), and how far under the pack top it sits. PROPOSED.</summary>
+        public const float PortRadius = 0.013f, PortLength = 0.022f, PortBelowTop = 0.035f;
+
         /// <summary>
-        /// The power cable of a gun (the laser rifle, round 447): a PLACEHOLDER battery pack on the holder's back (a dark box
-        /// under the chest bone, no collider; the Guard is not modelled yet), its socket at the pack's lower right corner,
-        /// and the GunCable on the gun from the plug to the socket, round the torso (the hips to the upper chest).
+        /// The power cable of a gun (the laser rifle, round 447): the GunCable on the gun from the plug to a socket on the holder's
+        /// battery pack, round the torso (the hips to the upper chest). The pack of the model when the class has one (T70: guard_pack,
+        /// ModelPort); else a PLACEHOLDER pack on his back (a dark box under the chest bone, no collider), its socket at the lower
+        /// right corner.
         /// </summary>
         private static void Cable(GameObject gun, Transform plug, Mesh linkMesh, Material linkMaterial, int links, float linkLength)
         {
@@ -683,8 +690,8 @@ namespace GlorifiedBody.Integration.Invector.Build
             if (chest == null) chest = Bone(HumanBodyBones.Spine);
             Transform hips = animator != null ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
             if (chest == null) { Debug.LogWarning($"[InvectorEnemyFactory] {root.name}: no chest bone, the cable hangs from the plug."); }
-            Transform socket = null;
-            if (chest != null)
+            Transform socket = ModelPort(root, linkMaterial, out string where);
+            if (socket == null && chest != null)
             {
                 var pack = new GameObject("BatteryPack_PLACEHOLDER").transform;
                 Vector3 back = -root.forward, up = Vector3.up;
@@ -701,11 +708,74 @@ namespace GlorifiedBody.Integration.Invector.Build
                 socket.localPosition = new Vector3(PackSize.x * 0.35f, -PackSize.y * 0.5f - 0.01f, -PackSize.z * 0.2f);
                 socket.localRotation = Quaternion.Euler(90f, 0f, 0f); // the cable leaves the socket downward
                 SetLayer(pack.gameObject, LayerMask.NameToLayer("Enemy"));
+                where = "the PLACEHOLDER pack on his back";
             }
             var cable = gun.AddComponent<GunCable>();
             cable.Bind(plug, socket, hips, chest, linkMesh, linkMaterial, links, linkLength);
             EditorUtility.SetDirty(cable);
-            Debug.Log($"[InvectorEnemyFactory] {root.name}: the cable, {links} links of {linkLength:0.000} m from the plug to {(socket != null ? "the pack on his back" : "nothing")}.");
+            Debug.Log($"[InvectorEnemyFactory] {root.name}: the cable, {links} links of {linkLength:0.000} m from the plug to {(socket != null ? where : "nothing")}.");
+        }
+
+        /// <summary>
+        /// The cable port on the battery pack of the model (T70, the Guard soldier): the guard_pack mesh is rigid on one bone (Spine2),
+        /// so its rest vertices are the bone's frame times the bind pose. The box of those vertices in his frame (x right, y up, z
+        /// forward) gives the port: on the pack's right side (the rifle side; the mask hose goes into the top port on the left), 3.5 cm
+        /// under the top, in the middle of its depth. A short dark collar (the cable material) marks it; the socket "cable_socket" is at
+        /// the collar's outer end, under the pack's bone, its forward out to the right. Null when the class has no pack mesh.
+        /// </summary>
+        private static Transform ModelPort(Transform root, Material material, out string where)
+        {
+            where = "";
+            SkinnedMeshRenderer pack = null;
+            foreach (SkinnedMeshRenderer r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (r.name == ModelPackName) { pack = r; break; }
+            if (pack == null || pack.sharedMesh == null) return null;
+            Mesh mesh = pack.sharedMesh;
+            Transform[] bones = pack.bones;
+            Matrix4x4[] binds = mesh.bindposes;
+            BoneWeight[] weights = mesh.boneWeights;
+            Vector3[] vertices = mesh.vertices;
+            if (vertices.Length == 0 || weights.Length != vertices.Length) { Debug.LogWarning($"[InvectorEnemyFactory] {root.name}: the pack mesh has no weights: no port."); return null; }
+            int boneIndex = weights[0].boneIndex0;
+            if (boneIndex < 0 || boneIndex >= bones.Length || boneIndex >= binds.Length || bones[boneIndex] == null) return null;
+            Transform bone = bones[boneIndex];
+            Matrix4x4 toWorld = bone.localToWorldMatrix * binds[boneIndex];
+            Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(root.forward, Vector3.up).normalized, Vector3.up);
+            Quaternion toFrame = Quaternion.Inverse(frame);
+            Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+            int others = 0;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                if (weights[i].boneIndex0 != boneIndex || weights[i].weight0 < 0.99f) others++;
+                Vector3 p = toFrame * (toWorld.MultiplyPoint3x4(vertices[i]) - root.position);
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+            }
+            if (others > 0) Debug.LogWarning($"[InvectorEnemyFactory] {root.name}: {others} pack vertices are not on {bone.name} alone: the port follows {bone.name}.");
+            float midZ = (min.z + max.z) * 0.5f, y = max.y - PortBelowTop;
+            Vector3 Out(float x) => root.position + frame * new Vector3(x, y, midZ);
+            Quaternion outward = frame * Quaternion.LookRotation(Vector3.right, Vector3.up);
+
+            var port = new GameObject("cable_port").transform;
+            port.SetPositionAndRotation(Out(max.x), frame); // the port in his frame (the holds bot views the cable from the pack's right and back)
+            port.SetParent(bone, true);
+            GameObject collar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.DestroyImmediate(collar.GetComponent<Collider>());
+            collar.name = "Collar";
+            collar.transform.SetParent(port, true);
+            collar.transform.SetPositionAndRotation(Out(max.x + PortLength * 0.5f - 0.004f), outward * Quaternion.Euler(90f, 0f, 0f)); // the cylinder's axis (y) out to the right, 4 mm in the pack
+            Vector3 world = new Vector3(PortRadius * 2f, PortLength * 0.5f, PortRadius * 2f);
+            Vector3 parent = collar.transform.parent.lossyScale;
+            collar.transform.localScale = new Vector3(world.x / parent.x, world.y / parent.y, world.z / parent.z);
+            if (material != null) collar.GetComponent<MeshRenderer>().sharedMaterial = material;
+            var socket = new GameObject("cable_socket").transform;
+            socket.SetParent(port, true);
+            socket.SetPositionAndRotation(Out(max.x + PortLength - 0.004f), outward);
+            SetLayer(port.gameObject, LayerMask.NameToLayer("Enemy"));
+            where = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "the port on the right of the model pack (box {0:0.00} x {1:0.00} x {2:0.00} m, the socket {3:0.00} m up, {4:0.00} m behind, on {5})",
+                max.x - min.x, max.y - min.y, max.z - min.z, socket.position.y - root.position.y, -Vector3.Dot(socket.position - root.position, frame * Vector3.forward), bone.name);
+            return socket;
         }
 
         public const string KnifeMaterialFolder = "Assets/_Game/Rendering/Materials";

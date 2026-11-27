@@ -36,7 +36,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             ("soldier", 3, "GrenadeLauncher", "soldier_grenades"), ("soldier", 3, "GasLauncher", "soldier_gas"),
             ("guard", 1, "Pistol", "guard_pistol"), ("toll_guard", 1, "Pistol", "toll_guard_pistol"), ("labworker", 1, "Pistol", "labworker_pistol"),
             ("power_armour", 2, "ArmourGuns", "power_armour_guns"),
-            ("soldier", 2, "Laser", "soldier_laser"), // T66, the Guard laser rifle (round 453): the T49 soldier stands in for the Guard
+            ("guard_soldier", 2, "Laser", "soldier_laser"), // T66, the Guard laser rifle (round 453), held by the T70 Guard soldier (round 468; no finger bones: Invector's grip)
         };
 
         /// <summary>The classes that hold a knife (InvectorEnemyFactory: labworker_knife).</summary>
@@ -75,6 +75,8 @@ namespace GlorifiedBody.Integration.Invector.Build
             set.entries.RemoveAll(e => e.upperBody != 0 && !Holds.Any(h => h.classId == e.classId && h.upperBody == e.upperBody)); // a set the class no longer holds
             // The entries of a class and set with no weapon go where the set now has a grip for each weapon.
             set.entries.RemoveAll(e => string.IsNullOrEmpty(e.weapon) && Holds.Any(h => h.classId == e.classId && h.upperBody == e.upperBody && !string.IsNullOrEmpty(h.weapon)));
+            // A weapon's grip the class no longer holds (round 468: the laser rifle went from the T49 soldier to the T70 Guard).
+            set.entries.RemoveAll(e => e.upperBody != 0 && !string.IsNullOrEmpty(e.weapon) && !Holds.Any(h => h.classId == e.classId && h.upperBody == e.upperBody && h.weapon == e.weapon));
             foreach (var (classId, upperBody, weapon, kind) in Holds)
             {
                 HoldOffsets.Entry entry = set.entries.Find(e => e.classId == classId && e.upperBody == upperBody && (e.weapon ?? "") == weapon);

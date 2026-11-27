@@ -109,3 +109,9 @@ MonoBehaviour:
     height: 1.85
     outfitId: 
     role: 1
+  - id: guard_soldier
+    displayName: NATIONAL GUARD
+    prefab: {fileID: 4942827932939093285, guid: a92815770e82522c2831b648c5637e01, type: 3}
+    height: 1.8
+    outfitId: 
+    role: 1
