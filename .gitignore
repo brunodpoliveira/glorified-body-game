@@ -149,3 +149,5 @@ InitTestScene*.unity*
 # T38: a copy of the sample RainFloorExample graph (Unity Companion License): tools/ak_import_weather.py writes it.
 /Assets/_Game/Arkham/AK_WetFloor.shadergraph
 /Assets/_Game/Arkham/AK_WetFloor.shadergraph.meta
+# Python byte code
+__pycache__/

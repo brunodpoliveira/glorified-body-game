@@ -122,6 +122,12 @@ namespace GlorifiedBody.Automation
             Record("drop_stacks", box != null && powers.LastResult == "drop" && Mathf.Abs(box.transform.position.y - under.transform.position.y - edge) < 0.1f, $"press at {atPress}: A at {box.transform.position}, B at {under.transform.position}");
             Shot(Path.Combine(shots, "physics_01c_stacked.png"));
 
+            // The devlog clip (devlog 6, 2026-11-24): the carry from the lift over the rail to the plate and the gate, the room camera.
+            DevlogClip.Room("physics_box_rail");
+            yield return BotClock.Wait(0.8f);
+            // The carry takes the locked prop. After the drop the lock can move to the box under it (2026-11-24, record run: she
+            // lifted B from under A and the steer, aimed by A, threw B into the corner). Lock A again.
+            lucy.GetComponent<LockOnController>().SetTarget(box.GetComponent<LockOnTargetable>());
             pad.SetHeld(InputManager.GameAction.Defend, true);
             yield return Until(() => powers.Carrying, 2f);
             Record("lift", powers.Carrying);
@@ -154,6 +160,7 @@ namespace GlorifiedBody.Automation
             yield return BotClock.Wait(1f);
             Record("gate_open", plate.Pressed && !gate.activeInHierarchy, $"box at {box.transform.position}");
             Shot(Path.Combine(shots, "physics_03_gate_open.png"));
+            yield return DevlogClip.End(1.5f);
             pad.ReleaseAll();
             GameInput.ClearBotSource(pad);
             pad = null;

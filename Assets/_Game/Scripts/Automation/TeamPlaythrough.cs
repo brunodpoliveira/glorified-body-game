@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using GlorifiedBody.Cameras;
 using GlorifiedBody.Core;
 using GlorifiedBody.DebugTools;
 using GlorifiedBody.Enemy;
@@ -154,6 +155,31 @@ namespace GlorifiedBody.Automation
             if (hud != null) yield return OverlayShot.Capture(hud, "team_01_hud_bars.png", 0.1f);
             Record("hud_bars", hud != null, $"mk {stats.Mk(PowerKind.Blast):0} {stats.Mk(PowerKind.Fire):0} {stats.Mk(PowerKind.Telekinesis):0}");
 
+            if (FrameRecorder.Enabled)
+            {
+                // The devlog clip of the bound (devlog 6, 2026-11-24): she stays in G2 and the fixed cameras film the team for 18 s.
+                yield return BotClock.Wait(3f); // the fireteam of G5 hears the fight and joins (TheFireteam_Bounds)
+                SoldierBrain[] bounders = fire.Members.ToArray();
+                int swaps0 = fire.Swaps, frames = 0, bothMoving = 0, oneMoving = 0;
+                Vector3 action = (bounders.Aggregate(Vector3.zero, (a, b) => a + b.transform.position) / Mathf.Max(1, bounders.Length) + lucy.transform.position) * 0.5f + Vector3.up;
+                Debug.Log($"[TeamBot] bound clip: G2 rect {Room.Of("G2").rect} height {Room.Of("G2").height}; her {lucy.transform.position}; {string.Join("; ", bounders.Select(b => $"{b.name} {b.transform.position} room {Room.At(b.transform.position)?.id}"))}");
+                List<FixedCamera> corners = DevlogClip.CornerCameras(Room.Of("G2"), action);
+                yield return DevlogClip.Watch("team_bound_g2",
+                    () => bounders.Where(b => b != null).Select(b => b.transform.position + Vector3.up * 1.2f).Append(lucy.transform.position + Vector3.up).ToList(),
+                    18f,
+                    () =>
+                    {
+                        stats.AddShort(-PsychicStats.MaxShort);
+                        frames++;
+                        bool e0 = bounders.Any(b => fire.ElementOf(b) == 0 && b.Current == SoldierBrain.Phase.Move);
+                        bool e1 = bounders.Any(b => fire.ElementOf(b) == 1 && b.Current == SoldierBrain.Phase.Move);
+                        if (e0 && e1) bothMoving++; else if (e0 || e1) oneMoving++;
+                    }, corners);
+                foreach (FixedCamera c in corners) if (c != null) Destroy(c.gameObject);
+                Record("bound_clip", fire.Swaps - swaps0 >= 2 && bothMoving < frames * 0.35f,
+                    $"{fire.Swaps - swaps0} bounds in 18 s of video, {bounders.Length} soldiers, one element moves {oneMoving} of {frames} frames, both {bothMoving}");
+            }
+
             yield return BotClock.Wait(2.5f);
             SoldierBrain[] team = fire.Members.ToArray();
             tank.Teleport(Room.Of("W6").Centre + new Vector3(0.5f, 0f, -1.5f), 0f); // the other floor: nobody finds her
@@ -180,6 +206,7 @@ namespace GlorifiedBody.Automation
                 Draw("G5");
                 Vector3 both = (walker.transform.position + partner.transform.position) * 0.5f + Vector3.up;
                 CloseShot(both, Vector3.Cross(Vector3.up, walker.transform.position - partner.transform.position), Path.Combine(shots, "team_03_search_pair.png"), Mathf.Max(5f, Vector3.Distance(walker.transform.position, partner.transform.position) * 1.2f), 1.5f);
+                yield return FixedShot(new List<Vector3> { walker.transform.position + Vector3.up * 1.2f, partner.transform.position + Vector3.up * 1.2f }, Path.Combine(shots, "team_03b_search_pair_fixed.png"));
                 // Over 3 s, not one frame: at a handover both walk for a moment (2 to 4 % of the frames, 2026-11-10).
                 int walkOne = 0, bothWalk = 0;
                 float t0 = BotClock.Now;
@@ -191,6 +218,23 @@ namespace GlorifiedBody.Automation
                     yield return null;
                 }
                 Record("pair_one_walks", walkOne > bothWalk * 3, $"{walker.name} and {partner.name} in 3 s: one walks {walkOne} frames, both walk {bothWalk}");
+
+                if (FrameRecorder.Enabled && fire.Lost)
+                {
+                    // The devlog clip of the search (devlog 6, 2026-11-24): the pair through the fixed cameras, 14 s.
+                    int clipFrames = 0, oneWalks = 0, bothWalkClip = 0;
+                    yield return DevlogClip.Watch("team_search_pair",
+                        () => new List<Vector3> { walker.transform.position + Vector3.up * 1.2f, partner.transform.position + Vector3.up * 1.2f },
+                        14f,
+                        () =>
+                        {
+                            stats.AddShort(-PsychicStats.MaxShort);
+                            clipFrames++;
+                            if (walker.Body.IsMoving && partner.Body.IsMoving) bothWalkClip++;
+                            else if (walker.Body.IsMoving || partner.Body.IsMoving) oneWalks++;
+                        });
+                    Record("search_clip", fire.Lost && oneWalks > bothWalkClip, $"{walker.name} and {partner.name} in 14 s of video: one walks {oneWalks} of {clipFrames} frames, both {bothWalkClip}, phases {walker.Current} and {partner.Current}");
+                }
             }
 
             // The first team dies, sector C is released: the second fireteam comes, after the silence.
@@ -205,6 +249,7 @@ namespace GlorifiedBody.Automation
             {
                 Draw("G2");
                 CloseShot(second[0].transform.position + Vector3.up, Vector3.back + Vector3.right * 0.4f, Path.Combine(shots, "team_04_second_team.png"), 5f, 1.5f);
+                yield return FixedShot(second.Select(x => x.transform.position + Vector3.up * 1.2f).ToList(), Path.Combine(shots, "team_04b_second_team_fixed.png"));
             }
 
             // The short kills her: the death screen has its own row.
@@ -234,6 +279,22 @@ namespace GlorifiedBody.Automation
             if (room == null) return;
             foreach (Renderer r in room.GetComponentsInChildren<Renderer>())
                 if (!(r is LineRenderer)) r.enabled = true; // a laser that is off stays off
+        }
+
+        /// <summary>
+        /// A shot through the fixed camera of the level that sees the most of the points, with the HUD off (2026-11-24: the close shots
+        /// of the search pair and the second team showed a bare wall, because the temporary camera stood inside or behind one).
+        /// </summary>
+        private static IEnumerator FixedShot(IList<Vector3> points, string path)
+        {
+            FixedCameraDirector director = FixedCameraDirector.Instance;
+            FixedCamera best = DevlogClip.BestCamera(points);
+            if (director == null || best == null) { Debug.LogWarning($"[TeamBot] no fixed camera sees the points for {Path.GetFileName(path)}"); yield break; }
+            director.Override(best);
+            yield return null; // the room cull follows the cut on the next frame
+            yield return null;
+            if (Camera.main != null) ShotRenderer.Render(Camera.main, path, ShotWidth, ShotHeight, useTargetTexture: true);
+            director.Override(null);
         }
 
         /// <summary>A close shot from a temporary camera: it stands back from the point and looks at it.</summary>
