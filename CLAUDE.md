@@ -920,6 +920,8 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
    from `~/.local/share/unity3d/Asset Store-5.x/` with `tools/unity.sh import`, plus Warspite2's gore and Invector
    bridge folders. PUBLIC REPO: the paid packages and `MiddlewareForInvectorTemplate` never enter git (see
    `.gitignore`). Check `git ls-files` before a commit. Never commit secrets. Push only when Bruno says so.
+   **Auto-commit (Bruno, 2026-11-27):** when a task is complete and the feature works (its tests or its bot pass),
+   commit it at once, without asking. Commit only the files of that task: other sessions edit this repo too.
    A headless import does not add Invector's scripting defines: `ProjectSettings.asset` carries
    `INVECTOR_BASIC;INVECTOR_MELEE;INVECTOR_SHOOTER;INVECTOR_AI_TEMPLATE;MIS;MIS_FSM_AI` for Standalone.
 5. Every mechanic has a play-mode test in the training room that runs in batch mode (`tools/unity.sh test playmode`).
