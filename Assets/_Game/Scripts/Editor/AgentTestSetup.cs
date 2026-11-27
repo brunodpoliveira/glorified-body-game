@@ -34,14 +34,16 @@ namespace GlorifiedBody.Editor
         };
 
         /// <summary>
-        /// The whole agent route after new game files (tools/characters.sh agent_warspite agent_erebus agent_orzabal first): the three
-        /// classes (CreateCharacterAssets.BuildAgents), their enemy prefabs (InvectorEnemyFactory, the agent kinds only), and the room.
+        /// The whole agent route after new game files (tools/characters.sh agent_warspite agent_erebus agent_orzabal agent_street_warspite
+        /// agent_street_erebus agent_street_orzabal, and tools/rose_box.sh first): the three classes and their street looks
+        /// (CreateCharacterAssets.BuildAgents), the box of roses (AgentStreetAssets.BuildRoseBox), their enemy prefabs (InvectorEnemyFactory, the agent kinds only), and the room.
         /// Restore Assets/_Game/AI/FSM_GB_Soldier.asset after it (the factory writes it again).
         /// Batch: tools/unity.sh exec GlorifiedBody.Editor.AgentTestSetup.BuildAgentsAndRoom
         /// </summary>
         public static void BuildAgentsAndRoom()
         {
             GlorifiedBody.Editor.Characters.CreateCharacterAssets.BuildAgents();
+            GlorifiedBody.Editor.Characters.AgentStreetAssets.BuildRoseBox();
             GlorifiedBody.Integration.Invector.Build.InvectorEnemyFactory.BuildEnemyPrefabs(new[] { "agent_warspite", "agent_erebus", "agent_orzabal" });
             BuildAgentTest();
         }

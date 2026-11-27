@@ -64,6 +64,12 @@ namespace GlorifiedBody.Editor.Characters
             new ClassDef("agent_warspite", "AGENT (WARSPITE)", 1.85f, "", CharacterRole.Enemy),
             new ClassDef("agent_erebus", "AGENT (EREBUS)", 1.85f, "", CharacterRole.Enemy),
             new ClassDef("agent_orzabal", "AGENT (ORZABAL)", 1.85f, "", CharacterRole.Enemy),
+            // The street look of the three (T69, rounds 405, 464, 466): one model with the coat in its mesh and dark sunglasses, one rig (the
+            // T68 bone names), the coat colour of each. Not a figure of its own: the agent prefab carries it as a child until the draw
+            // (AgentLook). 1.00 m files, 1.85 m in the game, the same as the battle look.
+            new ClassDef("agent_street_warspite", "AGENT (WARSPITE)", 1.85f, "", CharacterRole.Enemy),
+            new ClassDef("agent_street_erebus", "AGENT (EREBUS)", 1.85f, "", CharacterRole.Enemy),
+            new ClassDef("agent_street_orzabal", "AGENT (ORZABAL)", 1.85f, "", CharacterRole.Enemy),
             // The Guard soldier of act 2 (T70, round 468): the National Guard (DEMO_PLAN, round 106) with the laser rifle (T66) and its
             // battery pack on the back (the guard_pack mesh, the cable socket: InvectorEnemyFactory.Cable). The olive drab, the ribbed
             // hose from the mask into the pack (rigid on Spine2). The file is 1.00 m tall: 1.80 m in the game, the height of the soldier
@@ -74,14 +80,21 @@ namespace GlorifiedBody.Editor.Characters
         /// <summary>The three agent classes (T68).</summary>
         public static readonly string[] AgentClasses = { "agent_warspite", "agent_erebus", "agent_orzabal" };
 
+        /// <summary>The street look of each agent class (T69): agent_street_&lt;agent&gt;.</summary>
+        public static readonly string[] AgentStreetClasses = { "agent_street_warspite", "agent_street_erebus", "agent_street_orzabal" };
+
+        /// <summary>The class of the street look of an agent class (agent_warspite: agent_street_warspite).</summary>
+        public static string StreetClassOf(string agentClass) => agentClass.StartsWith("agent_") ? "agent_street_" + agentClass.Substring("agent_".Length) : null;
+
         /// <summary>
-        /// The three men in black only (T68): their imports, materials (each part its own: the body paint, the coat colour, the lenses,
+        /// The three men in black only (T68, and the T69 street look of each): their imports, materials (each part its own: the body paint, the coat colour, the lenses,
         /// the props), controllers, prefabs and catalog rows. The other classes and the scenes do not change.
         /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Characters.CreateCharacterAssets.BuildAgents
         /// </summary>
         public static void BuildAgents()
         {
             foreach (string id in AgentClasses) BuildOne(id);
+            foreach (string id in AgentStreetClasses) BuildOne(id);
         }
 
         /// <summary>

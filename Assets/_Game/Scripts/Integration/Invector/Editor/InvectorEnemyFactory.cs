@@ -455,7 +455,8 @@ namespace GlorifiedBody.Integration.Invector.Build
 
         /// <summary>
         /// The agent's parts (2026-11-26): no gun. His one power (AgentPower, the kind from the class id), the box of roses and the draw
-        /// (AgentDraw: the Warspite gauntlets travel in the box, round 431), and the coat as a cloth (CoatCloth, round 455).
+        /// (AgentDraw: the Warspite gauntlets travel in the box, round 431), the coat as a cloth (CoatCloth, round 455), and the street
+        /// look until the draw (AgentLook, T69).
         /// </summary>
         private static void BuildAgent(GameObject root, string classId)
         {
@@ -467,7 +468,50 @@ namespace GlorifiedBody.Integration.Invector.Build
             draw.hideWeaponUntilDraw = kind == AgentPower.Kind.Warspite;
             EditorUtility.SetDirty(draw);
             root.AddComponent<CoatCloth>();
-            Debug.Log($"[InvectorEnemyFactory] {root.name}: agent {power.PowerName}, the box of roses, the coat cloth.");
+            string street = BuildStreetLook(root, classId);
+            Debug.Log($"[InvectorEnemyFactory] {root.name}: agent {power.PowerName}, the box of roses, the coat cloth, {street}.");
+        }
+
+        /// <summary>
+        /// The street look of an agent (T69, rounds 405, 464): the model of its street class (agent_street_&lt;agent&gt;) as a child
+        /// (AgentLook.StreetName) at the root, without its Animator; AgentLook puts the battle pose on it each frame and changes to the
+        /// battle look at the draw. No street class in the catalog: he wears the battle look from the start (the log says so).
+        /// </summary>
+        private static string BuildStreetLook(GameObject root, string classId)
+        {
+            string streetId = CreateCharacterAssets.StreetClassOf(classId);
+            CharacterCatalog catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(CreateCharacterAssets.CatalogPath);
+            CharacterEntry entry = catalog != null && streetId != null ? catalog.Find(streetId) : null;
+            AgentLook look = root.AddComponent<AgentLook>();
+            if (entry == null || entry.prefab == null)
+            {
+                Debug.LogWarning($"[InvectorEnemyFactory] {root.name}: no street look ({streetId}: run tools/characters.sh {streetId}, then CreateCharacterAssets.BuildAgents).");
+                return "NO street look";
+            }
+            var wrapper = (GameObject)PrefabUtility.InstantiatePrefab(entry.prefab);
+            PrefabUtility.UnpackPrefabInstance(wrapper, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            Animator animator = wrapper.GetComponentInChildren<Animator>();
+            if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
+            {
+                Object.DestroyImmediate(wrapper);
+                Debug.LogError($"[InvectorEnemyFactory] {root.name}: the street look {streetId} has no humanoid avatar.");
+                return "NO street look";
+            }
+            Avatar avatar = animator.avatar;
+            GameObject model = animator.gameObject;
+            Vector3 scale = model.transform.lossyScale;
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            Vector3 parent = root.transform.lossyScale;
+            model.transform.localScale = new Vector3(scale.x / parent.x, scale.y / parent.y, scale.z / parent.z);
+            model.name = AgentLook.StreetName;
+            Object.DestroyImmediate(animator);
+            if (wrapper != model) Object.DestroyImmediate(wrapper);
+            SetLayer(model, root.layer);
+            look.Setup(model, avatar);
+            EditorUtility.SetDirty(look);
+            return $"the street look {streetId}";
         }
 
         // ── The ragdoll ───────────────────────────────────────────────

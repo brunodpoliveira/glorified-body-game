@@ -19,8 +19,10 @@ namespace GlorifiedBody.Automation
 {
     /// <summary>
     /// The agent bot (2026-11-26): the three men in black in AGENT TEST, for the eye.
-    /// 1. The street: the three walk with their boxes of roses, the coats on. Shots of each from the front.
-    /// 2. The draw: she steps onto the street; each stops, the box bursts, the roses fly, the weapon comes out.
+    /// 1. The street: the three walk in the street look (AgentLook, T69) with the box of roses (the model, not the placeholder). Shots
+    ///    of each from the front.
+    /// 2. The draw: she steps onto the street; each stops, the box bursts, the roses fly, the weapon comes out, and he wears the battle
+    ///    look from that frame. Shots of each from the front, then the coat in the fight.
     /// 3. The powers: one agent at a time on his spot (brain off), the circle on her, his hands glow, the power lands.
     /// Shots: shots/agents_&lt;n&gt;_&lt;moment&gt;.png. Active only when BotArgs.Bot == "agents":
     /// tools/unity.sh play AgentTest Main_Menu agents 400
@@ -99,13 +101,43 @@ namespace GlorifiedBody.Automation
             foreach (GameObject a in agents)
             {
                 AgentDraw d = a.GetComponent<AgentDraw>();
-                Record($"street_{a.name}", d.Current == AgentDraw.Phase.Street && d.Box != null && d.StreetDistance > 0.3f,
-                    $"phase {d.Current}, box {(d.Box != null ? (d.BoxIsPlaceholder ? "placeholder" : "model") : "none")}, walked {d.StreetDistance:0.00} m, cloth {(a.GetComponent<CoatCloth>()?.Cloth != null)}");
+                AgentLook look = a.GetComponent<AgentLook>();
+                Record($"street_{a.name}", d.Current == AgentDraw.Phase.Street && d.Box != null && !d.BoxIsPlaceholder && d.StreetDistance > 0.3f
+                    && look != null && look.Current == AgentLook.Look.Street && look.StreetShown && !look.BattleShown && look.HeadMiss < 0.15f,
+                    $"phase {d.Current}, box {(d.Box != null ? (d.BoxIsPlaceholder ? "placeholder" : "model") : "none")}, walked {d.StreetDistance:0.00} m, " +
+                    $"look {(look != null ? $"{look.Current}, street shown {look.StreetShown}, battle shown {look.BattleShown} ({look.BattleParts} parts) {look.Error}; head miss {look.HeadMiss:0.00} m; {look.Describe()}" : "none")}");
                 yield return Shot($"street_{a.name}", a.transform.position + a.transform.forward * 2.6f + Vector3.up * 1.4f, a.transform.position + Vector3.up * 1.05f);
             }
             yield return Shot("street_wide", new Vector3(0f, 3.2f, -1.5f), new Vector3(0f, 1f, 6f));
 
-            // The coat cloth in the walk (round 455), with graphics: the skinning runs, so the cloth does.
+            // 2. The draw: she steps onto the street.
+            Move(lucy, new Vector3(0f, 0f, 4.2f));
+            AgentDraw first = null;
+            t0 = BotClock.Now;
+            while (BotClock.Now - t0 < 6f && (first = agents.Select(a => a.GetComponent<AgentDraw>()).FirstOrDefault(d => d.OpenedAt > 0f)) == null) yield return null;
+            if (first != null)
+            {
+                yield return Shot($"draw_open_{first.name}", first.transform.position + first.transform.forward * 2.4f + first.transform.right * 1.2f + Vector3.up * 1.5f, first.transform.position + Vector3.up * 1.2f);
+                yield return BotClock.Wait(0.25f);
+                yield return Shot($"draw_roses_{first.name}", first.transform.position + first.transform.forward * 2.8f + Vector3.up * 1.7f, first.transform.position + Vector3.up * 0.9f);
+            }
+            t0 = BotClock.Now;
+            while (BotClock.Now - t0 < 6f && agents.Any(a => a.GetComponent<AgentDraw>().Current != AgentDraw.Phase.Drawn)) yield return null;
+            foreach (GameObject a in agents)
+            {
+                AgentDraw d = a.GetComponent<AgentDraw>();
+                AgentLook look = a.GetComponent<AgentLook>();
+                bool changed = look != null && look.Current == AgentLook.Look.Battle && !look.StreetShown && look.BattleShown && Mathf.Abs(look.BattleAt - d.OpenedAt) < 0.1f;
+                Record($"draw_{a.name}", d.Current == AgentDraw.Phase.Drawn && d.RosesThrown == AgentDraw.Roses && d.WeaponShown && changed,
+                    $"reason {d.DrawReason}, open +{d.OpenedAt - d.DrawStartedAt:0.00} s, drawn +{d.DrawnAt - d.DrawStartedAt:0.00} s, {d.RosesThrown} roses, weapon shown {d.WeaponShown}, " +
+                    $"look {(look != null ? $"{look.Current} at +{look.BattleAt - d.DrawStartedAt:0.00} s, street shown {look.StreetShown}, battle shown {look.BattleShown}" : "none")}");
+            }
+            yield return Shot("after_the_draw");
+            foreach (GameObject a in agents)
+                yield return Shot($"battle_{a.name}", a.transform.position + a.transform.forward * 2.6f + Vector3.up * 1.4f, a.transform.position + Vector3.up * 1.05f);
+
+            // The coat in the fight (rounds 455, 476), with graphics: the skinning runs, so the sway does. After the draw: on the street the
+            // battle coat is off (AgentLook).
             foreach (GameObject a in agents)
             {
                 CoatCloth coat = a.GetComponent<CoatCloth>();
@@ -136,26 +168,6 @@ namespace GlorifiedBody.Automation
                     $"readings behind the body {lag:0.00} m (space {coat.Space}), inside a body capsule {inside}, nan {nan}");
             }
 
-            // 2. The draw: she steps onto the street.
-            Move(lucy, new Vector3(0f, 0f, 4.2f));
-            AgentDraw first = null;
-            t0 = BotClock.Now;
-            while (BotClock.Now - t0 < 6f && (first = agents.Select(a => a.GetComponent<AgentDraw>()).FirstOrDefault(d => d.OpenedAt > 0f)) == null) yield return null;
-            if (first != null)
-            {
-                yield return Shot($"draw_open_{first.name}", first.transform.position + first.transform.forward * 2.4f + first.transform.right * 1.2f + Vector3.up * 1.5f, first.transform.position + Vector3.up * 1.2f);
-                yield return BotClock.Wait(0.25f);
-                yield return Shot($"draw_roses_{first.name}", first.transform.position + first.transform.forward * 2.8f + Vector3.up * 1.7f, first.transform.position + Vector3.up * 0.9f);
-            }
-            t0 = BotClock.Now;
-            while (BotClock.Now - t0 < 6f && agents.Any(a => a.GetComponent<AgentDraw>().Current != AgentDraw.Phase.Drawn)) yield return null;
-            foreach (GameObject a in agents)
-            {
-                AgentDraw d = a.GetComponent<AgentDraw>();
-                Record($"draw_{a.name}", d.Current == AgentDraw.Phase.Drawn && d.RosesThrown == AgentDraw.Roses && d.WeaponShown,
-                    $"reason {d.DrawReason}, open +{d.OpenedAt - d.DrawStartedAt:0.00} s, drawn +{d.DrawnAt - d.DrawStartedAt:0.00} s, {d.RosesThrown} roses, weapon shown {d.WeaponShown}");
-            }
-            yield return Shot("after_the_draw");
 
             // 3. The powers, one agent at a time.
             foreach (GameObject a in agents)

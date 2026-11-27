@@ -14,9 +14,10 @@ namespace GlorifiedBody.Enemy
     /// - Street: unaware, he walks between his street points (or back and forth along his facing) at a walk.
     /// - Drawing: from his first alert (sight, a hurt, a call) for DrawSeconds: he stands, the box opens at OpenAt.
     /// - Drawn: the fight (SoldierBrain moves him, DummyShooter and AgentPower attack).
-    /// THE BOX IS A PLACEHOLDER. The hook: a prefab at Resources/Agents/PF_rose_box (BoxResource) replaces the grey box. Its root is
-    /// the carry point (the long side along +z, the lid up); a child named "Lid" flies off at the draw; children whose names start
-    /// with "Rose" fly out as debris. The street-look test makes that model (round 455, item 3).
+    /// The box: the T69 model at Resources/Agents/PF_rose_box (BoxResource, AgentStreetAssets.BuildRoseBox). Its root is the carry
+    /// point (the long side along +z, the lid up); the child "Lid" flies off at the draw; the children whose names start with "Rose"
+    /// fly out as debris. Without that prefab a grey placeholder box stands in. AgentLook changes the street look to the battle look
+    /// in the frame the box opens.
     /// The Warspite gauntlets travel in the box (round 431): hideWeaponUntilDraw hides the mesh named "*_prop_0" until the box opens.
     /// Numbers PROPOSED.
     /// </summary>

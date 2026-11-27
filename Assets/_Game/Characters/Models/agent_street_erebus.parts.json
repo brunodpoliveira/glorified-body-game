@@ -1,0 +1,16 @@
+{
+ "parts": [
+  {
+   "node": "street_erebus_body",
+   "stem": "agent_street_erebus"
+  },
+  {
+   "node": "street_sunglasses",
+   "stem": "agent_street_erebus_street_sunglasses"
+  },
+  {
+   "node": "street_sunglasses",
+   "stem": "agent_street_erebus_street_sunglasses"
+  }
+ ]
+}

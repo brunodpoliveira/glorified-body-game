@@ -1,0 +1,39 @@
+{
+  "source": "street_warspite_game.glb",
+  "hips": "mixamorig:Hips",
+  "chain": [
+    "Armature",
+    "Root",
+    "mixamorig:Hips"
+  ],
+  "travelMin": 0.1,
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "keys": 369,
+      "travel": 0.0,
+      "reach": 0.0004,
+      "travels": false,
+      "ground": 0.0158
+    },
+    {
+      "name": "run",
+      "duration": 1.25,
+      "keys": 31,
+      "travel": 0.0,
+      "reach": 0.0,
+      "travels": false,
+      "ground": 2.1436
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "keys": 57,
+      "travel": 0.0003,
+      "reach": 0.002,
+      "travels": false,
+      "ground": 0.6913
+    }
+  ]
+}

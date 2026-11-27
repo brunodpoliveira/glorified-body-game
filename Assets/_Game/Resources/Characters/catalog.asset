@@ -91,6 +91,12 @@ MonoBehaviour:
     height: 2.71
     outfitId: heavy_armour
     role: 0
+  - id: guard_soldier
+    displayName: NATIONAL GUARD
+    prefab: {fileID: 4942827932939093285, guid: a92815770e82522c2831b648c5637e01, type: 3}
+    height: 1.8
+    outfitId: 
+    role: 1
   - id: agent_warspite
     displayName: AGENT (WARSPITE)
     prefab: {fileID: 6448545687601342041, guid: 06205ea3fc9ffbe1296e5827e2685c15, type: 3}
@@ -109,9 +115,21 @@ MonoBehaviour:
     height: 1.85
     outfitId: 
     role: 1
-  - id: guard_soldier
-    displayName: NATIONAL GUARD
-    prefab: {fileID: 4942827932939093285, guid: a92815770e82522c2831b648c5637e01, type: 3}
-    height: 1.8
+  - id: agent_street_warspite
+    displayName: AGENT (WARSPITE)
+    prefab: {fileID: 3136132833603412601, guid: 559f9c99cd8db4c4387d241c3d91e07d, type: 3}
+    height: 1.85
+    outfitId: 
+    role: 1
+  - id: agent_street_erebus
+    displayName: AGENT (EREBUS)
+    prefab: {fileID: 3004315018151809872, guid: 7451e70279ce100cc842e09a0f053ac2, type: 3}
+    height: 1.85
+    outfitId: 
+    role: 1
+  - id: agent_street_orzabal
+    displayName: AGENT (ORZABAL)
+    prefab: {fileID: 3606758055032548870, guid: c64397765326039a3be69ffd4a1fa677, type: 3}
+    height: 1.85
     outfitId: 
     role: 1

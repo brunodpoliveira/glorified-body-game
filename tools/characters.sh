@@ -46,6 +46,11 @@ declare -A ONE_FILE=(
   [agent_warspite]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_warspite_game.glb"
   [agent_erebus]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_erebus_game.glb"
   [agent_orzabal]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_orzabal_game.glb"
+  # T69 (rounds 464, 466): the street look of the three men in black, one rig (the same 23 bone names as T68), the coat in the one
+  # mesh, dark sunglasses on the head. The agent wears it until the draw (AgentLook).
+  [agent_street_warspite]="$HOME/MEGA/glorified/renders/selected/game_files/models/agent_street/street_warspite_game.glb"
+  [agent_street_erebus]="$HOME/MEGA/glorified/renders/selected/game_files/models/agent_street/street_erebus_game.glb"
+  [agent_street_orzabal]="$HOME/MEGA/glorified/renders/selected/game_files/models/agent_street/street_orzabal_game.glb"
   # T70 (round 468): the Guard soldier of act 2, the olive drab, the battery pack and the hose (rigid on Spine2), the PRC-152 radio; since 2026-11-27 the painted base colour (final_paint)
   # (CC BY 4.0, Characters/CREDITS.md). The file comes from tools/guard_t70_glb.py on final_radio/guard_t70_radio.blend: one
   # copy of each clip, each clip over its Root bone (the 3D Studio run stood 0.39 of the height in front of it).

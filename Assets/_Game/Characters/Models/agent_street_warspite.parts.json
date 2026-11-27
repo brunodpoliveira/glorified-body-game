@@ -1,0 +1,16 @@
+{
+ "parts": [
+  {
+   "node": "street_warspite_body",
+   "stem": "agent_street_warspite"
+  },
+  {
+   "node": "street_sunglasses",
+   "stem": "agent_street_warspite_street_sunglasses"
+  },
+  {
+   "node": "street_sunglasses",
+   "stem": "agent_street_warspite_street_sunglasses"
+  }
+ ]
+}
