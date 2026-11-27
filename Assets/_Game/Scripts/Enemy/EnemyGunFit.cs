@@ -237,6 +237,9 @@ namespace GlorifiedBody.Enemy
             return Vector3.Distance(p, a + ab * t);
         }
 
+        /// <summary>How many points of the trunk's skin the fit tests against (FitScan). The fits already in hold_offsets stay.</summary>
+        private const int FitTrunkPoints = 3000;
+
         private static readonly HumanBodyBones[] FitTrunkBones =
         {
             HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest, HumanBodyBones.Neck, HumanBodyBones.Head,
@@ -268,8 +271,9 @@ namespace GlorifiedBody.Enemy
                 }
                 Object.Destroy(baked);
             }
-            // About 700 of them: one in a few.
-            int step = Mathf.Max(1, at.Count / 700);
+            // About 3000 of them: one in a few. 700 was too few for the T70 Guard (round 468): the nearest point's normal was too far
+            // off, and the fit saw no depth where the bot's check (every vertex) found the right forearm 3.2 cm in the chest armour.
+            int step = Mathf.Max(1, at.Count / FitTrunkPoints);
             var a2 = new List<Vector3>();
             var o2 = new List<Vector3>();
             for (int i = 0; i < at.Count; i += step) { a2.Add(at[i]); o2.Add(outward[i]); }

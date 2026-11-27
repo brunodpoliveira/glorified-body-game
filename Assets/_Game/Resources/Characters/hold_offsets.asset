@@ -110,8 +110,8 @@ MonoBehaviour:
       elbow: {x: 0.66727746, y: -0.7448092, z: -0.25908163}
       leftElbow: {x: 0.25881904, y: -0.9659258, z: -0.9}
     aimFitted: 1
-    aimShift: {x: -0.066403404, y: -0.011385521, z: -0.16204298}
-    aimElbow: {x: 0.9127046, y: -0.40862, z: 0.35359505}
+    aimShift: {x: -0.09925857, y: -0.061327193, z: -0.12640582}
+    aimElbow: {x: 0.9848077, y: -0.17364822, z: 0.19487545}
     aimLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.9}
     tuneGripOffset: {x: 0, y: 0, z: 0}
     tuneGripEuler: {x: 0, y: 0, z: 0}

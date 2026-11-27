@@ -201,7 +201,7 @@ namespace GlorifiedBody.Automation
                 bool armour = kind.StartsWith("power_armour");
                 Record($"{kind}_firearm", stock && pod == armour, $"stock model {stock}, the pod gun {pod}, set {gun.UpperBody}, hold of {gun.HoldEntry?.weapon}");
                 bool moves = MotionKinds.Contains(kind);
-                string fit = Environment.GetEnvironmentVariable("GB_HOLD_FIT"); // "1": all; "strike": the strike only
+                string fit = Environment.GetEnvironmentVariable("GB_HOLD_FIT"); // "1": all; "strike": the strike only; "aim": the aim only
 #if UNITY_EDITOR
                 // The fit is editor code (EnemyGunFit.cs): a player has no RequestFit or FitLog, and ignores GB_HOLD_FIT.
                 if (gun.UpperBody != 0 && ((fit == "1" && gun.HoldEntry != null && (gun.HasLeftGrip || shooter.CanMelee)) || (fit == "strike" && gun.HoldEntry != null && shooter.CanMelee && !shooter.Slaps)))
@@ -256,7 +256,7 @@ namespace GlorifiedBody.Automation
                 }
                 if (!shooter.HoldsSlot) { Record($"{kind}_aims", false, "no aim in 30 s"); Destroy(body); yield return null; continue; }
                 yield return BotClock.Wait(melee ? 0.25f : 0.6f);
-                if (Environment.GetEnvironmentVariable("GB_HOLD_FIT") == "1" && gun.HasLeftGrip && !kind.StartsWith("power_armour"))
+                if ((fit == "1" || fit == "aim") && gun.HasLeftGrip && !kind.StartsWith("power_armour"))
                 {
                     // The search of the aim (the pod gun's aim stays: Bruno's picks of round 274).
                     float f0 = BotClock.Now;

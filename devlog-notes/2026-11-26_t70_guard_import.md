@@ -71,11 +71,7 @@ Stills for Bruno: `~/MEGA/glorified/renders/T70_guard_soldier/game/` (`T70_game_
 
 ## Open
 
-- The holds bot, 11 of 13. `soldier_laser_aim_arms`: in the aim his right forearm goes 3.2 cm into his chest armour, and the
-  right hand is at the edge of its range (Hand In-Out -1.14). `soldier_laser_cable_drop`: the dropped rifle fell close to his
-  feet, so the cable was almost straight and did not sag (the lowest joint is its end, 0.17 m). That check passed in the run
-  before. The hold itself passes: the barrel is 0.0 degrees off the aim, and both hands are on their grips.
-
+- CLOSED (the same night): the holds bot was 11 of 13, the right forearm 3.2 cm in the chest armour in the aim. See "The aim fix" below.
 - CLOSED (the same night): the body was glossy, and the edges caught the blue reflection. See "The gloss pick" below.
 - The enemy uses Invector's clips, as every enemy does. The model's own idle, walk and run play only on the class prefab
   (the catalog figure, the death stage).
@@ -102,3 +98,30 @@ map at 1.0 on empty texels).
 - Import again: `tools/guard_t70_glb.py` on the new `guard_t70_radio.blend`, `tools/characters.sh guard_soldier`,
   `BuildGuardSoldier`, `BuildEnemyPrefabs -gbKinds soldier_laser`. The new `guard_soldier_ms.png` has the same alpha as
   `C_by_material_ms.png` (no texel differs). The body has 8,888 triangles.
+
+## The aim fix (the same night)
+
+Bruno: "Yes, fix the aim". In the aim the Guard's right forearm went 3.2 cm into his chest armour (the limit is 3 cm for a
+1.8 m man, 2.7 cm for him).
+
+- The cause: the arm fit (`EnemyGunFit.FitScan`) tested against about 700 points of the trunk's skin. On the Guard
+  (bulky armour, 8,888 triangles) the nearest of those points was too far off, so the fit saw no depth (deepest 0.000)
+  where the bot's check (every vertex) found 3.2 cm. The fit now tests about 3000 points (`FitTrunkPoints`). The fits
+  already in `hold_offsets.asset` stay: only a new fit uses the new number.
+- The holds bot has `GB_HOLD_FIT=aim` now: the fit of the aim only. The low ready and the strike stay.
+- `GB_HOLD_FIT=aim GB_HOLD_KINDS=soldier_laser`, run `20261126-225548-play-155509`: Aim cost 2.42, deepest 0.005. Only the
+  guard_soldier entry changes, and only its `aimShift` and `aimElbow`.
+
+| Run | What | Result |
+|---|---|---|
+| `20261126-225738-play-156311` | the holds bot, `GB_HOLD_KINDS=soldier_laser`, no fit | 13 of 13 |
+| `20261126-225848-play-156877` | the Guard bot | 9 of 9 |
+| `20261126-225935-play-157219` | the holds bot, `GB_HOLD_KINDS=soldier_rifle` (the T49 soldier, the same code) | 9 of 9 |
+
+- The aim now: the right forearm 0.000 m in the trunk, the barrel 0.0 degrees off the aim, both hands 0.0 degrees from
+  their grips, the left wrist 0.000 m off the gun. The right hand is still near the edge of its range (Hand In-Out
+  -1.09; the bot shows the hand's muscles but does not fail on them).
+- `soldier_laser_cable_drop` failed once in the fit run: the rifle fell 0.17 m above the floor (on his foot or the body),
+  so the cable's lowest joint was its own end and did not sag. In the check run the same drop passed (the lowest joint
+  0.08 m, the lower end 0.11 m). That is the place the rifle falls, not a fault of the cable. The check does not change.
+- Stills: `~/MEGA/glorified/renders/T70_guard_soldier/game/T70_game_aim_fixed_side.png` and `_front.png`.
