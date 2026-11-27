@@ -136,6 +136,22 @@ namespace GlorifiedBody.Automation
                         CameraSight.LampBudget = true;
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                     }
+                    // The lamp cost (round 477): GB_PERF_LAMPRANGE=0.75 measures the frame with every point and spot range scaled (range_x);
+                    // GB_PERF_RES=0.75 renders at that share of 1080p and scales the picture up (res_x), as a lower render scale.
+                    if (float.TryParse(System.Environment.GetEnvironmentVariable("GB_PERF_LAMPRANGE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float rangeScale) && rangeScale > 0f)
+                    {
+                        var ranges = new List<(Light l, float r)>();
+                        foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                            if (l.type == LightType.Point || l.type == LightType.Spot) { ranges.Add((l, l.range)); l.range *= rangeScale; }
+                        yield return Measure(fc.name, "range_" + rangeScale.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), Path.Combine(dir, fc.name + "_range.png"));
+                        foreach ((Light l, float r) in ranges) if (l != null) l.range = r;
+                    }
+                    if (float.TryParse(System.Environment.GetEnvironmentVariable("GB_PERF_RES"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float res) && res > 0f && res < 1f)
+                    {
+                        MeasureScale = res;
+                        yield return Measure(fc.name, "res_" + res.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), Path.Combine(dir, fc.name + "_res.png"));
+                        MeasureScale = 1f;
+                    }
                     // The tint of the hospital (round 470): GB_PERF_TINT=0,1,1.6 shoots the frame at each RoomTint.Scale (0: no tint).
                     string tints = System.Environment.GetEnvironmentVariable("GB_PERF_TINT");
                     if (!string.IsNullOrEmpty(tints))
@@ -356,6 +372,8 @@ namespace GlorifiedBody.Automation
 
         /// <summary>The MSAA samples of the measuring target (1: none).</summary>
         private static int TargetSamples = 1;
+        /// <summary>The share of 1080p the camera renders at (GB_PERF_RES); the still scales up to 1080p.</summary>
+        private static float MeasureScale = 1f;
 
         private IEnumerator Measure(string room, string what, string still = null)
         {
@@ -375,8 +393,10 @@ namespace GlorifiedBody.Automation
                 // The MSAA test needs the samples on the target: with a camera target texture, URP takes its MSAA from the texture.
                 // GB_PERF_LDR=1: an 8-bit sRGB target, as the screen (the AA test: is the cost of SMAA a cost of the HDR target only?).
                 bool screenLike = System.Environment.GetEnvironmentVariable("GB_PERF_LDR") == "1";
-                var rt = screenLike ? RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, TargetSamples)
-                    : RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.DefaultHDR, RenderTextureReadWrite.Default, TargetSamples);
+                int w = Mathf.RoundToInt(1920 * MeasureScale), h = Mathf.RoundToInt(1080 * MeasureScale);
+                var rt = screenLike ? RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, TargetSamples)
+                    : RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.DefaultHDR, RenderTextureReadWrite.Default, TargetSamples);
+                rt.filterMode = FilterMode.Bilinear;
                 var one = new Texture2D(1, 1, TextureFormat.RGBAFloat, false);
                 for (int i = 0; i < 34; i++)
                 {
