@@ -13077,6 +13077,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1478760042}
+  plainReflection: {fileID: 8900000, guid: e588b350d8feda6d68b88fdf7b78cca8, type: 3}
+  tintReflection: {fileID: 8900000, guid: de0d960940a5a249ba7d426f988d04ba, type: 3}
 --- !u!1 &15732559
 GameObject:
   m_ObjectHideFlags: 0
@@ -27410,7 +27413,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 7e328974bfc8c47c3affe311af148438, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 578ad893003e117ba96b2fa9d0eeb7d6, type: 3}
 --- !u!1 &33435946
 GameObject:
   m_ObjectHideFlags: 0
@@ -34908,6 +34911,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1622231055}
+  plainReflection: {fileID: 8900000, guid: 3304e30016ca7b0778d50e041e4d5e0b, type: 3}
+  tintReflection: {fileID: 8900000, guid: 8c678d94bd4d771b8bf8a3c67c250704, type: 3}
 --- !u!1 &41633250
 GameObject:
   m_ObjectHideFlags: 0
@@ -44624,7 +44630,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 030300fb5cc3ffb6fa23e13be132d048, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 152285b39fc9d6ad58e479b4453f78e9, type: 3}
 --- !u!1 &53314163
 GameObject:
   m_ObjectHideFlags: 0
@@ -66576,6 +66582,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 362612714}
+  plainReflection: {fileID: 8900000, guid: bbd18d024266ec53db70f6b146fb4274, type: 3}
+  tintReflection: {fileID: 8900000, guid: 500391563b1862587b82ebe60ab885f9, type: 3}
 --- !u!1 &84643794
 GameObject:
   m_ObjectHideFlags: 0
@@ -70533,7 +70542,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 6915173e6cea259058be14e11376715d, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: df54c07b5e4d9a9628fb1fe68888abd6, type: 3}
 --- !u!1 &90845651
 GameObject:
   m_ObjectHideFlags: 0
@@ -73028,7 +73037,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: c0c8ff4a56db15f1eb6841977327f458, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: efe49855186ac4cbc8b318d1f088ebf2, type: 3}
 --- !u!1 &95310399
 GameObject:
   m_ObjectHideFlags: 0
@@ -84560,7 +84569,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 1c55fb2c6132815628d0174875194ba6, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 3df01a2a60aabe6a48e09f035167141b, type: 3}
 --- !u!1 &110752354
 GameObject:
   m_ObjectHideFlags: 0
@@ -117723,6 +117732,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 654786140}
+  plainReflection: {fileID: 8900000, guid: 01f7fe63d97fa0bccaab816b5ffa9e80, type: 3}
+  tintReflection: {fileID: 8900000, guid: d318662b12aa9f716837fc57b81f5864, type: 3}
 --- !u!1 &152308710
 GameObject:
   m_ObjectHideFlags: 0
@@ -123897,7 +123909,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 11c4f352da939b47e84e9efde536206b, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 47c03dc33935203dcabe334f952ca2a0, type: 3}
 --- !u!1 &160124011
 GameObject:
   m_ObjectHideFlags: 0
@@ -151504,6 +151516,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 33286121}
+  plainReflection: {fileID: 8900000, guid: 7e328974bfc8c47c3affe311af148438, type: 3}
+  tintReflection: {fileID: 8900000, guid: 578ad893003e117ba96b2fa9d0eeb7d6, type: 3}
 --- !u!1 &202552895
 GameObject:
   m_ObjectHideFlags: 0
@@ -159940,7 +159955,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 9111ed118a51f947596da8c5e3c3117a, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 3af4e82578c6ca063b008560e30424e0, type: 3}
 --- !u!1 &216794665
 GameObject:
   m_ObjectHideFlags: 0
@@ -174212,6 +174227,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1864841868}
+  plainReflection: {fileID: 8900000, guid: 19069786e08711fa995937f69e568686, type: 3}
+  tintReflection: {fileID: 8900000, guid: daafb7a9ae912164bb7206e4e14e3a75, type: 3}
 --- !u!1 &237837395
 GameObject:
   m_ObjectHideFlags: 0
@@ -202925,6 +202943,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 2049766028}
+  plainReflection: {fileID: 8900000, guid: 8338c61a7a757ceb98ef063438d228ef, type: 3}
+  tintReflection: {fileID: 8900000, guid: 2883670a1ab945f1a99726629a44ef4b, type: 3}
 --- !u!1 &269128886
 GameObject:
   m_ObjectHideFlags: 0
@@ -202989,7 +203010,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 302c9d363a84236b2ab2d0b9f2ea9ffa, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 555436d97bf0350868dad758763fc21c, type: 3}
 --- !u!1 &269460026
 GameObject:
   m_ObjectHideFlags: 0
@@ -238865,6 +238886,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 894704043}
+  plainReflection: {fileID: 8900000, guid: 57395bb5716b379b1b39302f3cfe6d7e, type: 3}
+  tintReflection: {fileID: 8900000, guid: fe5d821f1d8f439dda81b5013d7e27c0, type: 3}
 --- !u!1 &317638240
 GameObject:
   m_ObjectHideFlags: 0
@@ -264136,6 +264160,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 960776461}
+  plainReflection: {fileID: 8900000, guid: b3eae5150a1728dcba77095a0f0247ac, type: 3}
+  tintReflection: {fileID: 8900000, guid: 83d4df12d46d45b36a66b72d80adbf68, type: 3}
 --- !u!1 &345680622
 GameObject:
   m_ObjectHideFlags: 0
@@ -267086,6 +267113,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 216488096}
+  plainReflection: {fileID: 8900000, guid: 9111ed118a51f947596da8c5e3c3117a, type: 3}
+  tintReflection: {fileID: 8900000, guid: 3af4e82578c6ca063b008560e30424e0, type: 3}
 --- !u!1 &349526850
 GameObject:
   m_ObjectHideFlags: 0
@@ -277195,7 +277225,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: bbd18d024266ec53db70f6b146fb4274, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 500391563b1862587b82ebe60ab885f9, type: 3}
 --- !u!1 &363144207
 GameObject:
   m_ObjectHideFlags: 0
@@ -296117,7 +296147,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: b2d292056d7d8607fa2da338e6a2203b, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 988cfa8586c305fc1ac8e21c86bdcf86, type: 3}
 --- !u!1 &381390667
 GameObject:
   m_ObjectHideFlags: 0
@@ -308789,7 +308819,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: c43f2a49f1efc31b5ab023b766323340, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: d656a66f2424ed00eaaa93678d61bb93, type: 3}
 --- !u!1 &400850042
 GameObject:
   m_ObjectHideFlags: 0
@@ -309951,6 +309981,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1480530916}
+  plainReflection: {fileID: 8900000, guid: 7fce2f7bd7b41c7e1b0f952d43ed55c0, type: 3}
+  tintReflection: {fileID: 8900000, guid: 6e11c37f6bf6e2453a8475b966b3d638, type: 3}
 --- !u!1 &403252788
 GameObject:
   m_ObjectHideFlags: 0
@@ -328214,7 +328247,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 753a7f1df644673d1bbe0cdfa583b357, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 97197f9e92b07e0eeb277e2553cf8bd8, type: 3}
 --- !u!1 &425755887
 GameObject:
   m_ObjectHideFlags: 0
@@ -361675,7 +361708,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: ff4728bc0d93786d192fffbb83684fea, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 11d4bd18abac553608a56d586619d736, type: 3}
 --- !u!1 &468809566
 GameObject:
   m_ObjectHideFlags: 0
@@ -369243,7 +369276,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: b92b2097ab374529db00caa5bcbbf15c, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: badd67ad05a438469abc7c151e04bae2, type: 3}
 --- !u!1 &476697834
 GameObject:
   m_ObjectHideFlags: 0
@@ -412389,6 +412422,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1730498654}
+  plainReflection: {fileID: 8900000, guid: 731952f7d328336049761f3f93ab95a0, type: 3}
+  tintReflection: {fileID: 8900000, guid: fb8e0a60c0a997e2999276fa750ba8be, type: 3}
 --- !u!1 &529750572
 GameObject:
   m_ObjectHideFlags: 0
@@ -428666,6 +428702,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 160079229}
+  plainReflection: {fileID: 8900000, guid: 11c4f352da939b47e84e9efde536206b, type: 3}
+  tintReflection: {fileID: 8900000, guid: 47c03dc33935203dcabe334f952ca2a0, type: 3}
 --- !u!1 &550146808
 GameObject:
   m_ObjectHideFlags: 0
@@ -455292,6 +455331,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 90182349}
+  plainReflection: {fileID: 8900000, guid: 6915173e6cea259058be14e11376715d, type: 3}
+  tintReflection: {fileID: 8900000, guid: df54c07b5e4d9a9628fb1fe68888abd6, type: 3}
 --- !u!1 &587834908
 GameObject:
   m_ObjectHideFlags: 0
@@ -458742,6 +458784,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 53074898}
+  plainReflection: {fileID: 8900000, guid: 030300fb5cc3ffb6fa23e13be132d048, type: 3}
+  tintReflection: {fileID: 8900000, guid: 152285b39fc9d6ad58e479b4453f78e9, type: 3}
 --- !u!1 &590523215
 GameObject:
   m_ObjectHideFlags: 0
@@ -459849,6 +459894,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1593124266}
+  plainReflection: {fileID: 8900000, guid: 0a6792bb71bf6b3a7b9b67db3499ada6, type: 3}
+  tintReflection: {fileID: 8900000, guid: 93afa04231d9b8045983e6f61337f445, type: 3}
 --- !u!1 &592454928
 GameObject:
   m_ObjectHideFlags: 0
@@ -507813,7 +507861,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 01f7fe63d97fa0bccaab816b5ffa9e80, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: d318662b12aa9f716837fc57b81f5864, type: 3}
 --- !u!1 &654838100
 GameObject:
   m_ObjectHideFlags: 0
@@ -600088,6 +600136,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 425739047}
+  plainReflection: {fileID: 8900000, guid: 753a7f1df644673d1bbe0cdfa583b357, type: 3}
+  tintReflection: {fileID: 8900000, guid: 97197f9e92b07e0eeb277e2553cf8bd8, type: 3}
 --- !u!1 &780731125
 GameObject:
   m_ObjectHideFlags: 0
@@ -612784,6 +612835,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1516472235}
+  plainReflection: {fileID: 8900000, guid: 6380a15e0357f28d18dff00ea59943df, type: 3}
+  tintReflection: {fileID: 8900000, guid: 3c3afa65fdd1fe8c7979d2634ca97561, type: 3}
 --- !u!1 &799242827
 GameObject:
   m_ObjectHideFlags: 0
@@ -627011,6 +627065,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1070477245}
+  plainReflection: {fileID: 8900000, guid: c816a028e874f146080b221535e78338, type: 3}
+  tintReflection: {fileID: 8900000, guid: 581ffb45cad0a7d7694be0ea31cc32be, type: 3}
 --- !u!1 &817246976
 GameObject:
   m_ObjectHideFlags: 0
@@ -687571,7 +687628,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 57395bb5716b379b1b39302f3cfe6d7e, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: fe5d821f1d8f439dda81b5013d7e27c0, type: 3}
 --- !u!1 &894808481
 GameObject:
   m_ObjectHideFlags: 0
@@ -702174,6 +702231,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1078615817}
+  plainReflection: {fileID: 8900000, guid: 8884427c58937250bbb9195e2039d6e1, type: 3}
+  tintReflection: {fileID: 8900000, guid: 421a91ae20d2832118b61fd548bedcee, type: 3}
 --- !u!1 &915053476
 GameObject:
   m_ObjectHideFlags: 0
@@ -737655,7 +737715,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: b3eae5150a1728dcba77095a0f0247ac, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 83d4df12d46d45b36a66b72d80adbf68, type: 3}
 --- !u!1001 &960954907
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -795404,6 +795464,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 2080636907}
+  plainReflection: {fileID: 8900000, guid: b4116fa4588de7667a28ec1e82dce181, type: 3}
+  tintReflection: {fileID: 8900000, guid: 5977629e5397a4040896c2e7c6a85c17, type: 3}
 --- !u!1 &1031042246
 GameObject:
   m_ObjectHideFlags: 0
@@ -822575,6 +822638,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 2076486321}
+  plainReflection: {fileID: 8900000, guid: 1158e6c979f776b38bff3bfff36afae5, type: 3}
+  tintReflection: {fileID: 8900000, guid: 21a62df9b040f95a58fd8d55d6ca838f, type: 3}
 --- !u!1 &1069642317
 GameObject:
   m_ObjectHideFlags: 0
@@ -823329,7 +823395,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: c816a028e874f146080b221535e78338, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 581ffb45cad0a7d7694be0ea31cc32be, type: 3}
 --- !u!1 &1070549582
 GameObject:
   m_ObjectHideFlags: 0
@@ -830526,7 +830592,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 8884427c58937250bbb9195e2039d6e1, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 421a91ae20d2832118b61fd548bedcee, type: 3}
 --- !u!1 &1078835308
 GameObject:
   m_ObjectHideFlags: 0
@@ -848141,7 +848207,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 7e4ce28228f2c8da6969dfd7130e2c0e, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 2710359656518a3e0b23b24cd682154c, type: 3}
 --- !u!1 &1096289482
 GameObject:
   m_ObjectHideFlags: 0
@@ -887783,6 +887849,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1756511849}
+  plainReflection: {fileID: 8900000, guid: 952b20daf5e9af92aacd482a5c101542, type: 3}
+  tintReflection: {fileID: 8900000, guid: cb2623589535ecb2290eac73fd96cb15, type: 3}
 --- !u!1 &1144620894
 GameObject:
   m_ObjectHideFlags: 0
@@ -903249,6 +903318,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 0}
+  plainReflection: {fileID: 0}
+  tintReflection: {fileID: 0}
 --- !u!1 &1164552582
 GameObject:
   m_ObjectHideFlags: 0
@@ -982902,6 +982974,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 476457881}
+  plainReflection: {fileID: 8900000, guid: b92b2097ab374529db00caa5bcbbf15c, type: 3}
+  tintReflection: {fileID: 8900000, guid: badd67ad05a438469abc7c151e04bae2, type: 3}
 --- !u!1 &1272958575
 GameObject:
   m_ObjectHideFlags: 0
@@ -985673,6 +985748,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 400768487}
+  plainReflection: {fileID: 8900000, guid: c43f2a49f1efc31b5ab023b766323340, type: 3}
+  tintReflection: {fileID: 8900000, guid: d656a66f2424ed00eaaa93678d61bb93, type: 3}
 --- !u!43 &1277380604
 Mesh:
   m_ObjectHideFlags: 0
@@ -1004811,6 +1004889,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 110660814}
+  plainReflection: {fileID: 8900000, guid: 1c55fb2c6132815628d0174875194ba6, type: 3}
+  tintReflection: {fileID: 8900000, guid: 3df01a2a60aabe6a48e09f035167141b, type: 3}
 --- !u!1 &1306314530
 GameObject:
   m_ObjectHideFlags: 0
@@ -1032934,7 +1033015,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 32747de85df7764c8941876948ec0cb5, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 2a3b79fb1f2297dafae1dd9bc0395c98, type: 3}
 --- !u!1 &1343145601
 GameObject:
   m_ObjectHideFlags: 0
@@ -1043613,6 +1043694,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 468727221}
+  plainReflection: {fileID: 8900000, guid: ff4728bc0d93786d192fffbb83684fea, type: 3}
+  tintReflection: {fileID: 8900000, guid: 11d4bd18abac553608a56d586619d736, type: 3}
 --- !u!1 &1356311436
 GameObject:
   m_ObjectHideFlags: 0
@@ -1114218,6 +1114302,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 94157666}
+  plainReflection: {fileID: 8900000, guid: c0c8ff4a56db15f1eb6841977327f458, type: 3}
+  tintReflection: {fileID: 8900000, guid: efe49855186ac4cbc8b318d1f088ebf2, type: 3}
 --- !u!1 &1450166199
 GameObject:
   m_ObjectHideFlags: 0
@@ -1133895,6 +1133982,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 381370697}
+  plainReflection: {fileID: 8900000, guid: b2d292056d7d8607fa2da338e6a2203b, type: 3}
+  tintReflection: {fileID: 8900000, guid: 988cfa8586c305fc1ac8e21c86bdcf86, type: 3}
 --- !u!1 &1472984555
 GameObject:
   m_ObjectHideFlags: 0
@@ -1137186,7 +1137276,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: e588b350d8feda6d68b88fdf7b78cca8, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: de0d960940a5a249ba7d426f988d04ba, type: 3}
 --- !u!1 &1479240642
 GameObject:
   m_ObjectHideFlags: 0
@@ -1139141,7 +1139231,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 7fce2f7bd7b41c7e1b0f952d43ed55c0, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 6e11c37f6bf6e2453a8475b966b3d638, type: 3}
 --- !u!1 &1480618768
 GameObject:
   m_ObjectHideFlags: 0
@@ -1147235,6 +1147325,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1734841055}
+  plainReflection: {fileID: 8900000, guid: b1b415a3809fa242286ff2af7a1ecf98, type: 3}
+  tintReflection: {fileID: 8900000, guid: c9c0ec08a03ae61aba383143f7ddd7ee, type: 3}
 --- !u!1 &1493183384
 GameObject:
   m_ObjectHideFlags: 0
@@ -1164616,6 +1164709,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1955692574}
+  plainReflection: {fileID: 8900000, guid: 1150b63d34c0afdb6b33e9eeb758f075, type: 3}
+  tintReflection: {fileID: 8900000, guid: 91816ae38c04fd194884661751153362, type: 3}
 --- !u!1 &1516023813
 GameObject:
   m_ObjectHideFlags: 0
@@ -1164972,7 +1165068,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 6380a15e0357f28d18dff00ea59943df, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 3c3afa65fdd1fe8c7979d2634ca97561, type: 3}
 --- !u!1 &1516489709
 GameObject:
   m_ObjectHideFlags: 0
@@ -1221081,6 +1221177,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1934112630}
+  plainReflection: {fileID: 8900000, guid: 585e40ce9a1ca830089e870cf5b821a0, type: 3}
+  tintReflection: {fileID: 8900000, guid: b0ad2fed66ddde160be1c80ec9300b76, type: 3}
 --- !u!1 &1591893714
 GameObject:
   m_ObjectHideFlags: 0
@@ -1221966,7 +1222065,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 0a6792bb71bf6b3a7b9b67db3499ada6, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 93afa04231d9b8045983e6f61337f445, type: 3}
 --- !u!1 &1593178285
 GameObject:
   m_ObjectHideFlags: 0
@@ -1232380,6 +1232479,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 2073091197}
+  plainReflection: {fileID: 8900000, guid: 27296bb478d7b47139e5594eaad2d8ad, type: 3}
+  tintReflection: {fileID: 8900000, guid: da7d9360ab2d65801a98a3c88c592c02, type: 3}
 --- !u!1 &1605751988
 GameObject:
   m_ObjectHideFlags: 0
@@ -1246711,7 +1246813,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 3304e30016ca7b0778d50e041e4d5e0b, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 8c678d94bd4d771b8bf8a3c67c250704, type: 3}
 --- !u!1 &1622253617
 GameObject:
   m_ObjectHideFlags: 0
@@ -1278052,6 +1278154,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1827548383}
+  plainReflection: {fileID: 8900000, guid: 3338b7d1a2efaf2f5bfebef69988b64b, type: 3}
+  tintReflection: {fileID: 8900000, guid: fcc421b026d1c2585a1297e242317f66, type: 3}
 --- !u!1 &1657647822
 GameObject:
   m_ObjectHideFlags: 0
@@ -1336597,7 +1336702,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 731952f7d328336049761f3f93ab95a0, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: fb8e0a60c0a997e2999276fa750ba8be, type: 3}
 --- !u!1 &1730742283
 GameObject:
   m_ObjectHideFlags: 0
@@ -1339242,7 +1339347,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: b1b415a3809fa242286ff2af7a1ecf98, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: c9c0ec08a03ae61aba383143f7ddd7ee, type: 3}
 --- !u!1 &1734932328
 GameObject:
   m_ObjectHideFlags: 0
@@ -1355155,7 +1355260,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 952b20daf5e9af92aacd482a5c101542, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: cb2623589535ecb2290eac73fd96cb15, type: 3}
 --- !u!1 &1756610769
 GameObject:
   m_ObjectHideFlags: 0
@@ -1408945,7 +1409050,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 3338b7d1a2efaf2f5bfebef69988b64b, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: fcc421b026d1c2585a1297e242317f66, type: 3}
 --- !u!1 &1827557224
 GameObject:
   m_ObjectHideFlags: 0
@@ -1439993,7 +1440098,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 19069786e08711fa995937f69e568686, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: daafb7a9ae912164bb7206e4e14e3a75, type: 3}
 --- !u!1 &1864949958
 GameObject:
   m_ObjectHideFlags: 0
@@ -1492210,7 +1492315,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 585e40ce9a1ca830089e870cf5b821a0, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: b0ad2fed66ddde160be1c80ec9300b76, type: 3}
 --- !u!1 &1934258756
 GameObject:
   m_ObjectHideFlags: 0
@@ -1500487,6 +1500592,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1342611966}
+  plainReflection: {fileID: 8900000, guid: 32747de85df7764c8941876948ec0cb5, type: 3}
+  tintReflection: {fileID: 8900000, guid: 2a3b79fb1f2297dafae1dd9bc0395c98, type: 3}
 --- !u!1 &1947492052
 GameObject:
   m_ObjectHideFlags: 0
@@ -1506217,7 +1506325,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 1150b63d34c0afdb6b33e9eeb758f075, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 91816ae38c04fd194884661751153362, type: 3}
 --- !u!1 &1956067637
 GameObject:
   m_ObjectHideFlags: 0
@@ -1581169,7 +1581277,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 8338c61a7a757ceb98ef063438d228ef, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 2883670a1ab945f1a99726629a44ef4b, type: 3}
 --- !u!43 &2050001591
 Mesh:
   m_ObjectHideFlags: 0
@@ -1599185,7 +1599293,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 27296bb478d7b47139e5594eaad2d8ad, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: da7d9360ab2d65801a98a3c88c592c02, type: 3}
 --- !u!1 &2073102790
 GameObject:
   m_ObjectHideFlags: 0
@@ -1602135,7 +1602243,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: 1158e6c979f776b38bff3bfff36afae5, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 21a62df9b040f95a58fd8d55d6ca838f, type: 3}
 --- !u!1 &2077046749
 GameObject:
   m_ObjectHideFlags: 0
@@ -1604254,7 +1604362,7 @@ ReflectionProbe:
   m_RenderDynamicObjects: 1
   m_UseOcclusionCulling: 1
   m_Importance: 1
-  m_CustomBakedTexture: {fileID: 8900000, guid: b4116fa4588de7667a28ec1e82dce181, type: 3}
+  m_CustomBakedTexture: {fileID: 8900000, guid: 5977629e5397a4040896c2e7c6a85c17, type: 3}
 --- !u!1 &2080755277
 GameObject:
   m_ObjectHideFlags: 0
@@ -1606013,6 +1606121,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 1096034361}
+  plainReflection: {fileID: 8900000, guid: 7e4ce28228f2c8da6969dfd7130e2c0e, type: 3}
+  tintReflection: {fileID: 8900000, guid: 2710359656518a3e0b23b24cd682154c, type: 3}
 --- !u!1 &2082374448
 GameObject:
   m_ObjectHideFlags: 0
@@ -1617116,6 +1617227,9 @@ MonoBehaviour:
   blue: {r: 0.12, g: 0.45, b: 1, a: 1}
   strength: 0.6
   purpleFrom: {x: 1, y: 0.35, z: 0.4}
+  probe: {fileID: 269128888}
+  plainReflection: {fileID: 8900000, guid: 302c9d363a84236b2ab2d0b9f2ea9ffa, type: 3}
+  tintReflection: {fileID: 8900000, guid: 555436d97bf0350868dad758763fc21c, type: 3}
 --- !u!1 &2098494680
 GameObject:
   m_ObjectHideFlags: 0

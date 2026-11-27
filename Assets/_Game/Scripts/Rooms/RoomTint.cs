@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -10,6 +11,8 @@ namespace GlorifiedBody.Rooms
     /// room keep their own white or warm light, and the parts that no lamp reaches take the purple from one side and the blue
     /// from the other. The ambient keeps the brightness of the level's base ambient: the shadows change colour, not strength.
     /// RoomTracker puts the probe on while she is in the room. A room with no RoomTint keeps the base ambient.
+    /// The reflections (round 471): the room's reflection probe takes a copy of its baked cubemap with the same purple and blue
+    /// added from the two sides (Act1Tint.Reflections), so the black tile and the steel reflect the tint too.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RoomTint : MonoBehaviour
@@ -21,8 +24,40 @@ namespace GlorifiedBody.Rooms
         [Tooltip("The side the purple comes from (the blue comes from the other side), in the world.")]
         public Vector3 purpleFrom = new Vector3(1f, 0.35f, 0.4f);
 
-        /// <summary>A multiplier on every room's strength (the stills, the tests). 1 in the game. Above a full tint, the purple and the blue get stronger too.</summary>
-        public static float Scale = 1f;
+        [Tooltip("The room's reflection probe, its baked cubemap, and the copy with the tint.")]
+        public ReflectionProbe probe;
+        public Texture plainReflection, tintReflection;
+
+        private static readonly List<RoomTint> all = new List<RoomTint>();
+        private static float scale = 1f;
+
+        /// <summary>A multiplier on every room's strength (the stills, the tests). 1 in the game. Above a full tint, the purple and the blue
+        /// get stronger too. At 0 the reflection probes take their plain cubemaps.</summary>
+        public static float Scale
+        {
+            get => scale;
+            set { scale = value; foreach (RoomTint t in all) t.Reflect(); }
+        }
+
+        private void OnEnable() { all.Add(this); Reflect(); }
+
+        private void OnDisable() => all.Remove(this);
+
+        private void Reflect()
+        {
+            if (probe == null || tintReflection == null) return;
+            Texture want = scale > 0f ? tintReflection : plainReflection;
+            if (probe.customBakedTexture != want) probe.customBakedTexture = want;
+        }
+
+        /// <summary>The colour the tint adds to a reflection seen in the direction d (linear), at this strength.</summary>
+        public Color ReflectionAdd(Vector3 d, Color baseAmbient)
+        {
+            float y = Luma(baseAmbient);
+            Vector3 from = new Vector3(purpleFrom.x, 0f, 0f).normalized;
+            float x = Vector3.Dot(d.normalized, from);
+            return (Same(purple, y) * Mathf.Max(0f, x) + Same(blue, y) * Mathf.Max(0f, -x)) * strength;
+        }
 
         /// <summary>The ambient probe of the room, from the level's base ambient (a flat colour).</summary>
         public SphericalHarmonicsL2 Probe(Color baseAmbient)
