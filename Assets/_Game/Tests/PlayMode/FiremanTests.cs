@@ -126,7 +126,39 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(9f);
             Debug.Log($"[FiremanTests] after 9 s: A {a.Current} sprays {a.Sprays}, B {b.Current} sprays {b.Sprays}");
             Assert.Greater(a.Sprays + b.Sprays, 0, "they spray their extinguishers");
+            // The extinguisher in A's hand, at its own size (a stock prop about 0.5 m tall).
+            Transform ext = a.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher");
+            Assert.IsNotNull(ext, "A has the extinguisher");
+            Bounds eb = new Bounds(ext.position, Vector3.zero);
+            foreach (Renderer r in ext.GetComponentsInChildren<Renderer>()) eb.Encapsulate(r.bounds);
+            float tall = Mathf.Max(eb.size.x, eb.size.y, eb.size.z);
+            Debug.Log($"[FiremanTests] the extinguisher: active {ext.gameObject.activeInHierarchy}, {tall:0.00} m, {Vector3.Distance(ext.position, a.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand).position):0.00} m from the hand");
+            Assert.IsTrue(ext.gameObject.activeInHierarchy);
+            Assert.That(tall, Is.InRange(0.25f, 0.9f), "the extinguisher at its own size");
+            // The hold (Bruno, 2026-11-28): the bottle in the left hand, the hose to a nozzle in the right hand. B works (A may do CPR).
+            yield return WaitUntil(() => b.Spraying, 8f);
+            ExtinguisherHold hold = b.Hold;
+            Assert.IsNotNull(hold, "B holds his extinguisher with ExtinguisherHold");
+            yield return null;
+            Debug.Log($"[FiremanTests] the hold of B: holding {hold.Holding}, spraying {b.Spraying}, left miss {hold.LeftMiss:0.000} m, right miss {hold.RightMiss:0.000} m, hose {hold.Hose.enabled}");
+            Assert.IsTrue(hold.Holding && hold.Hose.enabled, "the hose from the bottle to the nozzle");
+            Assert.Less(hold.LeftMiss, 0.08f, "the left hand on the bottle's handle");
+            Assert.Less(hold.RightMiss, 0.08f, "the right hand on the nozzle");
+            Transform sprayFx = b.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher_Spray");
+            Assert.IsNotNull(sprayFx);
+            Assert.AreEqual(hold.Tip, sprayFx.parent, "the spray leaves from the tip of the nozzle");
+            Close(b, "work", g8);
             Assert.IsFalse(a.Provoked || b.Provoked);
+            Assert.AreEqual(0f, a.ArmLayerWeight, 0.01f, "at work the arms follow the walk, not the pistol guard's pose");
+            Assert.AreEqual(0f, b.ArmLayerWeight, 0.01f);
+            // The scientists and the nurses: the arms down too (UnarmedArms, Bruno 2026-11-28).
+            foreach (CivilianBrain c in UnityEngine.Object.FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None))
+            {
+                UnarmedArms ua = c.GetComponent<UnarmedArms>();
+                Assert.IsNotNull(ua, $"{c.name} has UnarmedArms");
+                Assert.AreEqual(0f, ua.Weight, 0.01f, $"{c.name}: the arms down");
+            }
+            Debug.Log($"[FiremanTests] civilians with the arms down: {UnityEngine.Object.FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None).Length}");
             // She comes near B: he notices her, neutral.
             Vector3 near = b.transform.position - b.transform.forward * 2f;
             tank.Teleport(new Vector3(near.x, g8.BaseY + 0.05f, near.z), b.transform.eulerAngles.y);
@@ -145,7 +177,44 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(5f);
             Debug.Log($"[FiremanTests] provoked: A {a.Current}, B {b.Current} canisters {b.Canisters}");
             Assert.Greater(b.Canisters, 0, "B fires CO2");
+            Assert.IsTrue(b.LauncherOut, "B holds the gas soldier's launcher");
+            Assert.IsFalse(a.LauncherOut, "A runs with no launcher");
+            Assert.AreEqual(1f, b.ArmLayerWeight, 0.01f, "B aims with the gas soldier's launcher set");
+            Debug.Log($"[FiremanTests] B's hands on the launcher: miss {b.LauncherHandMiss:0.000} m");
+            Assert.Less(b.LauncherHandMiss, 0.08f, "the left hand on the fore-grip");
+            Assert.AreEqual(0f, a.ArmLayerWeight, 0.01f, "A runs with his arms free");
+            // The launcher keeps the soldier's size (Bruno, 2026-11-28: "that grenade launcher is HUGE"): the gas gun is under 1 m long.
+            Bounds size = new Bounds(b.transform.Find("Launcher").position, Vector3.zero);
+            foreach (Renderer r in b.transform.Find("Launcher").GetComponentsInChildren<Renderer>()) if (!(r is ParticleSystemRenderer)) size.Encapsulate(r.bounds);
+            float length = Mathf.Max(size.size.x, size.size.y, size.size.z);
+            Debug.Log($"[FiremanTests] the launcher is {length:0.00} m long");
+            Assert.That(length, Is.InRange(0.4f, 1.1f), "the launcher at the soldier's size");
             Still("fight");
+            Close(b, "launcher", g8);
+        }
+
+        /// <summary>A close still of one fireman: a test camera 2.5 m in front of him, a little to his right, at chest height.</summary>
+        private static void Close(FiremanBrain f, string name, Room room)
+        {
+            var cam = new GameObject("Test_Cam").AddComponent<Camera>();
+            cam.fieldOfView = 50f;
+            // The first eye inside the room (in front of him, then at his sides, then behind), nearer when the room is small.
+            Vector3 eye = f.transform.position + Vector3.up * 1.5f + f.transform.forward * 2.5f;
+            bool found = false;
+            foreach (float d in new[] { 2.5f, 1.8f, 1.2f })
+            {
+                foreach (Vector3 dir in new[] { f.transform.forward, f.transform.forward + f.transform.right * 0.4f, f.transform.forward - f.transform.right * 0.4f, f.transform.right, -f.transform.right, -f.transform.forward })
+                {
+                    Vector3 e = f.transform.position + Vector3.up * 1.5f + dir.normalized * d;
+                    // Inside the room, with a clear line to his chest (no shelf, no wall, no other figure).
+                    if (room.Contains(e, 0.3f) && !Physics.Linecast(e, f.transform.position + Vector3.up * 1.1f, LayerMask.GetMask("Default", "Player"), QueryTriggerInteraction.Ignore)) { eye = e; found = true; break; }
+                }
+                if (found) break;
+            }
+            cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(f.transform.position + Vector3.up * 1.1f - eye));
+            string path = Path.Combine(BotArgs.RunDirOrData, "shots", "fireman_" + name + ".png");
+            Debug.Log($"[FiremanTests] still {name}: {path} ({ShotRenderer.Render(cam, path, 1280, 720, true)}), clear eye {found}");
+            UnityEngine.Object.Destroy(cam.gameObject);
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)

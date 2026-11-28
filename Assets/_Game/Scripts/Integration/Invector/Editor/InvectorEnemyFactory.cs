@@ -306,10 +306,35 @@ namespace GlorifiedBody.Integration.Invector.Build
             var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             model.name = "Extinguisher";
             model.transform.SetParent(hand, false);
-            model.transform.localPosition = new Vector3(0f, -0.08f, 0.03f);
+            // The hand bone carries the model scale and the bone scales (the root is 1.8): the prop keeps its own size in the world.
+            float handScale = Mathf.Max(0.0001f, hand.lossyScale.x);
+            model.transform.localScale = Vector3.one / handScale;
+            model.transform.localPosition = new Vector3(0f, -0.08f, 0.03f) / handScale;
             model.transform.localRotation = Quaternion.identity;
+            Debug.Log($"[InvectorEnemyFactory] fireman: the extinguisher, hand scale {handScale:0.####}.");
             foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>
+        /// The CO2 launcher of fireman B (Bruno, 2026-11-28: "add the launcher model to fireman B's hand", then "use the gas launcher
+        /// instead"): the stock W5a of the gas soldier, off under the root. FiremanBrain shows it when B fights, its grip at his right hand.
+        /// </summary>
+        private static void FiremanLauncher(GameObject root)
+        {
+            GameObject prefab = GlorifiedBody.Editor.Props.StockWeapons.Load("gas_launcher");
+            if (prefab == null) { Debug.LogWarning("[InvectorEnemyFactory] fireman: no stock gas launcher"); return; }
+            var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            gun.name = "Launcher";
+            gun.transform.SetParent(root.transform, false);
+            // The root carries the model scale (as BuildGun's StrippedVendorModel): the gun keeps its own size, the soldier's.
+            // Bruno, 2026-11-28: "that grenade launcher is HUGE".
+            float rootScale = Mathf.Max(0.01f, root.transform.lossyScale.y);
+            gun.transform.localScale = Vector3.one / rootScale;
+            Debug.Log($"[InvectorEnemyFactory] fireman: the stock gas launcher, root scale {rootScale:0.###}.");
+            foreach (Collider c in gun.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (Renderer r in gun.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            gun.SetActive(false);
         }
 
         public static GameObject BuildSoldier(string name, Spec spec, Vector3 position, float yaw, CharacterCatalog catalog, vFSMBehaviour fsm)
@@ -420,6 +445,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                     // Round 526: neutral, no fear brain (FiremanBrain); the extinguisher in his right hand.
                     root.AddComponent<FiremanBrain>();
                     Extinguisher(animator);
+                    FiremanLauncher(root);
                 }
                 else
                 {

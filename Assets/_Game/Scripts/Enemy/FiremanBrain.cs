@@ -54,12 +54,123 @@ namespace GlorifiedBody.Enemy
         private int lineIndex;
         private bool startedCare;
         private static Material puff;
+        private Transform launcher, launcherGrip, launcherMuzzle, launcherSupport, rightHand;
+        private Transform lUpper, lLower, lHand, rUpper, rLower;
+        private GameObject extinguisher;
+        private UnarmedArms arms;
+        private ExtinguisherHold hold;
+
+        // The gas soldier's launcher hold (Bruno, 2026-11-28: "just recycle the gas grenadier's anims"): Invector's launcher set
+        // (UpperBody_ID 3) in the aim, and the soldier's measured grip of the gas launcher (HoldOffsets: soldier, 3, GasLauncher).
+        private const int LauncherUpperBody = 3;
+        private static readonly int UpperBodyParam = Animator.StringToHash("UpperBody_ID"), IsAimingParam = Animator.StringToHash("IsAiming");
+        private static readonly Vector3 LeftElbowHint = new Vector3(-0.5f, 0.85f, 0.1f);
+        private Animator anim;
+        private HoldOffsets.Entry launcherHold;
+
+        /// <summary>How far his hands are from the grip and the fore-grip of the launcher (the tests), in metres.</summary>
+        public float LauncherHandMiss { get; private set; }
+
+        /// <summary>The two-hand hold of the extinguisher (bottle and nozzle), or null.</summary>
+        public ExtinguisherHold Hold => hold;
 
         private void Awake()
         {
             body = GetComponent<IEnemyBody>();
             health = GetComponent<Health>();
             care = GetComponent<CorpseCare>();
+            launcher = transform.Find("Launcher");
+            launcherGrip = launcher != null ? launcher.Find("grip") : null;
+            launcherMuzzle = launcher != null ? Deep(launcher, "muzzle") : null;
+            launcherSupport = launcher != null ? launcher.Find("support") : null;
+            Transform ext = Deep(transform, "Extinguisher");
+            extinguisher = ext != null ? ext.gameObject : null;
+            Animator a = GetComponentInChildren<Animator>();
+            rightHand = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            if (a != null && a.isHuman)
+            {
+                lUpper = a.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                lLower = a.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                lHand = a.GetBoneTransform(HumanBodyBones.LeftHand);
+                rUpper = a.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                rLower = a.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            }
+            anim = a;
+            HoldOffsets grips = HoldOffsets.Load();
+            launcherHold = grips != null ? grips.Find("soldier", LauncherUpperBody, "GasLauncher") : null;
+            if (extinguisher != null)
+            {
+                hold = GetComponent<ExtinguisherHold>();
+                if (hold == null) hold = gameObject.AddComponent<ExtinguisherHold>();
+            }
+            arms = GetComponent<UnarmedArms>();
+            if (arms == null) arms = gameObject.AddComponent<UnarmedArms>();
+        }
+
+        /// <summary>The weight of the arm layers now (the tests): 0 (UnarmedArms, the IK holds the extinguisher), 1 while B aims the launcher.</summary>
+        public float ArmLayerWeight => arms != null ? arms.Weight : 0f;
+
+        /// <summary>
+        /// The arms. B in the fight: the gas soldier's launcher set of the controller, aimed. Else the arm layers stay off and the
+        /// IK holds the extinguisher (ExtinguisherHold); it goes on the floor for the CPR and at the death.
+        /// </summary>
+        private void Arms()
+        {
+            bool aims = LauncherOut && Current == State.Fight;
+            if (arms != null) arms.Armed = aims;
+            if (anim != null)
+            {
+                anim.SetFloat(UpperBodyParam, aims ? LauncherUpperBody : 0f);
+                anim.SetBool(IsAimingParam, aims);
+            }
+            if (hold != null)
+            {
+                hold.Holding = Current != State.Care && Current != State.Dead;
+                if (!Spraying) hold.AimAt = null;
+            }
+        }
+
+        private static Transform Deep(Transform t, string name)
+        {
+            foreach (Transform c in t.GetComponentsInChildren<Transform>(true)) if (c.name == name) return c;
+            return null;
+        }
+
+        /// <summary>The launcher is out (fireman B fights; Bruno, 2026-11-28: the gas soldier's launcher in his hand).</summary>
+        public bool LauncherOut => launcher != null && launcher.gameObject.activeSelf;
+
+        private void DrawLauncher()
+        {
+            if (launcher == null) return;
+            if (extinguisher != null) extinguisher.SetActive(false);
+            launcher.gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// The launcher in his right hand by the gas soldier's grip (EnemyGun.PlaceGun: the hand frame, the grip offset in forearm
+        /// lengths), after the clip of the frame. The left hand goes on the fore-grip (the soldier's vIKSolver does the same).
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (!LauncherOut || rightHand == null || Current == State.Dead) return;
+            if (launcherHold != null && rLower != null)
+            {
+                float fore = Vector3.Distance(rightHand.position, rLower.position);
+                Quaternion turn = rightHand.rotation * launcherHold.GripRotation;
+                launcher.SetPositionAndRotation(rightHand.position + rightHand.rotation * launcherHold.gripOffset * fore + turn * launcherHold.tuneGripOffset, turn);
+            }
+            else
+            {
+                Vector3 aim = lucy != null ? (lucy.position + Vector3.up * 0.6f) - rightHand.position : transform.forward;
+                launcher.rotation = Quaternion.LookRotation(aim.sqrMagnitude > 0.01f ? aim.normalized : transform.forward, Vector3.up);
+                launcher.position = rightHand.position - (launcherGrip != null ? launcherGrip.position - launcher.position : Vector3.zero);
+            }
+            LauncherHandMiss = 0f;
+            if (launcherSupport != null && lHand != null)
+            {
+                TwoBone.Solve(lUpper, lLower, lHand, launcherSupport.position, transform.position + transform.rotation * LeftElbowHint);
+                LauncherHandMiss = Vector3.Distance(lHand.position, launcherSupport.position);
+            }
         }
 
         private void OnEnable()
@@ -94,6 +205,7 @@ namespace GlorifiedBody.Enemy
         private void Update()
         {
             if (health != null && health.IsDead) { Current = State.Dead; return; }
+            Arms();
             if (body == null) return;
             if (lucy == null) { GameObject p = GameObject.FindGameObjectWithTag("Player"); lucy = p != null ? p.transform : null; }
             if (Time.time < staggerUntil) return;
@@ -168,9 +280,10 @@ namespace GlorifiedBody.Enemy
             Sprays++;
             sprayUntil = Time.time + SpraySeconds;
             if (spray == null) spray = MakeSpray();
+            if (hold != null) hold.AimAt = at; // the nozzle points at the spot; the spray rides on its tip
             if (spray != null)
             {
-                spray.transform.rotation = Quaternion.LookRotation((at + Vector3.up * 0.2f) - spray.transform.position);
+                if (hold == null || hold.Tip == null) spray.transform.rotation = Quaternion.LookRotation((at + Vector3.up * 0.2f) - spray.transform.position);
                 spray.Play(true);
             }
             foreach (FireFx fire in FireFx.Live)
@@ -183,9 +296,12 @@ namespace GlorifiedBody.Enemy
             if (puff == null) puff = Resources.Load<Material>("Effects/Fx/M_Fx_puff");
             Animator a = GetComponentInChildren<Animator>();
             Transform hand = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            Transform tip = hold != null ? hold.Tip : null;
             var go = new GameObject("Extinguisher_Spray");
-            go.transform.SetParent(hand != null ? hand : transform, false);
-            go.transform.localPosition = hand != null ? Vector3.zero : new Vector3(0.3f, 1.1f, 0.4f);
+            // The tip of the nozzle (ExtinguisherHold), else the right hand.
+            go.transform.SetParent(tip != null ? tip : hand != null ? hand : transform, false);
+            go.transform.localPosition = tip != null || hand != null ? Vector3.zero : new Vector3(0.3f, 1.1f, 0.4f);
+            go.transform.localRotation = Quaternion.identity;
             ParticleSystem p = go.AddComponent<ParticleSystem>();
             p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule m = p.main;
@@ -276,6 +392,7 @@ namespace GlorifiedBody.Enemy
             sprayUntil = 0f;
             Say(why == "feed" ? "fireman_feed" : "fireman_attacked", fighter: role == 1);
             Current = role == 1 ? State.Fight : State.Run;
+            if (role == 1) DrawLauncher();
             nextCanister = Time.time + 1f;
             nextMoveAt = 0f;
             RunTelemetry.Event("fireman_provoked", $"{name}:{why}:{Current}");
@@ -312,7 +429,7 @@ namespace GlorifiedBody.Enemy
             if (Time.time < nextCanister || d > FightMax + 6f) return;
             nextCanister = Time.time + CanisterGap;
             Canisters++;
-            Vector3 origin = transform.position + Vector3.up * 1.4f + to.normalized * 0.5f;
+            Vector3 origin = launcherMuzzle != null && LauncherOut ? launcherMuzzle.position : transform.position + Vector3.up * 1.4f + to.normalized * 0.5f;
             // The soldiers' gas grenade (DummyShooter: 0.9 s flight, 0.5 s fuse, 6 dps, 2.5 m, 6 s): "in play they are the same thing".
             EnemyGrenade.LaunchGas(origin, new Vector3(lucy.position.x, lucy.position.y, lucy.position.z), 0.9f, 0.5f, 6f, 2.5f, 6f, gameObject, KillerId);
             RunTelemetry.Event("fireman_canister", name);
