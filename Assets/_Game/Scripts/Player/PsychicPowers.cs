@@ -996,11 +996,19 @@ namespace GlorifiedBody.Player
             switch (power.kind)
             {
                 case PowerKind.Blast:
+                {
+                    // Round 519 (a Blast of 94 to 165 ms in some fights): the time of each part, for the tests (TimeParts).
+                    System.Diagnostics.Stopwatch lap = TimeParts ? System.Diagnostics.Stopwatch.StartNew() : null;
+                    double wave = 0, hurt = 0, splash = 0, hit = 0;
                     PressureWave(transform.position + Vector3.up * Body.ChestHeight, point, victim, charge);
+                    if (lap != null) { wave = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
                     health?.TakeDamage(damage);
+                    if (lap != null) { hurt = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
                     // The room around him takes it too: all the destruction is collateral (Bruno, 2026-10-24).
                     Breakables.Splash(point, BlastSplashRadius + BlastSplashPerCharge * charge, damage * BlastSplashShare, DamageType.PsychicBlast);
+                    if (lap != null) { splash = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
                     RaiseHit(victim, health, point, normal, damage, DamageType.PsychicBlast, charge);
+                    if (lap != null) { hit = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
                     victim.GetComponentInParent<IStaggerable>()?.Stagger(power.staggerSeconds * charge);
                     // A full circle knocks him down (Bruno, 2026-10-24: "for a while (2.5 seconds)"); not a heavy.
                     if (charge >= 0.999f && !target.IsHeavy)
@@ -1008,7 +1016,10 @@ namespace GlorifiedBody.Player
                         Vector3 away = Vector3.ProjectOnPlane(point - transform.position, Vector3.up).normalized;
                         victim.GetComponentInParent<IRagdollBody>()?.KnockDown(BlastKnockdownSeconds, away * BlastKnockdownPush + Vector3.up * 1.5f);
                     }
+                    if (lap != null)
+                        LastParts = $"blast at {victim.name}: the wave {wave:0.0} ({LastWave}), the damage {hurt:0.0} (dead {health != null && health.IsDead}), the splash {splash:0.0}, the hit {hit:0.0}, the stagger and knock-down {lap.Elapsed.TotalMilliseconds:0.0} ms";
                     break;
+                }
 
                 case PowerKind.Fire:
                     // Bruno, 2026-10-22: "fire only damages on full charge; anything less just stuns them". A full
@@ -1113,6 +1124,8 @@ namespace GlorifiedBody.Player
                 return (dir + (aside.sqrMagnitude > 0.0001f ? aside.normalized * 0.6f : Vector3.zero) + Vector3.up * 0.35f).normalized * speed;
             }
 
+            System.Diagnostics.Stopwatch waveLap = TimeParts ? System.Diagnostics.Stopwatch.StartNew() : null;
+            double tables = 0, box = 0;
             // The things on tables: they rest with no collider, so they are found by where they are.
             foreach (Greeble thing in new System.Collections.Generic.List<Greeble>(Greeble.All))
             {
@@ -1123,6 +1136,7 @@ namespace GlorifiedBody.Player
                 pushed++;
             }
 
+            if (waveLap != null) { tables = waveLap.Elapsed.TotalMilliseconds; waveLap.Restart(); }
             // Crates, boxes, debris: the colliders in a box along the corridor.
             Vector3 centre = from + dir * (length * 0.5f);
             centre.y = floorY + WaveHeight * 0.5f;
@@ -1152,7 +1166,9 @@ namespace GlorifiedBody.Player
                 pushed++;
             }
             // T64 (Bruno, 2026-11-25): the wave also reaches out to the sides: damage, throws, shakes, scours (WaveSides).
+            if (waveLap != null) { box = waveLap.Elapsed.TotalMilliseconds; waveLap.Restart(); }
             pushed += GlorifiedBody.Spectacle.WaveSides.Apply(from, dir, length, floorY, speed, charge, target);
+            if (waveLap != null) LastWave = $"tables {tables:0.0} ({Greeble.All.Count} things), box {box:0.0}, sides {waveLap.Elapsed.TotalMilliseconds:0.0}: {GlorifiedBody.Spectacle.WaveSides.LastParts}";
             if (pushed == 0) return;
             WavePushed += pushed;
             RunTelemetry.Event("warspite_wave", $"{pushed} things, {length:0.0} m");
@@ -1265,6 +1281,10 @@ namespace GlorifiedBody.Player
 
         /// <summary>The damage scale of the last power fired (2 under the MK boost). Tests read it.</summary>
         public float LastScale { get; private set; } = 1f;
+        /// <summary>The tests (round 519): when set, a Blast keeps the time of each of its parts in LastParts.</summary>
+        public static bool TimeParts;
+        public static string LastParts { get; private set; } = "";
+        public static string LastWave { get; private set; } = "";
 
         /// <summary>
         /// A full charge on the enemy she holds in the air (Bruno, 2026-10-22): it slams into the floor with the

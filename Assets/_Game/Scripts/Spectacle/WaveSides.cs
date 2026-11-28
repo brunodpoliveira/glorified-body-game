@@ -36,6 +36,10 @@ namespace GlorifiedBody.Spectacle
         private static void ResetOnLoad() => Damaged = Thrown = Shaken = Scoured = 0;
 
         /// <summary>The side wave from "from" along dir for length metres. speed: the corridor's push speed. Returns the things moved.</summary>
+        /// <summary>The tests (round 519): when set, each side wave keeps the time of its parts in LastParts.</summary>
+        public static bool TimeParts;
+        public static string LastParts { get; private set; } = "";
+
         public static int Apply(Vector3 from, Vector3 dir, float length, float floorY, float speed, float charge, GameObject target)
             => Apply(from, dir, length, floorY, speed, charge, target, SideRadius);
 
@@ -58,6 +62,9 @@ namespace GlorifiedBody.Spectacle
             float Fall(Vector3 aside) => Mathf.Lerp(1f, 0.33f, Mathf.Clamp01(aside.magnitude / radius));
             Vector3 Out(Vector3 aside) => aside.sqrMagnitude > 0.0004f ? aside.normalized : Vector3.Cross(Vector3.up, dir).normalized * (Random.value < 0.5f ? 1f : -1f);
 
+            System.Diagnostics.Stopwatch lap = TimeParts ? System.Diagnostics.Stopwatch.StartNew() : null;
+            int damaged0 = Damaged, broken0 = Breakable.TotalBroken;
+            double tDamage = 0, tThrow = 0, tShake = 0;
             // 1. The breakables: damage. The cover where the wave ended took its own hit (the old rule).
             foreach (Breakable b in new List<Breakable>(Breakable.All))
             {
@@ -71,6 +78,8 @@ namespace GlorifiedBody.Spectacle
                 Damaged++;
             }
 
+            if (lap != null) { tDamage = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
+            int broken1 = Breakable.TotalBroken;
             // 2. Movable things: thrown away from the line. The corridor (0.75 m) is the old wave's.
             Vector3 centre = from + dir * (length * 0.5f);
             centre.y = floorY + SideTop * 0.5f;
@@ -101,6 +110,7 @@ namespace GlorifiedBody.Spectacle
                 moved++;
             }
 
+            if (lap != null) { tThrow = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
             // 3. The standing imported props: shaken out of place.
             foreach (Breakable b in PropBreakables.Made)
             {
@@ -112,6 +122,9 @@ namespace GlorifiedBody.Spectacle
                 moved++;
             }
 
+            if (lap != null) { tShake = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
+            int scoured0 = Scoured;
+            double pock0 = WallDamage.PockMs, chunk0 = WallDamage.ChunkMs, tear0 = WallDamage.TearMs, over0 = Attachments.OverlapMs, index0 = Attachments.IndexMs;
             // 4. The walls and the columns beside the line: scoured. Dust runs out along the floor.
             for (float k = 0.6f; k <= length; k += 0.9f)
             {
@@ -134,6 +147,8 @@ namespace GlorifiedBody.Spectacle
                 }
             }
             SpectacleFx.Haze(to + Vector3.up * 0.5f, 1.4f);
+            if (lap != null)
+                LastParts = $"damage {tDamage:0.0} ({Damaged - damaged0} props, {broken1 - broken0} broken, of {Breakable.All.Count}), throw {tThrow:0.0}, shake {tShake:0.0}, scour {lap.Elapsed.TotalMilliseconds:0.0} ({Scoured - scoured0} marks, {length:0.0} m: pocks {WallDamage.PockMs - pock0:0.0}, chunks {WallDamage.ChunkMs - chunk0:0.0}, tears {WallDamage.TearMs - tear0:0.0} of which overlaps {Attachments.OverlapMs - over0:0.0}, index {(Attachments.IndexMs != index0 ? Attachments.IndexMs : 0):0.0} of {Attachments.Indexed} things, {Attachments.Moving} can move)";
             return moved;
         }
 

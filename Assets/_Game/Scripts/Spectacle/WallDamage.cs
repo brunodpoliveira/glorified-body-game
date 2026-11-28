@@ -152,6 +152,9 @@ namespace GlorifiedBody.Spectacle
         /// A hit on the room at the point. Weight 1 is a bullet; an explosion or the wave gives more (more hits on the cell at
         /// once). Returns the stage of the cell after it (0: a pock only). Does nothing on a part that is not static room.
         /// </summary>
+        /// <summary>The tests (round 519): the time of the pocks, the chunks and the tears so far.</summary>
+        public static double PockMs, ChunkMs, TearMs;
+
         public static int Hit(Collider struck, Vector3 point, Vector3 normal, int weight = 1, bool pock = true)
         {
             if (!SpectacleFx.Enabled || !IsRoom(struck)) return -1;
@@ -160,7 +163,9 @@ namespace GlorifiedBody.Spectacle
             bool wall = Mathf.Abs(normal.y) < 0.5f;
             GlorifiedBody.Combat.SurfaceKind kind = GlorifiedBody.Combat.Surfaces.Of(struck);
             if (MaterialName(struck).Contains("painted")) kind = GlorifiedBody.Combat.SurfaceKind.Concrete; // a paint chip off a painted wall
+            System.Diagnostics.Stopwatch watch = WaveSides.TimeParts ? System.Diagnostics.Stopwatch.StartNew() : null;
             if (pock) Pock(struck, point, normal, wall ? 1f : 0.8f, kind);
+            if (watch != null) { PockMs += watch.Elapsed.TotalMilliseconds; watch.Restart(); }
             // Round 2 check: a tear only on plaster and concrete (the material says so), not on a board, glass or metal.
             if (!Tearable(struck)) return 0;
 
@@ -175,10 +180,13 @@ namespace GlorifiedBody.Spectacle
             int stage = 0;
             for (int i = 0; i < TearHits.Length; i++) if (cell.hits >= TearHits[i]) stage = i + 1;
             if (stage <= cell.stage) return cell.stage;
+            watch?.Restart();
             for (int s = cell.stage + 1; s <= stage; s++) DropChunks(point, normal, TearChunks[s - 1]);
+            if (watch != null) { ChunkMs += watch.Elapsed.TotalMilliseconds; watch.Restart(); }
             cell.stage = stage;
             MaxStage = Mathf.Max(MaxStage, stage);
             Tear(struck, cell, point, normal);
+            if (watch != null) TearMs += watch.Elapsed.TotalMilliseconds;
             SpectacleFx.Debris(point, normal, SurfaceDust, 6 + stage * 4, 1f + stage * 0.35f);
             return stage;
         }

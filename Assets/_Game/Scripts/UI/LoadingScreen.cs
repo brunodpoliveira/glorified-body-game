@@ -152,6 +152,9 @@ namespace GlorifiedBody.UI
             part.Restart();
             Show(0.97f, "THE EFFECTS");
             yield return null;
+            // Round 519: the first wave of a fight built these (16 ms, and a walk of every renderer for the attachment index).
+            if (GlorifiedBody.Spectacle.SpectacleFx.Enabled) GlorifiedBody.Spectacle.SpectacleRig.Get();
+            GlorifiedBody.Spectacle.Attachments.Warm();
             int touched = TouchAssets();
             float touchMs = (float)part.Elapsed.TotalMilliseconds;
 
