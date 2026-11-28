@@ -160,7 +160,8 @@ namespace GlorifiedBody.Audio
             AudioClip clip = Pick(key);
             if (clip == null) return null;
             float pitch = 1f + (pitchJitter > 0f ? Random.Range(-pitchJitter, pitchJitter) : 0f);
-            return GameAudio.PlayClip(clip, at, channel, Mathf.Min(1f, volume * Level(key)), spatial, pitch, key);
+            // Round 529: a pooled source (every footstep, hit and switch made an object with its own source). No caller keeps it.
+            return GameAudio.PlayPooled(clip, at, channel, Mathf.Min(1f, volume * Level(key)), spatial, pitch, key);
         }
 
         /// <summary>A menu or HUD sound: 2D, on the UI channel, it plays during the pause.</summary>

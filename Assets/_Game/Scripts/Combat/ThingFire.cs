@@ -29,7 +29,17 @@ namespace GlorifiedBody.Combat
         private static readonly Dictionary<int, ThingFire> byThing = new Dictionary<int, ThingFire>();
 
         /// <summary>The fires that burn now.</summary>
-        public static int Burning => byThing.Count;
+        public static int Burning { get { Prune(); return byThing.Count; } }
+
+        // A fire whose object went with its scene (an unload: its thing can go first, so OnDisable cannot find its key) leaves a dead
+        // entry, and the dead entries filled the cap of LaserFire.MaxFires (round 529: "fires 24 to 24" in a test run).
+        private static readonly List<int> dead = new List<int>();
+        private static void Prune()
+        {
+            dead.Clear();
+            foreach (KeyValuePair<int, ThingFire> kv in byThing) if (kv.Value == null || kv.Value.ending) dead.Add(kv.Key);
+            foreach (int key in dead) byThing.Remove(key);
+        }
 
         private GameObject thing;
         private Breakable breakable;
@@ -52,6 +62,7 @@ namespace GlorifiedBody.Combat
         /// <summary>Fire on the thing, over its bounds. Null when it burns already or the cap is full (LaserFire.MaxFires).</summary>
         public static ThingFire Start(GameObject thing, Bounds bounds)
         {
+            Prune();
             if (thing == null || IsBurning(thing) || byThing.Count >= LaserFire.MaxFires) return null;
             var go = new GameObject("LaserFire_" + thing.name);
             ThingFire fire = go.AddComponent<ThingFire>();
@@ -103,6 +114,15 @@ namespace GlorifiedBody.Combat
             if (paper && fx != null && !fx.Stopping) Spread += LaserFire.HeatAround(transform.position, SpreadRadius, SpreadHeatPerSecond * TickSeconds, thing);
         }
 
+        private void Forget()
+        {
+            if (thing != null) { byThing.Remove(thing.GetInstanceID()); return; }
+            // The thing is gone: find our own entry.
+            int key = 0;
+            foreach (KeyValuePair<int, ThingFire> kv in byThing) if (kv.Value == this) key = kv.Key;
+            if (key != 0) byThing.Remove(key);
+        }
+
         private void Tint()
         {
             if (block == null) block = new MaterialPropertyBlock();
@@ -119,14 +139,7 @@ namespace GlorifiedBody.Combat
         {
             if (ending) return;
             ending = true;
-            if (thing != null) byThing.Remove(thing.GetInstanceID());
-            else
-            {
-                // The thing is gone: find our own entry.
-                int key = 0;
-                foreach (KeyValuePair<int, ThingFire> kv in byThing) if (kv.Value == this) key = kv.Key;
-                if (key != 0) byThing.Remove(key);
-            }
+            Forget();
             if (crackle != null) crackle.Stop();
             if (fx != null && fx.Use == fxUse)
             {
@@ -142,7 +155,7 @@ namespace GlorifiedBody.Combat
         {
             if (ending) return;
             ending = true;
-            if (thing != null) byThing.Remove(thing.GetInstanceID());
+            Forget();
             if (crackle != null) crackle.Stop();
             Destroy(gameObject);
         }

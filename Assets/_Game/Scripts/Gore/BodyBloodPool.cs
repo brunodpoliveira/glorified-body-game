@@ -66,15 +66,10 @@ namespace GlorifiedBody.Gore
             Material material = materials[Random.Range(0, materials.Length)];
             if (material == null) yield break;
 
-            var pool = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            pool.name = "BodyBloodPool";
-            Destroy(pool.GetComponent<Collider>());
-            Renderer renderer = pool.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Round 529: the quad with no collider (FloorStains.Make). CreatePrimitive built a mesh collider and destroyed it.
             // A small lift per pool: two pools that overlap do not fight in depth.
-            pool.transform.SetPositionAndRotation(floor.point + floor.normal * (0.012f + 0.002f * (pools.Count % 4)),
-                Quaternion.LookRotation(-floor.normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)));
+            GameObject pool = FloorStains.Make(material, floor.point + floor.normal * (0.012f + 0.002f * (pools.Count % 4)),
+                Quaternion.LookRotation(-floor.normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)), new Vector3(StartSize, StartSize * 0.85f, 1f), "BodyBloodPool");
             pools.Add(pool);
             float full = (GoreManager.Instance != null && GoreManager.Instance.CurrentTier == GoreTier.Low ? 0.8f : 1.25f) * Random.Range(0.85f, 1.15f);
             RunTelemetry.Event("gore_body_pool", $"{body.name}:{full:0.0}m");

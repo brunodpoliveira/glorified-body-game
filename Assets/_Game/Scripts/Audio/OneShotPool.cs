@@ -10,7 +10,7 @@ namespace GlorifiedBody.Audio
     /// </summary>
     public sealed class OneShotPool : MonoBehaviour
     {
-        private const int Warmed = 24;
+        private const int Warmed = 48; // round 529: the footsteps and hits of Sfx too
         private static OneShotPool runner;
         private readonly Stack<AudioSource> free = new Stack<AudioSource>();
         private readonly List<(AudioSource source, float until)> playing = new List<(AudioSource, float)>();

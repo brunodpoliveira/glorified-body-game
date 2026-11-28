@@ -131,11 +131,19 @@ namespace GlorifiedBody.Enemy
             if (prefab != null)
             {
                 Quaternion facing = Quaternion.LookRotation(normal.sqrMagnitude > 0.001f ? normal : Vector3.up);
-                GameObject impact = SpawnSilent(prefab, point + normal * 0.02f, facing);
-                impact.transform.localScale *= fx.impactScale;
-                Destroy(impact, fx.impactLifetime);
+                ImpactPool.Take(prefab, point + normal * 0.02f, facing, fx.impactScale, fx.impactLifetime); // round 529: a pooled copy
             }
             if (withSound) LastClip = PlayAt(clips, point, 0.6f);
+        }
+
+        /// <summary>The loading screen (round 529): copies of the impact of each surface and of the explosion.</summary>
+        public static void WarmImpacts()
+        {
+            ShotEffects fx = Load();
+            if (fx == null) return;
+            ImpactPool.Warm(fx.impactPrefab, 6);
+            if (fx.surfaces != null) foreach (SurfaceImpact set in fx.surfaces) ImpactPool.Warm(set.prefab, 4);
+            ImpactPool.Warm(fx.explosionPrefab, 2);
         }
 
         /// <summary>Only the sound of a surface hit (a chip on a breakable). False when the asset has no set for it.</summary>
@@ -155,8 +163,7 @@ namespace GlorifiedBody.Enemy
             if (fx == null) return;
             if (fx.explosionPrefab != null)
             {
-                GameObject boom = SpawnSilent(fx.explosionPrefab, point + Vector3.up * 0.1f, Quaternion.identity);
-                Destroy(boom, fx.explosionLifetime);
+                ImpactPool.Take(fx.explosionPrefab, point + Vector3.up * 0.1f, Quaternion.identity, 1f, fx.explosionLifetime); // round 529: pooled
             }
             AudioClip boomClip = fx.hallExplosionClip != null && GlorifiedBody.Rooms.Room.InHall(point) ? fx.hallExplosionClip : fx.explosionClip;
             LastWasHall = boomClip != null && boomClip == fx.hallExplosionClip;

@@ -50,19 +50,47 @@ namespace GlorifiedBody.Enemy
             if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(new Color(0.3f, 0.7f, 1f)); // round 523: shared, no new material
         }
 
-        public static EnemyProjectile Launch(Vector3 origin, Vector3 direction, float speed, float damage, GameObject attacker, string killerId)
+        // ── The pool (round 529) ─────────────────────────────────────
+        private const int WarmBullets = 24;
+        private static readonly System.Collections.Generic.Stack<EnemyProjectile> free = new System.Collections.Generic.Stack<EnemyProjectile>();
+        private static Transform holder;
+        private static Mesh sphere;
+        private Renderer body;
+        private TrailRenderer trail;
+        /// <summary>Bullets made in play because the pool had none (the tests).</summary>
+        public static int Made { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPool()
         {
-            var obj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            obj.name = "EnemyProjectile";
-            var collider = obj.GetComponent<Collider>();
-            if (collider != null) DestroyImmediate(collider); // at once: the ray must never see the bullet itself
-            obj.transform.position = origin;
-            obj.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+            free.Clear();
+            holder = null;
+            Made = 0;
+        }
+
+        private static Transform Holder()
+        {
+            if (holder != null) return holder;
+            free.Clear(); // the bullets of the last level went with it
+            var go = new GameObject("[BulletPool]"); // in the active scene: it goes with the level
+            go.SetActive(false);
+            holder = go.transform;
+            return holder;
+        }
+
+        private static EnemyProjectile MakeBullet()
+        {
+            if (sphere == null)
+            {
+                GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Sphere); // once: the built-in sphere mesh
+                sphere = probe.GetComponent<MeshFilter>().sharedMesh;
+                DestroyImmediate(probe);
+            }
+            var obj = new GameObject("EnemyProjectile");
+            obj.transform.SetParent(Holder(), false);
             obj.transform.localScale = Vector3.one * 0.08f;
-            var renderer = obj.GetComponent<Renderer>();
-            ShotEffects fx = ShotEffects.Load();
-            Color tracer = fx != null ? fx.tracerColour : new Color(1f, 0.85f, 0.45f);
-            if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(tracer); // round 523: shared, no new material
+            obj.AddComponent<MeshFilter>().sharedMesh = sphere;
+            var renderer = obj.AddComponent<MeshRenderer>(); // no collider: the ray must never see the bullet itself
             // The streak behind the bullet (Bruno, 2026-10-23: "bullets").
             var trail = obj.AddComponent<TrailRenderer>();
             trail.time = 0.12f;
@@ -70,11 +98,55 @@ namespace GlorifiedBody.Enemy
             trail.endWidth = 0f;
             trail.minVertexDistance = 0.05f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var projectile = obj.AddComponent<EnemyProjectile>();
+            projectile.body = renderer;
+            projectile.trail = trail;
+            return projectile;
+        }
+
+        /// <summary>The loading screen: the bullets of the first shots.</summary>
+        public static void Warm()
+        {
+            Holder();
+            while (free.Count < WarmBullets) free.Push(MakeBullet());
+        }
+
+        private static EnemyProjectile Take()
+        {
+            Holder();
+            EnemyProjectile bullet = null;
+            while (bullet == null && free.Count > 0) bullet = free.Pop();
+            if (bullet == null) { bullet = MakeBullet(); Made++; }
+            return bullet;
+        }
+
+        /// <summary>The bullet ends (it hit, or its life ran out): back to the pool.</summary>
+        private void Release()
+        {
+            if (!gameObject.activeInHierarchy) return; // released already this frame (it hit as its life ran out)
+            attacker = null;
+            if (holder == null) { Destroy(gameObject); return; } // the level is going
+            transform.SetParent(holder, false);
+            free.Push(this);
+        }
+
+        public static EnemyProjectile Launch(Vector3 origin, Vector3 direction, float speed, float damage, GameObject attacker, string killerId)
+        {
+            // Round 529: the bullet comes from a pool (each shot built a sphere, its collider, a trail and this script).
+            EnemyProjectile projectile = Take();
+            GameObject obj = projectile.gameObject;
+            obj.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction.normalized, Vector3.up));
+            ShotEffects fx = ShotEffects.Load();
+            Color tracer = fx != null ? fx.tracerColour : new Color(1f, 0.85f, 0.45f);
+            projectile.body.sharedMaterial = ShotMaterials.Get(tracer); // round 523: shared, no new material
+            TrailRenderer trail = projectile.trail;
             trail.sharedMaterial = ShotMaterials.Get(tracer);
             trail.startColor = tracer;
             trail.endColor = new Color(tracer.r, tracer.g, tracer.b, 0f);
-
-            var projectile = obj.AddComponent<EnemyProjectile>();
+            obj.transform.SetParent(null, true); // out of the inactive holder: it flies
+            trail.Clear();
+            projectile.life = 3f;
+            projectile.returned = false;
             projectile.speed = speed;
             projectile.damage = damage;
             projectile.attacker = attacker;
@@ -91,7 +163,7 @@ namespace GlorifiedBody.Enemy
             if (life <= 0f)
             {
                 RunTelemetry.Event("projectile_expired", killerId);
-                Destroy(gameObject);
+                Release();
                 return;
             }
 
@@ -197,7 +269,7 @@ namespace GlorifiedBody.Enemy
                 RunTelemetry.Event("player_hit", $"{killerId}:{damage:0}");
             }
 
-            Destroy(gameObject);
+            Release();
         }
 
         /// <summary>
@@ -226,7 +298,7 @@ namespace GlorifiedBody.Enemy
             {
                 shield.Absorb(damage, hit.point, transform.forward);
                 ShotEffects.Impact(hit.point, hit.normal, SurfaceKind.Concrete, withSound: true);
-                Destroy(gameObject);
+                Release();
                 return;
             }
             // An enemy bullet that hits a floater drops it, unhurt (Bruno, 2026-10-22).
@@ -237,7 +309,7 @@ namespace GlorifiedBody.Enemy
             if (guard != null && guard.Blocks(hit.point - transform.forward * 2f))
             {
                 guard.Blocked(hit.point, "returned_bullet");
-                Destroy(gameObject);
+                Release();
                 return;
             }
             // mk_edgar: the bullets of a dominated figure hurt its colleagues, and theirs hurt it. No other enemy bullet hurts a figure.
@@ -258,7 +330,7 @@ namespace GlorifiedBody.Enemy
                     WasFatal = figure.IsDead
                 });
                 RunTelemetry.Event("figure_hit", $"{figure.name}:{damage:0}");
-                Destroy(gameObject);
+                Release();
                 return;
             }
             if (returned && !isPlayer)
@@ -315,7 +387,7 @@ namespace GlorifiedBody.Enemy
                 }
             }
 
-            Destroy(gameObject);
+            Release();
         }
     }
 }

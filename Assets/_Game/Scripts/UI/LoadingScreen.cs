@@ -30,13 +30,33 @@ namespace GlorifiedBody.UI
         /// <summary>Loads the scene behind the loading screen.</summary>
         public static void Load(string sceneName)
         {
-            if (current != null) { Debug.LogWarning($"[Loading] a load runs already; {sceneName} waits for none"); return; }
+            if (!GiveWay()) { Debug.LogWarning($"[Loading] a load runs already; {sceneName} waits for none"); return; }
             var go = new GameObject("[LoadingScreen]");
             DontDestroyOnLoad(go);
             current = go.AddComponent<LoadingScreen>();
             current.Build(sceneName);
             Busy = true;
             current.StartCoroutine(current.Run(sceneName));
+        }
+
+        private string loading;
+        private bool levelIn;
+
+        /// <summary>
+        /// True when no load runs. A screen whose level is in, while another scene is active now (a scene load from outside the
+        /// screen, as a test's menu load), gives way to the new load (round 529: a test that ended in the warm steps lost its next load).
+        /// </summary>
+        private static bool GiveWay()
+        {
+            if (current == null) return true;
+            if (!current.levelIn || SceneManager.GetActiveScene().name == current.loading) return false;
+            Debug.Log($"[Loading] the screen of {current.loading} gives way: {SceneManager.GetActiveScene().name} replaced its level");
+            current.StopAllCoroutines();
+            Destroy(current.gameObject);
+            current = null;
+            Busy = false;
+            Time.timeScale = 1f;
+            return true;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -102,6 +122,7 @@ namespace GlorifiedBody.UI
         private IEnumerator Run(string sceneName)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            loading = sceneName;
             Show(0f, "THE LEVEL");
             yield return null; // the screen shows before the load starts
             AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
@@ -110,6 +131,7 @@ namespace GlorifiedBody.UI
                 Show(0.5f * Mathf.Clamp01(op.progress / 0.9f), "THE LEVEL");
                 yield return null;
             }
+            levelIn = true;
             float levelMs = (float)clock.Elapsed.TotalMilliseconds;
             Time.timeScale = 0f; // the scene waits behind the screen
             yield return null; // its Awake and Start ran
@@ -161,6 +183,8 @@ namespace GlorifiedBody.UI
             GlorifiedBody.Interaction.GunComment.Line();
             GlorifiedBody.Rendering.LaserScorch.Warm(); // round 527: the spare scorch marks and glows
             GlorifiedBody.Rendering.FireFx.Warm(); // round 527: the fire rigs of bodies and things
+            GlorifiedBody.Enemy.ShotEffects.WarmImpacts(); // round 529: the vendor impacts and the explosion
+            GlorifiedBody.Enemy.EnemyProjectile.Warm(); // round 529: the bullets
             GlorifiedBody.Audio.OneShotPool.Warm(); // round 524: the sources of the one-shots
             GlorifiedBody.Destruction.BurstPool.Warm(); // round 524: the bursts of the chips and the breaks
             GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks
@@ -184,12 +208,12 @@ namespace GlorifiedBody.UI
             Busy = false;
             GlorifiedBody.Systems.GameManager.Instance?.OnLoadingDone();
             group.blocksRaycasts = false;
+            current = null; // the load is done: the next load may start while this screen fades (round 529: a test that ended in the fade lost its next load)
             for (float t = 0f; t < Fade; t += Time.unscaledDeltaTime)
             {
                 group.alpha = 1f - t / Fade;
                 yield return null;
             }
-            current = null;
             Destroy(gameObject);
         }
 
