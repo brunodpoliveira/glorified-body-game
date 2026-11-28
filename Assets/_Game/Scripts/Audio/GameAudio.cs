@@ -93,6 +93,25 @@ namespace GlorifiedBody.Audio
             bound.Set(source, channel, baseVolume);
         }
 
+        /// <summary>
+        /// A one-shot that nobody holds (round 524: a shot, an impact, a chip, a break): its source comes from OneShotPool and
+        /// goes back when the clip ends. The same sound as PlayClip. A caller that keeps the source uses PlayClip.
+        /// </summary>
+        public static void PlayPooled(AudioClip clip, Vector3 at, SoundChannel channel, float volume = 1f, bool spatial = true, float pitch = 1f, string key = null, float minDistance = MinDistance)
+        {
+            if (clip == null) return;
+            AudioSource source = OneShotPool.Take(at, Length(clip, 5f) / Mathf.Max(0.1f, Mathf.Abs(pitch)) + 0.1f);
+            Configure(source, channel, volume, spatial, minDistance);
+            source.clip = clip;
+            source.pitch = pitch;
+            source.Play();
+            Played++;
+            LastClip = clip;
+            LastChannel = channel;
+            LastSource = source;
+            Count(key ?? "clip:" + clip.name);
+        }
+
         /// <summary>A one-shot at a point on a channel. It destroys itself when the clip ends.</summary>
         public static AudioSource PlayClip(AudioClip clip, Vector3 at, SoundChannel channel, float volume = 1f, bool spatial = true, float pitch = 1f, string key = null, float minDistance = MinDistance)
         {

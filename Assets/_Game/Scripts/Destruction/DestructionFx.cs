@@ -103,7 +103,7 @@ namespace GlorifiedBody.Destruction
             if (clip == null) return;
             DestructionFxSettings s = Settings;
             // The SFX channel and the shared 3D curve (GameAudio), not PlayClipAtPoint's own 500 m curve.
-            GlorifiedBody.Audio.GameAudio.PlayClip(clip, at, GlorifiedBody.Audio.SoundChannel.Sfx, volume * (s != null ? s.volume : 1f));
+            GlorifiedBody.Audio.GameAudio.PlayPooled(clip, at, GlorifiedBody.Audio.SoundChannel.Sfx, volume * (s != null ? s.volume : 1f)); // round 524: a pooled source
         }
 
         private static void Burst(Vector3 at, Color colour, int count, float size, float speed, float life, bool glow)
@@ -112,10 +112,9 @@ namespace GlorifiedBody.Destruction
             Material material = s != null ? (glow ? s.glow : s.dust) : null;
             if (material == null) return;
             Bursts++;
-            var obj = new GameObject(glow ? "BreakGlints" : "BreakDust");
-            obj.transform.position = at;
-            var ps = obj.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            // Round 524: the burst object comes from BurstPool (stopped and cleared) and goes back after its life.
+            ParticleSystem ps = BurstPool.Take(glow, at, life + 0.5f);
+            GameObject obj = ps.gameObject;
             ParticleSystem.MainModule main = ps.main;
             main.duration = 0.2f;
             main.loop = false;
@@ -128,16 +127,14 @@ namespace GlorifiedBody.Destruction
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             ParticleSystem.EmissionModule emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+            emission.burstCount = 1;
+            emission.SetBurst(0, new ParticleSystem.Burst(0f, (short)count));
             ParticleSystem.ShapeModule shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = glow ? 0.05f : 0.2f;
             ParticleSystem.ColorOverLifetimeModule fade = ps.colorOverLifetime;
             fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(glow ? 0.8f : 0.5f, 0.5f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
+            fade.color = glow ? GlowFade : DustFade;
             var renderer = obj.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -148,7 +145,17 @@ namespace GlorifiedBody.Destruction
                 renderer.lengthScale = 1f;
             }
             ps.Play();
-            Object.Destroy(obj, life + 0.5f);
+        }
+
+        private static Gradient glowFade, dustFade;
+        private static Gradient GlowFade => glowFade ??= Fade(0.8f);
+        private static Gradient DustFade => dustFade ??= Fade(0.5f);
+        private static Gradient Fade(float middle)
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(middle, 0.5f), new GradientAlphaKey(0f, 1f) });
+            return gradient;
         }
     }
 }

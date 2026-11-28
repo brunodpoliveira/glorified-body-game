@@ -229,7 +229,7 @@ namespace GlorifiedBody.Automation
                     if (t.name == "LimbStump") stumps++;
                     else if (t.name == "LimbEnd") ends++;
                 }
-                Note($"gore pool {room.id}: {GlorifiedBody.Gore.LimbGorePool.Taken} copies taken, {GlorifiedBody.Gore.LimbGorePool.Missed} made in a kill's frame; {GlorifiedBody.Gore.GruesomeDeathFx.LimbsCut} limbs cut, {stumps} stumps on bodies and {ends} on pieces in view");
+                Note($"gore pool {room.id}: {GlorifiedBody.Gore.LimbGorePool.Taken} copies taken, {GlorifiedBody.Gore.LimbGorePool.Missed} made in a kill's frame; {GlorifiedBody.Gore.GruesomeDeathFx.LimbsCut} limbs cut, {stumps} stumps on bodies and {ends} on pieces in view; bursts {GlorifiedBody.Destruction.DestructionFx.Bursts} played, {GlorifiedBody.Destruction.BurstPool.Made} made in play; one-shot sources made in play {GlorifiedBody.Audio.OneShotPool.Made}");
                 Material[] mats = Resources.FindObjectsOfTypeAll<Material>();
                 Note($"materials {room.id}: {mats.Length} in memory, {mats.Count(m => m.name.StartsWith("Shot_"))} shared shot materials, {mats.Count(m => m.name == "")} with no name");
                 Note($"blood {room.id}: {GlorifiedBody.Gore.FloorStains.Count} stains, {GlorifiedBody.Gore.BodyBloodPool.Count} pools, {GlorifiedBody.Gore.StainMerge.Merged} of them in {GlorifiedBody.Gore.StainMerge.Meshes} merged meshes");

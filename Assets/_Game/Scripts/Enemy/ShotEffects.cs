@@ -203,7 +203,7 @@ namespace GlorifiedBody.Enemy
         /// </summary>
         public static void PlayAt(AudioClip clip, Vector3 point, float volume, float minDistance = GlorifiedBody.Audio.GameAudio.MinDistance)
         {
-            GlorifiedBody.Audio.GameAudio.PlayClip(clip, point, GlorifiedBody.Audio.SoundChannel.Sfx, volume, minDistance: minDistance);
+            GlorifiedBody.Audio.GameAudio.PlayPooled(clip, point, GlorifiedBody.Audio.SoundChannel.Sfx, volume, minDistance: minDistance); // round 524: a pooled source
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
