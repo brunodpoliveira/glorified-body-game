@@ -209,7 +209,7 @@ namespace GlorifiedBody.Gore
                 GameObject meat = Pick(profile.limbStumps);
                 if (meat != null)
                 {
-                    GameObject end = Instantiate(meat, pivot, inward, root.transform);
+                    GameObject end = LimbGorePool.TakeStump(meat, pivot, inward, root.transform); // round 521: from the pool's stock
                     end.name = "LimbEnd";
                     if (restored) GruesomeDeathFx.Still(end);
                     foreach (Collider c in end.GetComponentsInChildren<Collider>()) Destroy(c);
@@ -217,9 +217,7 @@ namespace GlorifiedBody.Gore
                 GameObject gush = restored ? null : Pick(profile.limbSprays);
                 if (gush != null)
                 {
-                    GameObject fx = Instantiate(gush, pivot, inward, root.transform);
-                    foreach (ParticleSystem ps in fx.GetComponentsInChildren<ParticleSystem>()) ps.Play(true);
-                    Destroy(fx, GushSeconds);
+                    LimbGorePool.PlayGush(gush, pivot, inward, root.transform, GushSeconds); // round 521: back to the pool after its time
                 }
             }
 

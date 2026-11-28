@@ -114,9 +114,9 @@ namespace GlorifiedBody.Gore
                 GameObject stumpPrefab = Pick(profile.limbStumps);
                 if (stumpPrefab != null)
                 {
-                    GameObject stump = Instantiate(stumpPrefab, at, outward);
+                    // Round 521: from the pool's stock (a new copy cost the kill's frame), on the parent bone.
+                    GameObject stump = LimbGorePool.TakeStump(stumpPrefab, at, outward, joint);
                     stump.name = "LimbStump";
-                    if (joint != null) stump.transform.SetParent(joint, true);
                 }
                 // One gush on the body: the piece carries its own, and the fatal hit already plays the driver's spray.
                 Spawn(profile.limbSprays, at, outward);
@@ -165,9 +165,7 @@ namespace GlorifiedBody.Gore
         {
             GameObject prefab = Pick(set);
             if (prefab == null) return;
-            GameObject fx = Instantiate(prefab, at, rotation);
-            foreach (ParticleSystem ps in fx.GetComponentsInChildren<ParticleSystem>()) ps.Play(true);
-            Destroy(fx, PartsLifetime);
+            LimbGorePool.PlayGush(prefab, at, rotation, null, PartsLifetime); // round 521: from the pool, back to it after its time
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

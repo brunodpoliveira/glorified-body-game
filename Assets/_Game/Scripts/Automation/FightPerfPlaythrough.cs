@@ -223,6 +223,13 @@ namespace GlorifiedBody.Automation
                 Note($"debris {room.id}: {GlorifiedBody.Destruction.DebrisMerge.Built} merged meshes so far");
                 // Round 483: the blood that stays, and how much of it draws as merged meshes.
                 Note($"bodies {room.id}: " + BodyAudit());
+                int stumps = 0, ends = 0;
+                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    if (t.name == "LimbStump") stumps++;
+                    else if (t.name == "LimbEnd") ends++;
+                }
+                Note($"gore pool {room.id}: {GlorifiedBody.Gore.LimbGorePool.Taken} copies taken, {GlorifiedBody.Gore.LimbGorePool.Missed} made in a kill's frame; {GlorifiedBody.Gore.GruesomeDeathFx.LimbsCut} limbs cut, {stumps} stumps on bodies and {ends} on pieces in view");
                 Note($"blood {room.id}: {GlorifiedBody.Gore.FloorStains.Count} stains, {GlorifiedBody.Gore.BodyBloodPool.Count} pools, {GlorifiedBody.Gore.StainMerge.Merged} of them in {GlorifiedBody.Gore.StainMerge.Meshes} merged meshes");
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
                 if (Environment.GetEnvironmentVariable("GB_FIGHT_PARTS") == "1") yield return Parts(room, here);

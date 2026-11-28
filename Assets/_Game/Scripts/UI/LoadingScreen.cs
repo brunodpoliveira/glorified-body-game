@@ -155,6 +155,7 @@ namespace GlorifiedBody.UI
             // Round 519: the first wave of a fight built these (16 ms, and a walk of every renderer for the attachment index).
             if (GlorifiedBody.Spectacle.SpectacleFx.Enabled) GlorifiedBody.Spectacle.SpectacleRig.Get();
             GlorifiedBody.Spectacle.Attachments.Warm();
+            GlorifiedBody.Gore.LimbGorePool.Prewarm(); // round 521: the copies of a kill's gore
             int touched = TouchAssets();
             float touchMs = (float)part.Elapsed.TotalMilliseconds;
 
