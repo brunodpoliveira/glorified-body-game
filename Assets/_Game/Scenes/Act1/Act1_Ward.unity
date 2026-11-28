@@ -3757,12 +3757,13 @@ GameObject:
   - component: {fileID: 9536361}
   - component: {fileID: 9536360}
   - component: {fileID: 9536359}
+  - component: {fileID: 9536362}
   m_Layer: 0
   m_Name: Glass_W_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &9536358
 Transform:
@@ -3854,6 +3855,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9536357}
   m_Mesh: {fileID: 306304395}
+--- !u!114 &9536362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9536357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &9848621
 GameObject:
   m_ObjectHideFlags: 0
@@ -19136,12 +19156,13 @@ GameObject:
   - component: {fileID: 58782442}
   - component: {fileID: 58782441}
   - component: {fileID: 58782440}
+  - component: {fileID: 58782443}
   m_Layer: 0
   m_Name: Glass_S_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &58782439
 Transform:
@@ -19233,6 +19254,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 58782438}
   m_Mesh: {fileID: 513101284}
+--- !u!114 &58782443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 58782438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &58805815
 GameObject:
   m_ObjectHideFlags: 0
@@ -22775,7 +22815,7 @@ MonoBehaviour:
   - {fileID: 1900002149}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -24189,12 +24229,13 @@ GameObject:
   - component: {fileID: 70538843}
   - component: {fileID: 70538842}
   - component: {fileID: 70538841}
+  - component: {fileID: 70538844}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &70538840
 Transform:
@@ -24286,6 +24327,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 70538839}
   m_Mesh: {fileID: 490198612}
+--- !u!114 &70538844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 70538839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &70947579
 GameObject:
   m_ObjectHideFlags: 0
@@ -26798,7 +26858,7 @@ MonoBehaviour:
   - {fileID: 860614145}
   - {fileID: 2038427813}
   - {fileID: 1389128501}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 2056640183}
   - {fileID: 1138278716}
   - {fileID: 1235025702}
@@ -29791,6 +29851,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 80948829}
   m_Mesh: {fileID: 6056155161215070563, guid: 87293536e38fd9334a01c7c266eca813, type: 2}
+--- !u!1 &81129522
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 81129523}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &81129523
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 81129522}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 117403488}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &82196375
 GameObject:
   m_ObjectHideFlags: 0
@@ -34210,6 +34301,37 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &92646651
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 92646652}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &92646652
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 92646651}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 721454103}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &93539567
 GameObject:
   m_ObjectHideFlags: 0
@@ -34932,6 +35054,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9101291967474949904}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 533200229}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &95794513 stripped
@@ -41785,12 +41910,14 @@ GameObject:
   - component: {fileID: 117403491}
   - component: {fileID: 117403490}
   - component: {fileID: 117403489}
+  - component: {fileID: 117403493}
+  - component: {fileID: 117403492}
   m_Layer: 0
   m_Name: Window_S_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &117403488
 Transform:
@@ -41804,7 +41931,8 @@ Transform:
   m_LocalPosition: {x: 10.425, y: 2.1, z: 23.152}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 81129523}
   m_Father: {fileID: 1277472583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &117403489
@@ -41882,6 +42010,45 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 117403487}
   m_Mesh: {fileID: 413981649}
+--- !u!114 &117403492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117403487}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 81129523}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &117403493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117403487}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &117667393
 GameObject:
   m_ObjectHideFlags: 0
@@ -41925,12 +42092,13 @@ GameObject:
   - component: {fileID: 117725399}
   - component: {fileID: 117725398}
   - component: {fileID: 117725397}
+  - component: {fileID: 117725400}
   m_Layer: 0
   m_Name: Glass_E_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &117725396
 Transform:
@@ -42022,6 +42190,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 117725395}
   m_Mesh: {fileID: 1226453517}
+--- !u!114 &117725400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117725395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &118749042
 GameObject:
   m_ObjectHideFlags: 0
@@ -60856,12 +61043,14 @@ GameObject:
   - component: {fileID: 172073898}
   - component: {fileID: 172073897}
   - component: {fileID: 172073896}
+  - component: {fileID: 172073900}
+  - component: {fileID: 172073899}
   m_Layer: 0
   m_Name: Window_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &172073895
 Transform:
@@ -60875,7 +61064,8 @@ Transform:
   m_LocalPosition: {x: -5.425, y: 2.1, z: 23.152}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2014996936}
   m_Father: {fileID: 1277472583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &172073896
@@ -60953,6 +61143,45 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 172073894}
   m_Mesh: {fileID: 224376189}
+--- !u!114 &172073899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172073894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 2014996936}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &172073900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172073894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!43 &172120424
 Mesh:
   m_ObjectHideFlags: 0
@@ -65252,6 +65481,184 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &183044564
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 183044565}
+  - component: {fileID: 183044571}
+  - component: {fileID: 183044570}
+  - component: {fileID: 183044569}
+  - component: {fileID: 183044568}
+  - component: {fileID: 183044567}
+  - component: {fileID: 183044566}
+  m_Layer: 0
+  m_Name: Pane
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &183044565
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 17, y: 1.5999999, z: -3}
+  m_LocalScale: {x: 0.1, y: 1.4, z: 1.4}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1661919753}
+  - {fileID: 1215426193}
+  m_Father: {fileID: 294647446}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &183044566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 1215426193}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &183044567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e81b1ff13cd2e70fe889f57ea2d6e85f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Combat.LockOnTargetable
+  lockPoint: {fileID: 1661919753}
+  displayPoint: {fileID: 0}
+  fallbackHeight: 0
+  selectable: 1
+  isProp: 0
+  heavy: 1
+  unbreakable: 0
+  shockImmune: 0
+  civilian: 0
+  preferred: 0
+--- !u!114 &183044568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
+--- !u!23 &183044569
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 4e0a412677a7fcbd3b108aa067646425, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &183044570
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!33 &183044571
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183044564}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &183323928
 GameObject:
   m_ObjectHideFlags: 0
@@ -67385,12 +67792,13 @@ GameObject:
   - component: {fileID: 187306008}
   - component: {fileID: 187306007}
   - component: {fileID: 187306006}
+  - component: {fileID: 187306009}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &187306005
 Transform:
@@ -67482,6 +67890,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 187306004}
   m_Mesh: {fileID: 383100603}
+--- !u!114 &187306009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 187306004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &187918893
 GameObject:
   m_ObjectHideFlags: 0
@@ -78549,12 +78976,13 @@ GameObject:
   - component: {fileID: 221683366}
   - component: {fileID: 221683365}
   - component: {fileID: 221683364}
+  - component: {fileID: 221683367}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &221683363
 Transform:
@@ -78646,6 +79074,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 221683362}
   m_Mesh: {fileID: 1765643636}
+--- !u!114 &221683367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 221683362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &222020986
 GameObject:
   m_ObjectHideFlags: 0
@@ -84575,6 +85022,66 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &241837364
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 241837365}
+  - component: {fileID: 241837367}
+  - component: {fileID: 241837366}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &241837365
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 241837364}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.013516486, z: -0, w: 0.9999087}
+  m_LocalPosition: {x: 0.0057506785, y: 1.004807, z: 0.5706518}
+  m_LocalScale: {x: 0.78833246, y: 1.9232583, z: 0.019999998}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 903260049}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &241837366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 241837364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 903260050}
+--- !u!33 &241837367
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 241837364}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &241974307
 GameObject:
   m_ObjectHideFlags: 0
@@ -99685,7 +100192,7 @@ MonoBehaviour:
   - {fileID: 2057062869}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -101717,7 +102224,7 @@ Transform:
   m_Children:
   - {fileID: 1555607565}
   - {fileID: 579090005}
-  - {fileID: 1522645596}
+  - {fileID: 183044565}
   m_Father: {fileID: 99090329}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &294996523
@@ -104305,12 +104812,13 @@ GameObject:
   - component: {fileID: 300518566}
   - component: {fileID: 300518565}
   - component: {fileID: 300518564}
+  - component: {fileID: 300518567}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &300518563
 Transform:
@@ -104402,6 +104910,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 300518562}
   m_Mesh: {fileID: 744178810}
+--- !u!114 &300518567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 300518562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &300825302
 GameObject:
   m_ObjectHideFlags: 0
@@ -127623,7 +128150,7 @@ MonoBehaviour:
   - {fileID: 1294763655}
   - {fileID: 1450205384}
   - {fileID: 132819586}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1332901966}
   - {fileID: 1698845197}
   - {fileID: 78423764}
@@ -142194,7 +142721,7 @@ MonoBehaviour:
   - {fileID: 1141937710}
   - {fileID: 1023654654}
   - {fileID: 958950784}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 658781748}
   - {fileID: 942384588}
   - {fileID: 1023972110}
@@ -143040,12 +143567,13 @@ GameObject:
   - component: {fileID: 412164518}
   - component: {fileID: 412164517}
   - component: {fileID: 412164516}
+  - component: {fileID: 412164519}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &412164515
 Transform:
@@ -143137,6 +143665,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 412164514}
   m_Mesh: {fileID: 146036867}
+--- !u!114 &412164519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 412164514}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &412895437
 GameObject:
   m_ObjectHideFlags: 0
@@ -149522,7 +150069,7 @@ MonoBehaviour:
   - {fileID: 1930261718}
   - {fileID: 494179826}
   - {fileID: 1141661745}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1476918924}
   - {fileID: 1928411413}
   - {fileID: 2028056653}
@@ -170853,12 +171400,13 @@ GameObject:
   - component: {fileID: 475043876}
   - component: {fileID: 475043875}
   - component: {fileID: 475043874}
+  - component: {fileID: 475043877}
   m_Layer: 0
   m_Name: Glass_W_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &475043873
 Transform:
@@ -170950,6 +171498,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 475043872}
   m_Mesh: {fileID: 74655192}
+--- !u!114 &475043877
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 475043872}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &475126071
 GameObject:
   m_ObjectHideFlags: 0
@@ -179429,6 +179996,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7824667933973992500}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 778491201}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &501320528 stripped
@@ -180513,7 +181083,7 @@ MonoBehaviour:
   - {fileID: 2057062869}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -190288,6 +190858,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 533062598}
   m_Mesh: {fileID: -3056857585166100692, guid: d58392984ecb6aedc887dd009f006c36, type: 2}
+--- !u!1 &533200228
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 533200229}
+  - component: {fileID: 533200231}
+  - component: {fileID: 533200230}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &533200229
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 533200228}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.13584596, z: -0, w: 0.99073}
+  m_LocalPosition: {x: -0.10745607, y: 1.004807, z: 0.59500635}
+  m_LocalScale: {x: 0.93442327, y: 1.9232585, z: 0.02}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 95794513}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &533200230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 533200228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 95794514}
+--- !u!33 &533200231
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 533200228}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &533806958
 GameObject:
   m_ObjectHideFlags: 0
@@ -192850,7 +193480,7 @@ MonoBehaviour:
   - {fileID: 2036878056}
   - {fileID: 1156528972}
   - {fileID: 10138911}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 658781748}
   - {fileID: 1023972110}
   - {fileID: 1165718188}
@@ -195845,12 +196475,13 @@ GameObject:
   - component: {fileID: 544027129}
   - component: {fileID: 544027128}
   - component: {fileID: 544027127}
+  - component: {fileID: 544027130}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &544027126
 Transform:
@@ -195942,6 +196573,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 544027125}
   m_Mesh: {fileID: 1684664305}
+--- !u!114 &544027130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544027125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &544703174
 GameObject:
   m_ObjectHideFlags: 0
@@ -207325,6 +207975,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4620731022741975605}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1513945964}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &580006549 stripped
@@ -211671,12 +212324,13 @@ GameObject:
   - component: {fileID: 594028353}
   - component: {fileID: 594028352}
   - component: {fileID: 594028351}
+  - component: {fileID: 594028354}
   m_Layer: 0
   m_Name: Glass_E_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &594028350
 Transform:
@@ -211768,6 +212422,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 594028349}
   m_Mesh: {fileID: 460118504}
+--- !u!114 &594028354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594028349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &594469812
 GameObject:
   m_ObjectHideFlags: 0
@@ -230076,6 +230749,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4989248173471090398}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1863322519}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &650094339 stripped
@@ -230436,6 +231112,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6849053555627040420}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 806142150}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &651525731 stripped
@@ -233105,12 +233784,13 @@ GameObject:
   - component: {fileID: 655309484}
   - component: {fileID: 655309483}
   - component: {fileID: 655309482}
+  - component: {fileID: 655309485}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &655309481
 Transform:
@@ -233202,6 +233882,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 655309480}
   m_Mesh: {fileID: 225530424}
+--- !u!114 &655309485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 655309480}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &656072494
 GameObject:
   m_ObjectHideFlags: 0
@@ -233214,12 +233913,13 @@ GameObject:
   - component: {fileID: 656072498}
   - component: {fileID: 656072497}
   - component: {fileID: 656072496}
+  - component: {fileID: 656072499}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &656072495
 Transform:
@@ -233311,6 +234011,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 656072494}
   m_Mesh: {fileID: 1153813863}
+--- !u!114 &656072499
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 656072494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &656244421
 GameObject:
   m_ObjectHideFlags: 0
@@ -236594,7 +237313,7 @@ MonoBehaviour:
   - {fileID: 1141937710}
   - {fileID: 1023654654}
   - {fileID: 958950784}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 658781748}
   - {fileID: 1023972110}
   - {fileID: 1165718188}
@@ -238156,12 +238875,13 @@ GameObject:
   - component: {fileID: 664322339}
   - component: {fileID: 664322338}
   - component: {fileID: 664322337}
+  - component: {fileID: 664322340}
   m_Layer: 0
   m_Name: Glass_E_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &664322336
 Transform:
@@ -238253,6 +238973,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 664322335}
   m_Mesh: {fileID: 1512375475}
+--- !u!114 &664322340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 664322335}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &664420938
 GameObject:
   m_ObjectHideFlags: 0
@@ -241264,7 +242003,7 @@ MonoBehaviour:
   - {fileID: 1860499214}
   - {fileID: 978246364}
   - {fileID: 2011703175}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1793192088}
   - {fileID: 962020690}
   - {fileID: 1002269830}
@@ -252748,12 +253487,13 @@ GameObject:
   - component: {fileID: 704540723}
   - component: {fileID: 704540722}
   - component: {fileID: 704540721}
+  - component: {fileID: 704540724}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &704540720
 Transform:
@@ -252845,6 +253585,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 704540719}
   m_Mesh: {fileID: 1734307940}
+--- !u!114 &704540724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704540719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &704583524
 GameObject:
   m_ObjectHideFlags: 0
@@ -252857,12 +253616,13 @@ GameObject:
   - component: {fileID: 704583528}
   - component: {fileID: 704583527}
   - component: {fileID: 704583526}
+  - component: {fileID: 704583529}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &704583525
 Transform:
@@ -252954,6 +253714,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 704583524}
   m_Mesh: {fileID: 531818709}
+--- !u!114 &704583529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704583524}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &704707292
 GameObject:
   m_ObjectHideFlags: 0
@@ -258287,12 +259066,14 @@ GameObject:
   - component: {fileID: 721454106}
   - component: {fileID: 721454105}
   - component: {fileID: 721454104}
+  - component: {fileID: 721454108}
+  - component: {fileID: 721454107}
   m_Layer: 0
   m_Name: Window_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &721454103
 Transform:
@@ -258306,7 +259087,8 @@ Transform:
   m_LocalPosition: {x: 13.848, y: 2.1, z: 26}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 92646652}
   m_Father: {fileID: 1277472583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &721454104
@@ -258384,6 +259166,45 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 721454102}
   m_Mesh: {fileID: 1240599093}
+--- !u!114 &721454107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 721454102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 92646652}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &721454108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 721454102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &721528617
 GameObject:
   m_ObjectHideFlags: 0
@@ -261063,12 +261884,14 @@ GameObject:
   - component: {fileID: 730509175}
   - component: {fileID: 730509177}
   - component: {fileID: 730509176}
+  - component: {fileID: 730509179}
+  - component: {fileID: 730509178}
   m_Layer: 0
   m_Name: R399_H6_glass_Model
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &730509175
 Transform:
@@ -261082,7 +261905,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1670301364}
   m_Father: {fileID: 1808238703}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &730509176
@@ -261142,6 +261966,45 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 730509174}
   m_Mesh: {fileID: 4300000, guid: 5434d3f91cdb3e8a698fa31a1b291926, type: 2}
+--- !u!114 &730509178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 730509174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 1670301364}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &730509179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 730509174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &730600784
 GameObject:
   m_ObjectHideFlags: 0
@@ -278195,6 +279058,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 778269339}
   m_Mesh: {fileID: 1486951017}
+--- !u!1 &778491200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 778491201}
+  - component: {fileID: 778491203}
+  - component: {fileID: 778491202}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &778491201
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778491200}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.08039817, z: -0, w: 0.9967629}
+  m_LocalPosition: {x: 0.07411334, y: 1.004807, z: 0.58919024}
+  m_LocalScale: {x: 0.8745259, y: 1.9232581, z: 0.019999994}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 501320528}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &778491202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778491200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 501320529}
+--- !u!33 &778491203
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778491200}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &778847540
 GameObject:
   m_ObjectHideFlags: 0
@@ -286761,6 +287684,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 805997218}
   m_Mesh: {fileID: 4562960096468232472, guid: ccd54314c16392ae7850846018599aae, type: 2}
+--- !u!1 &806142149
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 806142150}
+  - component: {fileID: 806142152}
+  - component: {fileID: 806142151}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &806142150
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 806142149}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.0743885, z: -0, w: 0.99722934}
+  m_LocalPosition: {x: 0.06848006, y: 1.004807, z: 0.58786047}
+  m_LocalScale: {x: 0.86738855, y: 1.9232581, z: 0.019999994}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 651525731}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &806142151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 806142149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 651525732}
+--- !u!33 &806142152
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 806142149}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &806304722
 GameObject:
   m_ObjectHideFlags: 0
@@ -287746,7 +288729,7 @@ MonoBehaviour:
   - {fileID: 1860499214}
   - {fileID: 1673393373}
   - {fileID: 2011703175}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1690173176}
   - {fileID: 733261398}
   - {fileID: 1002269830}
@@ -298386,7 +299369,7 @@ MonoBehaviour:
   - {fileID: 860614145}
   - {fileID: 2038427813}
   - {fileID: 58805817}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1138278716}
   - {fileID: 957911504}
   - {fileID: 1659795452}
@@ -298791,12 +299774,13 @@ GameObject:
   - component: {fileID: 840505515}
   - component: {fileID: 840505514}
   - component: {fileID: 840505513}
+  - component: {fileID: 840505516}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &840505512
 Transform:
@@ -298888,6 +299872,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 840505511}
   m_Mesh: {fileID: 429550601}
+--- !u!114 &840505516
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 840505511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &840656042
 GameObject:
   m_ObjectHideFlags: 0
@@ -301990,12 +302993,13 @@ GameObject:
   - component: {fileID: 847231938}
   - component: {fileID: 847231937}
   - component: {fileID: 847231936}
+  - component: {fileID: 847231941}
   m_Layer: 2
   m_Name: Booth_Glass_E
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &847231935
 Transform:
@@ -302125,6 +303129,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 847231934}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &847231941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 847231934}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &847259684
 GameObject:
   m_ObjectHideFlags: 0
@@ -307224,12 +308247,13 @@ GameObject:
   - component: {fileID: 863509572}
   - component: {fileID: 863509571}
   - component: {fileID: 863509570}
+  - component: {fileID: 863509573}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &863509569
 Transform:
@@ -307321,6 +308345,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 863509568}
   m_Mesh: {fileID: 1242655184}
+--- !u!114 &863509573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863509568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1001 &864089221
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -309281,12 +310324,13 @@ GameObject:
   - component: {fileID: 868467499}
   - component: {fileID: 868467498}
   - component: {fileID: 868467497}
+  - component: {fileID: 868467500}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &868467496
 Transform:
@@ -309378,6 +310422,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 868467495}
   m_Mesh: {fileID: 76077567}
+--- !u!114 &868467500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 868467495}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &868600858
 GameObject:
   m_ObjectHideFlags: 0
@@ -320741,6 +321804,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6827755482201043921}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 241837365}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &903260049 stripped
@@ -323286,7 +324352,7 @@ MonoBehaviour:
   - {fileID: 513694841}
   - {fileID: 1860499214}
   - {fileID: 1673393373}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1690173176}
   - {fileID: 733261398}
   - {fileID: 1002269830}
@@ -323819,6 +324885,7 @@ GameObject:
   - component: {fileID: 910784400}
   - component: {fileID: 910784399}
   - component: {fileID: 910784398}
+  - component: {fileID: 910784403}
   m_Layer: 2
   m_Name: Leaf
   m_TagString: Untagged
@@ -323954,6 +325021,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 910784396}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &910784403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910784396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1001 &910810361
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -327085,12 +328171,13 @@ GameObject:
   - component: {fileID: 926651842}
   - component: {fileID: 926651841}
   - component: {fileID: 926651840}
+  - component: {fileID: 926651843}
   m_Layer: 0
   m_Name: Glass_W_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &926651839
 Transform:
@@ -327182,6 +328269,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 926651838}
   m_Mesh: {fileID: 277972590}
+--- !u!114 &926651843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 926651838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &926937951
 GameObject:
   m_ObjectHideFlags: 0
@@ -332286,12 +333392,14 @@ GameObject:
   - component: {fileID: 942384589}
   - component: {fileID: 942384588}
   - component: {fileID: 942384587}
+  - component: {fileID: 942384591}
+  - component: {fileID: 942384590}
   m_Layer: 0
   m_Name: Window_N_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &942384586
 Transform:
@@ -332305,7 +333413,8 @@ Transform:
   m_LocalPosition: {x: 2.9250002, y: 2.1, z: 28.848}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1262766421}
   m_Father: {fileID: 1277472583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &942384587
@@ -332383,6 +333492,45 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 942384585}
   m_Mesh: {fileID: 1187499245}
+--- !u!114 &942384590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942384585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 1262766421}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &942384591
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942384585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &942782398
 GameObject:
   m_ObjectHideFlags: 0
@@ -337337,12 +338485,13 @@ GameObject:
   - component: {fileID: 958950785}
   - component: {fileID: 958950784}
   - component: {fileID: 958950783}
+  - component: {fileID: 958950786}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &958950782
 Transform:
@@ -337434,6 +338583,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 958950781}
   m_Mesh: {fileID: 2049561462}
+--- !u!114 &958950786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 958950781}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &959353398
 GameObject:
   m_ObjectHideFlags: 0
@@ -337446,12 +338614,13 @@ GameObject:
   - component: {fileID: 959353402}
   - component: {fileID: 959353401}
   - component: {fileID: 959353400}
+  - component: {fileID: 959353403}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &959353399
 Transform:
@@ -337543,6 +338712,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 959353398}
   m_Mesh: {fileID: 2037605677}
+--- !u!114 &959353403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 959353398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &959355897
 GameObject:
   m_ObjectHideFlags: 0
@@ -343982,12 +345170,13 @@ GameObject:
   - component: {fileID: 977511586}
   - component: {fileID: 977511585}
   - component: {fileID: 977511584}
+  - component: {fileID: 977511587}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &977511583
 Transform:
@@ -344079,6 +345268,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 977511582}
   m_Mesh: {fileID: 501940436}
+--- !u!114 &977511587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 977511582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &978246362
 GameObject:
   m_ObjectHideFlags: 0
@@ -377076,7 +378284,7 @@ MonoBehaviour:
   - {fileID: 2057062869}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -378025,12 +379233,13 @@ GameObject:
   - component: {fileID: 1060692649}
   - component: {fileID: 1060692648}
   - component: {fileID: 1060692647}
+  - component: {fileID: 1060692650}
   m_Layer: 0
   m_Name: Glass_N_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1060692646
 Transform:
@@ -378122,6 +379331,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1060692645}
   m_Mesh: {fileID: 912724986}
+--- !u!114 &1060692650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060692645}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1060810966
 GameObject:
   m_ObjectHideFlags: 0
@@ -378829,12 +380057,13 @@ GameObject:
   - component: {fileID: 1064457287}
   - component: {fileID: 1064457286}
   - component: {fileID: 1064457285}
+  - component: {fileID: 1064457288}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1064457284
 Transform:
@@ -378926,6 +380155,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1064457283}
   m_Mesh: {fileID: 1492420005}
+--- !u!114 &1064457288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1064457283}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!43 &1065257458
 Mesh:
   m_ObjectHideFlags: 0
@@ -385241,12 +386489,13 @@ GameObject:
   - component: {fileID: 1087076386}
   - component: {fileID: 1087076385}
   - component: {fileID: 1087076384}
+  - component: {fileID: 1087076387}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1087076383
 Transform:
@@ -385338,6 +386587,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1087076382}
   m_Mesh: {fileID: 1109174134}
+--- !u!114 &1087076387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1087076382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1088073150
 GameObject:
   m_ObjectHideFlags: 0
@@ -387768,7 +389036,7 @@ MonoBehaviour:
   - {fileID: 1900002149}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -396373,12 +397641,14 @@ GameObject:
   - component: {fileID: 1114554038}
   - component: {fileID: 1114554037}
   - component: {fileID: 1114554036}
+  - component: {fileID: 1114554040}
+  - component: {fileID: 1114554039}
   m_Layer: 0
   m_Name: Window_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1114554035
 Transform:
@@ -396392,7 +397662,8 @@ Transform:
   m_LocalPosition: {x: -11.848, y: 2.1, z: 26}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1769685699}
   m_Father: {fileID: 1277472583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1114554036
@@ -396470,6 +397741,45 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1114554034}
   m_Mesh: {fileID: 650472706}
+--- !u!114 &1114554039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1114554034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a83fee94e1db8d06a38dc938c3acbd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.GlassPaneComment
+  range: 2
+  point: {fileID: 1769685699}
+  needsSight: 0
+  comment: I could hit this until I seized, and the glass would still be here with
+    all its layers, so this isn't the way.
+  crackedComment: The outside cracked but the layers behind it held, so this glass
+    was made for someone like me.
+  thing: the window
+--- !u!114 &1114554040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1114554034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1115148147
 GameObject:
   m_ObjectHideFlags: 0
@@ -400767,7 +402077,7 @@ MonoBehaviour:
   - {fileID: 332806870}
   - {fileID: 2038427813}
   - {fileID: 58805817}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1138278716}
   - {fileID: 957911504}
   - {fileID: 682945846}
@@ -401520,12 +402830,13 @@ GameObject:
   - component: {fileID: 1125412348}
   - component: {fileID: 1125412347}
   - component: {fileID: 1125412346}
+  - component: {fileID: 1125412349}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1125412345
 Transform:
@@ -401617,6 +402928,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1125412344}
   m_Mesh: {fileID: 1137457093}
+--- !u!114 &1125412349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1125412344}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1126231914
 GameObject:
   m_ObjectHideFlags: 0
@@ -409697,12 +411027,13 @@ GameObject:
   - component: {fileID: 1148619480}
   - component: {fileID: 1148619479}
   - component: {fileID: 1148619478}
+  - component: {fileID: 1148619481}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1148619477
 Transform:
@@ -409794,6 +411125,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1148619476}
   m_Mesh: {fileID: 542444720}
+--- !u!114 &1148619481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1148619476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1148681877
 GameObject:
   m_ObjectHideFlags: 0
@@ -414189,7 +415539,7 @@ MonoBehaviour:
   - {fileID: 1860499214}
   - {fileID: 1673393373}
   - {fileID: 2011703175}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1793192088}
   - {fileID: 962020690}
   - {fileID: 1409855989}
@@ -421111,12 +422461,13 @@ GameObject:
   - component: {fileID: 1176406302}
   - component: {fileID: 1176406301}
   - component: {fileID: 1176406300}
+  - component: {fileID: 1176406303}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1176406299
 Transform:
@@ -421208,6 +422559,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1176406298}
   m_Mesh: {fileID: 1339215592}
+--- !u!114 &1176406303
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1176406298}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1177040892
 GameObject:
   m_ObjectHideFlags: 0
@@ -432654,6 +434024,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1215240014}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1215426192
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1215426193}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1215426193
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1215426192}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.9999924, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 183044565}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1216218313
 GameObject:
   m_ObjectHideFlags: 0
@@ -444625,6 +446026,7 @@ GameObject:
   - component: {fileID: 1247724879}
   - component: {fileID: 1247724878}
   - component: {fileID: 1247724877}
+  - component: {fileID: 1247724884}
   m_Layer: 0
   m_Name: Booth_Door
   m_TagString: Untagged
@@ -444667,7 +446069,6 @@ MonoBehaviour:
   openOffset: {x: 1.05, y: 0, z: 0}
   openFlag: hold_h4_alarm
   brokenFlag: hold_h4_glass_broken
-  crack: {fileID: 1967696917}
   shards: {fileID: 282132598}
   lockedText: THEATER CONTROL. AUTHORIZED STAFF ONLY. DOOR RELEASES ON FIRE ALARM.
 --- !u!114 &1247724878
@@ -444805,6 +446206,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1247724875}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1247724884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1247724875}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 0
+  maxHealth: 400
+  blastsToBreak: 2
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1248378999
 GameObject:
   m_ObjectHideFlags: 0
@@ -446642,12 +448062,13 @@ GameObject:
   - component: {fileID: 1253690720}
   - component: {fileID: 1253690719}
   - component: {fileID: 1253690718}
+  - component: {fileID: 1253690721}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1253690717
 Transform:
@@ -446739,6 +448160,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1253690716}
   m_Mesh: {fileID: 2097101171}
+--- !u!114 &1253690721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1253690716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1254358509
 GameObject:
   m_ObjectHideFlags: 0
@@ -447517,12 +448957,13 @@ GameObject:
   - component: {fileID: 1256226544}
   - component: {fileID: 1256226543}
   - component: {fileID: 1256226542}
+  - component: {fileID: 1256226545}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1256226541
 Transform:
@@ -447614,6 +449055,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1256226540}
   m_Mesh: {fileID: 1075910135}
+--- !u!114 &1256226545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1256226540}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1256913363
 GameObject:
   m_ObjectHideFlags: 0
@@ -449296,12 +450756,13 @@ GameObject:
   - component: {fileID: 1262004318}
   - component: {fileID: 1262004317}
   - component: {fileID: 1262004316}
+  - component: {fileID: 1262004319}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1262004315
 Transform:
@@ -449393,6 +450854,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1262004314}
   m_Mesh: {fileID: 939428034}
+--- !u!114 &1262004319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1262004314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1262522860
 GameObject:
   m_ObjectHideFlags: 0
@@ -449483,6 +450963,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1262522860}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1262766420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1262766421}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1262766421
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1262766420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 942384586}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1262831483
 GameObject:
   m_ObjectHideFlags: 0
@@ -454856,6 +456367,66 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1275886868}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1276064456
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1276064457}
+  - component: {fileID: 1276064459}
+  - component: {fileID: 1276064458}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1276064457
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276064456}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.11673779, z: -0, w: 0.9931628}
+  m_LocalPosition: {x: -0.08897287, y: 1.004807, z: 0.59436136}
+  m_LocalScale: {x: 0.91501766, y: 1.9232583, z: 0.019999998}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1919867133}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1276064458
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276064456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 1919867134}
+--- !u!33 &1276064459
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276064456}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!43 &1276539443
 Mesh:
@@ -480025,7 +481596,7 @@ MonoBehaviour:
   - {fileID: 1294763655}
   - {fileID: 1450205384}
   - {fileID: 132819586}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1332901966}
   - {fileID: 1698845197}
   - {fileID: 35373550}
@@ -483394,12 +484965,13 @@ GameObject:
   - component: {fileID: 1359592711}
   - component: {fileID: 1359592710}
   - component: {fileID: 1359592709}
+  - component: {fileID: 1359592712}
   m_Layer: 0
   m_Name: Glass_S_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1359592708
 Transform:
@@ -483491,6 +485063,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1359592707}
   m_Mesh: {fileID: 1566695650}
+--- !u!114 &1359592712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1359592707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1359956376
 GameObject:
   m_ObjectHideFlags: 0
@@ -484631,12 +486222,13 @@ GameObject:
   - component: {fileID: 1365510878}
   - component: {fileID: 1365510877}
   - component: {fileID: 1365510876}
+  - component: {fileID: 1365510879}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1365510875
 Transform:
@@ -484728,6 +486320,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1365510874}
   m_Mesh: {fileID: 1119721786}
+--- !u!114 &1365510879
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1365510874}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1366009482
 GameObject:
   m_ObjectHideFlags: 0
@@ -496055,7 +497666,7 @@ MonoBehaviour:
   - {fileID: 1900002149}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -511792,7 +513403,7 @@ MonoBehaviour:
   - {fileID: 1900002149}
   - {fileID: 2054550154}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1934899871}
   - {fileID: 1930261718}
   - {fileID: 174354159}
@@ -521492,6 +523103,66 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 8172869755020288358, guid: e31b4e9ec854ec2229b8a8e4f0a6a8af, type: 3}
   m_PrefabInstance: {fileID: 1476312150}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1476760930
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1476760931}
+  - component: {fileID: 1476760933}
+  - component: {fileID: 1476760932}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1476760931
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1476760930}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.17074412, z: -0, w: 0.98531544}
+  m_LocalPosition: {x: -0.14200653, y: 1.004807, z: 0.59460753}
+  m_LocalScale: {x: 0.9663799, y: 1.9232585, z: 0.02}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2092465810}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1476760932
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1476760930}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 2092465811}
+--- !u!33 &1476760933
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1476760930}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1476918922
 GameObject:
   m_ObjectHideFlags: 0
@@ -528448,12 +530119,13 @@ GameObject:
   - component: {fileID: 1500121479}
   - component: {fileID: 1500121478}
   - component: {fileID: 1500121477}
+  - component: {fileID: 1500121480}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1500121476
 Transform:
@@ -528545,6 +530217,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1500121475}
   m_Mesh: {fileID: 558776725}
+--- !u!114 &1500121480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1500121475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1500501280
 GameObject:
   m_ObjectHideFlags: 0
@@ -531185,12 +532876,13 @@ GameObject:
   - component: {fileID: 1506028953}
   - component: {fileID: 1506028952}
   - component: {fileID: 1506028951}
+  - component: {fileID: 1506028954}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1506028950
 Transform:
@@ -531282,6 +532974,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1506028949}
   m_Mesh: {fileID: 820910579}
+--- !u!114 &1506028954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1506028949}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1506071520
 GameObject:
   m_ObjectHideFlags: 0
@@ -533999,6 +535710,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1513497894}
   m_Mesh: {fileID: 4300000, guid: 323421a98f4f1e1eeaf8361d24082837, type: 2}
+--- !u!1 &1513945963
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1513945964}
+  - component: {fileID: 1513945966}
+  - component: {fileID: 1513945965}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1513945964
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1513945963}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.15857278, z: -0, w: 0.9873473}
+  m_LocalPosition: {x: 0.14928764, y: 1.004807, z: 0.5938746}
+  m_LocalScale: {x: 0.9557538, y: 1.9232585, z: 0.02}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580006549}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1513945965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1513945963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 580006550}
+--- !u!33 &1513945966
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1513945963}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1514008992
 GameObject:
   m_ObjectHideFlags: 0
@@ -536861,59 +538632,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1522427309}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1522645595
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1522645596}
-  - component: {fileID: 1522645597}
-  m_Layer: 0
-  m_Name: Pane
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1522645596
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1522645595}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 17, y: 1.5999999, z: -3}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 294647446}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1522645597
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1522645595}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.1, y: 1.4, z: 1.4}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1522681648
 GameObject:
   m_ObjectHideFlags: 0
@@ -560103,12 +561821,13 @@ GameObject:
   - component: {fileID: 1569029128}
   - component: {fileID: 1569029127}
   - component: {fileID: 1569029126}
+  - component: {fileID: 1569029129}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1569029125
 Transform:
@@ -560200,6 +561919,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1569029124}
   m_Mesh: {fileID: 136724770}
+--- !u!114 &1569029129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1569029124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1570137459
 GameObject:
   m_ObjectHideFlags: 0
@@ -564272,7 +566010,7 @@ MonoBehaviour:
   - {fileID: 1930261718}
   - {fileID: 494179826}
   - {fileID: 1141661745}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1476918924}
   - {fileID: 2028056653}
   - {fileID: 1778686598}
@@ -567248,7 +568986,6 @@ Transform:
   - {fileID: 1446007470}
   - {fileID: 1247724876}
   - {fileID: 52073966}
-  - {fileID: 1967696918}
   - {fileID: 282132599}
   - {fileID: 716213104}
   - {fileID: 1997382536}
@@ -569955,12 +571692,13 @@ GameObject:
   - component: {fileID: 1600410412}
   - component: {fileID: 1600410411}
   - component: {fileID: 1600410410}
+  - component: {fileID: 1600410413}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1600410409
 Transform:
@@ -570052,6 +571790,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1600410408}
   m_Mesh: {fileID: 1642041703}
+--- !u!114 &1600410413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1600410408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1600812288
 GameObject:
   m_ObjectHideFlags: 0
@@ -570484,12 +572241,13 @@ GameObject:
   - component: {fileID: 1602350467}
   - component: {fileID: 1602350466}
   - component: {fileID: 1602350465}
+  - component: {fileID: 1602350468}
   m_Layer: 0
   m_Name: Glass_S_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1602350464
 Transform:
@@ -570581,6 +572339,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1602350463}
   m_Mesh: {fileID: 699074142}
+--- !u!114 &1602350468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1602350463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1602644166
 GameObject:
   m_ObjectHideFlags: 0
@@ -576532,12 +578309,13 @@ GameObject:
   - component: {fileID: 1620188916}
   - component: {fileID: 1620188915}
   - component: {fileID: 1620188914}
+  - component: {fileID: 1620188917}
   m_Layer: 0
   m_Name: Glass_N_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1620188913
 Transform:
@@ -576629,6 +578407,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1620188912}
   m_Mesh: {fileID: 395702815}
+--- !u!114 &1620188917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1620188912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1620588317
 GameObject:
   m_ObjectHideFlags: 0
@@ -587501,12 +589298,13 @@ GameObject:
   - component: {fileID: 1654969176}
   - component: {fileID: 1654969175}
   - component: {fileID: 1654969174}
+  - component: {fileID: 1654969177}
   m_Layer: 0
   m_Name: Glass_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1654969173
 Transform:
@@ -587598,6 +589396,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1654969172}
   m_Mesh: {fileID: 1616036187}
+--- !u!114 &1654969177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654969172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1655014919
 GameObject:
   m_ObjectHideFlags: 0
@@ -591740,6 +593557,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1661919752
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1661919753}
+  m_Layer: 0
+  m_Name: '[Lock_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1661919753
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1661919752}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.5, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 183044565}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1662190728
 GameObject:
   m_ObjectHideFlags: 0
@@ -595610,12 +597458,13 @@ GameObject:
   - component: {fileID: 1670062941}
   - component: {fileID: 1670062940}
   - component: {fileID: 1670062939}
+  - component: {fileID: 1670062942}
   m_Layer: 0
   m_Name: Glass_W_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1670062938
 Transform:
@@ -595707,6 +597556,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1670062937}
   m_Mesh: {fileID: 831971752}
+--- !u!114 &1670062942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1670062937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1670168412
 GameObject:
   m_ObjectHideFlags: 0
@@ -595738,6 +597606,37 @@ Transform:
   m_Children:
   - {fileID: 716761348}
   m_Father: {fileID: 127259930}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1670301363
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1670301364}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1670301364
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1670301363}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -8.16, y: 1.785, z: 31.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 730509175}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1670380225
 GameObject:
@@ -632507,6 +634406,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1768965089}
   m_Mesh: {fileID: 4300000, guid: d72cff7307fffd545adae6496cf5710f, type: 2}
+--- !u!1 &1769685698
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1769685699}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1769685699
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1769685698}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1114554035}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1769849918
 GameObject:
   m_ObjectHideFlags: 0
@@ -641814,7 +643744,7 @@ MonoBehaviour:
   - {fileID: 1352568467}
   - {fileID: 1294763655}
   - {fileID: 1450205384}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1332901966}
   - {fileID: 1698845197}
   - {fileID: 78423764}
@@ -652877,12 +654807,13 @@ GameObject:
   - component: {fileID: 1831680011}
   - component: {fileID: 1831680010}
   - component: {fileID: 1831680009}
+  - component: {fileID: 1831680012}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1831680008
 Transform:
@@ -652974,6 +654905,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1831680007}
   m_Mesh: {fileID: 1978754607}
+--- !u!114 &1831680012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1831680007}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1831723915
 GameObject:
   m_ObjectHideFlags: 0
@@ -664108,6 +666058,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1863171964}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1863322518
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1863322519}
+  - component: {fileID: 1863322521}
+  - component: {fileID: 1863322520}
+  m_Layer: 0
+  m_Name: Pod_Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1863322519
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1863322518}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.18172583, z: -0, w: 0.9833493}
+  m_LocalPosition: {x: 0.17370808, y: 1.004807, z: 0.59614563}
+  m_LocalScale: {x: 0.9754791, y: 1.9232574, z: 0.019999988}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 650094339}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1863322520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1863322518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 650094340}
+--- !u!33 &1863322521
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1863322518}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1863537898
 GameObject:
   m_ObjectHideFlags: 0
@@ -664517,12 +666527,13 @@ GameObject:
   - component: {fileID: 1865464545}
   - component: {fileID: 1865464544}
   - component: {fileID: 1865464543}
+  - component: {fileID: 1865464546}
   m_Layer: 0
   m_Name: Glass_W_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1865464542
 Transform:
@@ -664614,6 +666625,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1865464541}
   m_Mesh: {fileID: 1243901538}
+--- !u!114 &1865464546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1865464541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1865536266
 GameObject:
   m_ObjectHideFlags: 0
@@ -681961,6 +683991,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1564546964358449555}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1276064457}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &1919867133 stripped
@@ -686937,12 +688970,13 @@ GameObject:
   - component: {fileID: 1933384660}
   - component: {fileID: 1933384659}
   - component: {fileID: 1933384658}
+  - component: {fileID: 1933384661}
   m_Layer: 0
   m_Name: Glass_W_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1933384657
 Transform:
@@ -687034,6 +689068,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1933384656}
   m_Mesh: {fileID: 1953293126}
+--- !u!114 &1933384661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1933384656}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1933491910
 GameObject:
   m_ObjectHideFlags: 0
@@ -687812,12 +689865,13 @@ GameObject:
   - component: {fileID: 1936507723}
   - component: {fileID: 1936507722}
   - component: {fileID: 1936507721}
+  - component: {fileID: 1936507724}
   m_Layer: 0
   m_Name: Glass_S_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1936507720
 Transform:
@@ -687909,6 +689963,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1936507719}
   m_Mesh: {fileID: 613040355}
+--- !u!114 &1936507724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1936507719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1937305245
 GameObject:
   m_ObjectHideFlags: 0
@@ -697643,96 +699716,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1967413749}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1967696917
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1967696918}
-  - component: {fileID: 1967696920}
-  - component: {fileID: 1967696919}
-  m_Layer: 0
-  m_Name: Booth_Door_Crack
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1967696918
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1967696917}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: 0.3007058, w: 0.95371693}
-  m_LocalPosition: {x: 13.6, y: 1.3, z: 47.15}
-  m_LocalScale: {x: 0.7, y: 0.04, z: 0.01}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1589870085}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1967696919
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1967696917}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 5ff345ba7bb77c146b79358354ef71c0, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1967696920
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1967696917}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1967889161
 GameObject:
   m_ObjectHideFlags: 0
@@ -702971,12 +704954,13 @@ GameObject:
   - component: {fileID: 1980096730}
   - component: {fileID: 1980096729}
   - component: {fileID: 1980096728}
+  - component: {fileID: 1980096733}
   m_Layer: 2
   m_Name: Booth_Glass_W
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1980096727
 Transform:
@@ -703106,6 +705090,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1980096726}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1980096733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1980096726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &1980252991
 GameObject:
   m_ObjectHideFlags: 0
@@ -704014,7 +706017,7 @@ MonoBehaviour:
   - {fileID: 2057062869}
   - {fileID: 1900002149}
   - {fileID: 1738131238}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1930261718}
   - {fileID: 1981577180}
   - {fileID: 596892723}
@@ -713636,7 +715639,7 @@ MonoBehaviour:
   - {fileID: 1930261718}
   - {fileID: 494179826}
   - {fileID: 1141661745}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1476918924}
   - {fileID: 2028056653}
   - {fileID: 1778686598}
@@ -715881,7 +717884,7 @@ MonoBehaviour:
   - {fileID: 1860499214}
   - {fileID: 1673393373}
   - {fileID: 2011703175}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1793192088}
   - {fileID: 1409855989}
   - {fileID: 1690173176}
@@ -717324,6 +719327,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &2014996935
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2014996936}
+  m_Layer: 0
+  m_Name: '[Comment_Point]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2014996936
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2014996935}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 172073895}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2015061279
 GameObject:
   m_ObjectHideFlags: 0
@@ -718919,12 +720953,13 @@ GameObject:
   - component: {fileID: 2017389610}
   - component: {fileID: 2017389609}
   - component: {fileID: 2017389608}
+  - component: {fileID: 2017389611}
   m_Layer: 0
   m_Name: Glass_E_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2017389607
 Transform:
@@ -719016,6 +721051,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2017389606}
   m_Mesh: {fileID: 810596841}
+--- !u!114 &2017389611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2017389606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &2017511343
 GameObject:
   m_ObjectHideFlags: 0
@@ -723060,12 +725114,13 @@ GameObject:
   - component: {fileID: 2028833702}
   - component: {fileID: 2028833701}
   - component: {fileID: 2028833700}
+  - component: {fileID: 2028833703}
   m_Layer: 0
   m_Name: Glass_N_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2028833699
 Transform:
@@ -723157,6 +725212,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2028833698}
   m_Mesh: {fileID: 34818266}
+--- !u!114 &2028833703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2028833698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &2029006667
 GameObject:
   m_ObjectHideFlags: 0
@@ -732608,12 +734682,13 @@ GameObject:
   - component: {fileID: 2054550155}
   - component: {fileID: 2054550154}
   - component: {fileID: 2054550153}
+  - component: {fileID: 2054550156}
   m_Layer: 0
   m_Name: Glass_E_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 23
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2054550152
 Transform:
@@ -732705,6 +734780,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2054550151}
   m_Mesh: {fileID: 2137864361}
+--- !u!114 &2054550156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2054550151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 207405c7bcab30f92bf3104923afa503, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Destruction.GlassPane
+  kind: 1
+  maxHealth: 60
+  blastsToBreak: 0
+  maxCracks: 8
+  crackSize: 0.6
+  crackMaterial: {fileID: 2100000, guid: 770bf39bc4c624832a52d0f17f5c3006, type: 2}
+  look: {fileID: 0}
 --- !u!1 &2054688652
 GameObject:
   m_ObjectHideFlags: 0
@@ -743944,6 +746038,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 411876081715131912}
+    - targetCorrespondingSourceObject: {fileID: 808988808578401221, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1476760931}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c984c0868069e78e9ed5f4c2856084f, type: 3}
 --- !u!4 &2092465810 stripped
@@ -745097,7 +747194,7 @@ MonoBehaviour:
   - {fileID: 1294763655}
   - {fileID: 130875852}
   - {fileID: 1450205384}
-  - {fileID: 1967696919}
+  - {fileID: 0}
   - {fileID: 1698845197}
   - {fileID: 35373550}
   - {fileID: 78423764}

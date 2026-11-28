@@ -326,9 +326,9 @@ MonoBehaviour:
     - path: G1/S1
       position: {x: 15, y: -26}
       targetScene: S1
-    - path: G1/G2
+    - path: G1/G20
       position: {x: 17.5, y: -28.5}
-      targetScene: G2
+      targetScene: G20
     marks:
     - kind: 3
       path: '[World]/[G1]/[Props]/Save_G1'
@@ -341,19 +341,19 @@ MonoBehaviour:
     offset: {x: 0, y: 0}
     areas:
     - serializedVersion: 2
-      x: 17.5
+      x: 22.5
       y: -31
-      width: 30
+      width: 25
       height: 6
     - serializedVersion: 2
-      x: 17.65
+      x: 22.65
       y: -30.85
-      width: 29.699999
+      width: 24.699999
       height: 5.700001
     exits:
-    - path: G2/G1
-      position: {x: 17.5, y: -28.5}
-      targetScene: G1
+    - path: G2/G20
+      position: {x: 22.5, y: -28.5}
+      targetScene: G20
     - path: G2/G3
       position: {x: 24.5, y: -25}
       targetScene: G3
@@ -363,9 +363,6 @@ MonoBehaviour:
     - path: G2/G5
       position: {x: 32.5, y: -31}
       targetScene: G5
-    - path: G2/G13b
-      position: {x: 20.5, y: -31}
-      targetScene: G13b
     - path: G2/G10
       position: {x: 42.5, y: -31}
       targetScene: G10
@@ -414,13 +411,13 @@ MonoBehaviour:
     - serializedVersion: 2
       x: 36.5
       y: -25
-      width: 8
-      height: 8
+      width: 11
+      height: 11
     - serializedVersion: 2
       x: 36.65
       y: -24.85
-      width: 7.699997
-      height: 7.700001
+      width: 10.699997
+      height: 10.700001
     exits:
     - path: G4/G2
       position: {x: 40.5, y: -25}
@@ -428,11 +425,11 @@ MonoBehaviour:
     marks:
     - kind: 1
       path: '[World]/[G4]/[Props]/Capsule_G4'
-      position: {x: 38.571636, y: -18.701866}
+      position: {x: 40.14048, y: -23.487755}
       label: ORZABAL CAPSULE
     - kind: 2
       path: '[World]/[G4]/[Props]/L8_Prayer_Card'
-      position: {x: 39.214424, y: -22.53209}
+      position: {x: 38.629524, y: -21.14389}
       label: A PRAYER CARD
   - scene: G5
     world: Act1
@@ -460,9 +457,9 @@ MonoBehaviour:
     - path: G5/G9
       position: {x: 40.5, y: -43}
       targetScene: G9
-    - path: G5/U1
+    - path: G5/U0
       position: {x: 32.5, y: -47}
-      targetScene: U1
+      targetScene: U0
     - path: G5/G10
       position: {x: 40.5, y: -34.5}
       targetScene: G10
@@ -598,11 +595,11 @@ MonoBehaviour:
       label: THE SECURITY LOGBOOK
     - kind: 2
       path: '[World]/[G9]/[Props]/L29_Holiday_Roster'
-      position: {x: 42.1, y: -40.14}
+      position: {x: 42.1, y: -40.182}
       label: A ROSTER
     - kind: 2
       path: '[World]/[G9]/[Props]/L30_Release_Card'
-      position: {x: 46.32, y: -44.1}
+      position: {x: 46.317997, y: -44.1}
       label: A FACILITIES CARD
     - kind: 3
       path: '[World]/[G9]/[Props]/Save_G9'
@@ -616,29 +613,29 @@ MonoBehaviour:
     areas:
     - serializedVersion: 2
       x: 26.5
-      y: -59
+      y: -64
       width: 12
       height: 12
     - serializedVersion: 2
       x: 26.65
-      y: -58.85
+      y: -63.85
       width: 11.699999
       height: 11.699997
     exits:
-    - path: U1/G5
-      position: {x: 32.5, y: -47}
-      targetScene: G5
+    - path: U1/U0
+      position: {x: 32.5, y: -52}
+      targetScene: U0
     - path: U1/G14
       position: {x: 38.5, y: -54}
       targetScene: G14
     marks:
     - kind: 2
       path: '[World]/[U1]/[Props]/L23_Growth_Study'
-      position: {x: 33, y: -58.245422}
+      position: {x: 33, y: -63.21542}
       label: THE GROWTH STUDY
     - kind: 3
       path: '[World]/[U1]/[Props]/Save_U1'
-      position: {x: 27.5, y: -49}
+      position: {x: 27.5, y: -54}
       label: SAVE
   - scene: G9b
     world: Act1
@@ -690,12 +687,8 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[G10]/[Props]/L25_Winter_Schedule'
-      position: {x: 46.7, y: -35.8}
+      position: {x: 46.7, y: -35.785294}
       label: A MEMO
-    - kind: 2
-      path: '[World]/[G10]/[Props]/L26_Birthday_Email'
-      position: {x: 48.1, y: -31.14}
-      label: A PRINTED EMAIL
   - scene: G11
     world: Act1
     floor: demo_1
@@ -722,15 +715,15 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[G11]/[Props]/L28_Law_Flyer'
-      position: {x: 11.17, y: -51.2}
+      position: {x: 11.129636, y: -50.6}
       label: A LAW OFFICE'S FLYER
     - kind: 2
       path: '[World]/[G11]/[Props]/L14_Union_Letter'
-      position: {x: 17.8, y: -47.97}
+      position: {x: 17.8, y: -47.979317}
       label: A UNION LETTER
     - kind: 2
       path: '[World]/[G11]/[Props]/L37_Union_Sheet'
-      position: {x: 18.31, y: -48.75}
+      position: {x: 18.285292, y: -48.75}
       label: A SIGN-UP SHEET
   - scene: G12
     world: Act1
@@ -809,9 +802,9 @@ MonoBehaviour:
     - path: G13b/G5
       position: {x: 24.5, y: -35}
       targetScene: G5
-    - path: G13b/G2
+    - path: G13b/G20
       position: {x: 20.5, y: -31}
-      targetScene: G2
+      targetScene: G20
     - path: G13b/G7
       position: {x: 20.5, y: -40}
       targetScene: G7
@@ -880,7 +873,7 @@ MonoBehaviour:
     - serializedVersion: 2
       x: 28.65
       y: -24.85
-      width: 7.699999
+      width: 3.25
       height: 5.700001
     exits:
     - path: G16/G2
@@ -1055,7 +1048,7 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[B2]/[Props]/L10_Parking_Ticket'
-      position: {x: 113.85, y: -16.172}
+      position: {x: 113.85, y: -16.182001}
       label: A PARKING TICKET
   - scene: G18
     world: Act1
@@ -1080,14 +1073,17 @@ MonoBehaviour:
     - path: G18/G19
       position: {x: 53.5, y: -31}
       targetScene: G19
+    - path: G18/G21
+      position: {x: 68.5, y: -18}
+      targetScene: G21
     marks:
     - kind: 2
       path: '[World]/[G18]/[Props]/L31_Reservation_Book'
-      position: {x: 49.05, y: -26.1}
+      position: {x: 49.051533, y: -26.1}
       label: THE BOOK OF TONIGHT
     - kind: 2
       path: '[World]/[G18]/[Props]/L32_Comment_Card'
-      position: {x: 49.3, y: -26.25}
+      position: {x: 49.301533, y: -26.25}
       label: A GUEST COMMENT CARD
   - scene: G19
     world: Act1
@@ -1118,15 +1114,15 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[G19]/[Props]/L33_Chef_Note'
-      position: {x: 54.2, y: -33.3}
+      position: {x: 53.5825, y: -33.3}
       label: A NOTE FROM THE CHEF
     - kind: 1
       path: '[World]/[G19]/[Props]/Duty_Key'
-      position: {x: 52.45, y: -42.8}
+      position: {x: 52.535, y: -42.807995}
       label: THE DUTY KEY
     - kind: 2
       path: '[World]/[G19]/[Props]/L34_Key_Log'
-      position: {x: 53.05, y: -42.8}
+      position: {x: 53.05, y: -42.817997}
       label: THE KEY LOG
   - scene: G17b
     world: Act1
@@ -1182,7 +1178,7 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[G17]/[Props]/L17_Health_Note'
-      position: {x: 55.7, y: -47.16}
+      position: {x: 55.7, y: -47.182}
       label: AN OCCUPATIONAL HEALTH NOTE
     - kind: 1
       path: '[World]/[G17]/[Props]/Cage_Contents/Cage_Warspite'
@@ -1202,8 +1198,88 @@ MonoBehaviour:
       label: SECOND WIND PILL
     - kind: 2
       path: '[World]/[G17]/[Props]/Cage_Contents/L18_Stock_Ledger'
-      position: {x: 54.5, y: -53.9}
+      position: {x: 54.5, y: -53.72}
       label: THE STOCK LEDGER
+  - scene: G20
+    world: Act1
+    floor: demo_1
+    title: THE GALLERY
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 17.5
+      y: -31
+      width: 5
+      height: 6
+    - serializedVersion: 2
+      x: 17.65
+      y: -30.85
+      width: 4.700001
+      height: 5.700001
+    exits:
+    - path: G20/G1
+      position: {x: 17.5, y: -28.5}
+      targetScene: G1
+    - path: G20/G2
+      position: {x: 22.5, y: -28.5}
+      targetScene: G2
+    - path: G20/G13b
+      position: {x: 20.5, y: -31}
+      targetScene: G13b
+    marks: []
+  - scene: U0
+    world: Act1
+    floor: demo_1
+    title: THE DUST TUNNEL
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 30.5
+      y: -52
+      width: 4
+      height: 5
+    - serializedVersion: 2
+      x: 30.65
+      y: -51.85
+      width: 3.6999989
+      height: 4.699997
+    exits:
+    - path: U0/G5
+      position: {x: 32.5, y: -47}
+      targetScene: G5
+    - path: U0/U1
+      position: {x: 32.5, y: -52}
+      targetScene: U1
+    marks: []
+  - scene: G21
+    world: Act1
+    floor: demo_1
+    title: THE LOADING DOCK
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 65.5
+      y: -18
+      width: 6
+      height: 6
+    - serializedVersion: 2
+      x: 65.65
+      y: -17.85
+      width: 5.699997
+      height: 5.700001
+    exits:
+    - path: G21/G18
+      position: {x: 68.5, y: -18}
+      targetScene: G18
+    marks:
+    - kind: 1
+      path: '[World]/[G21]/[Props]/Capsule_G21_A'
+      position: {x: 66.25, y: -15.8}
+      label: WARSPITE CAPSULE
+    - kind: 1
+      path: '[World]/[G21]/[Props]/Capsule_G21_B'
+      position: {x: 66.25, y: -14.4}
+      label: EREBUS CAPSULE
   - scene: H1
     world: Act1
     floor: demo_2
@@ -1227,7 +1303,7 @@ MonoBehaviour:
     marks:
     - kind: 1
       path: '[World]/[H1]/[Props]/Capsule_H1'
-      position: {x: 27.6, y: 37.2}
+      position: {x: 27.6348, y: 37.198704}
       label: WARSPITE CAPSULE
   - scene: H2
     world: Act1
@@ -1534,7 +1610,7 @@ MonoBehaviour:
     marks:
     - kind: 1
       path: '[World]/[H9]/[Props]/L1_Printout'
-      position: {x: 7.9, y: 18.4}
+      position: {x: 7.9, y: 18.399103}
       label: STEVENS' PRINTOUT
   - scene: W2
     world: Act1
@@ -1599,7 +1675,7 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[W3]/[Props]/L2_Chart'
-      position: {x: 16.1, y: 17.8}
+      position: {x: 15.202248, y: 17.799953}
       label: THE PATIENT'S CHART
     - kind: 1
       path: '[World]/[W3]/[Props]/Capsule_W3'
@@ -1686,7 +1762,7 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[W6]/[Props]/L3_Card'
-      position: {x: -3, y: 8.4}
+      position: {x: -3, y: 8.818}
       label: A LAMINATED CARD
     - kind: 1
       path: '[World]/[W6]/[Props]/Capsule_W6'
@@ -1819,7 +1895,7 @@ MonoBehaviour:
       label: A SESSION NOTE
     - kind: 2
       path: '[World]/[W10]/[Props]/L11_Memo'
-      position: {x: 20, y: -4.227293}
+      position: {x: 20, y: -4.2147064}
       label: A MEMO
     - kind: 2
       path: '[World]/[W10]/[Props]/L22_Evaluation'
@@ -1918,6 +1994,9 @@ MonoBehaviour:
     - path: W13/W10
       position: {x: 20, y: -10}
       targetScene: W10
+    - path: W13/W18
+      position: {x: 23, y: -11}
+      targetScene: W18
     marks:
     - kind: 0
       path: '[World]/[W13]/[Props]/Door_W10'
@@ -1925,7 +2004,7 @@ MonoBehaviour:
       label: the security card
     - kind: 2
       path: '[World]/[W13]/[Props]/L39_Facilities_Notice'
-      position: {x: 18.6, y: -13.83}
+      position: {x: 18.6, y: -13.818}
       label: A FACILITIES NOTICE
   - scene: W14
     world: Act1
@@ -1973,8 +2052,12 @@ MonoBehaviour:
       targetScene: W2
     marks:
     - kind: 2
+      path: '[World]/[W15]/[Props]/L26_Birthday_Email'
+      position: {x: 33.818, y: 11.9}
+      label: A PRINTED EMAIL
+    - kind: 2
       path: '[World]/[W15]/[Props]/L21_Notice'
-      position: {x: 30.2, y: 13.84}
+      position: {x: 30.2, y: 13.818}
       label: A FACILITIES NOTICE
   - scene: W16
     world: Act1
@@ -1999,7 +2082,7 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[W16]/[Props]/L40_Temperature_Log'
-      position: {x: 1.4004024, y: -18.273981}
+      position: {x: 1.4004024, y: -18.273909}
       label: THE LOG OF TEMPERATURES
   - scene: W17
     world: Act1
@@ -2022,6 +2105,39 @@ MonoBehaviour:
       position: {x: 11.25, y: -18}
       targetScene: W11
     marks: []
+  - scene: W18
+    world: Act1
+    floor: demo_2
+    title: DRUG STORE
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 23
+      y: -14
+      width: 5
+      height: 5
+    - serializedVersion: 2
+      x: 23.15
+      y: -13.85
+      width: 4.700001
+      height: 4.700001
+    exits:
+    - path: W18/W13
+      position: {x: 23, y: -11}
+      targetScene: W13
+    marks:
+    - kind: 0
+      path: '[World]/[W18]/[Props]/Door_W13'
+      position: {x: 23, y: -11}
+      label: the security post key
+    - kind: 1
+      path: '[World]/[W18]/[Props]/Capsule_W18_A'
+      position: {x: 25.3, y: -9.45}
+      label: WARSPITE CAPSULE
+    - kind: 1
+      path: '[World]/[W18]/[Props]/Capsule_W18_B'
+      position: {x: 26.3, y: -9.45}
+      label: ORZABAL CAPSULE
   - scene: S1
     world: Act1
     floor: demo_2
