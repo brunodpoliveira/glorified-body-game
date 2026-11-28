@@ -267,6 +267,22 @@ namespace GlorifiedBody.UI
                     else if (r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null && f.sharedMesh.vertexCount > 0) n++;
                 }
             }
+            // The materials that effects load by path on their first use (the glass crack: 150 ms of texture streaming in a G18 fight;
+            // the sprinklers and the fire share Effects/Fx).
+            Touch(Resources.Load<Material>(GlorifiedBody.Destruction.GlassPane.CrackMaterialResource));
+            foreach (Material m in Resources.LoadAll<Material>("Effects/Fx")) Touch(m);
+#if UNITY_EDITOR
+            // The editor loads an asset at its first use (a player build loads the scene's assets with the scene). So in the editor,
+            // every asset that the scene's objects point at, the inactive ones too (a field like a crack material), loads here.
+            var roots = new System.Collections.Generic.List<Object>();
+            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects()) roots.Add(root);
+            foreach (Object o in UnityEditor.EditorUtility.CollectDependencies(roots.ToArray()))
+            {
+                if (o is Texture t) { if (t.width > 0) n++; }
+                else if (o is Mesh mesh) { if (mesh.vertexCount > 0) n++; }
+                else if (o is Material m) Touch(m);
+            }
+#endif
             foreach (ParticleSystem ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (ps == null) continue;
