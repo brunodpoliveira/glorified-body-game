@@ -76,6 +76,9 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case "labworker":
                 case "lodge_staff": // round 179: the night manager of G19
                 case "nurse": return new Spec { classId = classId, health = 30f, canMelee = false, civilian = true, rank = EnemyMorale.Rank.UnarmedCivilian };
+                // The firemen (RULINGS round 526): unarmed civilians of the city with a FiremanBrain, not a CivilianBrain. FiremanDirector
+                // brings them at runtime. PROPOSED health.
+                case "fireman": return new Spec { classId = classId, health = 30f, canMelee = false, civilian = true, rank = EnemyMorale.Rank.UnarmedCivilian };
                 default: return new Spec { classId = classId };
             }
         }
@@ -94,6 +97,7 @@ namespace GlorifiedBody.Integration.Invector.Build
             "toll_guard_pistol", "lodge_staff", // round 179: the R3 guard and the G19 night manager (T49 models)
             "soldier_laser", // the Guard laser rifle of act 2 (T66, round 453) in the hands of the T70 Guard soldier (round 468); in no demo room
             "agent_warspite", "agent_erebus", "agent_orzabal", // the men in black of the later acts (T68, 2026-11-26): AGENT TEST only
+            "fireman", // round 526: FiremanDirector spawns them after a fire
         };
 
         /// <summary>The spec of a kind: the class's spec with the kind's weapon and shield.</summary>
@@ -122,6 +126,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                 case "agent_erebus":
                 case "agent_orzabal": return SpecFor(kind);
                 case "nurse": return SpecFor("nurse");
+                case "fireman": return SpecFor("fireman");
                 // The armed civilians (2026-10-27, the design sweep's rank 6): lab workers that fight, and retreat at a
                 // fear of 3 (design §11.5). The pistol: both hands, a shaking gun, a spread lock. The knife: melee only,
                 // it runs at her. PROPOSED numbers.
@@ -292,6 +297,21 @@ namespace GlorifiedBody.Integration.Invector.Build
         // ── A soldier ─────────────────────────────────────────────────
 
         /// <summary>A soldier of the class at the point. A present object of the same name is replaced.</summary>
+        /// <summary>The fireman's extinguisher (the stock prop of G19) in his right hand, no collider. The place in the hand is PROPOSED.</summary>
+        private static void Extinguisher(Animator animator)
+        {
+            Transform hand = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Shared/Props/fire_extinguisher/PF_Shared_fire_extinguisher.prefab");
+            if (hand == null || prefab == null) { Debug.LogWarning("[InvectorEnemyFactory] fireman: no right hand or no extinguisher prefab"); return; }
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = "Extinguisher";
+            model.transform.SetParent(hand, false);
+            model.transform.localPosition = new Vector3(0f, -0.08f, 0.03f);
+            model.transform.localRotation = Quaternion.identity;
+            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         public static GameObject BuildSoldier(string name, Spec spec, Vector3 position, float yaw, CharacterCatalog catalog, vFSMBehaviour fsm)
         {
             GameObject old = GameObject.Find(name);
@@ -395,11 +415,20 @@ namespace GlorifiedBody.Integration.Invector.Build
             {
                 // No gun, no fight: it backs away, runs after a kill, cowers, begs and trembles. Its death still
                 // shocks the others (EnemyMorale). It tends bodies (CorpseCare): the nurse even in her sight.
-                root.AddComponent<Tremble>();
-                CivilianBrain civilianBrain = root.AddComponent<CivilianBrain>();
-                var brainSo = new SerializedObject(civilianBrain);
-                SetBool(brainSo, "nurse", spec.classId == "nurse");
-                brainSo.ApplyModifiedPropertiesWithoutUndo();
+                if (spec.classId == "fireman")
+                {
+                    // Round 526: neutral, no fear brain (FiremanBrain); the extinguisher in his right hand.
+                    root.AddComponent<FiremanBrain>();
+                    Extinguisher(animator);
+                }
+                else
+                {
+                    root.AddComponent<Tremble>();
+                    CivilianBrain civilianBrain = root.AddComponent<CivilianBrain>();
+                    var brainSo = new SerializedObject(civilianBrain);
+                    SetBool(brainSo, "nurse", spec.classId == "nurse");
+                    brainSo.ApplyModifiedPropertiesWithoutUndo();
+                }
                 root.AddComponent<InvectorEnemyBody>();
                 EnemyMorale civilianMorale = root.AddComponent<EnemyMorale>();
                 var civilianSo = new SerializedObject(civilianMorale);
