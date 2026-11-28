@@ -1150,3 +1150,9 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   sign or a note (`Attachments`); the heavy props break too, health by size (`PropBreakables.Heavy`, exceptions in
   `LeftOut`); a note on a prop falls with it; wall blood 4 times bigger, lit. Numbers PROPOSED. A broken prop opens the
   NavMesh (2026-11-26, `Editor/Act1/Act1NavProps`: the breakable props carve their hole while they stand; `NavPropTests`).
+- 2026-11-27, T72, THE HONEYCOMB WINDOW OF THE DINING HALL (`devlog-notes/2026-11-27_t72_dining_window.md`; Bruno: "it has a honeycomb
+  viewing window that it Is not implemented"): `Editor/Act1/Act1DiningWindow.cs` (`Build` at the end of `Act1Rooms399.G18`; `Run
+  -gbSave 1` applies it to the saved Act1.unity, safe to run again, then run the G18 sight bake). The south wall of G18 east of the kitchen
+  (every hall camera looks south or west): concrete hexagons onto a walled garden at blue hour, six brass up-lights, a planter. A GARDEN
+  BEHIND GLASS SHOWS ITS OWN LIGHT (emission): URP keeps only the extra lights nearest the camera. A LIT GLASS PANE IN A ROOM OF MANY LAMPS
+  VEILS WHAT IS BEHIND IT: the pane is URP Unlit at 7 % (`M_G18_window_glass`). Not on the window helper of round 492 yet.

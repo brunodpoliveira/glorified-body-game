@@ -661,17 +661,9 @@ namespace GlorifiedBody.Editor.Act1
             foreach (float x in new[] { 38f, 44f, 50f, 56f }) foreach (float z in new[] { 2.4f, 10.6f }) circles.Disc(new Vector3(x, 0.005f, z), 0.55f, Vector3.up, 32);
             circles.Put(shell, "G18_circles", Act1Art.Surface("granite_black", "G18", new Color(0.75f, 0.75f, 0.82f), null, "circle"), false);
 
-            // 3. The lilac band of the upper walls, the soffit and the blue cove line.
-            const float band0 = 3.75f, band1 = 5.4f, soffit = 1.0f;
-            var upper = new Mesh399(2f);
-            void Wall(Vector3 a, Vector3 b, Vector3 look)
-            {
-                Vector3 o = look * 0.014f;
-                upper.Quad(a + o + Vector3.up * band0, b + o + Vector3.up * band0, b + o + Vector3.up * band1, a + o + Vector3.up * band1, look);
-            }
-            Vector3 nw = new Vector3(x0, 0f, z1), ne = new Vector3(x1, 0f, z1), sw = new Vector3(x0, 0f, z0), se = new Vector3(x1, 0f, z0);
-            Wall(nw, ne, Vector3.back); Wall(sw, se, Vector3.forward); Wall(se, ne, Vector3.left); Wall(sw, nw, Vector3.right);
-            upper.Put(shell, "G18_band", lilac, false);
+            // 3. The lilac band of the upper walls (G18Upper, with the mezzanine), the soffit and the blue cove line.
+            const float soffit = 1.0f;
+            G18Upper(shell, x0, x1, z0, z1);
             var sof = new Mesh399(2f);
             var line = new Mesh399(1f);
             void Edge(Vector3 c, float len, bool alongX, Vector3 look)
@@ -735,34 +727,6 @@ namespace GlorifiedBody.Editor.Act1
             }
             dusk.Put(shell, "G18_skylights", Glow("hall_dusk", new Color(0.16f, 0.26f, 0.46f), 1f), false);
             bars.Put(shell, "G18_sky_bars", Act1Art.Surface("painted_steel", "G18", new Color(0.18f, 0.19f, 0.2f), null, "bars"), false);
-
-            // 5. The mezzanine: a ledge on the south and west walls (no one stands on it), its balustrade of black spheres.
-            const float ledge = 0.85f, y0 = 3.2f, y1 = 3.72f;
-            var mezz = new Mesh399(2.4f);
-            var rail = new Mesh399(1f);
-            var balls = new Mesh399(1f);
-            mezz.Box(new Vector3(cx, (y0 + y1) * 0.5f, z0 + ledge * 0.5f), new Vector3(x1 - x0, y1 - y0, ledge));
-            mezz.Box(new Vector3(x0 + ledge * 0.5f, (y0 + y1) * 0.5f, (z0 + ledge + z1) * 0.5f), new Vector3(ledge, y1 - y0, z1 - z0 - ledge));
-            void Balustrade(Vector3 from, Vector3 to)
-            {
-                float len = (to - from).magnitude;
-                Vector3 d = (to - from) / len;
-                Quaternion q = Quaternion.LookRotation(d);
-                foreach (float y in new[] { 0.28f, 0.6f, 0.92f }) rail.Rod(from + Vector3.up * y, to + Vector3.up * y, y > 0.9f ? 0.028f : 0.014f, y > 0.9f ? 0.028f : 0.014f, 8, false);
-                int n = Mathf.RoundToInt(len / 0.8f);
-                for (int k = 0; k <= n; k++)
-                {
-                    Vector3 p = from + d * len * k / n;
-                    rail.Rod(p, p + Vector3.up * 0.92f, 0.012f, 0.012f, 6, false);
-                    if (k % 2 == 1) { balls.Sphere(p + Vector3.up * 0.15f, 0.125f, 12, 8); balls.Sphere(p + Vector3.up * 0.42f, 0.125f, 12, 8); }
-                    else { balls.Sphere(p + Vector3.up * 0.28f, 0.125f, 12, 8); balls.Sphere(p + Vector3.up * 0.55f, 0.125f, 12, 8); }
-                }
-            }
-            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(x1 - 0.05f, y1, z0 + ledge - 0.08f));
-            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(x0 + ledge - 0.08f, y1, z1 - 0.05f));
-            mezz.Put(shell, "G18_mezzanine", black);
-            rail.Put(shell, "G18_rail", Chrome, false);
-            balls.Put(shell, "G18_balls", lacquer, false);
 
             // 6. The curved banquettes on the long walls.
             Hide(r, "Banquette_");
@@ -952,7 +916,69 @@ namespace GlorifiedBody.Editor.Act1
                 Fill(r, $"Fill_G18_chandelier_{x:0}", c + Vector3.down * 0.5f, new Color(1f, 0.78f, 0.48f), 2.4f, 6f);
             }
             Candles(r, "Hall_Candelabrum");
+            Act1DiningWindow.Build(r.Root); // T72: the honeycomb window onto the kept garden (2026-11-27)
             Act1Art.Changes.Add($"G18\tthe Dining Hall\tthe references (dining_hall_ref_blue_cove_1, _2, G18_dining_hall_1): the blue cove, the lilac band, warm pools; round columns, dark circles, hexagon coffers, two skylights, the mezzanine of black spheres, curved banquettes, six laid tables, {chairs} chairs (mk_orzabal), the cover as tables on their sides, the bar, the lodge door (round 399)");
+        }
+
+        /// <summary>
+        /// The parts of G18 that the honeycomb window cuts (T72, 2026-11-27), in the plan frame: the lilac band of the upper walls, and the
+        /// mezzanine (a ledge on the south and west walls, no one stands on it) with its balustrade of black spheres. On the south wall both stop
+        /// at the window (Act1DiningWindow.X0, X1). Act1DiningWindow.Apply calls the first form on the saved level.
+        /// </summary>
+        internal static void G18Upper(GameObject root)
+        {
+            const float w = DemoRoom.Wall * 0.5f;
+            GlorifiedBody.Rooms.Room room = root.GetComponent<GlorifiedBody.Rooms.Room>();
+            G18Upper(MenuLoopSetup.EnsureChild(MenuLoopSetup.EnsureChild(root, "[Room]"), "[R399]"), room.rect.x + w, room.rect.z - w, room.rect.y + w, room.rect.w - w);
+        }
+
+        private static void G18Upper(GameObject shell, float x0, float x1, float z0, float z1)
+        {
+            float cx = (x0 + x1) * 0.5f;
+            Material lacquer = Lit("hall_lacquer", new Color(0.03f, 0.03f, 0.035f), 0.72f), black = Act1Art.Surface("black_panel", "G18");
+            Material lilac = Act1Art.Surface("painted_plaster", "G18", new Color(0.6f, 0.46f, 0.68f), null, "lilac");
+            float wx0 = Act1DiningWindow.X0 - 0.15f, wx1 = Act1DiningWindow.X1 + 0.15f;
+
+            const float band0 = 3.75f, band1 = 5.4f;
+            var upper = new Mesh399(2f);
+            void Wall(Vector3 a, Vector3 b, Vector3 look)
+            {
+                Vector3 o = look * 0.014f;
+                upper.Quad(a + o + Vector3.up * band0, b + o + Vector3.up * band0, b + o + Vector3.up * band1, a + o + Vector3.up * band1, look);
+            }
+            Vector3 nw = new Vector3(x0, 0f, z1), ne = new Vector3(x1, 0f, z1), sw = new Vector3(x0, 0f, z0), se = new Vector3(x1, 0f, z0);
+            Wall(nw, ne, Vector3.back); Wall(se, ne, Vector3.left); Wall(sw, nw, Vector3.right);
+            Wall(sw, new Vector3(wx0, 0f, z0), Vector3.forward);
+            if (x1 - wx1 > 0.02f) Wall(new Vector3(wx1, 0f, z0), se, Vector3.forward);
+            upper.Put(shell, "G18_band", lilac, false);
+
+            const float ledge = 0.85f, y0 = 3.2f, y1 = 3.72f;
+            float end = Act1DiningWindow.X0 - 0.35f; // the south run stops before the window
+            var mezz = new Mesh399(2.4f);
+            var rail = new Mesh399(1f);
+            var balls = new Mesh399(1f);
+            mezz.Box(new Vector3((x0 + end) * 0.5f, (y0 + y1) * 0.5f, z0 + ledge * 0.5f), new Vector3(end - x0, y1 - y0, ledge));
+            mezz.Box(new Vector3(x0 + ledge * 0.5f, (y0 + y1) * 0.5f, (z0 + ledge + z1) * 0.5f), new Vector3(ledge, y1 - y0, z1 - z0 - ledge));
+            void Balustrade(Vector3 from, Vector3 to)
+            {
+                float len = (to - from).magnitude;
+                Vector3 d = (to - from) / len;
+                foreach (float y in new[] { 0.28f, 0.6f, 0.92f }) rail.Rod(from + Vector3.up * y, to + Vector3.up * y, y > 0.9f ? 0.028f : 0.014f, y > 0.9f ? 0.028f : 0.014f, 8, false);
+                int n = Mathf.Max(1, Mathf.RoundToInt(len / 0.8f));
+                for (int k = 0; k <= n; k++)
+                {
+                    Vector3 p = from + d * len * k / n;
+                    rail.Rod(p, p + Vector3.up * 0.92f, 0.012f, 0.012f, 6, false);
+                    if (k % 2 == 1) { balls.Sphere(p + Vector3.up * 0.15f, 0.125f, 12, 8); balls.Sphere(p + Vector3.up * 0.42f, 0.125f, 12, 8); }
+                    else { balls.Sphere(p + Vector3.up * 0.28f, 0.125f, 12, 8); balls.Sphere(p + Vector3.up * 0.55f, 0.125f, 12, 8); }
+                }
+            }
+            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(end - 0.05f, y1, z0 + ledge - 0.08f));
+            Balustrade(new Vector3(end - 0.05f, y1, z0 + ledge - 0.08f), new Vector3(end - 0.05f, y1, z0 + 0.05f)); // the return at the end
+            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(x0 + ledge - 0.08f, y1, z1 - 0.05f));
+            mezz.Put(shell, "G18_mezzanine", black);
+            rail.Put(shell, "G18_rail", Chrome, false);
+            balls.Put(shell, "G18_balls", lacquer, false);
         }
 
         private static void Chandelier(DemoRoom r, float x, Vector3 c, float ceiling, Material brass)
