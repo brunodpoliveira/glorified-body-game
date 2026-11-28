@@ -571,6 +571,7 @@ namespace GlorifiedBody.Automation
             File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "profile.tsv"), prof.ToString());
             File.WriteAllText(Path.Combine(BotArgs.RunDirOrData, "playthrough.json"),
                 "{\"bot\": \"fight\", \"pass\": " + (pass ? "true" : "false") + ", \"steps\": []}\n");
+            Debug.Log($"[FightPerf] step offset on a kinematic body: {StepOffsetOnKinematic} samples (round 502: 0 after the fix)");
             Debug.Log("[FightPerf] done: " + string.Join(" | ", log));
             if (!Application.isEditor) Application.Quit();
         }
@@ -580,6 +581,11 @@ namespace GlorifiedBody.Automation
         /// what still runs on the dead. The ragdoll states, the animators on, the skinned renderers (and how many draw), the bones that
         /// still move, and the scripts still on, by type.
         /// </summary>
+        private static readonly System.Reflection.FieldInfo StepOffsetField = typeof(Invector.vCharacterController.AI.vAIMotor)
+            .GetField("_useStepOffSet", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        /// <summary>Samples of a figure on a kinematic body with Invector's step offset on (round 502: it must stay 0).</summary>
+        private static int StepOffsetOnKinematic;
+
         /// <summary>Round 483: the figures whose Invector motor runs on a kinematic body (the warning "Setting linear velocity of a kinematic body").</summary>
         private static string KinematicMovers()
         {
@@ -589,9 +595,11 @@ namespace GlorifiedBody.Automation
                 if (f == null || !f.TryGetComponent(out Invector.vCharacterController.AI.vAIMotor motor) || !motor.enabled) continue;
                 if (!f.TryGetComponent(out Rigidbody rb) || !rb.isKinematic) continue;
                 bool dead = f.TryGetComponent(out Health h) && h.IsDead;
+                bool stepOn = StepOffsetField != null && (bool)StepOffsetField.GetValue(motor);
+                if (stepOn) StepOffsetOnKinematic++;
                 string brain = f.TryGetComponent(out SoldierBrain sb2) ? $"{sb2.Current} enabled={sb2.enabled}" : "-";
                 string rd = f.TryGetComponent(out EnemyRagdoll r) ? r.Current.ToString() : "-";
-                sb.Append($"{f.name} dead={dead} ragdoll={rd} brain={brain} fsm={(f.TryGetComponent(out Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController fsm) && fsm.enabled)}; ");
+                sb.Append($"{f.name} step offset {(stepOn ? "ON" : "off")} dead={dead} ragdoll={rd} brain={brain} fsm={(f.TryGetComponent(out Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController fsm) && fsm.enabled)}; ");
             }
             return sb.ToString();
         }

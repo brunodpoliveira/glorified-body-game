@@ -300,7 +300,7 @@ namespace GlorifiedBody.Automation
                 while (moves && !melee && BotClock.Now - a0 < 4f && !(shooter.HoldsSlot && shooter.CurrentAttack != Enemy.DummyShooter.Attack.Melee)) yield return null;
                 if (!(shooter.HoldsSlot && (shooter.CurrentAttack == Enemy.DummyShooter.Attack.Melee) == melee))
                 {
-                    tank.Teleport(body.transform.position + body.transform.forward * 6f, 0f);
+                    tank.Teleport(InFrontOn(body.transform, 6f), 0f); // round 502: on the floor, not past it
                     body.GetComponent<Enemy.SoldierBrain>()?.Alert("bot", callOthers: false);
                 }
                 float t0 = BotClock.Now, again = BotClock.Now;
@@ -310,7 +310,7 @@ namespace GlorifiedBody.Automation
                     {
                         // He walked off to a firing spot: she stands in front of him again.
                         again = BotClock.Now;
-                        tank.Teleport(body.transform.position + body.transform.forward * 6f, 0f);
+                        tank.Teleport(InFrontOn(body.transform, 6f), 0f); // round 502: on the floor, not past it
                     }
                     yield return null;
                 }
@@ -319,7 +319,8 @@ namespace GlorifiedBody.Automation
                     // Round 483: the state behind a miss (it failed in 2 of 4 runs of the shield guard).
                     var brain = body.GetComponent<Enemy.SoldierBrain>();
                     string why = $"shooter {shooter.Current}, attack {shooter.CurrentAttack}, brain {(brain != null ? brain.Current.ToString() : "-")} alerted {(brain != null && brain.Alerted)} engaged {(brain != null && brain.Engaged)}, " +
-                                 $"her distance {Vector3.Distance(body.transform.position, tank.transform.position):0.0} m, shooters aiming {Enemy.ShooterScheduler.ActiveCount}, asleep {Enemy.FigureSleep.Asleep}";
+                                 $"her distance {Vector3.Distance(body.transform.position, tank.transform.position):0.0} m, shooters aiming {Enemy.ShooterScheduler.ActiveCount}, asleep {Enemy.FigureSleep.Asleep}; " +
+                                 $"her at {tank.transform.position}, him at {body.transform.position} facing {body.transform.forward}, his spot {(brain != null ? brain.Spot.ToString() : "-")}, cover {(brain != null && brain.HeldCover != null ? brain.HeldCover.Position.ToString() : "none")}";
                     Record($"{kind}_aims", false, "no aim in 30 s; " + why);
                     Destroy(body); yield return null; continue;
                 }
@@ -482,6 +483,23 @@ namespace GlorifiedBody.Automation
                 yield return null;
             }
             Record("hands_seen", seen == lineup.Length, $"figures={seen} of {lineup.Length}");
+        }
+
+        /// <summary>
+        /// Round 502: a point at this distance from him that has the floor (the NavMesh at his height): in front of him first, then
+        /// around him. The point 6 m in front of him can lie past the test room's floor (the shield guard stands at cover and faces
+        /// the wall): she fell to 40 m under the floor, his move went to her place under it, and guard_shield_aims failed in about
+        /// half the runs (no aim in 30 s).
+        /// </summary>
+        private static Vector3 InFrontOn(Transform him, float metres)
+        {
+            foreach (float turn in new[] { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 135f, -135f, 180f })
+            {
+                Vector3 p = him.position + Quaternion.Euler(0f, turn, 0f) * him.forward * metres;
+                if (UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 0.75f, UnityEngine.AI.NavMesh.AllAreas)
+                    && Mathf.Abs(hit.position.y - him.position.y) < 0.5f) return hit.position;
+            }
+            return him.position + him.forward * metres;
         }
 
         /// <summary>The test's drop: the falling gun ignores every collider of its holder (his capsule, his ragdoll's bones). The count.</summary>

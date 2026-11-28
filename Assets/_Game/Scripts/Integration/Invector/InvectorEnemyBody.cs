@@ -67,6 +67,31 @@ namespace GlorifiedBody.Integration.Invector
             health.OnDeath?.RemoveListener(OnDeath);
         }
 
+        // Round 502: our code makes the root body kinematic (Suspend, Brace, LayDown, the ragdoll's limp switch) and leaves
+        // Invector's motor on. Its StepOffset then sets a velocity on the kinematic body near a step ("Setting linear velocity of a
+        // kinematic body is not supported": 81 warnings in one fight run, 4,445 in another before round 482). A kinematic body takes
+        // no velocity, so the step offset goes off while the body is kinematic and comes back after. The field is protected: it is
+        // set by reflection, only when the state changes.
+        private static readonly System.Reflection.FieldInfo StepOffsetField =
+            typeof(vAIMotor).GetField("_useStepOffSet", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private bool stepOffsetOff, stepOffsetBefore = true;
+        /// <summary>GB_STEP_GUARD=0 leaves the step offset on (the A/B of the tests).</summary>
+        private static readonly bool StepGuard = System.Environment.GetEnvironmentVariable("GB_STEP_GUARD") != "0";
+
+        /// <summary>The step offset matches the body: off while it is kinematic.</summary>
+        private void SyncStepOffset()
+        {
+            if (!StepGuard || ai == null || body == null || StepOffsetField == null) return;
+            bool off = body.isKinematic;
+            if (off == stepOffsetOff) return;
+            if (off) stepOffsetBefore = (bool)StepOffsetField.GetValue(ai);
+            StepOffsetField.SetValue(ai, !off && stepOffsetBefore);
+            stepOffsetOff = off;
+        }
+
+        // The other switches of the root body (the ragdoll, a sleep): the step offset follows before the next frame's motor.
+        private void LateUpdate() => SyncStepOffset();
+
         private void Update()
         {
             if (!IsDead && !suspended && Time.time >= nextTrackCheck)
@@ -170,11 +195,13 @@ namespace GlorifiedBody.Integration.Invector
                     if (!body.isKinematic) body.linearVelocity = Vector3.zero;
                     body.isKinematic = true;
                 }
+                SyncStepOffset();
             }
             else
             {
                 braced_ = false;
                 if (body != null) body.isKinematic = false;
+                SyncStepOffset();
                 if (agent != null)
                 {
                     agent.enabled = true;
@@ -209,6 +236,7 @@ namespace GlorifiedBody.Integration.Invector
             braced_ = braced;
             if (braced) body.linearVelocity = Vector3.zero; // before the switch: a kinematic body takes no velocity
             body.isKinematic = braced;
+            SyncStepOffset();
         }
 
 
@@ -227,6 +255,7 @@ namespace GlorifiedBody.Integration.Invector
             yield return new WaitForSeconds(CorpseSeconds);
             if (agent != null) agent.enabled = false;
             if (body != null) body.isKinematic = true;
+            SyncStepOffset();
             var capsule = GetComponent<CapsuleCollider>();
             if (capsule != null) capsule.enabled = false;
         }
