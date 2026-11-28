@@ -50,6 +50,10 @@ namespace GlorifiedBody.Gore
         private float born, still;
 
         /// <summary>Makes the piece that the cut bone carries, before the bone shrinks. Null when the mesh cannot give one.</summary>
+        /// <summary>The tests (round 520): when set, a cut keeps the time of each of its parts in LastParts.</summary>
+        public static bool TimeParts;
+        public static string LastParts { get; private set; } = "";
+
         public static SeveredLimb Cut(GameObject victim, Transform bone, Vector3 away, ThatIndividualGoreProfile profile)
         {
             if (victim == null || bone == null) return null;
@@ -88,6 +92,8 @@ namespace GlorifiedBody.Gore
         {
             Mesh source = skin.sharedMesh;
             if (source == null || !source.isReadable) return null;
+            System.Diagnostics.Stopwatch lap = TimeParts ? System.Diagnostics.Stopwatch.StartNew() : null;
+            double tBones = 0, tWeights = 0, tBake = 0, tTris = 0, tMesh = 0, tBody = 0;
             Transform[] bones = skin.bones;
             var inLimb = new bool[bones.Length];
             bool any = false;
@@ -97,6 +103,7 @@ namespace GlorifiedBody.Gore
                 any |= inLimb[i];
             }
             if (!any) return null;
+            if (lap != null) { tBones = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
             BoneWeight[] weights = source.boneWeights;
             if (weights.Length != source.vertexCount) return null;
             var keep = new bool[weights.Length];
@@ -108,6 +115,7 @@ namespace GlorifiedBody.Gore
                 keep[v] = sum >= MinWeight;
             }
 
+            if (lap != null) { tWeights = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
             // The pose of this frame. Baked without the scale, the vertices are in metres around the renderer's
             // position and turn: the rig's scale (the mixamo chain) must not apply a second time.
             var baked = new Mesh();
@@ -116,6 +124,7 @@ namespace GlorifiedBody.Gore
             Vector3[] normals = baked.normals;
             Vector2[] uvs = source.uv;
             Destroy(baked);
+            if (lap != null) { tBake = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
             Matrix4x4 toWorld = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
             Vector3 pivot = bone.position;
 
@@ -155,6 +164,7 @@ namespace GlorifiedBody.Gore
                 materials.Add(skinMaterials.Length > s ? skinMaterials[s] : (skinMaterials.Length > 0 ? skinMaterials[0] : null));
             }
             if (triangles == 0) return null;
+            if (lap != null) { tTris = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
 
             var mesh = new Mesh { name = "SeveredLimb_" + bone.name };
             mesh.SetVertices(outPositions);
@@ -164,6 +174,7 @@ namespace GlorifiedBody.Gore
             for (int s = 0; s < subMeshes.Count; s++) mesh.SetTriangles(subMeshes[s], s);
             mesh.RecalculateBounds();
 
+            if (lap != null) { tMesh = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
             var root = new GameObject("SeveredLimb");
             int bodyPart = LayerMask.NameToLayer("BodyPart");
             root.layer = bodyPart >= 0 ? bodyPart : 0;
@@ -189,6 +200,7 @@ namespace GlorifiedBody.Gore
             rb.linearVelocity = flat.normalized * FlySpeed + Vector3.up * LiftSpeed;
             rb.angularVelocity = Random.insideUnitSphere * SpinSpeed;
 
+            if (lap != null) { tBody = lap.Elapsed.TotalMilliseconds; lap.Restart(); }
             // The open end: the bone ends and meat face back toward the body, and a gush follows the piece.
             Vector3 along = bone.parent != null ? bone.position - bone.parent.position : Vector3.up;
             Quaternion inward = Quaternion.LookRotation(along.sqrMagnitude > 0.0001f ? -along.normalized : Vector3.down);
@@ -211,6 +223,8 @@ namespace GlorifiedBody.Gore
                 }
             }
 
+            if (lap != null)
+                LastParts = $"cut {bone.name} ({source.vertexCount} vertices, {triangles} tris): bones {tBones:0.0}, weights {tWeights:0.0}, bake {tBake:0.0}, tris {tTris:0.0}, mesh {tMesh:0.0}, body {tBody:0.0}, stump and gush {lap.Elapsed.TotalMilliseconds:0.0} ms";
             var limb = root.AddComponent<SeveredLimb>();
             limb.body = rb;
             limb.box = collider;

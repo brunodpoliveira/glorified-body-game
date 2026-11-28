@@ -203,7 +203,12 @@ namespace GlorifiedBody.Automation
                 {
                     for (int w = 0; w < ChallengeRun.WaveCount; w++) run.CallWave();
                     yield return new WaitForSeconds(2f);
+                    // Round 520: GB_FIGHT_PROFILE_WAVES=1 profiles the waves (a frame of 150 ms when the response wave came in).
+                    Type wavesHelper = Environment.GetEnvironmentVariable("GB_FIGHT_PROFILE_WAVES") == "1"
+                        ? Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor") : null;
+                    wavesHelper?.GetMethod("Begin").Invoke(null, null);
                     yield return Measure(room, "waves", 16f, null, () => Act(powers, room, null));
+                    if (wavesHelper != null) prof.Append((string)wavesHelper.GetMethod("End").Invoke(null, new object[] { room.id + "_waves" }));
                     yield return Shot(Path.Combine(shots, $"fight_{room.id}_waves.jpg"));
                 }
                 foreach (SoldierBrain s in Soldiers(room).Concat(here)) if (s != null && !s.Body.IsDead) s.GetComponent<Health>()?.Kill();
@@ -535,11 +540,11 @@ namespace GlorifiedBody.Automation
                 // frame, so it reads act0 and hits0 (round 517: it read the values of the frame before).
                 GlorifiedBody.Combat.HitEventBus.ListenerMs.Clear();
                 var actWatch = System.Diagnostics.Stopwatch.StartNew();
-                PsychicPowers.TimeParts = GlorifiedBody.Spectacle.WaveSides.TimeParts = true;
+                PsychicPowers.TimeParts = GlorifiedBody.Spectacle.WaveSides.TimeParts = GlorifiedBody.Gore.SeveredLimb.TimeParts = true;
                 act?.Invoke();
                 act0 = actWatch.Elapsed.TotalMilliseconds;
-                if (act0 > 50.0) Debug.Log($"[FightPerf] slow power call {act0:0} ms, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {PsychicPowers.LastParts}; hits: {hits0}");
                 hits0 = string.Join(", ", GlorifiedBody.Combat.HitEventBus.ListenerMs.Where(p => p.Value >= 1.0).OrderByDescending(p => p.Value).Take(8).Select(p => $"{p.Key} {p.Value:0.0}"));
+                if (act0 > 50.0) Debug.Log($"[FightPerf] slow power call {act0:0} ms, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {PsychicPowers.LastParts}; hits: {hits0}; {GlorifiedBody.Gore.SeveredLimb.LastParts}");
                 selfMs = self.Elapsed.TotalMilliseconds;
                 yield return null;
                 prevSelf = selfMs; prevLog = logWatch.Elapsed.TotalMilliseconds;
