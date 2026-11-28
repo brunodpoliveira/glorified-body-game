@@ -25,7 +25,7 @@ namespace GlorifiedBody.Editor.Destruction
     /// </summary>
     public static class GlassPanes
     {
-        public const string SourceTexture = "~/MEGA/glorified/renders/T73_glass_crack/decals/T_Shared_glass_crack_A.png";
+        public const string SourceTexture = "~/MEGA/glorified/renders/T73_glass_crack/decals/T_Shared_glass_crack_A2.png"; // round 501: A, bold
         public const string CrackTexturePath = "Assets/_Game/Art/Shared/Decals/T_Shared_glass_crack.png";
         public const string CrackMaterialPath = "Assets/_Game/Resources/" + GlassPane.CrackMaterialResource + ".mat";
         public const string OuterWindowRow = "Outer_Window", OuterWindowCrackedRow = "Outer_Window_Cracked";
@@ -136,7 +136,7 @@ namespace GlorifiedBody.Editor.Destruction
                 AssetDatabase.ImportAsset(CrackTexturePath, ImportAssetOptions.ForceSynchronousImport);
             }
             var importer = (TextureImporter)AssetImporter.GetAtPath(CrackTexturePath);
-            if (importer != null && (importer.maxTextureSize != 1024 || !importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp || !importer.mipmapEnabled || !importer.mipMapsPreserveCoverage))
+            if (importer != null && (importer.maxTextureSize != 1024 || !importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp || !importer.mipmapEnabled || !importer.mipMapsPreserveCoverage || importer.mipmapFilter != TextureImporterMipFilter.KaiserFilter || importer.mipMapBias > -0.49f))
             {
                 importer.textureType = TextureImporterType.Default;
                 importer.sRGBTexture = true;
@@ -146,6 +146,8 @@ namespace GlorifiedBody.Editor.Destruction
                 // The lines are thin: a plain mip chain averages them away at the distance of a fixed camera (the W9 stills, 8 to 10 m).
                 importer.mipMapsPreserveCoverage = true;
                 importer.alphaTestReferenceValue = 0.25f;
+                importer.mipmapFilter = TextureImporterMipFilter.KaiserFilter; // a sharper chain (round 501)
+                importer.mipMapBias = -0.5f;                                   // half a level sharper at a distance
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.maxTextureSize = 1024; // the fixed cameras (round 305): 1024 at most
                 importer.anisoLevel = 4;
@@ -164,6 +166,9 @@ namespace GlorifiedBody.Editor.Destruction
                 m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 AssetDatabase.CreateAsset(m, CrackMaterialPath);
             }
+            // URP Lit, see-through, two-sided, no glow: the look Bruno approved (round 502, the stills of 23:58). A glow was tried
+            // (rounds 501 and 502): URP's material check drops the _EMISSION keyword, so it never showed, and the bold A2 texture
+            // alone made the crack read.
             m.SetTexture("_BaseMap", tex);
             m.SetTexture("_MainTex", tex);
             m.SetColor("_BaseColor", Color.white);
@@ -183,6 +188,8 @@ namespace GlorifiedBody.Editor.Destruction
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = (int)RenderQueue.Transparent + 10; // after the glass it sits on
+            m.SetColor("_EmissionColor", Color.black);
+            m.DisableKeyword("_EMISSION");
             EditorUtility.SetDirty(m);
             AssetDatabase.SaveAssetIfDirty(m);
             Debug.Log("[GlassPanes] the crack material: ready");
@@ -264,6 +271,7 @@ namespace GlorifiedBody.Editor.Destruction
         /// </summary>
         public static void Stills()
         {
+            CrackMaterial();
             EditorSceneManager.OpenScene(GlorifiedBody.Editor.Act1.Act1World.ScenePath, OpenSceneMode.Single);
             string dir = Path.GetFullPath("runs/stills/glass_crack");
             Directory.CreateDirectory(dir);
@@ -308,7 +316,15 @@ namespace GlorifiedBody.Editor.Destruction
                 foreach (FixedCamera fc in cams)
                 {
                     float d = Vector3.Distance(fc.transform.position, b.center);
-                    lines.Add($"{room}\t{fc.name}\t{d:0.0}\t{pane.Cracks}\t{ScreenBox(fc, b)}");
+                    Bounds crackBox = b;
+                    bool anyHit = false;
+                    foreach (Transform crack in pane.transform.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Crack_")))
+                    {
+                        Renderer cr = crack.GetComponent<Renderer>();
+                        if (cr == null) continue;
+                        if (!anyHit) { crackBox = cr.bounds; anyHit = true; } else crackBox.Encapsulate(cr.bounds);
+                    }
+                    lines.Add($"{room}\t{fc.name}\t{d:0.0}\t{pane.Cracks}\t{ScreenBox(fc, crackBox)}");
                     shots.Add(fc.name);
                 }
             }

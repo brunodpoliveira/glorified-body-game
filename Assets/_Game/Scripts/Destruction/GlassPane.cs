@@ -345,7 +345,10 @@ namespace GlorifiedBody.Destruction
                 h.transform.localScale = new Vector3(scale.x > 1e-5f ? 1f / scale.x : 1f, scale.y > 1e-5f ? 1f / scale.y : 1f, scale.z > 1e-5f ? 1f / scale.z : 1f);
                 holder = h.transform;
             }
-            float size = crackSize * UnityEngine.Random.Range(0.85f, 1.15f);
+            // Round 501 ("it needs to be clearer"): the crack grows with the pane, 0.35 to 0.8 m across (a window 0.6 to 0.8 m).
+            float faceArea = 1f;
+            for (int i = 0; i < 3; i++) if (i != n) faceArea *= box.size[i] * scale[i];
+            float size = Mathf.Clamp(0.5f * Mathf.Sqrt(faceArea), 0.35f, 0.8f) * (crackSize / DefaultCrackSize) * UnityEngine.Random.Range(0.9f, 1.1f);
             size = Mathf.Min(size, Mathf.Max(MinCrackSize, room * 2f + 0.08f)); // the alpha fades before the square's edge
             var decal = new GameObject("Crack_" + cracks.Count);
             decal.transform.SetParent(holder, false);
