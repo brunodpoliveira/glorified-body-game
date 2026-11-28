@@ -28,6 +28,12 @@
 set -uo pipefail
 
 export UNITY_NO_BANNER=1 UNITY_NO_PAGER=1 UNITY_NON_INTERACTIVE=1 UNITY_NO_UPDATE_CHECK=1 UNITY_NO_CONSENT_PROMPT=1
+# Round 504 (Bruno: a password prompt "every now and then"): each run's `unity` call reached the CLI's sign-in helper
+# (unity --internal-auth-broker-serve). A fresh helper unseals the stored sign-in with systemd-creds, and that asks
+# polkit for the password: 26 prompts in 3 hours. A batch run needs no sign-in (the editor has its own license
+# client), so the helper stays off. The import mode keeps it (a store import can need the sign-in), and
+# GB_UNITY_AUTH=1 keeps it for any call.
+[ "${GB_UNITY_AUTH:-0}" = 1 ] || [ "${1:-}" = import ] || export UNITY_NO_AUTH_BROKER=1
 MAIN_PROJECT="/home/pc/MEGA/code/glorified-body-game"
 UNITY_BIN="${GB_UNITY_BIN:-/home/pc/Unity/Hub/Editor/6000.3.15f1/Editor/Unity}"
 export DISPLAY="${DISPLAY:-:0}"   # batch runs with graphics (shots, play) need an X display
