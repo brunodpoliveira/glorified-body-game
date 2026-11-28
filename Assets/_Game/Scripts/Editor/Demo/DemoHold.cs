@@ -337,6 +337,7 @@ namespace GlorifiedBody.Editor.Demo
                 pane.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 pane.layer = 2; // Ignore Raycast: her powers and her lock go through the glass (the speaking grille); her body does not
                 DemoRoom.Carve(pane); // the NavMesh bakes the Default layer only: the pane carves its own hole
+                GlorifiedBody.Editor.Destruction.GlassPanes.HoldGlass(pane); // round 492: on the window helper (Invincible: only the door breaks)
             }
             GameObject door = r.Box(r.Props, "Booth_Door", new Vector3(doorX, 1.15f, front), new Vector3(doorW, 2.3f, 0.06f), DemoRoom.Glass("booth_door_glass", new Color(0.7f, 0.8f, 0.86f), 0.35f));
             door.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -655,6 +656,7 @@ namespace GlorifiedBody.Editor.Demo
             glassLeaf.GetComponent<Renderer>().sharedMaterial = DemoRoom.Glass("airlock_glass", new Color(0.7f, 0.8f, 0.86f), 0.35f);
             glassLeaf.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             glassLeaf.gameObject.layer = 2;
+            GlorifiedBody.Editor.Destruction.GlassPanes.HoldGlass(glassLeaf.gameObject); // round 492: on the window helper (Invincible: the card opens it)
             r.Sign("Sign_Card_Door", "SECURITY CARD REQUIRED.", // Bruno, 2026-11-16: "the airlock card is the security card" (the plan says AIRLOCK)
                  new Vector3(TubeX1 + 0.17f, 1.85f, TubeZ0 - 0.75f), Vector3.right, new Vector2(1.1f, 0.24f), 30);
             // The other side of the outer door (DEMO_PLAN §7, "H5, by the outer door of the airlock"; built for T59, round 348: it had no code).

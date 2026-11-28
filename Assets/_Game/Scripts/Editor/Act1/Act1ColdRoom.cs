@@ -786,6 +786,7 @@ namespace GlorifiedBody.Editor.Act1
                 Piece(grille, "Vent_Frame", PrimitiveType.Cube, vat, new Vector3(0.6f, 0.3f, 0.03f), Quaternion.LookRotation(-side), vent);
                 for (int k = 0; k < 5; k++)
                     Piece(grille, $"Vent_Slat_{k}", PrimitiveType.Cube, vat - side * 0.02f + Vector3.up * (-0.1f + k * 0.05f), new Vector3(0.56f, 0.015f, 0.04f), Quaternion.LookRotation(-side) * Quaternion.Euler(-30f, 0f, 0f), Chrome);
+                GlorifiedBody.Editor.Destruction.GlassPanes.PodWindow(pod, new Vector3(ColdCentre.x, 0f, ColdCentre.y)); // round 492: the pod window on the window helper
                 made++;
             }
             Debug.Log($"[Act1Details] W16: {made} pods in their niches, a patient in each");

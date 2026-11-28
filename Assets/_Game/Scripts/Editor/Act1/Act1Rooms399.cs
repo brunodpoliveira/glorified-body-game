@@ -417,7 +417,7 @@ namespace GlorifiedBody.Editor.Act1
             frame.Put(shell, "G9b_frame", steel);
             var pane = new Mesh399(1f);
             pane.Quad(new Vector3(x0, sill, face - 0.02f), new Vector3(x1, sill, face - 0.02f), new Vector3(x1, head, face - 0.02f), new Vector3(x0, head, face - 0.02f), Vector3.forward);
-            pane.Put(shell, "G9b_glass", Act1Art.GlassMaterial(), false);
+            GlorifiedBody.Editor.Destruction.GlassPanes.SealedWindow(pane.Put(shell, "G9b_glass", Act1Art.GlassMaterial(), false)); // round 492: on the window helper
             // The desk under the glass, the width of the closet: the three PCs stand on it, each over its UPS unit.
             var desk = new Mesh399(1.2f);
             desk.Box(new Vector3(mid, 0.73f, face + 0.24f), new Vector3(3.1f, 0.04f, 0.48f));
@@ -569,7 +569,7 @@ namespace GlorifiedBody.Editor.Act1
                     f.transform.position = new Vector3(cx, plinth * 0.5f, z);
                     f.Build();
                 }
-            glass.Put(shell, "G13b_glass", block, false);
+            GlorifiedBody.Editor.Destruction.GlassPanes.SealedWindow(glass.Put(shell, "G13b_glass", block, false)); // round 492: on the window helper
             // The mullions of the roof, under the glass, between the concrete frames.
             float side = Mathf.Sqrt(half * half + (ridge - eave) * (ridge - eave)), slope = Mathf.Atan2(ridge - eave, half) * Mathf.Rad2Deg;
             foreach (float k in new[] { -1f, 1f })
@@ -1030,7 +1030,7 @@ namespace GlorifiedBody.Editor.Act1
                 }
             var pane = new Mesh399(1f);
             pane.Quad(new Vector3(x1 - 0.01f, sill, b), new Vector3(x1 - 0.01f, sill, a), new Vector3(x1 - 0.01f, head, a), new Vector3(x1 - 0.01f, head, b), Vector3.left);
-            pane.Put(shell, "H6_glass", Act1Art.GlassMaterial(), false);
+            GlorifiedBody.Editor.Destruction.GlassPanes.SealedWindow(pane.Put(shell, "H6_glass", Act1Art.GlassMaterial(), false)); // round 492: on the window helper
             var letters = new Mesh399(1f);
             float lz = (a + b) * 0.5f, lw = 1.15f;
             letters.Picture(new Vector3(x1 - 0.03f, 1.3f, lz + lw), new Vector3(x1 - 0.03f, 1.3f, lz - lw), new Vector3(x1 - 0.03f, 1.3f + lw * 2f * 0.3125f, lz - lw), new Vector3(x1 - 0.03f, 1.3f + lw * 2f * 0.3125f, lz + lw), Vector3.left);

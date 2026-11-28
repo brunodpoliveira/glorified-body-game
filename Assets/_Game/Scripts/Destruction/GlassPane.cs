@@ -47,6 +47,8 @@ namespace GlorifiedBody.Destruction
         [SerializeField, Min(1)] private int maxCracks = DefaultMaxCracks;
         [SerializeField, Min(0.05f)] private float crackSize = DefaultCrackSize;
         [SerializeField] private Material crackMaterial;
+        [Tooltip("The renderer that shows this glass when it is not on this object (a pod window: a part of the pod's mesh).")]
+        [SerializeField] private Renderer look;
 
         private static readonly List<GlassPane> all = new List<GlassPane>();
         public static IReadOnlyList<GlassPane> All => all;
@@ -64,6 +66,8 @@ namespace GlorifiedBody.Destruction
         public int Cracks => cracks.Count;
         public IReadOnlyList<Transform> CrackDecals => cracks;
         public Vector3 LastHitPoint { get; private set; }
+        /// <summary>The renderer that shows the glass: its own, or the one the editor call set (a pod's window).</summary>
+        public Renderer Look => look != null ? look : (TryGetComponent(out Renderer own) ? own : null);
 
         /// <summary>A hit put a crack (or met the cap): the pane and the point on its face.</summary>
         public event Action<GlassPane, Vector3> Cracked;
@@ -91,10 +95,14 @@ namespace GlorifiedBody.Destruction
             Health = maxHealth;
         }
 
+        /// <summary>The glass shows on another renderer (the editor call; a pod window is a part of the pod's mesh).</summary>
+        public void SetLook(Renderer renderer) => look = renderer;
+
         private void Awake()
         {
             Health = maxHealth;
-            TryGetComponent(out glass);
+            glass = Look;
+            hasBox = false;
         }
 
         private void OnEnable()
@@ -255,10 +263,16 @@ namespace GlorifiedBody.Destruction
         /// <summary>The local box of the glass: its mesh, else its box collider.</summary>
         private Bounds LocalBox()
         {
-            if (TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null) return mf.sharedMesh.bounds;
-            if (TryGetComponent(out BoxCollider bc)) return new Bounds(bc.center, bc.size);
-            return new Bounds(Vector3.zero, Vector3.one * 0.1f);
+            if (hasBox) return box;
+            if (TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null) box = mf.sharedMesh.bounds;
+            else if (TryGetComponent(out BoxCollider bc)) box = new Bounds(bc.center, bc.size);
+            else box = new Bounds(Vector3.zero, Vector3.one * 0.1f);
+            hasBox = Application.isPlaying; // the stills in the editor measure each time
+            return box;
         }
+
+        private Bounds box;
+        private bool hasBox;
 
         private Bounds WorldBox()
         {
@@ -377,6 +391,48 @@ namespace GlorifiedBody.Destruction
             quad.tangents = new[] { new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1) };
             quad.RecalculateBounds();
             return quad;
+        }
+
+        // ── a glass prop (a Breakable of Kind.Glass: a cabinet, a monitor) ──
+
+        public const int PropMaxCracks = 4;
+        public const float PropCrackSize = 0.28f;
+
+        /// <summary>
+        /// A hit on a glass prop that keeps its own break (Breakables.HitCollider): the T73 A decal on its surface at the hit, up to
+        /// PropMaxCracks, under its intact part (so the break takes the cracks with it). The chandelier's drops take none. True: a crack.
+        /// </summary>
+        public static bool CrackProp(Breakable piece, Collider collider, Vector3 point, Vector3 direction)
+        {
+            if (piece == null || collider == null || piece.IsBroken || piece.name.Contains("Chandelier")) return false;
+            if (direction.sqrMagnitude < 0.0001f) return false;
+            direction = direction.normalized;
+            if (!collider.Raycast(new Ray(point - direction * 0.4f, direction), out RaycastHit hit, 0.8f)) return false;
+            Transform host = piece.IntactRoot != null ? piece.IntactRoot.transform : piece.transform;
+            Transform holder = host.Find("[Cracks]");
+            if (holder == null)
+            {
+                holder = new GameObject("[Cracks]").transform;
+                holder.SetParent(host, false);
+                Vector3 s = host.lossyScale;
+                holder.localScale = new Vector3(Mathf.Abs(s.x) > 1e-5f ? 1f / s.x : 1f, Mathf.Abs(s.y) > 1e-5f ? 1f / s.y : 1f, Mathf.Abs(s.z) > 1e-5f ? 1f / s.z : 1f);
+            }
+            if (holder.childCount >= PropMaxCracks) return false;
+            Material material = Resources.Load<Material>(CrackMaterialResource);
+            if (material == null) return false;
+            var decal = new GameObject("Crack_" + holder.childCount);
+            decal.transform.SetParent(holder, false);
+            decal.transform.SetPositionAndRotation(hit.point + hit.normal * FaceOffset,
+                Quaternion.LookRotation(-hit.normal, Mathf.Abs(hit.normal.y) > 0.9f ? Vector3.forward : Vector3.up) * Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f)));
+            decal.transform.localScale = Vector3.one * PropCrackSize * UnityEngine.Random.Range(0.85f, 1.15f);
+            decal.AddComponent<MeshFilter>().sharedMesh = Quad();
+            MeshRenderer r = decal.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            Sfx.Play(Sfx.GlassCrack, hit.point, 0.7f);
+            RunTelemetry.Event("glass_prop_crack", $"{piece.Id}:{holder.childCount}");
+            return true;
         }
 
         /// <summary>Puts a crack in the editor (the stills): the same decal as a hit, with no sound and no damage.</summary>

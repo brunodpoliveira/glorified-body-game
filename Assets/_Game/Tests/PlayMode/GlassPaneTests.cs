@@ -142,7 +142,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[GlassPaneTests] invincible: bullet off its point {bulletOff:0.000} m, cracks after bullet/blast/splash/throw 1/{afterBlast}/3/4, cap {pane.Cracks}/{pane.MaxCracks}, hits {pane.Hits}, crack sounds {pane.CrackSounds}, broken {pane.IsBroken}, comment \"{comment.TextFor(null)}\"");
             Assert.IsFalse(pane.IsBroken, "an invincible pane never breaks");
             Assert.IsTrue(glass.enabled && pane.GetComponent<Renderer>().enabled, "the glass and its collider stay");
-            Assert.Greater(pane.CrackSounds, 4, "glass_crack plays on the hits");
+            Assert.GreaterOrEqual(pane.CrackSounds, 4, "glass_crack plays on the four hits apart in time (the cap loop's hits come a frame apart, inside SoundGap)");
             Assert.AreEqual("after", comment.TextFor(null), "the comment after a crack (Outer_Window_Cracked)");
             UnityEngine.Object.Destroy(shooter);
         }
@@ -196,36 +196,8 @@ namespace GlorifiedBody.Tests.PlayMode
 
         // ── the level ─────────────────────────────────────────────────
 
-        /// <summary>
-        /// Glass that is not a pane: debris and shards, the glasses on the dining tables, the light panels, the mirror, the screens,
-        /// and the glass parts of the stock props (the lenses of a camera, the lamps of a car, a clock face, the chandelier's drops).
-        /// </summary>
-        private static readonly string[] NotAPane = { "Piece_", "Shard_", "_Dining_Table_", "Panel", "Mirror", "CrtFace_", "SM_Shared_" };
-
-        /// <summary>
-        /// OPEN: the panes whose kind waits on Bruno (round 492: "ask me before you change a pane whose kind is not clear"). Each one
-        /// goes onto the helper with its ruling, and leaves this list.
-        /// </summary>
-        public static readonly string[] KindOpen =
-        {
-            "Booth_Glass_",                 // H4: the side panes of the booth (her powers pass through them to the nurse)
-            "Glass_N_", "Glass_S_", "Glass_E_", "Glass_W_", "Glass_Floor", // the glass box of the Hold, walls and floor
-            "Window_",                      // H7: the long window of the gallery over the hall
-            "Control_Window",               // H7: the control window
-            "Leaf",                         // H5: the airlock glass door (the security card)
-            "R399_G9b_glass",               // G9b: the glass in front of the hall of cubes
-            "R399_H6_glass",                // H6: the glass of the EXTEND room
-            "R399_W3door_",                 // W3: the glass in the ward door leaves
-            "Glass_Wall_", "Roof_Glass_", "R399_G13b_glass", // G13b: the glass blocks of the main entrance
-            "SM_Shared_cryo_pod",           // W16: the windows of the pods (a stock model; its glass is one material of the pod)
-            "SM_Shared_toll_booth",         // R3: the glass of the toll booth (a stock model)
-            "SM_Shared_armoured_van",       // W9 yard: the windscreens of the vans (a stock model, outside)
-        };
-
-        private static bool IsGlass(Renderer r) => r.sharedMaterials.Any(m => m != null && m.name.IndexOf("glass", StringComparison.OrdinalIgnoreCase) >= 0);
-
         [UnityTest]
-        public IEnumerator TheLevel_TheYardWindowCracksAndHolds_TheBoothDoorCracksThenBreaks_AndEveryPaneOfGlassIsOnTheHelper()
+        public IEnumerator TheLevel_TheYardWindowCracksAndHolds_TheDiningHallWindowCracks_TheBoothDoorCracksThenBreaks()
         {
             yield return Load(World);
             yield return WaitUntil(() => RoomTracker.Current != null, 5f);
@@ -236,20 +208,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 return StoryFlags.Has("demo_h1_wake") && !CutscenePlayer.IsPlaying && Time.timeScale > 0f;
             }, 20f);
 
-            // Every pane of glass in the level is on the helper.
-            var missing = new List<string>();
-            var open = new List<string>();
-            int panes = 0, notPane = 0;
-            foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (r is ParticleSystemRenderer || !IsGlass(r) || r.name.StartsWith("Crack_")) continue;
-                if (r.GetComponentInParent<GlassPane>(true) != null) { panes++; continue; }
-                if (KindOpen.Any(k => r.name.StartsWith(k) || r.name.Contains(k))) { open.Add(Where(r)); continue; }
-                if (NotAPane.Any(k => r.name.Contains(k))) { notPane++; continue; }
-                missing.Add(Where(r));
-            }
-            Debug.Log($"[GlassPaneTests] the level: {panes} panes on the helper, {notPane} glass renderers that are not panes, {open.Count} panes whose kind is OPEN ({string.Join(", ", open.Take(12))}{(open.Count > 12 ? ", ..." : "")}), {missing.Count} without the helper ({string.Join(", ", missing)})");
-            Assert.IsEmpty(missing, "every pane of glass is built on the helper (round 492)");
+            // Every pane of glass in the level is on the helper: the EditMode test GlassPaneSceneTests, on the saved scenes.
 
             // The W9 yard window: invincible, a lock target, her comment from examine.csv.
             GlassPane yard = UnityEngine.Object.FindObjectsByType<GlassPane>(FindObjectsSortMode.None).FirstOrDefault(p => p.transform.parent != null && p.transform.parent.name == "Yard_Window");

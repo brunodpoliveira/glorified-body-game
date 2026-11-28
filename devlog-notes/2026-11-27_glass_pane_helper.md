@@ -24,14 +24,35 @@ windows" (round 491); "the glass is built on those" (round 492).
 - Wired: W9 yard window (`DemoNight.Yard`, Invincible, a lock target), H4 booth door (`DemoHold`, Destructible, health 400, two
   blasts; `GlassDoor` follows the pane; the white bar is gone), G18 Dining Hall window (`Act1DiningWindow.Build`, Invincible).
 
+## The sweep (Bruno: "do a sweep to ensure that all glass stuff is under this glasspane class")
+
+Every pane of glass in the builders goes through one `GlassPanes` call: `OuterWindow` (Invincible, a lock target, her comment: W9,
+G18), `SealedWindow` (Invincible, her comment: the H7 gallery, the H6 arch, the G9b glass, the G13b glass blocks), `HoldGlass`
+(Invincible, nothing else: the Hold's glass walls and floor, the booth's side panes, the H5 airlock door), `VisionPanel`
+(Destructible, 30: the W3 door panels), `BoothDoor` (Destructible, two blasts), `PodWindow` (an invisible pane on the window of each
+W16 pod, the pod's renderer its look). A flat face gets no collider: the wall behind it takes the hit, and a hit within 0.35 m of the
+glass is a hit on the glass (`GlassPane.PaneAt`). The glass props (`Breakable.Kind.Glass`: the cabinets, the monitors) keep their own
+break, and a hit on one puts the decal on it (`GlassPane.CrackProp`, up to 4; not the chandelier).
+
+## Round 501 (Bruno: "it needs to be clearer somehow; it's barely visible even on the closeup")
+
+A2: the web of A with lines 3 times thicker, a brighter core, a stronger dark edge, a milky crushed zone of 19 % at the impact point.
+The crack grows with the pane (0.35 to 0.8 m). The material glows at 140 % of its texture, white-grey. The mip chain: Kaiser, bias
+-0.5, coverage kept.
+
 ## Tests
 
-`tools/unity.sh test playmode GlassPaneTests` (3 tests) and the glass tests of `HoldTests`. The level test fails when a pane of glass
-has no helper; the panes whose kind waits on Bruno are in `GlassPaneTests.KindOpen`.
+`tools/unity.sh test playmode GlassPaneTests` (3 tests), the glass tests of `HoldTests`, and the guard
+`tools/unity.sh test editmode GlassPaneSceneTests` (Act1 and Act1_Ward): it fails when a glass renderer that draws is not on the helper
+and not on its allow list (debris, shards, table glasses, light panels, the mirror, screens, the stock props).
 
 ## Faults and lessons
 
 1. The first `PatchScenes` run hung in batch mode before its first log line (0 % CPU, 28 min). The crack material was made with
    `Directory.CreateDirectory` plus `AssetDatabase.CreateAsset` in a folder the asset database did not know, then `SaveAssets`. Now:
    `AssetDatabase.CreateFolder`, `SaveAssetIfDirty` for the one material, and a log line for each step. It runs in 2 to 3 min.
-2. A thin-line decal disappears at 8 to 10 m with plain mip maps (the average alpha is 3 %). `mipMapsPreserveCoverage` keeps it.
+2. A PlayMode census of the glass missed most props: the room cull turns off the renderers of the rooms she does not see. The guard
+   reads the saved scene in EditMode instead.
+3. `scratchpad/cscheck/cscheck.py` compiles both assemblies with Unity's own compiler and the scratch files in place, in 20 s. Two
+   compile errors of mine reached the shared project before it existed.
+4. A thin-line decal disappears at 8 to 10 m with plain mip maps (the average alpha is 3 %). `mipMapsPreserveCoverage` keeps it.

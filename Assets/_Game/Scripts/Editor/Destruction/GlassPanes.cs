@@ -38,7 +38,8 @@ namespace GlorifiedBody.Editor.Destruction
         /// window glass (WindowGlass: unlit, a 7 % cold tint) unless a look is given. An old child of that name goes first.
         /// </summary>
         public static GlassPane Make(GameObject parent, string name, Vector3 centre, Quaternion rotation, Vector3 size, GlassPane.Kind kind,
-            Material look = null, float health = DefaultHealth, int blastsToBreak = 0, bool? lockable = null, Vector3? inward = null)
+            Material look = null, float health = DefaultHealth, int blastsToBreak = 0, bool? lockable = null, Vector3? inward = null,
+            bool? comment = null, bool solid = true, bool visible = true)
         {
             Transform old = parent != null ? parent.transform.Find(name) : null;
             if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -46,11 +47,14 @@ namespace GlorifiedBody.Editor.Destruction
             pane.name = name;
             if (parent != null) pane.transform.SetParent(parent.transform, false);
             pane.transform.SetPositionAndRotation(centre, rotation);
-            pane.transform.localScale = size;
+            float ps = parent != null ? Mathf.Abs(parent.transform.lossyScale.x) : 1f; // a parent of even scale (a stock prop)
+            pane.transform.localScale = ps > 1e-5f ? size / ps : size;
             Renderer r = pane.GetComponent<Renderer>();
             r.sharedMaterial = look != null ? look : WindowGlass();
             r.shadowCastingMode = ShadowCastingMode.Off;
-            return Fit(pane, kind, health, blastsToBreak, lockable, inward);
+            if (!solid) Object.DestroyImmediate(pane.GetComponent<Collider>());
+            if (!visible) Object.DestroyImmediate(r);
+            return Fit(pane, kind, health, blastsToBreak, lockable, inward, comment, solid);
         }
 
         /// <summary>
@@ -59,15 +63,20 @@ namespace GlorifiedBody.Editor.Destruction
         /// comment. Lockable null: an invincible pane is one, a destructible pane is not (a door adds its own target). Inward: the
         /// side of the room; the lock point stands 0.25 m that way from the middle of the glass, clear of a wall behind the face.
         /// </summary>
-        public static GlassPane Fit(GameObject pane, GlassPane.Kind kind, float health = DefaultHealth, int blastsToBreak = 0, bool? lockable = null, Vector3? inward = null)
+        public static GlassPane Fit(GameObject pane, GlassPane.Kind kind, float health = DefaultHealth, int blastsToBreak = 0, bool? lockable = null, Vector3? inward = null,
+            bool? comment = null, bool? solid = null)
         {
             pane.isStatic = false;
-            if (pane.GetComponent<Collider>() == null)
+            MeshFilter mf = pane.GetComponent<MeshFilter>();
+            Bounds b = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one);
+            Vector3 scale = DemoAbs(pane.transform.lossyScale);
+            bool flat = Mathf.Min(b.size.x * scale.x, Mathf.Min(b.size.y * scale.y, b.size.z * scale.z)) < 0.001f;
+            // Solid null: a glass with thickness gets a box; a flat face does not (a wall stands behind it, and a hit on that wall
+            // within GlassPane.BehindReach is a hit on the glass).
+            if (pane.GetComponent<Collider>() == null && (solid ?? !flat))
             {
                 BoxCollider box = pane.AddComponent<BoxCollider>();
-                MeshFilter mf = pane.GetComponent<MeshFilter>();
-                Bounds b = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one);
-                Vector3 size = b.size, scale = DemoAbs(pane.transform.lossyScale);
+                Vector3 size = b.size;
                 for (int i = 0; i < 3; i++)
                     if (size[i] * scale[i] < MinColliderDepth) size[i] = scale[i] > 1e-5f ? MinColliderDepth / scale[i] : MinColliderDepth;
                 box.center = b.center;
@@ -77,7 +86,8 @@ namespace GlorifiedBody.Editor.Destruction
             gp.Configure(kind, health, blastsToBreak, GlassPane.DefaultMaxCracks, GlassPane.DefaultCrackSize, CrackMaterial());
             EditorUtility.SetDirty(gp);
             Renderer look = pane.GetComponent<Renderer>();
-            Bounds glassBox = look != null ? look.bounds : pane.GetComponent<Collider>().bounds;
+            Collider solidBox = pane.GetComponent<Collider>();
+            Bounds glassBox = look != null ? look.bounds : solidBox != null ? solidBox.bounds : new Bounds(pane.transform.TransformPoint(b.center), Vector3.Scale(b.size, scale));
             if (lockable ?? kind == GlassPane.Kind.Invincible)
             {
                 LockOnTargetable target = MenuLoopSetup.EnsureComponent<LockOnTargetable>(pane);
@@ -88,7 +98,7 @@ namespace GlorifiedBody.Editor.Destruction
                 so.FindProperty("heavy").boolValue = true;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
-            if (kind == GlassPane.Kind.Invincible)
+            if (comment ?? kind == GlassPane.Kind.Invincible)
             {
                 GlassPaneComment c = MenuLoopSetup.EnsureComponent<GlassPaneComment>(pane);
                 c.comment = GlorifiedBody.Editor.Demo.DemoRoom.ExamineLine(OuterWindowRow);
@@ -108,6 +118,57 @@ namespace GlorifiedBody.Editor.Destruction
         /// same reason (T72).
         /// </summary>
         public static Material WindowGlass() => GlorifiedBody.Editor.Demo.DemoRoom.Glass("window_glass", new Color(0.72f, 0.82f, 0.88f), 0.07f);
+
+        // ── the kinds of glass in the level (the sweep of round 492) ──────
+
+        /// <summary>An outer window (W9 onto the yard, the Dining Hall): Invincible, a lock target, her comment.</summary>
+        public static GameObject OuterWindow(GameObject glass, Vector3 inward) { Fit(glass, GlassPane.Kind.Invincible, inward: inward); return glass; }
+
+        /// <summary>A sealed window inside the Memorial (the Hold gallery, the H6 arch, the G9b glass, the G13b glass blocks): Invincible, her comment, no lock target.</summary>
+        public static GameObject SealedWindow(GameObject glass) { Fit(glass, GlassPane.Kind.Invincible, lockable: false, comment: true); return glass; }
+
+        /// <summary>The glass of the Hold's box, its floor, the booth's side panes and the airlock door: Invincible, no comment, no lock target (the containment).</summary>
+        public static GameObject HoldGlass(GameObject glass) { Fit(glass, GlassPane.Kind.Invincible, lockable: false, comment: false); return glass; }
+
+        /// <summary>A small vision panel in a door (the W3 ward doors): Destructible, low health, no comment, no lock target.</summary>
+        public static GameObject VisionPanel(GameObject glass) { Fit(glass, GlassPane.Kind.Destructible, VisionPanelHealth, lockable: false, comment: false); return glass; }
+
+        public const float VisionPanelHealth = 30f;
+
+        /// <summary>
+        /// The window of a cryo pod (W16): its glass is the second submesh of the pod's mesh (Act1ColdRoom.PodGlassMesh), so the pane is an
+        /// invisible box on that window, the pod's renderer its look. Invincible (the pods hold the sleepers), no comment, no lock target.
+        /// Its hits come through the pod's own box (BehindReach). The room centre gives the side the window faces.
+        /// </summary>
+        public static GlassPane PodWindow(GameObject pod, Vector3 roomCentre)
+        {
+            MeshFilter mf = pod.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.subMeshCount > 1);
+            if (mf == null) return null;
+            Mesh mesh = mf.sharedMesh;
+            Vector3[] v = mesh.vertices;
+            int[] tri = mesh.GetTriangles(1);
+            if (tri.Length == 0) return null;
+            Vector3 c = Vector3.zero;
+            foreach (int i in tri) c += mf.transform.TransformPoint(v[i]);
+            c /= tri.Length;
+            Vector3 toRoom = roomCentre - c;
+            toRoom.y = 0f;
+            toRoom = toRoom.sqrMagnitude > 0.0001f ? toRoom.normalized : Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, toRoom).normalized;
+            float w0 = float.MaxValue, w1 = float.MinValue, h0 = float.MaxValue, h1 = float.MinValue, d1 = float.MinValue;
+            foreach (int i in tri)
+            {
+                Vector3 p = mf.transform.TransformPoint(v[i]) - c;
+                float x = Vector3.Dot(p, side), y = p.y, z = Vector3.Dot(p, toRoom);
+                w0 = Mathf.Min(w0, x); w1 = Mathf.Max(w1, x); h0 = Mathf.Min(h0, y); h1 = Mathf.Max(h1, y); d1 = Mathf.Max(d1, z);
+            }
+            Vector3 centre = c + side * (w0 + w1) * 0.5f + Vector3.up * (h0 + h1) * 0.5f + toRoom * d1; // the face of the window toward the room
+            GlassPane pane = Make(pod, "Pod_Window", centre, Quaternion.LookRotation(toRoom), new Vector3(w1 - w0, h1 - h0, 0.02f), GlassPane.Kind.Invincible,
+                lockable: false, comment: false, solid: false, visible: false);
+            pane.SetLook(mf.GetComponent<Renderer>());
+            EditorUtility.SetDirty(pane);
+            return pane;
+        }
 
         /// <summary>An empty child at a world point (the lock point, the comment point), under a holder that cancels the pane's scale.</summary>
         private static Transform Point(GameObject pane, string name, Vector3 at)
@@ -241,11 +302,30 @@ namespace GlorifiedBody.Editor.Destruction
                 Make(t.gameObject, "Pane", centre, old.rotation, size, GlassPane.Kind.Invincible, inward: inward);
                 n++;
             }
+            // A Fit makes and destroys its points: each query skips a transform that is gone.
+            Transform[] all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            bool Glassy(Transform t) => t.TryGetComponent(out Renderer r) && r.sharedMaterials.Any(m => m != null && m.name.IndexOf("glass", System.StringComparison.OrdinalIgnoreCase) >= 0);
             // The Dining Hall window (T72, Act1DiningWindow.Build): an outer window, the room to the north of its glass.
-            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name == "R399_G18_honeycomb_glass_Model").ToArray())
+            foreach (Transform t in all.Where(t => t != null && t.name == "R399_G18_honeycomb_glass_Model")) { OuterWindow(t.gameObject, Vector3.forward); n++; }
+            // The sweep (round 492), as the builders make it. Act1Art: the gallery window, the walls and the floor of the Hold's box.
+            foreach (Transform t in all.Where(t => t != null && t.parent != null && t.parent.name == "[Surfaces]" && Glassy(t)))
             {
-                Fit(t.gameObject, GlassPane.Kind.Invincible, inward: Vector3.forward);
-                n++;
+                if (t.name.StartsWith("Window_") && !t.name.StartsWith("Window_Sill_")) { SealedWindow(t.gameObject); n++; }
+                else if (t.name.StartsWith("Glass_")) { HoldGlass(t.gameObject); n++; }
+            }
+            // Act1Rooms399: the G9b glass, the H6 arch, the G13b glass blocks.
+            foreach (Transform t in all.Where(t => t != null && (t.name == "R399_G9b_glass_Model" || t.name == "R399_H6_glass_Model" || t.name == "R399_G13b_glass_Model"))) { SealedWindow(t.gameObject); n++; }
+            // Act1WardDoor: the vision panels of the W3 doors.
+            foreach (Transform t in all.Where(t => t != null && t.name.StartsWith("R399_W3door_") && t.name.EndsWith("_glass_Model"))) { VisionPanel(t.gameObject); n++; }
+            // DemoHold: the side panes of the booth, the glass leaf of the airlock door (H5).
+            foreach (Transform t in all.Where(t => t != null && (t.name == "Booth_Glass_W" || t.name == "Booth_Glass_E") && Glassy(t))) { HoldGlass(t.gameObject); n++; }
+            foreach (Transform t in all.Where(t => t != null && t.name == "Leaf" && t.TryGetComponent(out Renderer r) && r.sharedMaterial != null && r.sharedMaterial.name.Contains("airlock_glass"))) { HoldGlass(t.gameObject); n++; }
+            // Act1ColdRoom: the pod windows of W16, the ring's centre from the pods themselves.
+            Transform[] pods = all.Where(t => t != null && t.name.StartsWith("Look_Cryo_Pod_")).ToArray();
+            if (pods.Length > 0)
+            {
+                Vector3 ring = pods.Aggregate(Vector3.zero, (acc, t) => acc + t.position) / pods.Length;
+                foreach (Transform pod in pods) if (PodWindow(pod.gameObject, ring) != null) n++;
             }
             return n;
         }

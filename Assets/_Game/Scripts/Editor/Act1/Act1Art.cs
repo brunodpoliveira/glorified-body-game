@@ -547,7 +547,7 @@ namespace GlorifiedBody.Editor.Act1
                     {
                         // The long lit window of the gallery over the hall (v3b): black panel under and over a band of glass.
                         Face(surfaces, "Face_Under_Window_" + tag, At(mid, 0.7f), rot, len, 1.4f, Surface(look.Wall, id), look.Wall);
-                        Face(surfaces, "Window_" + tag, At(mid, 2.1f), rot, len, 1.4f, glass, null, shadows: false);
+                        GlorifiedBody.Editor.Destruction.GlassPanes.SealedWindow(Face(surfaces, "Window_" + tag, At(mid, 2.1f), rot, len, 1.4f, glass, null, shadows: false)); // round 492: on the window helper
                         Face(surfaces, "Face_Over_Window_" + tag, At(mid, (2.8f + s.Height) * 0.5f), rot, len, s.Height - 2.8f, Surface(look.Wall, id), look.Wall);
                         Trim(surfaces, "Window_Sill_" + tag, At(mid, 1.4f, 0.04f), alongX ? new Vector3(len, 0.05f, 0.1f) : new Vector3(0.1f, 0.05f, len), chrome);
                         int mullions = Mathf.Max(1, Mathf.RoundToInt(len / 2.4f));
@@ -574,7 +574,7 @@ namespace GlorifiedBody.Editor.Act1
                     if (outside)
                     {
                         // The clear wall of the box: glass in white steel frames, a white plinth and a head rail.
-                        Face(surfaces, "Glass_" + tag, At(mid, s.Height * 0.5f), rot, len, s.Height, glass, null, shadows: false);
+                        GlorifiedBody.Editor.Destruction.GlassPanes.HoldGlass(Face(surfaces, "Glass_" + tag, At(mid, s.Height * 0.5f), rot, len, s.Height, glass, null, shadows: false)); // round 492
                         Trim(surfaces, "Plinth_" + tag, At(mid, 0.1f, 0.02f), alongX ? new Vector3(len, 0.2f, 0.06f) : new Vector3(0.06f, 0.2f, len), white);
                         Trim(surfaces, "Head_" + tag, At(mid, s.Height - 0.08f, 0.02f), alongX ? new Vector3(len, 0.16f, 0.06f) : new Vector3(0.06f, 0.16f, len), white);
                         int posts = Mathf.Max(1, Mathf.RoundToInt(len / 1.5f));
@@ -620,7 +620,7 @@ namespace GlorifiedBody.Editor.Act1
         /// </summary>
         private static void GlassFloor(GameObject surfaces, RoomSpec s, Material white)
         {
-            Face(surfaces, "Glass_Floor", new Vector3((s.X0 + s.X1) * 0.5f, 0.003f, (s.Z0 + s.Z1) * 0.5f), Quaternion.LookRotation(Vector3.down, Vector3.forward), s.Width - DemoRoom.Wall, s.Depth - DemoRoom.Wall, FloorGlass(), null, shadows: false);
+            GlorifiedBody.Editor.Destruction.GlassPanes.HoldGlass(Face(surfaces, "Glass_Floor", new Vector3((s.X0 + s.X1) * 0.5f, 0.003f, (s.Z0 + s.Z1) * 0.5f), Quaternion.LookRotation(Vector3.down, Vector3.forward), s.Width - DemoRoom.Wall, s.Depth - DemoRoom.Wall, FloorGlass(), null, shadows: false)); // round 492
             int nx = Mathf.Max(1, Mathf.RoundToInt(s.Width / 1.5f)), nz = Mathf.Max(1, Mathf.RoundToInt(s.Depth / 1.5f));
             for (int i = 1; i < nx; i++) Trim(surfaces, $"Floor_Frame_X_{i}", new Vector3(s.X0 + s.Width * i / nx, 0.01f, (s.Z0 + s.Z1) * 0.5f), new Vector3(0.06f, 0.02f, s.Depth - DemoRoom.Wall), white);
             for (int j = 1; j < nz; j++) Trim(surfaces, $"Floor_Frame_Z_{j}", new Vector3((s.X0 + s.X1) * 0.5f, 0.01f, s.Z0 + s.Depth * j / nz), new Vector3(s.Width - DemoRoom.Wall, 0.02f, 0.06f), white);

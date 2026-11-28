@@ -66,6 +66,7 @@ namespace GlorifiedBody.Destruction
             }
             Breakable piece = collider.GetComponentInParent<Breakable>();
             if (piece == null || piece.IsBroken) return Push(collider, direction.normalized * ShotPush); // a crate, a box, a piece of debris
+            if (piece.Material == Breakable.Kind.Glass) GlassPane.CrackProp(piece, collider, point, direction); // a glass prop cracks at the hit (round 492)
             piece.Damage(damage, type, point, direction);
             return true;
         }

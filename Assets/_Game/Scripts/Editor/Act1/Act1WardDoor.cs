@@ -171,7 +171,7 @@ namespace GlorifiedBody.Editor.Act1
             Leafy(plates.Put(pivot, "W3door_" + name + "_plates", chrome, false));
             var pane = new Mesh399(1f);
             pane.Box(X((wx0 + wx1) * 0.5f, (wy0 + wy1) * 0.5f, 0f), new Vector3(wx1 - wx0, wy1 - wy0, 0.01f));
-            Leafy(pane.Put(pivot, "W3door_" + name + "_glass", Act1Art.GlassMaterial(), false));
+            Leafy(GlorifiedBody.Editor.Destruction.GlassPanes.VisionPanel(pane.Put(pivot, "W3door_" + name + "_glass", Act1Art.GlassMaterial(), false))); // round 492: on the window helper
             return pivot.transform;
         }
 
