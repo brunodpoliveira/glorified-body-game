@@ -24,8 +24,25 @@ namespace GlorifiedBody.Combat
             }
 
             Remember(hit);
+            if (TimeListeners && OnHit != null)
+            {
+                // Round 511 (the fight hitch): each listener on its own, with its time (the fight bot, GB_FIGHT_HIT_TIMES=1).
+                foreach (Delegate d in OnHit.GetInvocationList())
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    ((Action<HitInfo>)d)(hit);
+                    string key = (d.Target != null ? d.Target.GetType().Name : d.Method.DeclaringType?.Name) + "." + d.Method.Name;
+                    ListenerMs[key] = (ListenerMs.TryGetValue(key, out double ms) ? ms : 0) + watch.Elapsed.TotalMilliseconds;
+                }
+                return;
+            }
             OnHit?.Invoke(hit);
         }
+
+        /// <summary>The tests time each listener (off in the game: no cost).</summary>
+        public static bool TimeListeners;
+        /// <summary>The time of each listener since the tests last cleared it (ms).</summary>
+        public static readonly Dictionary<string, double> ListenerMs = new Dictionary<string, double>();
 
         public static bool WasSimilarHitRaised(HitInfo hit, int frameWindow = 1, bool ignoreDamageType = false)
         {

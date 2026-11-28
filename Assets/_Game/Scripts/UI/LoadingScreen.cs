@@ -150,6 +150,12 @@ namespace GlorifiedBody.UI
             float tourMs = (float)part.Elapsed.TotalMilliseconds;
 
             part.Restart();
+            Show(0.97f, "THE EFFECTS");
+            yield return null;
+            int touched = TouchAssets();
+            float touchMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
             Show(0.97f, "THE TEXT");
             yield return null;
             WarmFonts();
@@ -157,7 +163,7 @@ namespace GlorifiedBody.UI
 
             Show(1f, "READY");
             yield return null;
-            string detail = $"scene={sceneName};level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
+            string detail = $"scene={sceneName};level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};touch_ms={touchMs:0};touched={touched};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
             RunTelemetry.Event("loading", detail);
             Debug.Log("[Loading] " + detail);
 
@@ -207,6 +213,68 @@ namespace GlorifiedBody.UI
             GlorifiedBody.Rooms.RoomTracker.Instance?.Recull();
             RenderTexture.ReleaseTemporary(rt);
             count?.Invoke(n);
+        }
+
+        /// <summary>
+        /// Round 511 (the G18 hitch: a frame of 267 ms in a fight, 130 to 160 ms of it a read from disk). After the scene loads, the
+        /// editor unloads the assets that nothing uses at that moment ("Unloading 72 Unused Serialized files"). An effect that has not
+        /// played yet then reads its mesh or texture back from disk in its first draw (ParticleSystem.ScheduleGeometryJobs, the cull's
+        /// CreateSharedRendererScene). This touches the meshes and the textures of every renderer and particle system of the scene, the
+        /// inactive ones too, so they load here. Returns how many assets it touched.
+        /// </summary>
+        private static int TouchAssets()
+        {
+            int n = 0;
+            var ids = new System.Collections.Generic.List<int>();
+            var meshes = new Mesh[4]; // GetMeshes takes 4 at most
+            void Touch(Material m)
+            {
+                if (m == null) return;
+                ids.Clear();
+                m.GetTexturePropertyNameIDs(ids);
+                foreach (int id in ids) { Texture t = m.GetTexture(id); if (t != null && t.width > 0) n++; } // the width loads it (GetTexture alone left it to the texture streaming)
+            }
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r == null) continue;
+                foreach (Material m in r.sharedMaterials) Touch(m);
+                if (r is ParticleSystemRenderer pr)
+                {
+                    Touch(pr.trailMaterial);
+                    int count = pr.GetMeshes(meshes);
+                    for (int i = 0; i < count; i++) if (meshes[i] != null && meshes[i].vertexCount > 0) n++;
+                }
+                else if (r is SkinnedMeshRenderer sk) { if (sk.sharedMesh != null && sk.sharedMesh.vertexCount > 0) n++; }
+                else if (r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null && f.sharedMesh.vertexCount > 0) n++;
+            }
+            // The figures that spawn later (a marker in a group that is off at the load, as the power armour's arrival in G18): their
+            // prefabs and their meshes and textures load here, not in their first draw (texture streaming read 190 ms for one in a fight).
+            var kinds = new System.Collections.Generic.HashSet<string>();
+            var prefabs = new System.Collections.Generic.List<GameObject>();
+            foreach (GlorifiedBody.Enemy.EnemySpawn spawn in Object.FindObjectsByType<GlorifiedBody.Enemy.EnemySpawn>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (spawn != null && kinds.Add(spawn.kind)) prefabs.Add(Resources.Load<GameObject>(GlorifiedBody.Enemy.EnemySpawn.Folder + spawn.kind));
+            // The warm-up set's prefabs too: every enemy and every weapon (a dropped gun draws its own model).
+            var set = Resources.Load<GlorifiedBody.Gore.Warmup.WarmupSet>(GlorifiedBody.Gore.Warmup.WarmupSet.RoomsResourcePath);
+            if (set != null && set.drawPrefabs != null) prefabs.AddRange(set.drawPrefabs);
+            var seen = new System.Collections.Generic.HashSet<GameObject>();
+            foreach (GameObject prefab in prefabs)
+            {
+                if (prefab == null || !seen.Add(prefab)) continue;
+                foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))
+                {
+                    foreach (Material m in r.sharedMaterials) Touch(m);
+                    if (r is SkinnedMeshRenderer sk) { if (sk.sharedMesh != null && sk.sharedMesh.vertexCount > 0) n++; }
+                    else if (r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null && f.sharedMesh.vertexCount > 0) n++;
+                }
+            }
+            foreach (ParticleSystem ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (ps == null) continue;
+                ParticleSystem.ShapeModule shape = ps.shape;
+                if (shape.mesh != null && shape.mesh.vertexCount > 0) n++;
+                if (shape.texture != null && shape.texture.width > 0) n++;
+            }
+            return n;
         }
 
         /// <summary>The printable characters of the game fonts at the sizes of the HUD and the menus (a first text cost 9 ms in a fight).</summary>

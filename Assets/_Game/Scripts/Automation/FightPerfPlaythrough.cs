@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Unity.Profiling;
+using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using GlorifiedBody.Cameras;
@@ -179,7 +180,12 @@ namespace GlorifiedBody.Automation
                 Note($"cull check {room.id}: {differ} renderers and lamps differ from a full pass: {differs}");
                 if (differ > 0) cullFailed = true;
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_start.jpg"));
+                // Round 511: GB_FIGHT_PROFILE_FIGHT=1 profiles the measured fight itself (its spikes are in it, not in the Profile window).
+                Type fightHelper = Environment.GetEnvironmentVariable("GB_FIGHT_PROFILE_FIGHT") == "1"
+                    ? Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor") : null;
+                fightHelper?.GetMethod("Begin").Invoke(null, null);
                 yield return Measure(room, "fight", 14f, here, () => Act(powers, room, here));
+                if (fightHelper != null) prof.Append((string)fightHelper.GetMethod("End").Invoke(null, new object[] { room.id + "_fightm" }));
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_fight.jpg"));
                 yield return Profile(room.id + "_fight", 5f, () => Act(powers, room, here));
                 if (k == rooms.Count - 1)
@@ -303,6 +309,20 @@ namespace GlorifiedBody.Automation
             Note($"parts: {room.id} no_decals hides {decals.Count} projectors");
             yield return Measure(room, "no_decals", 2.5f, here, null);
             foreach (var d in decals) if (d != null) d.enabled = true;
+
+            // Round 511 (the lamps): the shadows of the lamps (251 of 573 are shadowed spots), then the point and spot lamps
+            // themselves. RoomTracker switches lamps by room, so each part saves and restores what it changed.
+            var lamps = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && (l.type == LightType.Point || l.type == LightType.Spot)).ToList();
+            var shadowed = lamps.Where(l => l.shadows != LightShadows.None).ToList();
+            var modes = shadowed.Select(l => l.shadows).ToList();
+            foreach (Light l in shadowed) l.shadows = LightShadows.None;
+            Note($"parts: {room.id} no_lamp_shadows turns off the shadows of {shadowed.Count} of {lamps.Count} lamps on");
+            yield return Measure(room, "no_lamp_shadows", 2.5f, here, null);
+            for (int i = 0; i < shadowed.Count; i++) if (shadowed[i] != null) shadowed[i].shadows = modes[i];
+            foreach (Light l in lamps) l.enabled = false;
+            Note($"parts: {room.id} no_lamps turns off {lamps.Count} lamps");
+            yield return Measure(room, "no_lamps", 2.5f, here, null);
+            foreach (Light l in lamps) if (l != null) l.enabled = true;
         }
 
         private bool benchFailed;
@@ -484,9 +504,20 @@ namespace GlorifiedBody.Automation
             var loops = new List<float>();
             double sc = 0, ph = 0, an = 0;
             int n = 0;
+            float prevRender = 0f;
+            List<(string name, ProfilerRecorder rec)> parts = SpikeRecorders();
+            GlorifiedBody.Combat.HitEventBus.TimeListeners = System.Environment.GetEnvironmentVariable("GB_FIGHT_HIT_TIMES") == "1";
+            double prevAct = 0, act0 = 0;
+            string prevHits = "", hits0 = "";
             while (Time.realtimeSinceStartup < end)
             {
+                // Round 511: the bot's power call and the hit listeners of this frame, kept for the spike line of the next sample.
+                prevAct = act0; prevHits = hits0;
+                GlorifiedBody.Combat.HitEventBus.ListenerMs.Clear();
+                var actWatch = System.Diagnostics.Stopwatch.StartNew();
                 act?.Invoke();
+                act0 = actWatch.Elapsed.TotalMilliseconds;
+                hits0 = string.Join(", ", GlorifiedBody.Combat.HitEventBus.ListenerMs.Where(p => p.Value >= 1.0).OrderByDescending(p => p.Value).Take(8).Select(p => $"{p.Key} {p.Value:0.0}"));
                 yield return null;
                 Camera cam = Camera.main;
                 if (cam == null) continue;
@@ -497,8 +528,22 @@ namespace GlorifiedBody.Automation
                 one.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
                 RenderTexture.active = null;
                 cam.targetTexture = null;
-                render.Add((float)watch.Elapsed.TotalMilliseconds);
-                loops.Add(Ms(loop));
+                float rMs = (float)watch.Elapsed.TotalMilliseconds, lMs = Ms(loop);
+                render.Add(rMs);
+                loops.Add(lMs);
+                // Round 511 (the G18 hitch): the loop of the last frame holds the bot's own render of the frame before it (the
+                // coroutine renders inside the loop). The game's part is the loop less that render. A spike of either is logged with
+                // its frame number, to match the events of runtime.jsonl.
+                float gameMs = lMs - prevRender;
+                if (gameMs > SpikeMs)
+                {
+                    // The parts of that frame (the recorders hold the last finished frame, as the loop does).
+                    string top = string.Join(", ", parts.Where(p => p.rec.Valid && p.rec.Count > 0).Select(p => (p.name, ms: p.rec.LastValue / 1e6))
+                        .Where(p => p.ms >= 2.0).OrderByDescending(p => p.ms).Take(10).Select(p => $"{p.name} {p.ms:0.0}"));
+                    Debug.Log($"[FightPerf] spike game {gameMs:0} ms, frame {Time.frameCount - 1}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {top} | the power call {prevAct:0.0} ms; hits: {prevHits}");
+                }
+                if (rMs > SpikeMs) Debug.Log($"[FightPerf] spike bot render {rMs:0} ms, frame {Time.frameCount}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}");
+                prevRender = rMs;
                 sc += Ms(scripts); ph += Ms(physics); an += Ms(anim); n++;
                 if (Time.realtimeSinceStartup < second) continue;
                 second += 1f;
@@ -507,7 +552,44 @@ namespace GlorifiedBody.Automation
             }
             RenderTexture.ReleaseTemporary(rt);
             Destroy(one);
+            foreach ((string name, ProfilerRecorder rec) in parts) rec.Dispose();
         }
+
+        /// <summary>Round 511 (the G18 hitch): the engine's parts of a frame, as recorders that run without the profiler.</summary>
+        private static readonly string[] SpikeMarkers =
+        {
+            "BehaviourUpdate", "LateBehaviourUpdate", "FixedBehaviourUpdate", "Update.ScriptRunDelayedDynamicFrameRate", "Physics.Simulate",
+            "Physics.ProcessReports", "Physics.SyncTransforms", "Animators.Update", "Loading.ReadObject", "Loading.LoadFileHeaders", "File.Read",
+            "Instantiate", "Instantiate.Copy", "GC.Collect", "Shader.CreateGPUProgram", "Shader.Parse", "Texture.AwakeFromLoad",
+            "Gfx.WaitForPresentOnGfxThread", "PostLateUpdate.FinishFrameRendering", "Camera.Render", "Mesh.UploadMeshData", "MeshSkinning.Update",
+            "AudioManager.Update", "ParticleSystem.Update", "Director.ProcessFrame", "UI.Canvas.SendWillRenderCanvases",
+        };
+
+        private static Dictionary<string, ProfilerRecorderHandle> markerHandles;
+
+        private static List<(string name, ProfilerRecorder rec)> SpikeRecorders()
+        {
+            if (markerHandles == null)
+            {
+                markerHandles = new Dictionary<string, ProfilerRecorderHandle>();
+                var all = new List<ProfilerRecorderHandle>();
+                ProfilerRecorderHandle.GetAvailable(all);
+                foreach (ProfilerRecorderHandle h in all)
+                {
+                    string n = ProfilerRecorderHandle.GetDescription(h).Name;
+                    if (Array.IndexOf(SpikeMarkers, n) >= 0 && !markerHandles.ContainsKey(n)) markerHandles[n] = h;
+                }
+            }
+            var list = new List<(string, ProfilerRecorder)>();
+            foreach (KeyValuePair<string, ProfilerRecorderHandle> p in markerHandles)
+            {
+                ProfilerRecorderDescription d = ProfilerRecorderHandle.GetDescription(p.Value);
+                list.Add((p.Key, ProfilerRecorder.StartNew(d.Category, d.Name, 1)));
+            }
+            return list;
+        }
+
+        private const float SpikeMs = 100f;
 
         private static float Ms(ProfilerRecorder r) => r.Valid && r.Count > 0 ? r.LastValue / 1e6f : 0f;
 

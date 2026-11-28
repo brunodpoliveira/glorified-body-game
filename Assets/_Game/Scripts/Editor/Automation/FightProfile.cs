@@ -18,7 +18,8 @@ namespace GlorifiedBody.Editor.Automation
         {
             ProfilerDriver.ClearAllFrames();
             // Round 483: the call stack of each managed allocation, so the rows name the line that allocates, not only the script.
-            ProfilerDriver.memoryRecordMode = ProfilerMemoryRecordMode.GCAlloc;
+            // Opt-in (round 511): the stacks cost up to 234 ms in a frame of many allocations, and they spoiled the worst frames.
+            if (System.Environment.GetEnvironmentVariable("GB_FIGHT_GC_STACKS") == "1") ProfilerDriver.memoryRecordMode = ProfilerMemoryRecordMode.GCAlloc;
             ProfilerDriver.enabled = true;
         }
 
@@ -137,7 +138,18 @@ namespace GlorifiedBody.Editor.Automation
                     view.GetItemChildren(id, children);
                     foreach (int c in children) stack.Push(c);
                     if (id == view.GetRootItemID()) continue;
-                    one.Add((view.GetItemName(id), view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnSelfTime),
+                    string nm = view.GetItemName(id);
+                    if (nm == "Loading.ReadObject" || nm == "File.Read" || nm == "Loading.LoadFileHeaders")
+                    {
+                        // Round 511 (the G18 hitch: 209 ms of a load from disk in a fight): who asked for the load.
+                        ancestors.Clear();
+                        view.GetItemAncestors(id, ancestors);
+                        var path = new List<string>();
+                        foreach (int a in ancestors) { path.Add(view.GetItemName(a)); if (path.Count == 10) break; }
+                        sb.Append(label).Append("_worst_load\t").Append(nm).Append(" <- ").Append(string.Join(" <- ", path).Replace('\t', ' ')).Append('\t')
+                          .Append(view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnTotalTime).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)).Append("\t0\t0\t1\n");
+                    }
+                    one.Add((nm, view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnSelfTime),
                         view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnTotalTime), view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnCalls)));
                 }
                 foreach (var s in one.OrderByDescending(s => s.self).Take(30))
