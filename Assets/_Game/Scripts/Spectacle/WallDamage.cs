@@ -40,6 +40,12 @@ namespace GlorifiedBody.Spectacle
         private static readonly List<GameObject> tears = new List<GameObject>();
         private static readonly List<DebrisPiece> chunks = new List<DebrisPiece>();
         private static int pockNext, tearNext, chunkNext;
+        // Round 522 (a Blast's scour took 60 ms for 8 marks: new pocks, tears and chunks in the wave's frame): spare copies made
+        // at the load (Warm). While a ring is under its cap, a new mark takes a spare first; past the cap the ring recycles as before.
+        private static readonly List<GameObject> sparePocks = new List<GameObject>();
+        private static readonly List<GameObject> spareTears = new List<GameObject>();
+        private static readonly List<DebrisPiece> spareChunks = new List<DebrisPiece>();
+        private const int WarmPocks = 80, WarmTears = 40, WarmChunks = 80;
         private static Scene scene;
         private static Material pockMat, chunkMat;
         private static Material[] tearMats; // the core, the broken facing (TearMesh's two submeshes)
@@ -60,6 +66,9 @@ namespace GlorifiedBody.Spectacle
             pocks.Clear();
             tears.Clear();
             chunks.Clear();
+            sparePocks.Clear();
+            spareTears.Clear();
+            spareChunks.Clear();
             pockNext = tearNext = chunkNext = 0;
             MaxStage = 0;
             TearsMade = 0;
@@ -241,7 +250,7 @@ namespace GlorifiedBody.Spectacle
             Material mat = PockFor(kind);
             if (mat == null) return;
             float size = PockSize * scale * Random.Range(0.8f, 1.25f);
-            GameObject g = Slot(pocks, ref pockNext, PockCap, "Spec_Pock", mat);
+            GameObject g = Slot(pocks, sparePocks, ref pockNext, PockCap, "Spec_Pock", mat);
             Place(g, struck, point, normal, size, 0.006f + 0.0004f * (pockNext % 6));
         }
 
@@ -250,7 +259,7 @@ namespace GlorifiedBody.Spectacle
             if (tearMats == null || tearMats[0] == null || tearMats[1] == null) return;
             if (cell.tear == null || !cell.tear.activeSelf || cell.tear.GetInstanceID() != cell.tearVersion)
             {
-                cell.tear = Slot(tears, ref tearNext, TearCap, "Spec_Tear", tearMats[0]);
+                cell.tear = Slot(tears, spareTears, ref tearNext, TearCap, "Spec_Tear", tearMats[0]);
                 cell.tearVersion = cell.tear.GetInstanceID();
                 TearsMade++;
             }
@@ -323,16 +332,14 @@ namespace GlorifiedBody.Spectacle
             return true;
         }
 
-        private static GameObject Slot(List<GameObject> ring, ref int next, int cap, string name, Material m)
+        private static GameObject Slot(List<GameObject> ring, List<GameObject> spare, ref int next, int cap, string name, Material m)
         {
             GameObject g;
             if (ring.Count < cap)
             {
-                g = new GameObject(name);
-                g.AddComponent<MeshFilter>().sharedMesh = quad;
-                var r = g.AddComponent<MeshRenderer>();
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.receiveShadows = true;
+                g = null;
+                while (spare.Count > 0 && g == null) { g = spare[spare.Count - 1]; spare.RemoveAt(spare.Count - 1); }
+                if (g == null) g = MakeQuad(name);
                 ring.Add(g);
             }
             else
@@ -350,6 +357,56 @@ namespace GlorifiedBody.Spectacle
             g.SetActive(true);
             g.GetComponent<MeshRenderer>().sharedMaterial = m;
             return g;
+        }
+
+        private static GameObject MakeQuad(string name)
+        {
+            var g = new GameObject(name);
+            g.AddComponent<MeshFilter>().sharedMesh = quad;
+            var r = g.AddComponent<MeshRenderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = true;
+            return g;
+        }
+
+        private static DebrisPiece MakeChunk(int layer, int variant)
+        {
+            var g = new GameObject("Spec_Chunk");
+            g.layer = layer;
+            g.AddComponent<MeshFilter>().sharedMesh = ChunkMeshes.Rock(variant % 4);
+            var r = g.AddComponent<MeshRenderer>();
+            r.sharedMaterial = chunkMat;
+            g.AddComponent<BoxCollider>();
+            var body = g.AddComponent<Rigidbody>();
+            body.mass = 0.4f;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            return g.AddComponent<DebrisPiece>();
+        }
+
+        /// <summary>
+        /// The loading screen (round 522): the spare pocks, tears and chunks of the level and the four tear meshes, made before the
+        /// first wave or shot. They wait inactive. Returns the copies made.
+        /// </summary>
+        public static int Warm()
+        {
+            if (!SpectacleFx.Enabled) return 0;
+            Ensure();
+            for (int v = 0; v < TearMesh.Variants; v++) TearMesh.Get(v);
+            int made = 0;
+            while (sparePocks.Count + pocks.Count < WarmPocks) { GameObject g = MakeQuad("Spec_Pock"); g.SetActive(false); sparePocks.Add(g); made++; }
+            while (spareTears.Count + tears.Count < WarmTears) { GameObject g = MakeQuad("Spec_Tear"); g.SetActive(false); spareTears.Add(g); made++; }
+            if (chunkMat != null)
+            {
+                int layer = Breakables.DebrisLayer >= 0 ? Breakables.DebrisLayer : 0;
+                while (spareChunks.Count + chunks.Count < WarmChunks)
+                {
+                    DebrisPiece piece = MakeChunk(layer, spareChunks.Count + chunks.Count);
+                    piece.gameObject.SetActive(false);
+                    spareChunks.Add(piece);
+                    made++;
+                }
+            }
+            return made;
         }
 
         /// <summary>
@@ -395,16 +452,9 @@ namespace GlorifiedBody.Spectacle
                 DebrisPiece piece;
                 if (chunks.Count < ChunkCap)
                 {
-                    var g = new GameObject("Spec_Chunk");
-                    g.layer = layer;
-                    g.AddComponent<MeshFilter>().sharedMesh = ChunkMeshes.Rock(chunks.Count % 4);
-                    var r = g.AddComponent<MeshRenderer>();
-                    r.sharedMaterial = chunkMat;
-                    g.AddComponent<BoxCollider>();
-                    var body = g.AddComponent<Rigidbody>();
-                    body.mass = 0.4f;
-                    body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                    piece = g.AddComponent<DebrisPiece>();
+                    piece = null;
+                    while (spareChunks.Count > 0 && piece == null) { piece = spareChunks[spareChunks.Count - 1]; spareChunks.RemoveAt(spareChunks.Count - 1); }
+                    if (piece == null) piece = MakeChunk(layer, chunks.Count);
                     chunks.Add(piece);
                 }
                 else
