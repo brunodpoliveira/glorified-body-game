@@ -93,9 +93,9 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(0, d.Made.Count);
             // Away (floor 2, where G8 is not drawn): the timer runs, then they come.
             yield return GoTo(w9, Vector3.zero);
-            yield return WaitUntil(() => d.Made.Count >= 2, 8f);
+            yield return WaitUntil(() => d.Made.Count >= 3, 8f);
             Debug.Log($"[FiremanTests] the firemen came to G8 after {d.Away("G8"):0.0} s away; visits {FiremanDirector.Visits}");
-            Assert.AreEqual(2, d.Made.Count, "two firemen");
+            Assert.AreEqual(3, d.Made.Count, "three firemen, one of each type (round 531)");
             Assert.IsTrue(FiremanDirector.Came("G8"));
             Assert.IsTrue(d.Made.All(b => g8.Contains(b.transform.position, 0.5f)), "in G8");
             Assert.IsTrue(d.Made.All(b => b.GetComponent<EnemyMorale>().RankOf == EnemyMorale.Rank.UnarmedCivilian), "unarmed civilians (the exp)");
@@ -121,42 +121,83 @@ namespace GlorifiedBody.Tests.PlayMode
             Room g8 = Room.Of("G8");
             yield return GoTo(Room.Of("W9"), Vector3.zero);
             d.Spawn("G8", raise: true);
-            Assert.AreEqual(2, d.Made.Count);
-            FiremanBrain a = d.Made[0], b = d.Made[1];
+            Assert.AreEqual(3, d.Made.Count);
+            // Round 531: A the axe, B the gas launcher, C the extinguisher.
+            FiremanBrain a = d.Made[0], b = d.Made[1], c = d.Made[2];
+            Assert.AreEqual(FiremanBrain.Axe, a.role);
+            Assert.AreEqual(FiremanBrain.Launcher, b.role);
+            Assert.AreEqual(FiremanBrain.Extinguisher, c.role);
             yield return new WaitForSeconds(9f);
-            Debug.Log($"[FiremanTests] after 9 s: A {a.Current} sprays {a.Sprays}, B {b.Current} sprays {b.Sprays}");
-            Assert.Greater(a.Sprays + b.Sprays, 0, "they spray their extinguishers");
-            // The extinguisher in A's hand, at its own size (a stock prop about 0.5 m tall).
-            Transform ext = a.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher");
-            Assert.IsNotNull(ext, "A has the extinguisher");
+            Debug.Log($"[FiremanTests] after 9 s: A {a.Current}, B {b.Current}, C {c.Current} sprays {c.Sprays}");
+            Assert.Greater(c.Sprays, 0, "C sprays his extinguisher");
+            Assert.AreEqual(0, a.Sprays + b.Sprays, "only C sprays");
+            // One tool each.
+            Transform ext = c.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher");
+            Assert.IsNotNull(ext, "C has the extinguisher");
+            Assert.IsTrue(ext.gameObject.activeInHierarchy);
+            Assert.IsFalse(a.GetComponentsInChildren<Transform>(true).First(t => t.name == "Extinguisher").gameObject.activeInHierarchy, "A has no extinguisher");
+            Assert.IsTrue(b.LauncherOut, "B carries the launcher at work");
+            Assert.IsFalse(a.LauncherOut || c.LauncherOut);
             Bounds eb = new Bounds(ext.position, Vector3.zero);
             foreach (Renderer r in ext.GetComponentsInChildren<Renderer>()) eb.Encapsulate(r.bounds);
             float tall = Mathf.Max(eb.size.x, eb.size.y, eb.size.z);
-            Debug.Log($"[FiremanTests] the extinguisher: active {ext.gameObject.activeInHierarchy}, {tall:0.00} m, {Vector3.Distance(ext.position, a.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand).position):0.00} m from the hand");
-            Assert.IsTrue(ext.gameObject.activeInHierarchy);
+            Debug.Log($"[FiremanTests] the extinguisher: {tall:0.00} m");
             Assert.That(tall, Is.InRange(0.25f, 0.9f), "the extinguisher at its own size");
-            // The hold (Bruno, 2026-11-28): the bottle in the left hand, the hose to a nozzle in the right hand. B works (A may do CPR).
-            yield return WaitUntil(() => b.Spraying, 8f);
-            ExtinguisherHold hold = b.Hold;
-            Assert.IsNotNull(hold, "B holds his extinguisher with ExtinguisherHold");
+
+            // A: the fire axe W10a across his chest in both fists (after the CPR, if a body is in the room).
+            yield return WaitUntil(() => a.Current != FiremanBrain.State.Care, 12f);
             yield return null;
-            Debug.Log($"[FiremanTests] the hold of B: holding {hold.Holding}, spraying {b.Spraying}, left miss {hold.LeftMiss:0.000} m, right miss {hold.RightMiss:0.000} m, hose {hold.Hose.enabled}");
+            AxeHold axe = a.AxeCarry;
+            Assert.IsNotNull(axe, "A carries the axe with AxeHold");
+            Assert.IsTrue(axe.Axe.gameObject.activeInHierarchy && axe.Holding);
+            Bounds ab = new Bounds(axe.Axe.position, Vector3.zero);
+            foreach (Renderer r in axe.Axe.GetComponentsInChildren<Renderer>()) ab.Encapsulate(r.bounds);
+            float axeLength = Mathf.Max(ab.size.x, ab.size.y, ab.size.z);
+            Debug.Log($"[FiremanTests] the axe of A: {axeLength:0.00} m, left miss {axe.LeftMiss:0.000} m, fists {axe.RightGrip.FistGap:0.000} / {axe.LeftGrip.FistGap:0.000} m, wrists {axe.RightGrip.WristBend:0} / {axe.LeftGrip.WristBend:0} deg");
+            Assert.That(axeLength, Is.InRange(0.7f, 1.1f), "the axe at its own size (0.9 m)");
+            Assert.Less(axe.LeftMiss, 0.1f, "the left fist on the handle");
+            Assert.Less(axe.RightGrip.FistGap, 0.06f);
+            Assert.Less(axe.LeftGrip.FistGap, 0.06f);
+            Assert.LessOrEqual(axe.RightGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural right wrist on the axe");
+            Assert.LessOrEqual(axe.LeftGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural left wrist on the axe");
+            Hands(a, "axe_hands", g8);
+
+            // B: the launcher at the low ready in both fists.
+            Debug.Log($"[FiremanTests] B at the low ready: left miss {b.LauncherHandMiss:0.000} m, roll {b.LauncherRoll:0.0} deg, wrists {b.LauncherRightGrip.WristBend:0} / {b.LauncherLeftGrip.WristBend:0} deg");
+            Assert.Less(b.LauncherHandMiss, 0.08f, "the left fist on the fore-grip at the low ready");
+            Assert.Less(b.LauncherRoll, 15f);
+            Hands(b, "launcher_ready", g8);
+
+            // C: the bottle in the left fist, the hose to the nozzle in the right fist.
+            yield return WaitUntil(() => c.Spraying, 8f);
+            ExtinguisherHold hold = c.Hold;
+            Assert.IsNotNull(hold, "C holds his extinguisher with ExtinguisherHold");
+            yield return null;
+            Debug.Log($"[FiremanTests] the hold of C: holding {hold.Holding}, spraying {c.Spraying}, left miss {hold.LeftMiss:0.000} m, right miss {hold.RightMiss:0.000} m, hose {hold.Hose.enabled}");
             Assert.IsTrue(hold.Holding && hold.Hose.enabled, "the hose from the bottle to the nozzle");
-            Assert.Less(hold.LeftMiss, 0.08f, "the left hand on the bottle's handle");
-            Assert.Less(hold.RightMiss, 0.08f, "the right hand on the nozzle");
-            Transform sprayFx = b.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher_Spray");
+            Assert.Less(hold.LeftMiss, 0.08f, "the left fist on the bottle's handle");
+            Assert.Less(hold.RightMiss, 0.08f, "the right fist on the nozzle");
+            Debug.Log($"[FiremanTests] the fists of C: left gap {hold.LeftGrip.FistGap:0.000} m, right gap {hold.RightGrip.FistGap:0.000} m; wrists {hold.LeftWrist:0} / {hold.RightWrist:0} deg");
+            Assert.LessOrEqual(hold.LeftWrist, HandGrip.MaxWristBend + 2f, "a natural left wrist");
+            Assert.LessOrEqual(hold.RightWrist, HandGrip.MaxWristBend + 2f, "a natural right wrist");
+            Assert.Less(hold.LeftGrip.FistGap, 0.06f, "the left hand closed on the handle");
+            Assert.Less(hold.RightGrip.FistGap, 0.06f, "the right hand closed on the nozzle");
+            Transform sprayFx = c.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher_Spray");
             Assert.IsNotNull(sprayFx);
             Assert.AreEqual(hold.Tip, sprayFx.parent, "the spray leaves from the tip of the nozzle");
-            Close(b, "work", g8);
-            Assert.IsFalse(a.Provoked || b.Provoked);
-            Assert.AreEqual(0f, a.ArmLayerWeight, 0.01f, "at work the arms follow the walk, not the pistol guard's pose");
-            Assert.AreEqual(0f, b.ArmLayerWeight, 0.01f);
+            float sprayDown = Vector3.Angle(sprayFx.forward, Vector3.down);
+            Debug.Log($"[FiremanTests] the spray points {sprayDown:0} deg from straight down");
+            Assert.Less(sprayDown, 85f, "the spray goes down to the spot, not up");
+            Hands(c, "work_hands", g8);
+            Close(c, "work", g8);
+            Assert.IsFalse(a.Provoked || b.Provoked || c.Provoked);
+            Assert.AreEqual(0f, a.ArmLayerWeight + b.ArmLayerWeight + c.ArmLayerWeight, 0.01f, "at work no pistol layers");
             // The scientists and the nurses: the arms down too (UnarmedArms, Bruno 2026-11-28).
-            foreach (CivilianBrain c in UnityEngine.Object.FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None))
+            foreach (CivilianBrain cv in UnityEngine.Object.FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None))
             {
-                UnarmedArms ua = c.GetComponent<UnarmedArms>();
-                Assert.IsNotNull(ua, $"{c.name} has UnarmedArms");
-                Assert.AreEqual(0f, ua.Weight, 0.01f, $"{c.name}: the arms down");
+                UnarmedArms ua = cv.GetComponent<UnarmedArms>();
+                Assert.IsNotNull(ua, $"{cv.name} has UnarmedArms");
+                Assert.AreEqual(0f, ua.Weight, 0.01f, $"{cv.name}: the arms down");
             }
             Debug.Log($"[FiremanTests] civilians with the arms down: {UnityEngine.Object.FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None).Length}");
             // She comes near B: he notices her, neutral.
@@ -171,17 +212,24 @@ namespace GlorifiedBody.Tests.PlayMode
             // She attacks B: A runs, B fights with CO2 canisters.
             HitEventBus.Raise(new HitInfo { Attacker = lucy, Victim = b.gameObject, HitTransform = b.transform, HitPoint = b.transform.position + Vector3.up, DamageAmount = 1f, DamageType = DamageType.PsychicBlast });
             yield return null;
-            Assert.IsTrue(a.Provoked && b.Provoked, "both react");
+            Assert.IsTrue(a.Provoked && b.Provoked && c.Provoked, "all three react");
             Assert.AreEqual(FiremanBrain.State.Fight, b.Current);
             Assert.AreEqual(FiremanBrain.State.Run, a.Current);
+            Assert.AreEqual(FiremanBrain.State.Run, c.Current);
             yield return new WaitForSeconds(5f);
-            Debug.Log($"[FiremanTests] provoked: A {a.Current}, B {b.Current} canisters {b.Canisters}");
+            Debug.Log($"[FiremanTests] provoked: A {a.Current}, B {b.Current} canisters {b.Canisters}, C {c.Current}");
             Assert.Greater(b.Canisters, 0, "B fires CO2");
             Assert.IsTrue(b.LauncherOut, "B holds the gas soldier's launcher");
-            Assert.IsFalse(a.LauncherOut, "A runs with no launcher");
+            Assert.IsFalse(a.LauncherOut || c.LauncherOut, "A and C run with no launcher");
             Assert.AreEqual(1f, b.ArmLayerWeight, 0.01f, "B aims with the gas soldier's launcher set");
-            Debug.Log($"[FiremanTests] B's hands on the launcher: miss {b.LauncherHandMiss:0.000} m");
-            Assert.Less(b.LauncherHandMiss, 0.08f, "the left hand on the fore-grip");
+            Debug.Log($"[FiremanTests] B's hands on the launcher: left miss {b.LauncherHandMiss:0.000} m, roll {b.LauncherRoll:0.0} deg, fists {b.LauncherRightGrip.FistGap:0.000} / {b.LauncherLeftGrip.FistGap:0.000} m");
+            Assert.Less(b.LauncherHandMiss, 0.08f, "the left fist on the fore-grip");
+            Assert.Less(b.LauncherRoll, 15f, "the launcher upright, not on its side");
+            Assert.Less(b.LauncherRightGrip.FistGap, 0.06f, "the right hand closed on the grip");
+            Debug.Log($"[FiremanTests] the wrists on the launcher: right {b.LauncherRightGrip.WristBend:0} deg, left {b.LauncherLeftGrip.WristBend:0} deg");
+            Assert.LessOrEqual(b.LauncherRightGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural right wrist on the launcher");
+            Assert.LessOrEqual(b.LauncherLeftGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural left wrist on the launcher");
+            Hands(b, "launcher_hands", g8);
             Assert.AreEqual(0f, a.ArmLayerWeight, 0.01f, "A runs with his arms free");
             // The launcher keeps the soldier's size (Bruno, 2026-11-28: "that grenade launcher is HUGE"): the gas gun is under 1 m long.
             Bounds size = new Bounds(b.transform.Find("Launcher").position, Vector3.zero);
@@ -191,6 +239,20 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.That(length, Is.InRange(0.4f, 1.1f), "the launcher at the soldier's size");
             Still("fight");
             Close(b, "launcher", g8);
+        }
+
+        /// <summary>A still of his hands: a test camera 1.1 m in front of him and to his right, at hip height.</summary>
+        private static void Hands(FiremanBrain f, string name, Room room)
+        {
+            var cam = new GameObject("Test_Cam").AddComponent<Camera>();
+            cam.fieldOfView = 40f;
+            cam.nearClipPlane = 0.05f;
+            Vector3 look = f.transform.position + Vector3.up * 1.0f + f.transform.forward * 0.25f;
+            Vector3 eye = look + (f.transform.forward + f.transform.right * 0.5f).normalized * 1.2f + Vector3.up * 0.25f;
+            cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(look - eye));
+            string path = Path.Combine(BotArgs.RunDirOrData, "shots", "fireman_" + name + ".png");
+            Debug.Log($"[FiremanTests] still {name}: {path} ({ShotRenderer.Render(cam, path, 1280, 720, true)})");
+            UnityEngine.Object.Destroy(cam.gameObject);
         }
 
         /// <summary>A close still of one fireman: a test camera 2.5 m in front of him, a little to his right, at chest height.</summary>

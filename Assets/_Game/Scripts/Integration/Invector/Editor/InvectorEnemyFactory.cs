@@ -337,6 +337,24 @@ namespace GlorifiedBody.Integration.Invector.Build
             gun.SetActive(false);
         }
 
+        /// <summary>
+        /// The fire axe of fireman A (Bruno, 2026-11-28: "give the axe to fireman A, w10a"): the stock W10a (PF_Weapon_fire_axe, the
+        /// root at the grip, the handle along +z), off under the root at its own size. FiremanBrain shows it for fireman A; AxeHold
+        /// puts it across his chest in both fists.
+        /// </summary>
+        private static void FiremanAxe(GameObject root)
+        {
+            GameObject prefab = GlorifiedBody.Editor.Props.StockWeapons.Load("fire_axe");
+            if (prefab == null) { Debug.LogWarning("[InvectorEnemyFactory] fireman: no stock fire axe"); return; }
+            var axe = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            axe.name = "Axe";
+            axe.transform.SetParent(root.transform, false);
+            axe.transform.localScale = Vector3.one / Mathf.Max(0.01f, root.transform.lossyScale.y);
+            foreach (Collider c in axe.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (Renderer r in axe.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            axe.SetActive(false);
+        }
+
         public static GameObject BuildSoldier(string name, Spec spec, Vector3 position, float yaw, CharacterCatalog catalog, vFSMBehaviour fsm)
         {
             GameObject old = GameObject.Find(name);
@@ -446,6 +464,7 @@ namespace GlorifiedBody.Integration.Invector.Build
                     root.AddComponent<FiremanBrain>();
                     Extinguisher(animator);
                     FiremanLauncher(root);
+                    FiremanAxe(root); // round 531: fireman A carries the stock fire axe W10a
                 }
                 else
                 {

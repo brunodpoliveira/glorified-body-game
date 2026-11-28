@@ -19,8 +19,9 @@ namespace GlorifiedBody.Enemy
     /// Made at the load of the Act1 scene (no scene object). The deaths, the burn and the visits are story flags, so the saves keep
     /// them: fire_kills:&lt;room&gt;:&lt;n&gt;, fire_burned:&lt;room&gt;, firemen_came:&lt;room&gt;. The timer lives in memory only: after a load
     /// it does not count (rule 4). A room with firemen from before a load gets them again at the load, so their bodies come back
-    /// (RoomGore finds the dead by their scene path). Two firemen a visit (FiremanBrain: A tends a body and runs, B fights). They come
-    /// while she does not see the room. The delay is PROPOSED (3.5 min).
+    /// (RoomGore finds the dead by their scene path). Three firemen a visit, one of each type (round 531, PROPOSED count): A the axe
+    /// (he tends a body and runs), B the gas launcher (he fights), C the extinguisher (he sprays and runs). They come while she does
+    /// not see the room. The delay is PROPOSED (3.5 min).
     /// </summary>
     public sealed class FiremanDirector : MonoBehaviour
     {
@@ -126,7 +127,9 @@ namespace GlorifiedBody.Enemy
 
         // ── The visit ─────────────────────────────────────────────────
 
-        /// <summary>Two firemen in the room. raise: a new visit (the flag); else the visit of before a load.</summary>
+        public static readonly string[] Names = { "Fireman_A", "Fireman_B", "Fireman_C" };
+
+        /// <summary>Three firemen in the room, one of each type. raise: a new visit (the flag); else the visit of before a load.</summary>
         public void Spawn(string roomId, bool raise)
         {
             Room room = Room.Of(roomId);
@@ -137,11 +140,11 @@ namespace GlorifiedBody.Enemy
                 StoryFlags.Raise(CamePrefix + roomId);
             }
             Transform parent = room.transform.Find("[Figures]") ?? room.transform;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < Names.Length; i++)
             {
-                string name = i == 0 ? "Fireman_A" : "Fireman_B";
+                string name = Names[i];
                 if (parent.Find(name) != null) continue;
-                Vector3 at = room.Centre + new Vector3(i == 0 ? -1.2f : 1.2f, 0f, 0f);
+                Vector3 at = room.Centre + new Vector3((i - 1) * 1.2f, 0f, i == 1 ? 0.8f : 0f);
                 if (UnityEngine.AI.NavMesh.SamplePosition(at, out UnityEngine.AI.NavMeshHit hit, 3f, UnityEngine.AI.NavMesh.AllAreas)) at = hit.position;
                 var marker = new GameObject(name);
                 marker.SetActive(false);

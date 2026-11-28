@@ -10,13 +10,16 @@ using GlorifiedBody.Rooms;
 namespace GlorifiedBody.Enemy
 {
     /// <summary>
-    /// A fireman (DEMO_PLAN §3.5 rules 4 and 5; Bruno, RULINGS round 526). The FiremanDirector brings two to a room after a fire.
-    ///   Work: he walks to a spot of the room and sprays his extinguisher on it ("the sprinklers put out fires, but the fireman still
-    ///         uses fire extinguishers on random spots of the room anyway"). Fireman A first does CPR on a body of the room (CorpseCare).
+    /// A fireman (DEMO_PLAN §3.5 rules 4 and 5; Bruno, RULINGS rounds 526 and 531). The FiremanDirector brings three to a room after a
+    /// fire, one of each type (Bruno, 2026-11-28: "one type of fireman has the axe, the other the extinguisher, the other one the
+    /// grenade"): A the fire axe W10a (AxeHold), B the gas launcher W5a, C the extinguisher (ExtinguisherHold).
+    ///   Work: he walks to spots of the room. C sprays his extinguisher on each spot ("the sprinklers put out fires, but the fireman
+    ///         still uses fire extinguishers on random spots of the room anyway"). B fires a CO2 canister at a fire of the room, if
+    ///         one burns (rule 5: "at the fire, not at her"). A first does CPR on a body of the room (CorpseCare).
     ///   Notice: "the firemen start non-chalant and only notice lucy if she gets close to them": when she comes within NoticeMetres
     ///         he stops, faces her and says a line, then goes back to work. Neutral: "neither scared nor hostile".
-    ///   Provoked: "they only run/attack if attacked or if she feeds on a body": fireman A runs out of the room and cowers; fireman
-    ///         B fires CO2 canisters at her (the soldiers' knock-out gas, DEMO_PLAN §3.5 rule 6; the game over fireman_gas).
+    ///   Provoked: "they only run/attack if attacked or if she feeds on a body": A and C run out of the room and cower; B fires CO2
+    ///         canisters at her (the soldiers' knock-out gas, DEMO_PLAN §3.5 rule 6; the game over fireman_gas).
     /// An unarmed civilian for the rest of the game (EnemyMorale rank UnarmedCivilian: the exp, the feed). No fear brain: the deaths
     /// he sees do not move him. The lines: barks.csv, fireman_* (from the dialogue route, PROPOSED). The numbers are PROPOSED.
     /// </summary>
@@ -29,7 +32,11 @@ namespace GlorifiedBody.Enemy
 
         public enum State { Work, Care, Notice, Run, Cower, Fight, Dead }
 
-        [Tooltip("0: fireman A (the CPR, then he runs when provoked). 1: fireman B (he fights when provoked).")]
+        /// <summary>The three types (round 531): A the axe, B the gas launcher, C the extinguisher.</summary>
+        public const int Axe = 0, Launcher = 1, Extinguisher = 2;
+        public const float FireCanisterGap = 6f;
+
+        [Tooltip("0: fireman A, the axe (the CPR, then he runs when provoked). 1: fireman B, the gas launcher (he fights). 2: fireman C, the extinguisher (he runs).")]
         public int role;
         public string roomId = "";
 
@@ -56,20 +63,33 @@ namespace GlorifiedBody.Enemy
         private static Material puff;
         private Transform launcher, launcherGrip, launcherMuzzle, launcherSupport, rightHand;
         private Transform lUpper, lLower, lHand, rUpper, rLower;
-        private GameObject extinguisher;
+        private GameObject extinguisher, axe;
+        private AxeHold axeHold;
+        private Vector3? fireTarget;
+        private float fireAimUntil;
         private UnarmedArms arms;
         private ExtinguisherHold hold;
 
         // The gas soldier's launcher hold (Bruno, 2026-11-28: "just recycle the gas grenadier's anims"): Invector's launcher set
-        // (UpperBody_ID 3) in the aim, and the soldier's measured grip of the gas launcher (HoldOffsets: soldier, 3, GasLauncher).
+        // (UpperBody_ID 3) in the aim; the launcher sits in both fists by HandGrip (the turn from the aim, not the hand frame).
         private const int LauncherUpperBody = 3;
         private static readonly int UpperBodyParam = Animator.StringToHash("UpperBody_ID"), IsAimingParam = Animator.StringToHash("IsAiming");
         private static readonly Vector3 LeftElbowHint = new Vector3(-0.5f, 0.85f, 0.1f);
         private Animator anim;
-        private HoldOffsets.Entry launcherHold;
+        private HandGrip launcherRight, launcherLeft;
+
+        /// <summary>The fists on the launcher (the tests).</summary>
+        public HandGrip LauncherRightGrip => launcherRight;
+        public HandGrip LauncherLeftGrip => launcherLeft;
+
+        /// <summary>The roll of the launcher now (the tests): degrees between its up and the world up, about the barrel.</summary>
+        public float LauncherRoll { get; private set; }
 
         /// <summary>How far his hands are from the grip and the fore-grip of the launcher (the tests), in metres.</summary>
         public float LauncherHandMiss { get; private set; }
+
+        /// <summary>The two-hand carry of the fire axe (fireman A), or null.</summary>
+        public AxeHold AxeCarry => axeHold;
 
         /// <summary>The two-hand hold of the extinguisher (bottle and nozzle), or null.</summary>
         public ExtinguisherHold Hold => hold;
@@ -96,8 +116,15 @@ namespace GlorifiedBody.Enemy
                 rLower = a.GetBoneTransform(HumanBodyBones.RightLowerArm);
             }
             anim = a;
-            HoldOffsets grips = HoldOffsets.Load();
-            launcherHold = grips != null ? grips.Find("soldier", LauncherUpperBody, "GasLauncher") : null;
+            launcherRight = HandGrip.Of(a, right: true);
+            launcherLeft = HandGrip.Of(a, right: false);
+            Transform axeT = Deep(transform, "Axe");
+            axe = axeT != null ? axeT.gameObject : null;
+            if (axe != null)
+            {
+                axeHold = GetComponent<AxeHold>();
+                if (axeHold == null) axeHold = gameObject.AddComponent<AxeHold>();
+            }
             if (extinguisher != null)
             {
                 hold = GetComponent<ExtinguisherHold>();
@@ -116,7 +143,7 @@ namespace GlorifiedBody.Enemy
         /// </summary>
         private void Arms()
         {
-            bool aims = LauncherOut && Current == State.Fight;
+            bool aims = LauncherOut && (Current == State.Fight || Time.time < fireAimUntil);
             if (arms != null) arms.Armed = aims;
             if (anim != null)
             {
@@ -128,6 +155,7 @@ namespace GlorifiedBody.Enemy
                 hold.Holding = Current != State.Care && Current != State.Dead;
                 if (!Spraying) hold.AimAt = null;
             }
+            if (axeHold != null) axeHold.Holding = Current != State.Care && Current != State.Dead;
         }
 
         private static Transform Deep(Transform t, string name)
@@ -147,29 +175,51 @@ namespace GlorifiedBody.Enemy
         }
 
         /// <summary>
-        /// The launcher in his right hand by the gas soldier's grip (EnemyGun.PlaceGun: the hand frame, the grip offset in forearm
-        /// lengths), after the clip of the frame. The left hand goes on the fore-grip (the soldier's vIKSolver does the same).
+        /// The launcher in both fists, after the gas soldier's aim clip of the frame. Its turn comes from the aim and the world up,
+        /// never from the hand frame (Bruno, 2026-11-28: "the gas launcher is sideways": the rigs have different hand axes). The
+        /// right fist closes on the pistol grip and the gun's grip goes into it. The left fist holds the fore-grip from below.
         /// </summary>
         private void LateUpdate()
         {
-            if (!LauncherOut || rightHand == null || Current == State.Dead) return;
-            if (launcherHold != null && rLower != null)
+            if (!LauncherOut || rightHand == null || Current == State.Dead || launcherRight == null) return;
+            Vector3 from = launcherRight.GripPoint;
+            bool atHer = Current == State.Fight, atFire = !atHer && fireTarget.HasValue && Time.time < fireAimUntil;
+            Vector3 target = atHer && lucy != null ? lucy.position + Vector3.up * 1.0f
+                : atFire ? fireTarget.Value + Vector3.up * 0.3f
+                : from + Flat(transform.forward) * 1.6f + Vector3.down * 1.1f; // the low ready: the muzzle down in front of him
+            Vector3 aim = target - from;
+            Quaternion turn = Quaternion.LookRotation(aim.sqrMagnitude > 0.01f ? aim.normalized : transform.forward, Vector3.up);
+            Vector3 gunUp = turn * Vector3.up, gunRight = turn * Vector3.right, gunForward = turn * Vector3.forward;
+            Vector3 gripKnuckles = (-gunUp * 0.95f - gunForward * 0.3f).normalized;
+            Vector3 rightHintW = transform.position + transform.rotation * new Vector3(0.6f, 0.9f, -0.3f);
+            if (atHer || atFire)
             {
-                float fore = Vector3.Distance(rightHand.position, rLower.position);
-                Quaternion turn = rightHand.rotation * launcherHold.GripRotation;
-                launcher.SetPositionAndRotation(rightHand.position + rightHand.rotation * launcherHold.gripOffset * fore + turn * launcherHold.tuneGripOffset, turn);
+                // The aim: the gas soldier's clip puts the body and the height of the hand. The arm IK then lays the forearm along
+                // the barrel (the elbow behind and below the fist), so the fist closes on the pistol grip with the palm to the side
+                // (Bruno, 2026-11-28: "the right hand is not gripping the nade grip correctly, and it is rotated at an unnatural angle").
+                Vector3 elbowBack = from - gunForward * 0.35f + Vector3.down * 0.22f + gunRight * 0.12f;
+                launcherRight.Hold(from, gripKnuckles, -gunRight, rUpper, rLower, elbowBack);
             }
-            else
-            {
-                Vector3 aim = lucy != null ? (lucy.position + Vector3.up * 0.6f) - rightHand.position : transform.forward;
-                launcher.rotation = Quaternion.LookRotation(aim.sqrMagnitude > 0.01f ? aim.normalized : transform.forward, Vector3.up);
-                launcher.position = rightHand.position - (launcherGrip != null ? launcherGrip.position - launcher.position : Vector3.zero);
-            }
+            else launcherRight.Hold(transform.position + transform.rotation * new Vector3(0.17f, 1.0f, 0.22f), gripKnuckles, -gunRight, rUpper, rLower, rightHintW);
+            Vector3 fist = launcherRight.GripPoint;
+            launcher.rotation = turn;
+            Vector3 grip = launcherGrip != null ? launcherGrip.position - launcher.position : Vector3.zero;
+            launcher.position = fist - grip;
+            LauncherRoll = Vector3.Angle(Vector3.ProjectOnPlane(launcher.up, launcher.forward), Vector3.ProjectOnPlane(Vector3.up, launcher.forward));
             LauncherHandMiss = 0f;
-            if (launcherSupport != null && lHand != null)
+            if (launcherSupport == null || launcherLeft == null) return;
+            Vector3 leftPalm = (gunUp * 0.8f + gunRight * 0.6f).normalized, leftHint = transform.position + transform.rotation * LeftElbowHint;
+            for (int pass = 0; pass < 3; pass++)
             {
-                TwoBone.Solve(lUpper, lLower, lHand, launcherSupport.position, transform.position + transform.rotation * LeftElbowHint);
-                LauncherHandMiss = Vector3.Distance(lHand.position, launcherSupport.position);
+                launcherLeft.Hold(launcherSupport.position, -gunForward, leftPalm, lUpper, lLower, leftHint);
+                Vector3 short_ = launcherLeft.GripPoint - launcherSupport.position;
+                LauncherHandMiss = short_.magnitude;
+                if (LauncherHandMiss < 0.02f) break;
+                // The left arm is short of the fore-grip: the gun comes back toward him, and the right fist follows it.
+                launcher.position += short_;
+                Vector3 gripAt = launcherGrip != null ? launcherGrip.position : launcher.position;
+                launcherRight.Hold(gripAt, gripKnuckles, -gunRight, rUpper, rLower, gripAt - gunForward * 0.35f + Vector3.down * 0.22f + gunRight * 0.12f);
+                launcher.position += launcherRight.GripPoint - gripAt;
             }
         }
 
@@ -198,6 +248,10 @@ namespace GlorifiedBody.Enemy
             role = fireman;
             roomId = room;
             nextWorkAt = Time.time + 0.5f + role * 1.2f;
+            // One tool for each type (round 531).
+            if (axe != null) axe.SetActive(role == Axe);
+            if (launcher != null) launcher.gameObject.SetActive(role == Launcher);
+            if (extinguisher != null) extinguisher.SetActive(role == Extinguisher);
         }
 
         private Room MyRoom => Room.Of(roomId);
@@ -229,7 +283,7 @@ namespace GlorifiedBody.Enemy
         private void Work()
         {
             // Fireman A tends a body of the room first (round 526: "do CPR", DEMO_PLAN §3.5 rule 4).
-            if (role == 0 && !startedCare && care != null)
+            if (role == Axe && !startedCare && care != null)
             {
                 startedCare = true;
                 Transform corpse = BodyInRoom();
@@ -245,9 +299,17 @@ namespace GlorifiedBody.Enemy
                 nextWorkAt = Time.time + 0.4f;
                 return;
             }
-            // At the spot: spray it, then pick the next one.
+            // At the spot: C sprays it, B fires at a fire of the room if one burns, A looks. Then the next spot.
             body.Stop();
             body.Face(Flat(workSpot - transform.position));
+            if (role == Launcher && FireAt()) { workSpot = Vector3.zero; nextWorkAt = Time.time + 2.5f; return; }
+            if (role != Extinguisher)
+            {
+                if (Time.time >= nextWorkLine && Random.value < 0.3f) { Say("fireman_work"); nextWorkLine = Time.time + WorkLineGap; }
+                workSpot = Vector3.zero;
+                nextWorkAt = Time.time + Random.Range(2f, 4f);
+                return;
+            }
             Spray(workSpot);
             if (Time.time >= nextWorkLine && Random.value < 0.45f) { Say("fireman_work"); nextWorkLine = Time.time + WorkLineGap; }
             workSpot = Vector3.zero;
@@ -255,6 +317,34 @@ namespace GlorifiedBody.Enemy
         }
 
         /// <summary>A point a little short of the spot, so he sprays it from arm's length.</summary>
+        /// <summary>
+        /// Fireman B at work: a CO2 canister at a fire of the room (DEMO_PLAN §3.5 rule 5, CANON: "at the fire, not at her"), at most
+        /// one each FireCanisterGap. The gas works on her as on anyone in the cloud. True when he fired.
+        /// </summary>
+        private bool FireAt()
+        {
+            if (!LauncherOut || Time.time < nextCanister) return false;
+            Room r = MyRoom;
+            FireFx best = null;
+            float bestD = float.MaxValue;
+            foreach (FireFx f in FireFx.Live)
+            {
+                if (f == null || (r != null && !r.Contains(f.transform.position, 0.5f))) continue;
+                float d = Vector3.Distance(f.transform.position, transform.position);
+                if (d < bestD) { bestD = d; best = f; }
+            }
+            if (best == null) return false;
+            fireTarget = best.transform.position;
+            fireAimUntil = Time.time + 1.6f;
+            body.Face(Flat(best.transform.position - transform.position));
+            nextCanister = Time.time + FireCanisterGap;
+            Canisters++;
+            Vector3 origin = launcherMuzzle != null ? launcherMuzzle.position : transform.position + Vector3.up * 1.2f + transform.forward * 0.6f;
+            EnemyGrenade.LaunchGas(origin, best.transform.position, 0.9f, 0.5f, 6f, 2.5f, 6f, gameObject, KillerId);
+            RunTelemetry.Event("fireman_canister_fire", name);
+            return true;
+        }
+
         private Vector3 Back(Vector3 spot)
         {
             Vector3 d = Flat(spot - transform.position);
@@ -390,9 +480,9 @@ namespace GlorifiedBody.Enemy
             if (care != null && Current == State.Care) care.Stop("provoked");
             if (spray != null) spray.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             sprayUntil = 0f;
-            Say(why == "feed" ? "fireman_feed" : "fireman_attacked", fighter: role == 1);
-            Current = role == 1 ? State.Fight : State.Run;
-            if (role == 1) DrawLauncher();
+            Say(why == "feed" ? "fireman_feed" : "fireman_attacked", fighter: role == Launcher);
+            Current = role == Launcher ? State.Fight : State.Run;
+            if (role == Launcher) DrawLauncher();
             nextCanister = Time.time + 1f;
             nextMoveAt = 0f;
             RunTelemetry.Event("fireman_provoked", $"{name}:{why}:{Current}");
@@ -456,11 +546,11 @@ namespace GlorifiedBody.Enemy
 
         // ── ICarer, IStaggerable ──────────────────────────────────────
 
-        public bool CanCare => role == 0 && !Provoked && (Current == State.Work || Current == State.Care);
+        public bool CanCare => role == Axe && !Provoked && (Current == State.Work || Current == State.Care);
         public bool CareIgnoresHer => true; // neutral: he works with her in sight
         public IEnemyBody Body => body;
         public bool TryBeginCare() { if (!CanCare) return false; Current = State.Care; return true; }
-        public void EndCare() { if (Current == State.Care) Current = Provoked ? (role == 1 ? State.Fight : State.Run) : State.Work; }
+        public void EndCare() { if (Current == State.Care) Current = Provoked ? (role == Launcher ? State.Fight : State.Run) : State.Work; }
         public string CareStartLine => null;
         public string DragLine => null;
         public string CprLine => BarkBook.Scripted("fireman", "fireman_cpr", lineIndex++ % 4);

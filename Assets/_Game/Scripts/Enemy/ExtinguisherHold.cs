@@ -33,7 +33,16 @@ namespace GlorifiedBody.Enemy
         public float LeftMiss { get; private set; }
         public float RightMiss { get; private set; }
 
+        /// <summary>The bend of each wrist against its forearm now (the tests), in degrees.</summary>
+        public float LeftWrist => leftGrip != null ? leftGrip.WristBend : 0f;
+        public float RightWrist => rightGrip != null ? rightGrip.WristBend : 0f;
+
         public Transform Bottle => bottle;
+
+        /// <summary>The two fists (the tests).</summary>
+        public HandGrip LeftGrip => leftGrip;
+        public HandGrip RightGrip => rightGrip;
+        private HandGrip leftGrip, rightGrip;
         public LineRenderer Hose => hose;
 
         private Transform bottle, nozzle;
@@ -53,7 +62,9 @@ namespace GlorifiedBody.Enemy
             rLower = a.GetBoneTransform(HumanBodyBones.RightLowerArm);
             rHand = a.GetBoneTransform(HumanBodyBones.RightHand);
             foreach (Transform t in GetComponentsInChildren<Transform>(true)) if (t.name == "Extinguisher") { bottle = t; break; }
-            if (bottle == null || lHand == null || rHand == null) return;
+            leftGrip = HandGrip.Of(a, right: false);
+            rightGrip = HandGrip.Of(a, right: true);
+            if (bottle == null || lHand == null || rHand == null || leftGrip == null || rightGrip == null) return;
 
             // The bottle leaves the hand bone (scale 180): under the root, at its own size in the world.
             bottle.SetParent(transform, true);
@@ -121,13 +132,18 @@ namespace GlorifiedBody.Enemy
                 return;
             }
 
-            // The left hand on the handle at the hip, the bottle hanging from it.
+            // The left fist on the carry handle at the hip (the knuckle line front to back, the palm to his leg); the bottle hangs from it.
             Vector3 lTarget = At(LeftHand);
-            TwoBone.Solve(lUpper, lLower, lHand, lTarget, At(LeftElbow));
-            LeftMiss = Vector3.Distance(lHand.position, lTarget);
-            bottle.SetPositionAndRotation(lHand.position - Vector3.up * (bottleTop - 0.04f) - transform.right * 0.02f, upright);
+            leftGrip.Hold(lTarget, -transform.forward, transform.right, lUpper, lLower, At(LeftElbow));
+            Vector3 lFist = leftGrip.GripPoint;
+            LeftMiss = Vector3.Distance(lFist, lTarget);
+            // The bottle hangs upright from the fist, its carry handle along the knuckle line of the fist.
+            Vector3 handleLine = Vector3.ProjectOnPlane(leftGrip.Knuckles, Vector3.up);
+            Quaternion hang = handleLine.sqrMagnitude > 0.01f ? Quaternion.LookRotation(handleLine.normalized, Vector3.up) : upright;
+            bottle.SetPositionAndRotation(lFist - Vector3.up * (bottleTop - 0.03f), hang);
 
-            // The right hand on the nozzle: down in front of him, or at the spot he sprays.
+            // The right fist round the nozzle: down in front of him, or at the spot he sprays. The knuckle line along the nozzle,
+            // the palm to his left side.
             Vector3 shoulder = rUpper.position;
             Vector3 rTarget = At(RightHand);
             Vector3 aim = transform.forward * 0.8f + Vector3.down * 0.6f;
@@ -139,9 +155,12 @@ namespace GlorifiedBody.Enemy
                 Vector3 dir = (flat.normalized + Vector3.up * Mathf.Clamp(aim.y / Mathf.Max(0.5f, flat.magnitude), -0.7f, 0f)).normalized;
                 rTarget = shoulder + dir * SprayReach;
             }
-            TwoBone.Solve(rUpper, rLower, rHand, rTarget, At(RightElbow));
-            RightMiss = Vector3.Distance(rHand.position, rTarget);
-            nozzle.SetPositionAndRotation(rHand.position, Quaternion.LookRotation(aim.sqrMagnitude > 0.001f ? aim.normalized : transform.forward, Vector3.up));
+            Vector3 aimDir = aim.sqrMagnitude > 0.001f ? aim.normalized : transform.forward;
+            rightGrip.Hold(rTarget, -aimDir, -transform.right, rUpper, rLower, At(RightElbow));
+            Vector3 rFist = rightGrip.GripPoint;
+            RightMiss = Vector3.Distance(rFist, rTarget);
+            // The nozzle goes through the fist along the aim (the spray rides on its tip). The wrist stays within its limit.
+            nozzle.SetPositionAndRotation(rFist - aimDir * (NozzleLength * 0.5f), Quaternion.LookRotation(aimDir, Vector3.up));
 
             // The hose: from the valve on top of the bottle, down in a curve, up to the back of the nozzle.
             Vector3 valve = bottle.position + Vector3.up * (bottleTop - 0.02f);
