@@ -15,8 +15,8 @@ namespace GlorifiedBody.Editor.Props
     /// Assets/_Game/Art/Shared/Weapons/&lt;thing&gt;/: SM_Shared_&lt;thing&gt;.fbx with its hold points as empties,
     /// T_Shared_&lt;thing&gt;_&lt;map&gt;.png at 1024, M_Shared_&lt;thing&gt;.mat (URP Lit) and PF_Weapon_&lt;thing&gt;.prefab.
     /// The prefab's root is the grip: the model under it, and the points "grip" (at zero), "muzzle", "support", "forearm"
-    /// as its children. InvectorEnemyFactory puts the prefabs on the enemy kinds (EnemyGun and EnemyShield read the
-    /// points by name). The whole chain: tools/weapons_stock.sh. Credits: CREDITS.md in the same folder.
+    /// and "head" (the centre of an axe head: the W10a fire axe) as its children. InvectorEnemyFactory puts the prefabs on
+    /// the enemy kinds (EnemyGun and EnemyShield read the points by name). The whole chain: tools/weapons_stock.sh. Credits: CREDITS.md in the same folder.
     /// Some models carry the Sketchfab NoAI mark (W6c, the scalpel): never send one, or a shot of one, to an AI tool.
     /// The bespoke guns (T57 armour gun, T66 laser rifle; rounds 451 to 453) come from tools/weapons_textured.sh: one textured
     /// atlas material and a flat lens. A gun with "cable_link" (the laser rifle, round 447) gets a GunCable on its root: the
@@ -26,7 +26,7 @@ namespace GlorifiedBody.Editor.Props
     {
         public const string Folder = "Assets/_Game/Art/Shared/Weapons";
         public const string ManifestPath = Folder + "/weapons_manifest.json";
-        public static readonly string[] PointNames = { "grip", "muzzle", "support", "forearm", "cable" };
+        public static readonly string[] PointNames = { "grip", "muzzle", "support", "forearm", "cable", "head" };
 
         [Serializable] public sealed class Point { public string name; public float[] at; }
 

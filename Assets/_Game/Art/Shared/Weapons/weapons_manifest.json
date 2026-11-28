@@ -94,6 +94,136 @@
    ]
   },
   {
+   "thing": "fire_axe",
+   "code": "W10a",
+   "group": "fire_axe",
+   "source": "W10a/W10a_f67e4edac090405ba9fdd8df38e6a9cc.glb",
+   "fbx": "fire_axe/SM_Shared_fire_axe.fbx",
+   "mount": "floor",
+   "turn": -90,
+   "scale": 0.155978,
+   "tris_source": 1142,
+   "tris": 1142,
+   "budget": 8000,
+   "size_m": [
+    0.032,
+    0.9,
+    0.254
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_fire_axe_axe_low2",
+     "stem": "fire_axe_axe_low2",
+     "maps": {
+      "BaseColor": "T_Shared_fire_axe_axe_low2_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_fire_axe_axe_low2_MetallicSmoothness.png",
+      "Normal": "T_Shared_fire_axe_axe_low2_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.472,
+     "smoothness_mean": 0.615,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_fire_axe_axe_low",
+     "stem": "fire_axe_axe_low",
+     "maps": {
+      "BaseColor": "T_Shared_fire_axe_axe_low_BaseColor.png",
+      "Normal": "T_Shared_fire_axe_axe_low_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5999999344348907,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "The firemen (Bruno, 2026-11-28: \"find a stock axe\"). Not on a character yet. A pick-head fire axe, red head, wood handle, 1,142 triangles, 2 materials at 1024. In the file it lies in the XZ plane, the handle 138.75 degrees from +X (the head up and left), the blade at the lower left. pre_turn y 138.75 puts the handle on +X with the blade up (+Z), turn -90 puts the head to -Y (Unity +z). 0.90 m from the handle end to the top of the head. The prefab: the handle along +z from the grip to the head, the blade edge to +y, the pick to -y. grip: the hand on the handle end, 7 cm from the end, on the middle of the handle. support: 35 cm up the handle from the grip. head: the eye of the head on the handle line. muzzle: the top of the head on the handle line (the far end, as the knife's tip). The points are on the handle's centre line, not half a glove under it as for the guns: the step that puts it in a fireman's hand sets that offset.",
+   "double_sided": false,
+   "points_m": {
+    "grip": [
+     -0.0,
+     0.38,
+     0.1519
+    ],
+    "support": [
+     -0.0,
+     0.03,
+     0.1464
+    ],
+    "head": [
+     -0.0,
+     -0.3821,
+     0.1459
+    ],
+    "muzzle": [
+     -0.0,
+     -0.45,
+     0.1459
+    ]
+   },
+   "roll": 0,
+   "points": [
+    {
+     "name": "grip",
+     "at": [
+      -0.0,
+      0.38,
+      0.1519
+     ]
+    },
+    {
+     "name": "support",
+     "at": [
+      -0.0,
+      0.03,
+      0.1464
+     ]
+    },
+    {
+     "name": "head",
+     "at": [
+      -0.0,
+      -0.3821,
+      0.1459
+     ]
+    },
+    {
+     "name": "muzzle",
+     "at": [
+      -0.0,
+      -0.45,
+      0.1459
+     ]
+    }
+   ]
+  },
+  {
    "thing": "gas_launcher",
    "code": "W5a",
    "group": "gas_launcher",
