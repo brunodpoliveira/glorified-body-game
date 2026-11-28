@@ -715,7 +715,7 @@ namespace GlorifiedBody.Automation
             // The guns and shields they dropped (free bodies with their cables), not children of the figure any more.
             foreach (GunCable cable in FindObjectsByType<GunCable>(FindObjectsSortMode.None)) if (cable != null && cable.isActiveAndEnabled) otherBodies++;
             (float far, float size) place = BodyRest.CheckPlace(out int placeMeshes);
-            return $"at rest {BodyRest.Bodies} bodies, {BodyRest.Meshes} static meshes (over {placeMeshes}: the farthest {place.far:0.00} m from its hips, the largest {place.size:0.00} m), {BodyRest.ScriptsOff} scripts off, {BodyRest.Wakes} wakes | " +
+            return $"at rest {BodyRest.Bodies} bodies, {BodyRest.Meshes} static meshes (over {placeMeshes}: the farthest {place.far:0.00} m from its hips, the largest {place.size:0.00} m), {BodyRest.ScriptsOff} scripts off, {BodyRest.Wakes} wakes, {BodyRest.MergedParts} of them merged into {BodyRest.MergedMeshes} | " +
                    $"{dead.Count} dead ({string.Join(", ", states.Select(p => $"{p.Key} {p.Value}"))}); animators on {animators}; skinned renderers {skinned} ({skinnedSeen} visible); " +
                    $"moving bones {dynamicBones} ({awakeBones} awake); gun cables on {otherBodies}; scripts on: " +
                    string.Join(", ", scripts.OrderByDescending(p => p.Value).Take(30).Select(p => $"{p.Key} {p.Value}"));

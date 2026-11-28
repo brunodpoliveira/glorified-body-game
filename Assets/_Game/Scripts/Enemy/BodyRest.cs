@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using GlorifiedBody.Core;
 using GlorifiedBody.Rooms;
 
@@ -35,6 +36,7 @@ namespace GlorifiedBody.Enemy
         {
             public EnemyRagdoll ragdoll;
             public readonly List<(SkinnedMeshRenderer skin, bool offscreen, GameObject baked)> parts = new List<(SkinnedMeshRenderer, bool, GameObject)>();
+            public readonly List<GameObject> merged = new List<GameObject>();
             public bool baked;
         }
 
@@ -136,8 +138,74 @@ namespace GlorifiedBody.Enemy
                 RoomTracker.Instance?.Adopt(mr);
                 Meshes++;
             }
+            Merge(f, r);
             r.baked = true;
             Bodies++;
+        }
+
+        /// <summary>Merged meshes of the bodies at rest now (the tests), and the static meshes they replace.</summary>
+        public static int MergedMeshes { get; private set; }
+        public static int MergedParts { get; private set; }
+
+        private static readonly List<CombineInstance> combine = new List<CombineInstance>();
+
+        /// <summary>
+        /// Round 513 (the figures cost 2 to 4 ms of a wreck, nearly all of them bodies): the static meshes of a body at rest, one for each
+        /// skin (10 a soldier), merge into one mesh for each material, shadow mode and layer, under the figure. The same pose and look in
+        /// fewer draws, in the frame and in each shadow. A skin with its own property block stays apart (its tint stays its own).
+        /// </summary>
+        private static void Merge(HitReactions f, Resting r)
+        {
+            var groups = new Dictionary<(Material mat, ShadowCastingMode shadow, bool receive, int layer), List<(MeshRenderer mr, Mesh mesh, int sub)>>();
+            foreach ((SkinnedMeshRenderer skin, bool offscreen, GameObject baked) in r.parts)
+            {
+                if (baked == null || !baked.TryGetComponent(out MeshRenderer mr) || mr.HasPropertyBlock()) continue;
+                if (!baked.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                Material[] mats = mr.sharedMaterials;
+                for (int sub = 0; sub < mf.sharedMesh.subMeshCount; sub++)
+                {
+                    Material mat = mats.Length > sub ? mats[sub] : (mats.Length > 0 ? mats[mats.Length - 1] : null);
+                    if (mat == null) continue;
+                    var key = (mat, mr.shadowCastingMode, mr.receiveShadows, baked.layer);
+                    if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<(MeshRenderer, Mesh, int)>();
+                    list.Add((mr, mf.sharedMesh, sub));
+                }
+            }
+            if (groups.Count == 0) return;
+            Matrix4x4 toRoot = f.transform.worldToLocalMatrix;
+            var done = new HashSet<MeshRenderer>();
+            foreach (KeyValuePair<(Material mat, ShadowCastingMode shadow, bool receive, int layer), List<(MeshRenderer mr, Mesh mesh, int sub)>> g in groups)
+            {
+                combine.Clear();
+                int verts = 0;
+                foreach ((MeshRenderer mr, Mesh mesh, int sub) in g.Value)
+                {
+                    combine.Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = toRoot * mr.transform.localToWorldMatrix });
+                    verts += mesh.vertexCount;
+                }
+                var mesh2 = new Mesh { name = "rest_merged_" + g.Key.mat.name };
+                if (verts > 65000) mesh2.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh2.CombineMeshes(combine.ToArray(), true, true);
+                var go = new GameObject("RestMerged_" + g.Key.mat.name);
+                go.layer = g.Key.layer;
+                go.transform.SetParent(f.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh2;
+                var mr2 = go.AddComponent<MeshRenderer>();
+                MeshRenderer first = g.Value[0].mr;
+                mr2.sharedMaterial = g.Key.mat;
+                mr2.shadowCastingMode = g.Key.shadow;
+                mr2.receiveShadows = g.Key.receive;
+                mr2.lightProbeUsage = first.lightProbeUsage;
+                mr2.reflectionProbeUsage = first.reflectionProbeUsage;
+                mr2.renderingLayerMask = first.renderingLayerMask;
+                mr2.enabled = first.enabled;
+                r.merged.Add(go);
+                RoomTracker.Instance?.Adopt(mr2);
+                MergedMeshes++;
+                foreach ((MeshRenderer mr, Mesh mesh, int sub) in g.Value) done.Add(mr);
+            }
+            // Each merged part stops drawing (forceRenderingOff: the room cull keeps its own switch, enabled).
+            foreach (MeshRenderer mr in done) { mr.forceRenderingOff = true; MergedParts++; }
         }
 
         private static float Inverse(float v) => Mathf.Abs(v) > 1e-6f ? 1f / v : 1f;
@@ -151,6 +219,14 @@ namespace GlorifiedBody.Enemy
         private static void Unbake(Resting r)
         {
             if (!r.baked) return;
+            foreach (GameObject m in r.merged)
+            {
+                if (m == null) continue;
+                if (m.TryGetComponent(out MeshFilter mmf) && mmf.sharedMesh != null) Destroy(mmf.sharedMesh);
+                Destroy(m);
+                MergedMeshes--;
+            }
+            r.merged.Clear();
             foreach ((SkinnedMeshRenderer skin, bool offscreen, GameObject baked) in r.parts)
             {
                 if (skin != null)
@@ -162,6 +238,7 @@ namespace GlorifiedBody.Enemy
                 }
                 if (baked != null)
                 {
+                    if (baked.TryGetComponent(out MeshRenderer bmr) && bmr.forceRenderingOff) MergedParts--;
                     if (baked.TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null) Destroy(mf.sharedMesh);
                     Destroy(baked);
                 }
