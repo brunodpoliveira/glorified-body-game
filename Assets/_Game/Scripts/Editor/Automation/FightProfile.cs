@@ -39,12 +39,17 @@ namespace GlorifiedBody.Editor.Automation
             int frames = 0, worst = -1;
             float worstMs = 0f;
             var children = new List<int>();
+            // Round 517 (the H7 spikes): each frame of 100 ms or more, its 8 largest samples by self time with their callers.
+            var spikes = new StringBuilder();
+            var inFrame = new List<(int id, string name, float self, float total)>();
             for (int f = first; f >= 0 && f <= last; f++)
             {
                 using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnTotalTime, false);
                 if (view == null || !view.valid) continue;
                 frames++;
                 if (view.frameTimeMs > worstMs) { worstMs = view.frameTimeMs; worst = f; }
+                bool spike = view.frameTimeMs >= 100f;
+                inFrame.Clear();
                 var stack = new Stack<int>();
                 stack.Push(view.GetRootItemID());
                 while (stack.Count > 0)
@@ -55,6 +60,8 @@ namespace GlorifiedBody.Editor.Automation
                     foreach (int c in children) stack.Push(c);
                     if (id == view.GetRootItemID()) continue;
                     string name = view.GetItemName(id);
+                    if (spike) inFrame.Add((id, name, view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnSelfTime),
+                        view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnTotalTime)));
                     if (name == "GC.Alloc")
                     {
                         int samples = view.GetItemMergedSamplesCount(id);
@@ -103,9 +110,24 @@ namespace GlorifiedBody.Editor.Automation
                         if (own > 0f) gc[name] = (gc.TryGetValue(name, out double g) ? g : 0) + own;
                     }
                 }
+                if (spike)
+                {
+                    string tag = label + "_spike_f" + f + "_" + view.frameTimeMs.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "ms";
+                    foreach (var it in inFrame.OrderByDescending(x => x.self).Take(8))
+                    {
+                        ancestors.Clear();
+                        view.GetItemAncestors(it.id, ancestors);
+                        var path = new List<string>();
+                        foreach (int a in ancestors) { path.Add(view.GetItemName(a)); if (path.Count == 6) break; }
+                        spikes.Append(tag).Append('\t').Append(it.name).Append(" <- ").Append(string.Join(" <- ", path).Replace('\t', ' ')).Append('\t')
+                          .Append(it.self.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append('\t')
+                          .Append(it.total.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append("\t0\t1\n");
+                    }
+                }
             }
             var sb = new StringBuilder();
             if (frames == 0) return sb.Append(label).Append("\tno profiler frames\n").ToString();
+            sb.Append(spikes);
             foreach (KeyValuePair<string, double> p in self.OrderByDescending(p => p.Value).Take(40))
                 sb.Append(label).Append('\t').Append(p.Key).Append('\t')
                   .Append((p.Value / frames).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append('\t')

@@ -515,18 +515,25 @@ namespace GlorifiedBody.Automation
             float prevRender = 0f;
             List<(string name, ProfilerRecorder rec)> parts = SpikeRecorders();
             GlorifiedBody.Combat.HitEventBus.TimeListeners = System.Environment.GetEnvironmentVariable("GB_FIGHT_HIT_TIMES") == "1";
-            double prevAct = 0, act0 = 0;
-            string prevHits = "", hits0 = "";
+            double act0 = 0;
+            string hits0 = "";
+            // The bot's own time in each frame (its render, its power call, its logs and its rows), to tell its cost from the game's.
+            var self = System.Diagnostics.Stopwatch.StartNew();
+            var logWatch = new System.Diagnostics.Stopwatch();
+            double selfMs = 0, prevSelf = 0, prevLog = 0;
             while (Time.realtimeSinceStartup < end)
             {
-                // Round 511: the bot's power call and the hit listeners of this frame, kept for the spike line of the next sample.
-                prevAct = act0; prevHits = hits0;
+                // Round 511: the bot's power call and the hit listeners of this frame. The spike line after the next yield reports this
+                // frame, so it reads act0 and hits0 (round 517: it read the values of the frame before).
                 GlorifiedBody.Combat.HitEventBus.ListenerMs.Clear();
                 var actWatch = System.Diagnostics.Stopwatch.StartNew();
                 act?.Invoke();
                 act0 = actWatch.Elapsed.TotalMilliseconds;
                 hits0 = string.Join(", ", GlorifiedBody.Combat.HitEventBus.ListenerMs.Where(p => p.Value >= 1.0).OrderByDescending(p => p.Value).Take(8).Select(p => $"{p.Key} {p.Value:0.0}"));
+                selfMs = self.Elapsed.TotalMilliseconds;
                 yield return null;
+                prevSelf = selfMs; prevLog = logWatch.Elapsed.TotalMilliseconds;
+                self.Restart(); logWatch.Reset();
                 Camera cam = Camera.main;
                 if (cam == null) continue;
                 // The wait for the GPU to finish the render of the frame before (none in sync mode: that render waited at once).
@@ -561,14 +568,20 @@ namespace GlorifiedBody.Automation
                     // The parts of that frame (the recorders hold the last finished frame, as the loop does).
                     string top = string.Join(", ", parts.Where(p => p.rec.Valid && p.rec.Count > 0).Select(p => (p.name, ms: p.rec.LastValue / 1e6))
                         .Where(p => p.ms >= 2.0).OrderByDescending(p => p.ms).Take(10).Select(p => $"{p.name} {p.ms:0.0}"));
-                    Debug.Log($"[FightPerf] spike game {gameMs:0} ms, frame {Time.frameCount - 1}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {top} | the power call {prevAct:0.0} ms; hits: {prevHits}");
+                    logWatch.Start();
+                    Debug.Log($"[FightPerf] spike game {gameMs:0} ms, frame {Time.frameCount - 1}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {top} | the power call {act0:0.0} ms; the bot in that frame {prevSelf:0.0} ms, its logs {prevLog:0.0} ms; hits: {hits0}");
+                    logWatch.Stop();
                 }
+                logWatch.Start();
                 if (rMs > SpikeMs) Debug.Log($"[FightPerf] spike bot render {rMs:0} ms (the GPU wait {wMs:0}, the render {sMs:0}), frame {Time.frameCount}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}");
+                logWatch.Stop();
                 prevRender = rMs;
                 sc += Ms(scripts); ph += Ms(physics); an += Ms(anim); n++;
                 if (Time.realtimeSinceStartup < second) continue;
                 second += 1f;
+                logWatch.Start();
                 Row(room, phase, Time.realtimeSinceStartup - t0, cam, render, loops, waits, sc / n, ph / n, an / n, here, draws.LastValue);
+                logWatch.Stop();
                 render.Clear(); loops.Clear(); waits.Clear(); sc = ph = an = 0; n = 0;
             }
             if (inFlight) pending.WaitForCompletion(); // the request reads rt: it ends before rt goes back to the pool

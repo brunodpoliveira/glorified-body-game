@@ -271,16 +271,22 @@ namespace GlorifiedBody.UI
             // the sprinklers and the fire share Effects/Fx).
             Touch(Resources.Load<Material>(GlorifiedBody.Destruction.GlassPane.CrackMaterialResource));
             foreach (Material m in Resources.LoadAll<Material>("Effects/Fx")) Touch(m);
+            // Round 517 (the H7 start: the first aim of a soldier read its click sound from disk, 95 to 131 ms): the shot sounds
+            // (ShotEffects, in Resources: a build loads its clips with it) and the heavy reports of SpectacleFx load here.
+            Object shotFx = GlorifiedBody.Enemy.ShotEffects.Load();
+            n += Resources.LoadAll<AudioClip>("Spectacle/Heavy").Length;
 #if UNITY_EDITOR
             // The editor loads an asset at its first use (a player build loads the scene's assets with the scene). So in the editor,
             // every asset that the scene's objects point at, the inactive ones too (a field like a crack material), loads here.
             var roots = new System.Collections.Generic.List<Object>();
             foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects()) roots.Add(root);
+            if (shotFx != null) roots.Add(shotFx);
             foreach (Object o in UnityEditor.EditorUtility.CollectDependencies(roots.ToArray()))
             {
                 if (o is Texture t) { if (t.width > 0) n++; }
                 else if (o is Mesh mesh) { if (mesh.vertexCount > 0) n++; }
                 else if (o is Material m) Touch(m);
+                else if (o is AudioClip) n++;
             }
 #endif
             foreach (ParticleSystem ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
