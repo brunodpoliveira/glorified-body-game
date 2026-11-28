@@ -171,6 +171,8 @@ namespace GlorifiedBody.Automation
                     Note($"laser: {lasers} laser soldiers in {room.id}");
                 }
                 SoldierBrain[] here = Soldiers(room);
+                // Round 518: GB_FIGHT_NEW_ASSETS=1 names the assets that load in the start and the fight (a first use that reads from disk).
+                HashSet<UnityEngine.Object> loadedBefore = Environment.GetEnvironmentVariable("GB_FIGHT_NEW_ASSETS") == "1" ? LoadedAssets() : null;
                 // GB_FIGHT_PROFILE_START=1: the profiler over the start (the hitch when the soldiers first see her), worst frame included.
                 bool profileStart = Environment.GetEnvironmentVariable("GB_FIGHT_PROFILE_START") == "1";
                 Type helper = profileStart ? Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor") : null;
@@ -188,6 +190,12 @@ namespace GlorifiedBody.Automation
                     ? Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor") : null;
                 fightHelper?.GetMethod("Begin").Invoke(null, null);
                 yield return Measure(room, "fight", 14f, here, () => Act(powers, room, here));
+                if (loadedBefore != null)
+                {
+                    var fresh = LoadedAssets().Where(o => !loadedBefore.Contains(o)).ToList();
+                    Note($"new assets {room.id}: {fresh.Count}; " + string.Join("; ", fresh.GroupBy(o => o.GetType().Name)
+                        .Select(g => g.Key + " x" + g.Count() + ": " + string.Join(", ", g.Select(o => o.name).Distinct().Take(25)))));
+                }
                 if (fightHelper != null) prof.Append((string)fightHelper.GetMethod("End").Invoke(null, new object[] { room.id + "_fightm" }));
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_fight.jpg"));
                 yield return Profile(room.id + "_fight", 5f, () => Act(powers, room, here));
@@ -625,6 +633,22 @@ namespace GlorifiedBody.Automation
         }
 
         private const float SpikeMs = 100f;
+
+        /// <summary>The textures, meshes, materials and clips in memory that come from asset files (no clone, no instance).</summary>
+        private static HashSet<UnityEngine.Object> LoadedAssets()
+        {
+            var set = new HashSet<UnityEngine.Object>();
+            void Add(IEnumerable<UnityEngine.Object> all)
+            {
+                foreach (UnityEngine.Object o in all)
+                    if (o != null && !string.IsNullOrEmpty(o.name) && !o.name.Contains("(Clone)") && !o.name.Contains("(Instance)")) set.Add(o);
+            }
+            Add(Resources.FindObjectsOfTypeAll<Texture>());
+            Add(Resources.FindObjectsOfTypeAll<Mesh>());
+            Add(Resources.FindObjectsOfTypeAll<Material>());
+            Add(Resources.FindObjectsOfTypeAll<AudioClip>());
+            return set;
+        }
 
         private static float Ms(ProfilerRecorder r) => r.Valid && r.Count > 0 ? r.LastValue / 1e6f : 0f;
 

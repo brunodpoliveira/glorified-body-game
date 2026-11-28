@@ -275,12 +275,25 @@ namespace GlorifiedBody.UI
             // (ShotEffects, in Resources: a build loads its clips with it) and the heavy reports of SpectacleFx load here.
             Object shotFx = GlorifiedBody.Enemy.ShotEffects.Load();
             n += Resources.LoadAll<AudioClip>("Spectacle/Heavy").Length;
+            // Round 518 (the first second of an H7 fight: 110 to 170 ms of reads from disk): the Resources assets of the first hits.
+            // The gore prefabs (the gore driver and its profile: the cut limbs, their sprays), the destruction effects (the break
+            // sounds of the props) and the textures of the spectacle effects. A build loads what they point at with them.
+            var firstHits = new Object[]
+            {
+                Resources.Load<GameObject>(GlorifiedBody.Gore.GoreBootstrap.ResourcePath),
+                Resources.Load<GameObject>("ThatIndividualGore/PF_ThatIndividualGore"),
+                Resources.Load<GlorifiedBody.Destruction.DestructionFxSettings>("Destruction/destruction_fx"),
+            };
+            foreach (Texture2D t in Resources.LoadAll<Texture2D>("Spectacle")) if (t.width > 0) n++;
 #if UNITY_EDITOR
             // The editor loads an asset at its first use (a player build loads the scene's assets with the scene). So in the editor,
             // every asset that the scene's objects point at, the inactive ones too (a field like a crack material), loads here.
             var roots = new System.Collections.Generic.List<Object>();
             foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects()) roots.Add(root);
             if (shotFx != null) roots.Add(shotFx);
+            foreach (Object o in firstHits) if (o != null) roots.Add(o);
+            // The objects kept across loads (the gore driver and the gore manager live there, made from Resources at run time).
+            if (current != null) foreach (GameObject root in current.gameObject.scene.GetRootGameObjects()) roots.Add(root);
             foreach (Object o in UnityEditor.EditorUtility.CollectDependencies(roots.ToArray()))
             {
                 if (o is Texture t) { if (t.width > 0) n++; }
