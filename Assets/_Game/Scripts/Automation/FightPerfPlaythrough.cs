@@ -230,6 +230,8 @@ namespace GlorifiedBody.Automation
                     else if (t.name == "LimbEnd") ends++;
                 }
                 Note($"gore pool {room.id}: {GlorifiedBody.Gore.LimbGorePool.Taken} copies taken, {GlorifiedBody.Gore.LimbGorePool.Missed} made in a kill's frame; {GlorifiedBody.Gore.GruesomeDeathFx.LimbsCut} limbs cut, {stumps} stumps on bodies and {ends} on pieces in view");
+                Material[] mats = Resources.FindObjectsOfTypeAll<Material>();
+                Note($"materials {room.id}: {mats.Length} in memory, {mats.Count(m => m.name.StartsWith("Shot_"))} shared shot materials, {mats.Count(m => m.name == "")} with no name");
                 Note($"blood {room.id}: {GlorifiedBody.Gore.FloorStains.Count} stains, {GlorifiedBody.Gore.BodyBloodPool.Count} pools, {GlorifiedBody.Gore.StainMerge.Merged} of them in {GlorifiedBody.Gore.StainMerge.Meshes} merged meshes");
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
                 if (Environment.GetEnvironmentVariable("GB_FIGHT_PARTS") == "1") yield return Parts(room, here);
@@ -488,6 +490,24 @@ namespace GlorifiedBody.Automation
         private float nextBlast, nextSplash;
 
         /// <summary>Her side of the fight: a Blast at the nearest living soldier, a grenade splash among the props.</summary>
+        private int shot;
+        // GB_FIGHT_SLOW_MS: the power call that the bot logs with its parts (default 50 ms).
+        private static readonly double SlowCallMs = double.TryParse(Environment.GetEnvironmentVariable("GB_FIGHT_SLOW_MS"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double slow) ? slow : 50.0;
+        private static PowerKind LastKind = PowerKind.Blast;
+        private static PowerKind[] fightPowers;
+        private static PowerKind[] FightPowers
+        {
+            get
+            {
+                if (fightPowers != null) return fightPowers;
+                var list = new List<PowerKind>();
+                foreach (string part in (Environment.GetEnvironmentVariable("GB_FIGHT_POWERS") ?? "Blast").Split(','))
+                    if (Enum.TryParse(part.Trim(), true, out PowerKind k)) list.Add(k);
+                fightPowers = list.Count > 0 ? list.ToArray() : new[] { PowerKind.Blast };
+                return fightPowers;
+            }
+        }
+
         private void Act(PsychicPowers powers, Room room, SoldierBrain[] here)
         {
             if (Time.time >= nextBlast && powers != null)
@@ -499,7 +519,10 @@ namespace GlorifiedBody.Automation
                 LockOnTargetable lockOn = target != null ? target.GetComponentInChildren<LockOnTargetable>() : null;
                 if (lockOn != null)
                 {
-                    powers.Select(PowerKind.Blast);
+                    // Round 523: GB_FIGHT_POWERS=Blast,Fire,Telekinesis fires them in turn (default: the Blast only).
+                    PowerKind kind = FightPowers[shot++ % FightPowers.Length];
+                    LastKind = kind;
+                    powers.Select(kind);
                     powers.FireAt(powers.Selected, 1f, lockOn);
                 }
             }
@@ -551,7 +574,7 @@ namespace GlorifiedBody.Automation
                 act?.Invoke();
                 act0 = actWatch.Elapsed.TotalMilliseconds;
                 hits0 = string.Join(", ", GlorifiedBody.Combat.HitEventBus.ListenerMs.Where(p => p.Value >= 1.0).OrderByDescending(p => p.Value).Take(8).Select(p => $"{p.Key} {p.Value:0.0}"));
-                if (act0 > 50.0) Debug.Log($"[FightPerf] slow power call {act0:0} ms, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {PsychicPowers.LastParts}; hits: {hits0}; {GlorifiedBody.Gore.SeveredLimb.LastParts}");
+                if (act0 > SlowCallMs) Debug.Log($"[FightPerf] slow power call {act0:0} ms ({LastKind}), {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {PsychicPowers.LastParts}; hits: {hits0}; {GlorifiedBody.Gore.SeveredLimb.LastParts}");
                 selfMs = self.Elapsed.TotalMilliseconds;
                 yield return null;
                 prevSelf = selfMs; prevLog = logWatch.Elapsed.TotalMilliseconds;

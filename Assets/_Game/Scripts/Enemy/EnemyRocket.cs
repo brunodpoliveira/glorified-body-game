@@ -42,7 +42,6 @@ namespace GlorifiedBody.Enemy
         {
             var obj = new GameObject("EnemyRocket");
             obj.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction.normalized, Vector3.up));
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             ShotEffects fx = ShotEffects.Load();
             if (fx != null && fx.rocketMesh != null)
             {
@@ -60,14 +59,14 @@ namespace GlorifiedBody.Enemy
                 body.transform.SetParent(obj.transform, false);
                 body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 body.transform.localScale = new Vector3(0.1f, 0.18f, 0.1f);
-                if (shader != null) body.GetComponent<Renderer>().material = new Material(shader) { color = new Color(0.2f, 0.22f, 0.2f) };
+                body.GetComponent<Renderer>().sharedMaterial = ShotMaterials.Get(new Color(0.2f, 0.22f, 0.2f)); // round 523: shared materials
             }
             var trail = obj.AddComponent<TrailRenderer>();
             trail.time = 0.35f;
             trail.startWidth = 0.12f;
             trail.endWidth = 0f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (shader != null) trail.material = new Material(shader) { color = new Color(1f, 0.55f, 0.15f) };
+            trail.sharedMaterial = ShotMaterials.Get(new Color(1f, 0.55f, 0.15f));
             trail.startColor = new Color(1f, 0.55f, 0.15f);
             trail.endColor = new Color(0.6f, 0.6f, 0.6f, 0f);
 

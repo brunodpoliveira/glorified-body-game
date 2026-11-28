@@ -47,7 +47,7 @@ namespace GlorifiedBody.Enemy
             life = 3f;
             attacker = catcher;
             var renderer = GetComponent<Renderer>();
-            if (renderer != null && renderer.material != null) renderer.material.color = new Color(0.3f, 0.7f, 1f);
+            if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(new Color(0.3f, 0.7f, 1f)); // round 523: shared, no new material
         }
 
         public static EnemyProjectile Launch(Vector3 origin, Vector3 direction, float speed, float damage, GameObject attacker, string killerId)
@@ -60,10 +60,9 @@ namespace GlorifiedBody.Enemy
             obj.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
             obj.transform.localScale = Vector3.one * 0.08f;
             var renderer = obj.GetComponent<Renderer>();
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             ShotEffects fx = ShotEffects.Load();
             Color tracer = fx != null ? fx.tracerColour : new Color(1f, 0.85f, 0.45f);
-            if (renderer != null && shader != null) renderer.material = new Material(shader) { color = tracer };
+            if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(tracer); // round 523: shared, no new material
             // The streak behind the bullet (Bruno, 2026-10-23: "bullets").
             var trail = obj.AddComponent<TrailRenderer>();
             trail.time = 0.12f;
@@ -71,7 +70,7 @@ namespace GlorifiedBody.Enemy
             trail.endWidth = 0f;
             trail.minVertexDistance = 0.05f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (shader != null) trail.material = new Material(shader) { color = tracer };
+            trail.sharedMaterial = ShotMaterials.Get(tracer);
             trail.startColor = tracer;
             trail.endColor = new Color(tracer.r, tracer.g, tracer.b, 0f);
 

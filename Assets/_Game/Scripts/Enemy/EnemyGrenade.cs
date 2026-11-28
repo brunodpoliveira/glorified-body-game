@@ -66,15 +66,14 @@ namespace GlorifiedBody.Enemy
             if (collider != null) DestroyImmediate(collider);
             obj.transform.position = origin;
             obj.transform.localScale = Vector3.one * 0.12f;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             var renderer = obj.GetComponent<Renderer>();
-            if (renderer != null && shader != null) renderer.material = new Material(shader) { color = new Color(0.25f, 0.3f, 0.2f) };
+            if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(new Color(0.25f, 0.3f, 0.2f)); // round 523: shared materials
             var trail = obj.AddComponent<TrailRenderer>();
             trail.time = 0.25f;
             trail.startWidth = 0.06f;
             trail.endWidth = 0f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (shader != null) trail.material = new Material(shader) { color = new Color(0.8f, 0.8f, 0.75f) };
+            trail.sharedMaterial = ShotMaterials.Get(new Color(0.8f, 0.8f, 0.75f));
 
             ShowModel(obj, ModelHe); // the stock 40 mm grenade W8a (sweep item 12), the sphere hidden
             var grenade = obj.AddComponent<EnemyGrenade>();
@@ -96,7 +95,7 @@ namespace GlorifiedBody.Enemy
             grenade.gas = true;
             grenade.gasSeconds = seconds;
             var renderer = grenade.GetComponent<Renderer>();
-            if (renderer != null && renderer.material != null) renderer.material.color = new Color(0.45f, 0.55f, 0.2f);
+            if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(new Color(0.45f, 0.55f, 0.2f));
             Transform he = grenade.transform.Find("Model");
             if (he != null) Destroy(he.gameObject);
             ShowModel(grenade.gameObject, ModelGas); // the stock smoke grenade W9a (sweep item 12)
@@ -149,7 +148,7 @@ namespace GlorifiedBody.Enemy
             if (!gas) damage *= 2f;
             attacker = catcher;
             var renderer = GetComponent<Renderer>();
-            if (renderer != null && renderer.material != null) renderer.material.color = new Color(0.3f, 0.7f, 1f);
+            if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(new Color(0.3f, 0.7f, 1f));
             PlaceRing(back, new Color(0.3f, 0.7f, 1f));
             RunTelemetry.Event("grenade_caught", killerId);
         }
@@ -277,9 +276,7 @@ namespace GlorifiedBody.Enemy
             line.loop = true;
             line.useWorldSpace = true;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (shader != null) line.material = new Material(shader);
-            ring = line;
+            ring = line; // its shared material comes with its colour (PlaceRing)
             PlaceRing(target, FragColour);
             return line;
         }
@@ -287,7 +284,7 @@ namespace GlorifiedBody.Enemy
         private void PlaceRing(Vector3 centre, Color colour)
         {
             if (ring == null) return;
-            if (ring.material != null) ring.material.color = colour;
+            ring.sharedMaterial = ShotMaterials.Get(colour);
             ring.startColor = colour;
             ring.endColor = colour;
             for (int i = 0; i < RingPoints; i++)

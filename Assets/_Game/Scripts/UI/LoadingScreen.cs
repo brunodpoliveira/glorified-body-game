@@ -288,6 +288,9 @@ namespace GlorifiedBody.UI
                 Resources.Load<GameObject>(GlorifiedBody.Gore.GoreBootstrap.ResourcePath),
                 Resources.Load<GameObject>("ThatIndividualGore/PF_ThatIndividualGore"),
                 Resources.Load<GlorifiedBody.Destruction.DestructionFxSettings>("Destruction/destruction_fx"),
+                // Round 523: the first grenade of a fight loaded its model from disk (232 ms at the G18 start).
+                Resources.Load<GameObject>(GlorifiedBody.Enemy.EnemyGrenade.ModelHe),
+                Resources.Load<GameObject>(GlorifiedBody.Enemy.EnemyGrenade.ModelGas),
             };
             foreach (Texture2D t in Resources.LoadAll<Texture2D>("Spectacle")) if (t.width > 0) n++;
 #if UNITY_EDITOR
