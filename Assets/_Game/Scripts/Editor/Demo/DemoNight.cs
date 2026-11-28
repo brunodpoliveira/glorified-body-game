@@ -405,7 +405,7 @@ namespace GlorifiedBody.Editor.Demo
         /// The window of W9 on the yard (beat 14, CANON round 64 and 65: two grey armoured vans, an MRAP and a caveirão,
         /// weathered, the church's gear stencilled on them). Bruno, 2026-11-10: "add placeholder vans / background". The old
         /// window looked into the gym W7, so the window is in the east wall of W9 where no room touches it. A sill, a frame
-        /// and a pane she cannot pass (a collider, no picture). Outside, 4 m down at the level of floor 1: the yard, a
+        /// and a pane of clear glass she cannot pass (GlassPanes.Make, Invincible). Outside, 4 m down at the level of floor 1: the yard, a
         /// fence, two vans in boxes, two yard lamps, and a night backdrop. Nothing outside has a collider (the room scans
         /// and the NavMesh ignore it); it draws with W9.
         /// </summary>
@@ -415,10 +415,9 @@ namespace GlorifiedBody.Editor.Demo
             GameObject window = MenuLoopSetup.EnsureChild(r.Props, "Yard_Window");
             r.Box(window, "Sill", new Vector3(WindowX, Sill * 0.5f, WindowZ), new Vector3(DemoRoom.Wall, Sill, YardWindowWidth), DemoRoom.Grey(0.3f));
             r.Box(window, "Mullion", new Vector3(WindowX, (Sill + height) * 0.5f, WindowZ), new Vector3(0.06f, height - Sill, 0.06f), DemoRoom.Grey(0.2f));
-            GameObject pane = MenuLoopSetup.EnsureChild(window, "Pane");
-            pane.transform.position = new Vector3(WindowX, (Sill + height) * 0.5f, WindowZ);
-            BoxCollider glass = MenuLoopSetup.EnsureComponent<BoxCollider>(pane);
-            glass.size = new Vector3(0.1f, height - Sill, YardWindowWidth);
+            // An outer window, the laminate of a spacecraft port (CANON rounds 484 and 491): a crack at each hit, it never breaks.
+            GlorifiedBody.Editor.Destruction.GlassPanes.Make(window, "Pane", new Vector3(WindowX, (Sill + height) * 0.5f, WindowZ), Quaternion.identity,
+                new Vector3(0.1f, height - Sill, YardWindowWidth), GlorifiedBody.Destruction.GlassPane.Kind.Invincible, inward: Vector3.left); // W9 is west of the glass
 
             GameObject yard = MenuLoopSetup.EnsureChild(r.Props, "Yard");
             Bare(r.Box(yard, "Yard_Ground", new Vector3(29f, YardY - 0.05f, -1f), new Vector3(24f, 0.1f, 26f), DemoRoom.Colour("yard_ground", new Color(0.11f, 0.11f, 0.12f))));

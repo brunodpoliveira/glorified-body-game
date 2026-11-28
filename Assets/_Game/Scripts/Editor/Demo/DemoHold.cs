@@ -351,10 +351,8 @@ namespace GlorifiedBody.Editor.Demo
             gd.lockedText = BoothSign; // DEMO_PLAN §7
             r.Sign("Sign_Booth_Door", BoothSign, new Vector3(doorX, 2.45f, front - 0.06f), Vector3.back, new Vector2(1.0f, 0.22f), 16);
             gd.range = 1.4f;
-            GameObject crack = Visual(r, r.Props, "Booth_Door_Crack", new Vector3(doorX, 1.3f, front - 0.05f), new Vector3(0.7f, 0.04f, 0.01f), new Color(0.95f, 0.95f, 0.95f), "glass_crack");
-            crack.transform.rotation = Quaternion.Euler(0f, 0f, 35f);
-            crack.isStatic = false;
-            gd.crack = crack;
+            // The glass is a destructible pane (rounds 491 and 492): the T73 A crack at each hit (round 490), the break on the second blast.
+            GlorifiedBody.Editor.Destruction.GlassPanes.BoothDoor(gd);
             GameObject shards = MenuLoopSetup.EnsureChild(r.Props, "Booth_Door_Shards");
             for (int i = 0; i < 6; i++)
                 Visual(r, shards, "Shard_" + i, new Vector3(doorX - 0.4f + i * 0.16f, 0.02f, front - 0.3f + (i % 3) * 0.2f), new Vector3(0.14f, 0.02f, 0.1f), glass, "booth_glass");

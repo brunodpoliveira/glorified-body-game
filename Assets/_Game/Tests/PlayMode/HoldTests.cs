@@ -200,7 +200,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.AreEqual(1, door.Blasts);
             Assert.IsFalse(door.IsBroken, "the first blast cracks it");
-            Assert.IsTrue(door.crack.activeSelf, "the crack shows");
+            GlorifiedBody.Destruction.GlassPane pane = door.GetComponent<GlorifiedBody.Destruction.GlassPane>();
+            Assert.IsTrue(pane != null && pane.Cracks >= 1, "the crack shows at the hit (the window helper, rounds 489 to 492)");
             powers.FireAt(powers.Selected, 0.4f, target);
             yield return null;
             Debug.Log($"[HoldTests] the glass: {door.Blasts} blasts, broken {door.IsBroken}, alarm {StoryFlags.Has(DemoFlags.Alarm)}");

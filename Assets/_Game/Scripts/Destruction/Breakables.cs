@@ -49,6 +49,7 @@ namespace GlorifiedBody.Destruction
                 if (distance <= radius * GreebleReach) g.Disturb(centre, Mathf.Lerp(5f, 2f, distance / (radius * GreebleReach)));
             }
             Blast(centre, radius); // crates, boxes, debris fly too (2026-11-15)
+            GlassPane.Splash(centre, radius, damage, type); // a pane of glass cracks at its nearest point (round 489)
             return broken;
         }
 
@@ -56,6 +57,7 @@ namespace GlorifiedBody.Destruction
         public static bool HitCollider(Collider collider, float damage, DamageType type, Vector3 point, Vector3 direction)
         {
             if (collider == null) return false;
+            if (GlassPane.HitCollider(collider, damage, type, point, direction)) return true; // a crack at the hit (round 489)
             Greeble item = collider.GetComponentInParent<Greeble>();
             if (item != null)
             {

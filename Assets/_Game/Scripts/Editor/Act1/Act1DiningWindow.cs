@@ -192,7 +192,9 @@ namespace GlorifiedBody.Editor.Act1
             // One pane over the whole window, just outside the middle of the frame.
             var glass = new Mesh399(1f);
             glass.Quad(new Vector3(X0, Sill, -0.04f), new Vector3(X1, Sill, -0.04f), new Vector3(X1, Head, -0.04f), new Vector3(X0, Head, -0.04f), Vector3.forward);
-            glass.Put(group, "G18_honeycomb_glass", WindowGlass(), false);
+            GameObject pane = glass.Put(group, "G18_honeycomb_glass", WindowGlass(), false);
+            // Rounds 491 and 492: the glass is built on the window helper. An outer window (Invincible), the hall to the north of it.
+            GlorifiedBody.Editor.Destruction.GlassPanes.Fit(pane, GlorifiedBody.Destruction.GlassPane.Kind.Invincible, inward: Vector3.forward);
             Debug.Log($"[T72] the honeycomb: {edges} mullions, cells {a * 2f:0.00} m tall");
         }
 
