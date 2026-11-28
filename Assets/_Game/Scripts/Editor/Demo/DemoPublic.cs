@@ -26,28 +26,30 @@ namespace GlorifiedBody.Editor.Demo
         {
             var rooms = new List<RoomSpec>
             {
-                Room("G1", "STAIR LANDING", 0, 0, 5, 5, 3f, G1, new Door('N', 2.5f, "S1"), new Door('E', 2.5f, "G2")),
-                Room("G2", "THE CONCOURSE", 5, 0, 35, 6, 6f, G2, new Door('W', 2.5f, "G1"), new Door('N', 12, "G3"), new Door('N', 28, "G4"), new Door('S', 20, "G5", fire: true),
-                    new Door('S', 8, "G13b"), new Door('S', 30, "G10"), new Door('N', 18, "G16"), new Door('E', 3, "G18", width: 2.4f)), // the glass doors of the Dining Hall (2026-11-10)
+                Room("G1", "STAIR LANDING", 0, 0, 5, 5, 3f, G1, new Door('N', 2.5f, "S1"), new Door('E', 2.5f, "G20")), // round 510: the gallery G20 between the landing and the concourse
+                // The pace rooms (2026-11-27): the concourse starts at x 10, its west 5 m are the gallery G20.
+                Room("G2", "THE CONCOURSE", 10, 0, 35, 6, 6f, G2, new Door('W', 2.5f, "G20", width: 4f), new Door('N', 12, "G3"), new Door('N', 28, "G4"), new Door('S', 20, "G5", fire: true),
+                    new Door('S', 30, "G10"), new Door('N', 18, "G16"), new Door('E', 3, "G18", width: 2.4f)), // the glass doors of the Dining Hall (2026-11-10)
                 Room("G3", "THE DONOR WALL", 8, 6, 16, 12, 3.5f, G3, new Door('S', 12, "G2")),
                 Room("G4", "THE CHAPEL", 24, 6, 35, 17, 6f, G4, new Door('S', 28, "G2")), // round 399: 11 x 11 m, 6 m high (8 x 8 m, 4 m: "chapel needs to be larger")
                 // The floorplan v2 (2026-11-05) moved two side rooms off G5's walls: G13 takes G6's old place (it needs G2 and G7), G10
                 // takes G8's (it needs G2 and G5). G6 is east of the hall under the cafeteria now, G8 south-west of the hall beside U1.
                 // The round foyer (rounds 147 and 148; Bruno, 2026-11-14: "the foyer should be in the middle of the map ... the other rooms
                 // connected to it like spokes on a wheel"; "yes, i like the round foyer in g5"). The reception hall is round now.
-                Room("G5", "THE FOYER", 12, -16, 28, 0, 5f, G5, new Door('N', 20, "G2", fire: true), new Door('W', -12, "G7"), new Door('E', -12, "G9"), new Door('S', 20, "U1", flag: Released),
+                Room("G5", "THE FOYER", 12, -16, 28, 0, 5f, G5, new Door('N', 20, "G2", fire: true), new Door('W', -12, "G7"), new Door('E', -12, "G9"), new Door('S', 20, "U0", flag: Released), // round 510: the dust tunnel U0, then U1
                     new Door('E', -3.5f, "G10"), new Door('E', -7, "G6"), new Door('S', 13, "G8"), new Door('S', 27, "G12"), new Door('W', -4, "G13b")), // the main entrance on the west spoke (2026-11-15)
                 Room("G6", "PUBLIC BATHROOMS", 28, -9, 36, -5, 3f, G6, new Door('W', -7, "G5")),
                 Room("G7", "FAMILY ROOMS", 4, -16, 12, -9, 3f, G7, new Door('E', -12, "G5"), new Door('N', 8, "G13b")),
                 Room("G8", "OFFICES AND RECORDS", 6, -22, 14, -16, 3f, G8, new Door('N', 13, "G5"), new Door('W', -19, "G11")),
                 Room("G9", "SECURITY OFFICE", 28, -16, 34, -9, 3f, G9, new Door('W', -12, "G5"), new Door('E', -14.5f, "G9b")),
-                Room("U1", "UNFINISHED WING", 14, -28, 26, -16, 4f, U1, new Door('N', 20, "G5"), new Door('E', -23, "G14")),
+                Room("U1", "UNFINISHED WING", 14, -33, 26, -21, 4f, U1, new Door('N', 20, "U0"), new Door('E', -23, "G14")), // the pace rooms (2026-11-27): 5 m south, the dust tunnel U0 between it and G5; the door at z -23 still meets G14 (z -28 to -22)
             };
             rooms.AddRange(DemoV2.PublicRooms()); // the floorplan v2 (2026-11-05): G9b to G15
             rooms.AddRange(DemoCoda.Rooms());     // the coda (2026-11-06): X1, R1, R2, R3
             rooms.AddRange(DemoBrain.Rooms());    // the brain sector (2026-11-09): B1, B2
             rooms.AddRange(DemoDining.Rooms());   // the Dining Hall (2026-11-10): G18, G19
-            rooms.AddRange(DemoHalon.Rooms());    // the halon room (2026-11-10): G17b, G17
+            rooms.AddRange(DemoHalon.Rooms());
+            rooms.AddRange(DemoPace.PublicRooms()); // round 510: the gallery G20, the dust tunnel U0, the loading dock G21    // the halon room (2026-11-10): G17b, G17
             return rooms;
         }
 
@@ -74,9 +76,11 @@ namespace GlorifiedBody.Editor.Demo
         {
             for (int i = 0; i < 6; i++)
             {
-                float x = 9f + i * 4.5f;
-                r.Planter($"Planter_{i}", new Vector3(x, 0f, 3f + (i % 2 == 0 ? 0.8f : -0.8f)), new Vector3(1.2f, 0.95f, 1.2f)); // she moves them (§10.5)
-                r.Prop($"Column_{i}", new Vector3(x + 2.2f, 0f, 5.4f), new Vector3(0.5f, 6f, 0.5f), 0.6f);
+                // The pace rooms (2026-11-27): the first planter stood at x 9, in the gallery G20 now. By the south wall at x 11.5, with the
+                // trough A it shuts only the south side: at z 3.8 it and planter 1 closed the concourse (the NavMesh carve, PaceRoomsTests).
+                float x = i == 0 ? 11.5f : 9f + i * 4.5f;
+                r.Planter($"Planter_{i}", new Vector3(x, 0f, i == 0 ? 1f : 3f + (i % 2 == 0 ? 0.8f : -0.8f)), new Vector3(1.2f, 0.95f, 1.2f)); // she moves them (§10.5)
+                r.Prop($"Column_{i}", new Vector3(i == 0 ? 10.6f : x + 2.2f, 0f, 5.4f), new Vector3(0.5f, 6f, 0.5f), 0.6f);
             }
             // Round 383 (Bruno: "add cover in g2"): three low planter troughs, 1.1 m (a crouched soldier hides, a standing one fires over),
             // across the concourse from its walls: one for the way in from G1, two in the second half where the fireteam fights. Clear of
@@ -100,7 +104,7 @@ namespace GlorifiedBody.Editor.Demo
             DemoDining.GlassDoors(r); // the words over the glass doors of the Dining Hall
             DemoArt.Place(r, "Art_Concourse", "A4", new Vector3(18f, 1.4f, 5.4f), "the concourse"); // under the motto, by the granite
             r.Sign("Sign_Mission", DemoPlan.Sign("G2, the concourse", "SO THAT HUMANITY ENDURES."), new Vector3(20f, 4.2f, 5.83f), Vector3.back, new Vector2(6f, 0.8f), 72);
-            r.Sign("Sign_Directory", "THE WARD  -  2ND FLOOR\nTHE CHAPEL\nRECEPTION\nSECURITY", new Vector3(5.17f, 1.6f, 4.6f), Vector3.right, new Vector2(1.2f, 1.2f), 36);
+            // The directory hangs in the gallery G20 now (DemoPace): the west wall of the concourse is the wide opening to it.
         }
 
         /// <summary>G3: the donor wall, the plaque, the scan C6 (beat 18). A safe room.</summary>
@@ -746,16 +750,17 @@ namespace GlorifiedBody.Editor.Demo
         /// </summary>
         private static void U1(DemoRoom r)
         {
-            SaveAssets.SavePoint("Save_U1", new Vector3(15f, 0f, -18f), 90f).transform.SetParent(r.Props.transform, true);
+            // The pace rooms (2026-11-27): every place 5 m south of the plan of 2026-11-05 (U1 moved for the dust tunnel U0).
+            SaveAssets.SavePoint("Save_U1", new Vector3(15f, 0f, -23f), 90f).transform.SetParent(r.Props.transform, true);
             for (int i = 0; i < 4; i++)
             {
                 // The fourth sheet hangs at the far end since v2: it hung in front of the door to G14 (x 26, z -23).
-                Vector3 at = i == 3 ? new Vector3(25f, 1.8f, -27.3f) : new Vector3(16f + i * 3f, 1.8f, -21f - (i % 2) * 2f);
+                Vector3 at = i == 3 ? new Vector3(25f, 1.8f, -32.3f) : new Vector3(16f + i * 3f, 1.8f, -26f - (i % 2) * 2f);
                 r.Box(r.Props, $"Sheeting_{i}", at, new Vector3(2f, 3.6f, 0.04f), DemoRoom.Colour("sheeting", new Color(0.7f, 0.72f, 0.7f)));
             }
-            r.Prop("Work_Light_A", new Vector3(17f, 0f, -26f), new Vector3(0.3f, 1.8f, 0.3f), 0.8f);
-            r.Prop("Cement_Mixer", new Vector3(24f, 0f, -26.5f), new Vector3(1f, 1.2f, 1f), 0.35f);
-            r.Prop("Ladder", new Vector3(14.6f, 0f, -24f), new Vector3(0.5f, 2.6f, 0.1f), 0.5f);
+            r.Prop("Work_Light_A", new Vector3(17f, 0f, -31f), new Vector3(0.3f, 1.8f, 0.3f), 0.8f);
+            r.Prop("Cement_Mixer", new Vector3(24f, 0f, -31.5f), new Vector3(1f, 1.2f, 1f), 0.35f);
+            r.Prop("Ladder", new Vector3(14.6f, 0f, -29f), new Vector3(0.5f, 2.6f, 0.1f), 0.5f);
             var crown = new List<ScriptStep>
             {
                 ScriptStep.LockHer(),
@@ -767,8 +772,8 @@ namespace GlorifiedBody.Editor.Demo
             crown.Add(ScriptStep.Raise(DemoCoda.CrownGone));
             crown.Add(ScriptStep.MoveHer(DemoBrain.EntryB1));
             crown.Add(ScriptStep.FreeHer());
-            r.Beat("U1_Crown", "demo_u1_crown", new Vector3(20f, 1f, -25.5f), new Vector3(10f, 2f, 3f), crown.ToArray());
-            DemoV2.EncoreInU1(r, new Vector3(20f, 1f, -25.5f), new Vector3(10f, 2f, 3f)); // cutscene 09, layer 4: "Encore." if she read the card
+            r.Beat("U1_Crown", "demo_u1_crown", new Vector3(20f, 1f, -30.5f), new Vector3(10f, 2f, 3f), crown.ToArray());
+            DemoV2.EncoreInU1(r, new Vector3(20f, 1f, -30.5f), new Vector3(10f, 2f, 3f)); // cutscene 09, layer 4: "Encore." if she read the card
         }
     }
 }

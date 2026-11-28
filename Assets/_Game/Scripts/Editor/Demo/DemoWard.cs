@@ -39,6 +39,7 @@ namespace GlorifiedBody.Editor.Demo
                 Room("W12", "STAIRWELL", 13, -14, 17, -10, W12, new Door('N', 15, "W9"), new Door('S', 15, "S1"), new Door('E', -12, "W13")),
             };
             rooms.AddRange(DemoV2.WardRooms()); // the floorplan v2 (2026-11-05): W13 to W17
+            rooms.AddRange(DemoPace.WardRooms()); // round 510: the drug store W18
             // W2's north door at x 4 opens into the office H9 of the Hold (round 119: where W1B was).
             rooms.InsertRange(0, DemoHold.Rooms()); // map v3 (round 118, 2026-11-13): the Hold, H1 to H9, replaces W1 and W1B
             return rooms;

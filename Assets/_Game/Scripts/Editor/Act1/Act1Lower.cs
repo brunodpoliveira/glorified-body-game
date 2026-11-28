@@ -74,7 +74,7 @@ namespace GlorifiedBody.Editor.Act1
             n += Gear(rooms, "G1", "Gear_Panel") + Gear(rooms, "G4", "Gear");
             // The sheeting of sector C and the builders' storage: the wrinkled clear plastic (T52 N17).
             Material sheet = Act1Art.Surface("plastic_sheeting");
-            foreach (string id in new[] { "U1", "G14" })
+            foreach (string id in new[] { "U1", "G14", "U0" })
                 if (rooms.TryGetValue(id, out DemoRoom r))
                     foreach (Renderer x in r.Props.GetComponentsInChildren<Renderer>(true).Where(x => x.name.StartsWith("Sheeting")))
                     { x.sharedMaterial = sheet; n++; }

@@ -144,6 +144,7 @@ namespace GlorifiedBody.Editor.Act1
                     return new Look { Wall = "white_panel", Floor = "vinyl_speckle", Ceiling = "ceiling_tile", WallTint = new Color(0.9f, 0.94f, 1f), FloorTint = new Color(0.84f, 0.88f, 0.96f), Light = new Color(0.9f, 0.95f, 1f), Intensity = 13f };
                 case "W12":
                     return new Look { Wall = "concrete_block", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.75f, 0.74f, 0.72f), Rails = true, Intensity = 13f }; // T52 N3 and R7 (the level manifest, conflict 13: the documents win)
+                case "W18": // round 510: the drug store, the look of the security post
                 case "W13":
                     return new Look { Wall = "painted_steel", Floor = "vinyl_speckle", Ceiling = "ceiling_tile", WallTint = new Color(0.55f, 0.62f, 0.7f), FloorTint = new Color(0.6f, 0.62f, 0.66f), Intensity = 11f };
                 case "W15":
@@ -159,6 +160,7 @@ namespace GlorifiedBody.Editor.Act1
                 // (round 290, item 11), warm in the public rooms (G5, CANON round 83), cool in the staff and service rooms.
                 case "G1": // the stair landing: black granite (R3); the ceiling STAND-IN black panel
                     return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 12f, Spacing = 3.5f };
+                case "G20": // round 510: the gallery, the look of the concourse
                 case "G2": // the concourse: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel
                     return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
                 case "G3": // the donor wall: black granite (R3); the ceiling STAND-IN black panel
@@ -193,6 +195,7 @@ namespace GlorifiedBody.Editor.Act1
                     return new Look { Wall = "black_panel", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.56f, 0.56f, 0.66f), Light = new Color(1f, 0.84f, 0.64f), Intensity = 20f, Spacing = 6f }; // round 399: the reference's light, warm pools under a blue cove (Act1Rooms399.G18)
                 case "G19": // the kitchen: white glazed tile (N12), red-brown quarry tile (N13); the ceiling STAND-IN ceiling tile
                     return new Look { Wall = "tile_white", Floor = "quarry_tile", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.97f, 1f), Intensity = 14f };
+                case "G21": // round 510: the loading dock, the look of facilities
                 case "G17b": // facilities: painted block (N3), raw screed (N4); the ceiling STAND-IN cast concrete
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.86f, 0.88f, 0.86f), Intensity = 11f };
                 case "G17": // the server room: the server floor tiles (N16), painted block (N3); the ceiling STAND-IN cast concrete
@@ -201,6 +204,7 @@ namespace GlorifiedBody.Editor.Act1
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.62f, 0.62f, 0.62f), Light = new Color(1f, 0.94f, 0.82f), Intensity = 10f };
                 case "G16": // the riser room: grating (N15), bare block (N3); the ceiling STAND-IN cast concrete
                     return new Look { Wall = "concrete_block", Floor = "steel_grating", Ceiling = "panel_concrete", WallTint = new Color(0.66f, 0.66f, 0.66f), Intensity = 10f };
+                case "U0": // round 510: the dust tunnel, the look of sector C
                 case "U1": // sector C: bare dark block (N3), raw screed (N4), cast concrete panels (R7); the work lights warm
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Light = new Color(1f, 0.93f, 0.8f), Intensity = 10f, Spacing = 4.5f };
                 case "B1": // the brain sector (rounds 301 and 321): the growth (Act1Growth) fills the room; the shell behind it is the old concrete room,

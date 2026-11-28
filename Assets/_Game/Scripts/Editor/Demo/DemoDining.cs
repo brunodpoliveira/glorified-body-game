@@ -33,7 +33,8 @@ namespace GlorifiedBody.Editor.Demo
             // Bruno, 2026-11-15: "the dining hall needs to be a lot larger; it is meant to be this opulent place, and it needs to be large
             // enough for flanking opportunities both for the player and the enemies": 24 x 13 m (12 x 10 before), 6 m high. East is free;
             // the yard's backdrop of the ward stands 1 m north of z 13.
-            Authored(Spec("G18", "THE DINING HALL", 35, 0, 59, 13, 6f, G18, new Door('W', 3, "G2", width: 2.4f), new Door('S', 41, "G19"))), // its own six cameras (2026-11-16)
+            Authored(Spec("G18", "THE DINING HALL", 35, 0, 59, 13, 6f, G18, new Door('W', 3, "G2", width: 2.4f), new Door('S', 41, "G19"),
+                new Door('N', 56, "G21"))), // its own six cameras (2026-11-16). Round 510: the loading dock G21 behind the north wall, east of the lodge door
             Spec("G19", "THE KITCHEN", 38, -12, 44, 0, 3.5f, G19, new Door('N', 41, "G18"), ServiceExit("G9b"), new Door('S', 43, "G17b")), // G17b, facilities, and the halon room (2026-11-10)
         };
 

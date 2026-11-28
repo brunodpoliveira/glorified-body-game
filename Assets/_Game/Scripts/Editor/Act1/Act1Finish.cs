@@ -66,7 +66,7 @@ namespace GlorifiedBody.Editor.Act1
             rooms.TryGetValue("W15", out DemoRoom w15);
             if (w15 != null) sinks += BreakRoomSink(w15);
             if (rooms.TryGetValue("W4", out DemoRoom w4)) { sheets += ShowerCurtain(w4); Shower(w4); }
-            foreach (string id in new[] { "U1", "G14" })
+            foreach (string id in new[] { "U1", "G14", "U0" })
                 if (rooms.TryGetValue(id, out DemoRoom r)) sheets += Sheets(id, r);
             foreach (KeyValuePair<string, DemoRoom> p in rooms) DeskSolids(p.Key, p.Value);
             if (rooms.TryGetValue("G16", out DemoRoom g16)) Gap(g16);
@@ -817,7 +817,7 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>The rooms with no sprinklers: the Hold's hall and tube, the cold room, the halon rooms, the building site, outside, the brain, the stair.</summary>
-        private static readonly HashSet<string> Dry = new HashSet<string> { "H1", "HT", "W16", "G17", "G17b", "G9b", "U1", "G14", "X1", "R1", "R2", "R3", "B1", "B2", "S1", "G16" };
+        private static readonly HashSet<string> Dry = new HashSet<string> { "H1", "HT", "W16", "G17", "G17b", "G9b", "U1", "G14", "X1", "R1", "R2", "R3", "B1", "B2", "S1", "G16", "U0" };
 
         private static int Water(string id, DemoRoom r)
         {
@@ -870,7 +870,10 @@ namespace GlorifiedBody.Editor.Act1
         {
             GameObject t = MenuLoopSetup.EnsureChild(r.Props, "Hand_Truck");
             Vector3 root = r.Root.transform.position;
-            t.transform.SetPositionAndRotation(new Vector3(root.x + 18.2f, root.y, root.z - 17.2f), Quaternion.Euler(0f, 180f, 0f));
+            // By the north wall of U1, 1.2 m in (round 510: U1 moved 5 m south; the plan place was z -17.2 by the wall at -16).
+            Room u1 = r.Root.GetComponent<Room>();
+            float north = u1 != null ? u1.rect.w : -16f;
+            t.transform.SetPositionAndRotation(new Vector3(root.x + 18.2f, root.y, root.z + north - 1.2f), Quaternion.Euler(0f, 180f, 0f));
             GameObject model = Act1Details.Stock(t, "hand_truck", "Hand_Truck_Model", t.transform.position, t.transform.rotation, 0f);
             BoxCollider box = MenuLoopSetup.EnsureComponent<BoxCollider>(t);
             box.center = new Vector3(0f, 0.6f, 0f);

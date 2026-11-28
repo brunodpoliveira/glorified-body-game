@@ -52,7 +52,7 @@ namespace GlorifiedBody.Editor.Demo
         {
             // The map: beside the stairwell, a door from W12 and a second door for a loop around W9. The built ward has
             // W8 north of W9, so the loop's second door opens into W10 (the map says W8: an OPEN point for Bruno).
-            Spec("W13", "WARD SECURITY POST", DemoItems.Floor2, DemoWard.Music, 17, -14, 23, -10, 3f, W13, new Door('W', -12, "W12"), new Door('N', 20, "W10")),
+            Spec("W13", "WARD SECURITY POST", DemoItems.Floor2, DemoWard.Music, 17, -14, 23, -10, 3f, W13, new Door('W', -12, "W12"), new Door('N', 20, "W10"), new Door('E', -11f, "W18")), // round 510: the drug store W18
             // The map: off W2's north wall at its west end. W1B and W3 fill that wall, so the room opens off W2's west end.
             Spec("W14", "CHILDREN'S DAY ROOM", DemoItems.Floor2, DemoWard.Music, -10, 9, 0, 14, 3f, W14, new Door('E', 12.75f, "W2"), ShortcutS3("W6")),
             // The map: off the north end of W5, which in the built ward is the junction with W2: the room opens off W2's east end.
@@ -76,7 +76,7 @@ namespace GlorifiedBody.Editor.Demo
             // and it opens straight into the foyer by the west spoke (2026-11-15, Bruno: "wider and larger"; "the hallway is attached to the
             // circular foyer"). The doors of the old admissions office: the concourse G2 and the family rooms G7 (two loops into G5, §12).
             Spec("G13b", "THE MAIN ENTRANCE", DemoItems.Floor1, DemoPublic.Music, -4, -9, 12, 0, 7.5f, DemoPublic.G13b, new Door('E', -4, "G5"),
-                new Door('N', 8, "G2"), new Door('S', 8, "G7"), new Door('S', 0, "G13")),
+                new Door('N', 8, "G20"), new Door('S', 8, "G7"), new Door('S', 0, "G13")),
             Spec("G14", "BUILDERS' STORAGE", DemoItems.Floor1, DemoPublic.Music, 26, -28, 32, -22, 4f, G14, new Door('W', -23, "U1")),
             Spec("G15", "STAFF TOILETS", DemoItems.Floor1, DemoPublic.Music, -2, -27, 6, -22, 3f, G15, new Door('N', 2, "G11")),
             // The gap (Bruno, 2026-11-06), a side puzzle off the concourse, PROPOSED.
