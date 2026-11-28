@@ -22,6 +22,8 @@ namespace GlorifiedBody.Combat
         private readonly List<Renderer> tinted = new List<Renderer>();
         private MaterialPropertyBlock block;
         private GlorifiedBody.Rendering.FireFx fire;
+        private int fireUse; // round 527: the rig comes from a pool, and is this burn's own while its Use is this
+        private bool FireMine => fire != null && fire.Use == fireUse;
         private float charred;
 
         public bool IsBurning => remaining > 0f;
@@ -38,7 +40,7 @@ namespace GlorifiedBody.Combat
             burn.damagePerSecond = Mathf.Max(burn.IsBurning ? burn.damagePerSecond : 0f, damagePerSecond);
             burn.remaining = Mathf.Max(burn.remaining, seconds);
             burn.ApplyTint();
-            if (burn.fire == null) burn.fire = GlorifiedBody.Rendering.FireFx.On(victim);
+            if (!burn.FireMine) { burn.fire = GlorifiedBody.Rendering.FireFx.On(victim); burn.fireUse = burn.fire.Use; }
             GlorifiedBody.Interaction.Sprinklers.FireAt(victim.transform.position, victim.name); // the rule of §3.5: a victim on fire starts them
             // The flames crackle while it burns (placeholder, 2026-10-26).
             if (burn.crackle == null) burn.crackle = GlorifiedBody.Audio.Sfx.Loop(GlorifiedBody.Audio.Sfx.BurnLoop, victim, 0.5f);
@@ -100,7 +102,7 @@ namespace GlorifiedBody.Combat
         {
             if (!IsBurning) return;
             remaining = Mathf.Min(remaining, most);
-            if (fire != null) fire.Wet(most + 1f);
+            if (FireMine) fire.Wet(most + 1f);
         }
 
         private void ApplyTint()
@@ -132,7 +134,7 @@ namespace GlorifiedBody.Combat
             foreach (Renderer r in tinted)
                 if (r != null) r.SetPropertyBlock(null);
             tinted.Clear();
-            if (fire != null) fire.Stop();
+            if (FireMine) fire.Stop();
             fire = null;
         }
     }

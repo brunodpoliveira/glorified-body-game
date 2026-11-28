@@ -159,6 +159,8 @@ namespace GlorifiedBody.UI
             // the comment on a dropped gun.
             _ = GlorifiedBody.Enemy.BarkBook.Rows;
             GlorifiedBody.Interaction.GunComment.Line();
+            GlorifiedBody.Rendering.LaserScorch.Warm(); // round 527: the spare scorch marks and glows
+            GlorifiedBody.Rendering.FireFx.Warm(); // round 527: the fire rigs of bodies and things
             GlorifiedBody.Audio.OneShotPool.Warm(); // round 524: the sources of the one-shots
             GlorifiedBody.Destruction.BurstPool.Warm(); // round 524: the bursts of the chips and the breaks
             GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks

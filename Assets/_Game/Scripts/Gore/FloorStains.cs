@@ -61,12 +61,15 @@ namespace GlorifiedBody.Gore
         }
 
         /// <summary>A flat quad with the stain material, no collider, no shadow (the pools use it too).</summary>
+        private static Mesh quad;
+
         public static GameObject Make(Material material, Vector3 position, Quaternion rotation, Vector3 scale, string name = "FloorStain")
         {
-            var stain = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            stain.name = name;
-            Object.Destroy(stain.GetComponent<Collider>());
-            Renderer renderer = stain.GetComponent<Renderer>();
+            // Round 527: the quad mesh with no collider. CreatePrimitive built a mesh collider for each stain and then destroyed it.
+            if (quad == null) quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var stain = new GameObject(name);
+            stain.AddComponent<MeshFilter>().sharedMesh = quad;
+            Renderer renderer = stain.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = true;

@@ -295,6 +295,10 @@ namespace GlorifiedBody.Rendering
         public const int Cap = 500;
         public const float CoolSeconds = 3f;
         private static readonly List<GameObject> marks = new List<GameObject>();
+        // Round 527: spare marks made at the load (Warm). A new mark takes a spare. Past the cap the oldest mark moves to the new
+        // place: no mark is destroyed and made again.
+        private static readonly List<GameObject> spares = new List<GameObject>();
+        private const int WarmMarks = 64;
         private static Material scorch, crack;
         private static Texture2D scorchTex, crackTex;
 
@@ -304,6 +308,7 @@ namespace GlorifiedBody.Rendering
         private static void ResetOnLoad()
         {
             marks.Clear();
+            spares.Clear();
             scorch = crack = null;
         }
 
@@ -317,16 +322,39 @@ namespace GlorifiedBody.Rendering
         {
             if (material == null) return null;
             marks.RemoveAll(m => m == null);
-            GameObject mark = GlorifiedBody.Gore.FloorStains.Make(material, point + normal * (0.004f + 0.0007f * (marks.Count % 6)),
-                Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)), new Vector3(size, size * Random.Range(0.8f, 1f), 1f), name);
-            marks.Add(mark);
-            while (marks.Count > Cap)
+            Vector3 at = point + normal * (0.004f + 0.0007f * (marks.Count % 6));
+            Quaternion turn = Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            var scale = new Vector3(size, size * Random.Range(0.8f, 1f), 1f);
+            GameObject mark = null;
+            if (marks.Count >= Cap) { mark = marks[0]; marks.RemoveAt(0); } // the oldest goes to the new place
+            while (mark == null && spares.Count > 0) { mark = spares[spares.Count - 1]; spares.RemoveAt(spares.Count - 1); }
+            if (mark != null)
             {
-                if (marks[0] != null) Object.Destroy(marks[0]);
-                marks.RemoveAt(0);
+                mark.name = name;
+                mark.GetComponent<Renderer>().sharedMaterial = material;
+                mark.transform.SetPositionAndRotation(at, turn);
+                mark.transform.localScale = scale;
+                mark.SetActive(true);
             }
-            if (hot) mark.AddComponent<ScorchCool>();
+            else mark = GlorifiedBody.Gore.FloorStains.Make(material, at, turn, scale, name);
+            marks.Add(mark);
+            if (hot) ScorchCool.Heat(mark.transform);
             return mark;
+        }
+
+        /// <summary>The loading screen (round 527): the spare marks and the two materials, before the first laser.</summary>
+        public static void Warm()
+        {
+            Material m = ScorchMaterial();
+            CrackMaterial();
+            ScorchCool.Warm();
+            if (m == null) return;
+            while (spares.Count + marks.Count < WarmMarks)
+            {
+                GameObject g = GlorifiedBody.Gore.FloorStains.Make(m, Vector3.zero, Quaternion.identity, Vector3.one, "LaserScorch");
+                g.SetActive(false);
+                spares.Add(g);
+            }
         }
 
         private static Material ScorchMaterial()
@@ -405,26 +433,63 @@ namespace GlorifiedBody.Rendering
         }
     }
 
-    /// <summary>A fresh scorch glows: an orange disc over it that cools to nothing (LaserScorch.CoolSeconds).</summary>
+    /// <summary>
+    /// A fresh scorch glows: an orange disc over it that cools to nothing (LaserScorch.CoolSeconds). Round 527: one cooler drives
+    /// every glow, and the glow quads come from a free list (a component and a quad for each mark before).
+    /// </summary>
     public sealed class ScorchCool : MonoBehaviour
     {
         private static Material hot;
-        private Renderer glow;
-        private float bornAt;
+        private static ScorchCool runner;
+        private static readonly Stack<Renderer> free = new Stack<Renderer>();
+        private static readonly List<(Renderer glow, float bornAt)> cooling = new List<(Renderer, float)>();
+        private const int WarmGlows = 16;
 
-        private void Start()
+        private static bool EnsureHot()
         {
-            bornAt = Time.time;
-            if (hot == null)
-            {
-                Material dot = Resources.Load<Material>("Effects/Fx/M_Fx_dot");
-                if (dot != null) hot = new Material(dot) { name = "M_LaserScorchHot" };
-            }
-            if (hot == null) { Destroy(this); return; }
-            var q = GlorifiedBody.Gore.FloorStains.Make(hot, transform.position + transform.forward * -0.002f, transform.rotation, transform.localScale * 0.7f, "ScorchHot");
-            q.transform.SetParent(transform, true);
-            glow = q.GetComponent<Renderer>();
+            if (hot != null) return true;
+            Material dot = Resources.Load<Material>("Effects/Fx/M_Fx_dot");
+            if (dot != null) hot = new Material(dot) { name = "M_LaserScorchHot" };
+            return hot != null;
+        }
+
+        private static ScorchCool Runner()
+        {
+            if (runner == null) runner = new GameObject("[ScorchCool]").AddComponent<ScorchCool>(); // in the level: it goes with it
+            return runner;
+        }
+
+        /// <summary>The loading screen: the glow material and spare glows.</summary>
+        public static void Warm()
+        {
+            if (!EnsureHot()) return;
+            Runner();
+            while (free.Count < WarmGlows) free.Push(MakeGlow());
+        }
+
+        private static Renderer MakeGlow()
+        {
+            GameObject q = GlorifiedBody.Gore.FloorStains.Make(hot, Vector3.zero, Quaternion.identity, Vector3.one, "ScorchHot");
+            q.SetActive(false);
+            return q.GetComponent<Renderer>();
+        }
+
+        /// <summary>The mark glows and cools.</summary>
+        public static void Heat(Transform mark)
+        {
+            if (mark == null || !EnsureHot()) return;
+            Runner();
+            Renderer glow = null;
+            while (glow == null && free.Count > 0) glow = free.Pop();
+            if (glow == null) glow = MakeGlow();
+            Transform q = glow.transform;
+            q.SetParent(mark, false);
+            q.localPosition = new Vector3(0f, 0f, -0.002f / Mathf.Max(0.0001f, mark.lossyScale.z));
+            q.localRotation = Quaternion.identity;
+            q.localScale = new Vector3(0.7f, 0.7f, 0.7f);
             glow.SetPropertyBlock(Block(1f));
+            glow.gameObject.SetActive(true);
+            cooling.Add((glow, Time.time));
         }
 
         private static MaterialPropertyBlock block;
@@ -438,17 +503,36 @@ namespace GlorifiedBody.Rendering
 
         private void Update()
         {
-            if (glow == null) { Destroy(this); return; }
-            float k = 1f - Mathf.Clamp01((Time.time - bornAt) / LaserScorch.CoolSeconds);
-            glow.SetPropertyBlock(Block(k));
-            if (k <= 0f)
+            float now = Time.time;
+            for (int i = cooling.Count - 1; i >= 0; i--)
             {
-                Destroy(glow.gameObject);
-                Destroy(this);
+                (Renderer glow, float bornAt) = cooling[i];
+                if (glow == null) { cooling.RemoveAt(i); continue; } // it went with its mark
+                float k = 1f - Mathf.Clamp01((now - bornAt) / LaserScorch.CoolSeconds);
+                glow.SetPropertyBlock(Block(k));
+                if (k > 0f) continue;
+                cooling.RemoveAt(i);
+                glow.gameObject.SetActive(false);
+                glow.transform.SetParent(transform, false);
+                free.Push(glow);
             }
         }
 
+        private void OnDestroy()
+        {
+            if (runner != this) return;
+            runner = null;
+            free.Clear();
+            cooling.Clear();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnLoad() => hot = null;
+        private static void ResetOnLoad()
+        {
+            hot = null;
+            runner = null;
+            free.Clear();
+            cooling.Clear();
+        }
     }
 }

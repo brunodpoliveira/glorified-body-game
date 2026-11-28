@@ -48,10 +48,7 @@ namespace GlorifiedBody.Rendering
         {
             foreach (FireFx old in victim.GetComponentsInChildren<FireFx>())
                 if (old.body == victim && !old.stopping) return old;
-            var go = new GameObject("Fire");
-            go.transform.SetParent(victim.transform, false);
-            FireFx fx = go.AddComponent<FireFx>();
-            fx.body = victim;
+            FireFx fx = Take(victim.transform, victim); // round 527: a whole rig from the pool
             fx.flameHeight = 0.62f;
             fx.rate = 34f;
             Animator a = victim.GetComponentInChildren<Animator>();
@@ -61,8 +58,86 @@ namespace GlorifiedBody.Rendering
                     Transform t = a.GetBoneTransform(b);
                     if (t != null) fx.bones.Add(t);
                 }
+            return fx;
+        }
+
+        // ── The pool (round 527) ─────────────────────────────────────
+        // A fire on a body or on a thing built 3 particle systems and a light, and the end of the fire destroyed them. A rig now comes
+        // from a pool made at the load and goes back when its last flame dies. A fire placed in a room keeps its own rig, as before.
+        private const int WarmRigs = 10;
+        private static readonly Stack<FireFx> spare = new Stack<FireFx>();
+        private static Transform poolRoot;
+        private bool pooled;
+        /// <summary>A new number each time the rig is taken: a holder that keeps the number knows the rig is still its own.</summary>
+        public int Use { get; private set; }
+        /// <summary>Rigs made in play because the pool had none (the tests).</summary>
+        public static int Made { get; private set; }
+
+        private static Transform PoolRoot()
+        {
+            if (poolRoot != null) return poolRoot;
+            spare.Clear(); // the rigs of the last level went with it
+            poolRoot = new GameObject("[FirePool]").transform; // in the active scene: it goes with the level
+            return poolRoot;
+        }
+
+        private static FireFx NewRig()
+        {
+            var go = new GameObject("Fire");
+            go.SetActive(false);
+            go.transform.SetParent(PoolRoot(), false);
+            FireFx fx = go.AddComponent<FireFx>();
+            fx.pooled = true;
             fx.Make();
             return fx;
+        }
+
+        /// <summary>The loading screen: the rigs of the first fires.</summary>
+        public static void Warm()
+        {
+            PoolRoot();
+            while (spare.Count < WarmRigs) spare.Push(NewRig());
+        }
+
+        /// <summary>A rig from the pool under the parent: on the body (bones, a light high up) or on a thing (body null).</summary>
+        public static FireFx Take(Transform parent, GameObject body)
+        {
+            PoolRoot();
+            FireFx fx = null;
+            while (fx == null && spare.Count > 0) fx = spare.Pop();
+            if (fx == null) { fx = NewRig(); Made++; }
+            fx.Use++;
+            fx.transform.SetParent(parent, false);
+            fx.transform.localPosition = Vector3.zero;
+            fx.transform.localRotation = Quaternion.identity;
+            fx.body = body;
+            fx.bones.Clear();
+            fx.stopping = false;
+            fx.owed = 0f;
+            fx.wetUntil = 0f;
+            fx.size = new Vector3(1f, 0.2f, 0.4f);
+            fx.flameHeight = 0.9f;
+            fx.rate = 22f;
+            if (fx.glow != null)
+            {
+                fx.glow.transform.localPosition = Vector3.up * (body != null ? 1.1f : 0.6f);
+                fx.glow.intensity = 0f;
+            }
+            fx.gameObject.SetActive(true);
+            fx.flames.Play();
+            fx.embers.Play();
+            fx.smoke.Play();
+            return fx;
+        }
+
+        private void Return()
+        {
+            foreach (ParticleSystem p in new[] { flames, embers, smoke }) if (p != null) p.Clear(true);
+            body = null;
+            bones.Clear();
+            gameObject.SetActive(false);
+            if (PoolRoot() != null) transform.SetParent(poolRoot, false);
+            spare.Push(this);
         }
 
         private void OnEnable()
@@ -191,7 +266,7 @@ namespace GlorifiedBody.Rendering
             if (stopping)
             {
                 if (glow != null) glow.intensity = Mathf.MoveTowards(glow.intensity, 0f, Time.deltaTime * 4f);
-                if (Time.time >= stopAt) { if (body != null) Destroy(gameObject); else gameObject.SetActive(false); }
+                if (Time.time >= stopAt) { if (pooled) Return(); else if (body != null) Destroy(gameObject); else gameObject.SetActive(false); }
             }
             else if (glow != null)
                 glow.intensity = (1.6f + 1.4f * Mathf.PerlinNoise(Time.time * 7f, seed)) * (wet ? 0.6f : 1f);
@@ -244,6 +319,9 @@ namespace GlorifiedBody.Rendering
             Burning = 0;
             live.Clear();
             flame = dot = puff = null;
+            spare.Clear();
+            poolRoot = null;
+            Made = 0;
         }
     }
 }

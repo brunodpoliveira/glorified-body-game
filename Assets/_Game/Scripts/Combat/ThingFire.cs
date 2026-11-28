@@ -34,6 +34,7 @@ namespace GlorifiedBody.Combat
         private GameObject thing;
         private Breakable breakable;
         private FireFx fx;
+        private int fxUse; // the rig is this fire's own while its Use is this (round 527: the rigs come from a pool)
         private Vector3 offset;    // the fire's place in the thing's frame (its top)
         private float left, tick, charred;
         private AudioSource crackle;
@@ -67,7 +68,8 @@ namespace GlorifiedBody.Combat
             Vector3 top = new Vector3(bounds.center.x, bounds.max.y - Mathf.Min(0.12f, bounds.size.y * 0.4f), bounds.center.z);
             offset = thing.transform.InverseTransformPoint(top);
             transform.position = top;
-            fx = gameObject.AddComponent<FireFx>();
+            fx = FireFx.Take(transform, null);
+            fxUse = fx.Use;
             float wide = Mathf.Max(bounds.size.x, bounds.size.z);
             fx.size = new Vector3(Mathf.Max(0.12f, bounds.size.x * 0.85f), Mathf.Clamp(bounds.size.y * 0.25f, 0.05f, 0.3f), Mathf.Max(0.12f, bounds.size.z * 0.85f));
             fx.flameHeight = Mathf.Clamp(0.3f + 0.35f * wide, 0.3f, 1f);
@@ -87,6 +89,8 @@ namespace GlorifiedBody.Combat
             if (dt <= 0f) return;
             if (ending) return;
             if (thing == null || !thing.activeInHierarchy || (breakable != null && breakable.IsBroken)) { End(); return; }
+            // The sprinklers stopped the fire (Sprinklers: FireFx.Stop): this fire ends with it.
+            if (fx == null || fx.Use != fxUse || fx.Stopping) { End(); return; }
             transform.position = thing.transform.TransformPoint(offset);
             left -= dt;
             charred = Mathf.MoveTowards(charred, 1f, dt * 0.4f);
@@ -124,7 +128,12 @@ namespace GlorifiedBody.Combat
                 if (key != 0) byThing.Remove(key);
             }
             if (crackle != null) crackle.Stop();
-            if (fx != null) fx.Stop();
+            if (fx != null && fx.Use == fxUse)
+            {
+                fx.Stop();
+                fx.transform.SetParent(null, true); // its last flames die where they are, then the rig goes back to the pool
+            }
+            fx = null;
             Destroy(gameObject, 2f); // the last flames die; the char stays
         }
 

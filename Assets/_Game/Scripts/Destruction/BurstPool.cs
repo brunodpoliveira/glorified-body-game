@@ -10,7 +10,7 @@ namespace GlorifiedBody.Destruction
     /// </summary>
     public sealed class BurstPool : MonoBehaviour
     {
-        private const int Warmed = 12; // of each kind
+        private const int Warmed = 16; // of each kind (round 527: the chips of burning things too)
         private static BurstPool runner;
         private readonly Stack<ParticleSystem> dust = new Stack<ParticleSystem>(), glints = new Stack<ParticleSystem>();
         private readonly List<(ParticleSystem ps, bool glow, float until)> playing = new List<(ParticleSystem, bool, float)>();
