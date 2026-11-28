@@ -32,6 +32,9 @@ namespace GlorifiedBody.Automation
     /// GB_FIGHT_EMPTY=1: the same rooms with every figure off ("empty"), the baseline. After the fight of each room (and in the empty
     /// rooms) the editor profiler takes 5 s of the game loop (Editor/Automation/FightProfile): profile.tsv, the largest samples.
     /// GB_PERF_TEXMIP as PerfPlaythrough (default 1).
+    /// Round 515: the bot's render no longer stops the frame for the GPU. It asks for one pixel back without a wait
+    /// (AsyncGPUReadback) and waits for that pixel only before the next render, so the GPU works while the next frame runs, as in the
+    /// game with one frame in flight. A GPU-bound frame still shows, as gpu_wait_ms. GB_FIGHT_SYNC=1: the old full wait (ReadPixels).
     /// Round 476: GB_FIGHT_LASER=n puts n laser soldiers (soldier_laser, the T70 Guard; Act1 places none yet) in each fight room before
     /// its start. GB_FIGHT_BENCH=1: the figure bench instead of the fights. In one room (GB_BENCH_ROOM, default G10) with every figure
     /// off: the empty frame, the frame with Lucy hidden and with her shadow off, then four of each kind (GB_BENCH_KINDS) around her,
@@ -42,7 +45,7 @@ namespace GlorifiedBody.Automation
     {
         private static bool Requested => string.Equals(BotArgs.Bot, "fight", StringComparison.OrdinalIgnoreCase);
 
-        private readonly StringBuilder rows = new StringBuilder("room\tphase\tt\tcamera\tframe_ms\tframe_max_ms\trender_ms\trender_max_ms\tloop_ms\tloop_max_ms\tscripts_ms\tphysics_ms\tanim_ms\tsoldiers\talive\tbodies_awake\tparticles\tlights_on\tdraws\tasleep\n");
+        private readonly StringBuilder rows = new StringBuilder("room\tphase\tt\tcamera\tframe_ms\tframe_max_ms\trender_ms\trender_max_ms\tloop_ms\tloop_max_ms\tscripts_ms\tphysics_ms\tanim_ms\tsoldiers\talive\tbodies_awake\tparticles\tlights_on\tdraws\tasleep\tgpu_wait_ms\tgpu_wait_max_ms\n");
         private readonly StringBuilder prof = new StringBuilder("room_phase\tsample\tself_ms\ttotal_ms\tcalls\tframes\n");
         private readonly List<string> log = new List<string>();
         private bool finished;
@@ -499,6 +502,11 @@ namespace GlorifiedBody.Automation
             using ProfilerRecorder draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.DefaultHDR);
             var one = new Texture2D(1, 1, TextureFormat.RGBAFloat, false);
+            bool sync = Environment.GetEnvironmentVariable("GB_FIGHT_SYNC") == "1" || !SystemInfo.supportsAsyncGPUReadback;
+            if (sync && Environment.GetEnvironmentVariable("GB_FIGHT_SYNC") != "1") Note("no AsyncGPUReadback: the bot waits for the GPU each frame");
+            UnityEngine.Rendering.AsyncGPUReadbackRequest pending = default;
+            bool inFlight = false;
+            var waits = new List<float>();
             float end = Time.realtimeSinceStartup + seconds, second = Time.realtimeSinceStartup + 1f, t0 = Time.realtimeSinceStartup;
             var render = new List<float>();
             var loops = new List<float>();
@@ -521,15 +529,28 @@ namespace GlorifiedBody.Automation
                 yield return null;
                 Camera cam = Camera.main;
                 if (cam == null) continue;
+                // The wait for the GPU to finish the render of the frame before (none in sync mode: that render waited at once).
                 var watch = System.Diagnostics.Stopwatch.StartNew();
+                if (inFlight) { pending.WaitForCompletion(); inFlight = false; }
+                float wMs = (float)watch.Elapsed.TotalMilliseconds;
+                watch.Restart();
                 cam.targetTexture = rt;
                 cam.Render();
-                RenderTexture.active = rt;
-                one.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
-                RenderTexture.active = null;
+                if (sync)
+                {
+                    RenderTexture.active = rt;
+                    one.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                    RenderTexture.active = null;
+                }
+                else
+                {
+                    pending = UnityEngine.Rendering.AsyncGPUReadback.Request(rt, 0, 0, 1, 0, 1, 0, 1, null);
+                    inFlight = true;
+                }
                 cam.targetTexture = null;
-                float rMs = (float)watch.Elapsed.TotalMilliseconds, lMs = Ms(loop);
+                float sMs = (float)watch.Elapsed.TotalMilliseconds, rMs = wMs + sMs, lMs = Ms(loop);
                 render.Add(rMs);
+                waits.Add(wMs);
                 loops.Add(lMs);
                 // Round 511 (the G18 hitch): the loop of the last frame holds the bot's own render of the frame before it (the
                 // coroutine renders inside the loop). The game's part is the loop less that render. A spike of either is logged with
@@ -542,14 +563,15 @@ namespace GlorifiedBody.Automation
                         .Where(p => p.ms >= 2.0).OrderByDescending(p => p.ms).Take(10).Select(p => $"{p.name} {p.ms:0.0}"));
                     Debug.Log($"[FightPerf] spike game {gameMs:0} ms, frame {Time.frameCount - 1}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}: {top} | the power call {prevAct:0.0} ms; hits: {prevHits}");
                 }
-                if (rMs > SpikeMs) Debug.Log($"[FightPerf] spike bot render {rMs:0} ms, frame {Time.frameCount}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}");
+                if (rMs > SpikeMs) Debug.Log($"[FightPerf] spike bot render {rMs:0} ms (the GPU wait {wMs:0}, the render {sMs:0}), frame {Time.frameCount}, {room.id} {phase} t {Time.realtimeSinceStartup - t0:0.0}");
                 prevRender = rMs;
                 sc += Ms(scripts); ph += Ms(physics); an += Ms(anim); n++;
                 if (Time.realtimeSinceStartup < second) continue;
                 second += 1f;
-                Row(room, phase, Time.realtimeSinceStartup - t0, cam, render, loops, sc / n, ph / n, an / n, here, draws.LastValue);
-                render.Clear(); loops.Clear(); sc = ph = an = 0; n = 0;
+                Row(room, phase, Time.realtimeSinceStartup - t0, cam, render, loops, waits, sc / n, ph / n, an / n, here, draws.LastValue);
+                render.Clear(); loops.Clear(); waits.Clear(); sc = ph = an = 0; n = 0;
             }
+            if (inFlight) pending.WaitForCompletion(); // the request reads rt: it ends before rt goes back to the pool
             RenderTexture.ReleaseTemporary(rt);
             Destroy(one);
             foreach ((string name, ProfilerRecorder rec) in parts) rec.Dispose();
@@ -593,7 +615,7 @@ namespace GlorifiedBody.Automation
 
         private static float Ms(ProfilerRecorder r) => r.Valid && r.Count > 0 ? r.LastValue / 1e6f : 0f;
 
-        private void Row(Room room, string phase, float t, Camera cam, List<float> render, List<float> loops, double scripts, double physics, double anim, SoldierBrain[] here, long draws)
+        private void Row(Room room, string phase, float t, Camera cam, List<float> render, List<float> loops, List<float> waits, double scripts, double physics, double anim, SoldierBrain[] here, long draws)
         {
             if (render.Count == 0) return;
             // The game loop holds the bot's own render (the coroutine runs in it): the frame is the loop, the game part is loop - render.
@@ -604,9 +626,9 @@ namespace GlorifiedBody.Automation
             int lights = FindObjectsByType<Light>(FindObjectsSortMode.None).Count(l => l.enabled);
             FixedCamera fc = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.Current : null;
             string row = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "{0}\t{1}\t{2:0.0}\t{3}\t{4:0.0}\t{5:0.0}\t{6:0.0}\t{7:0.0}\t{8:0.0}\t{9:0.0}\t{10:0.00}\t{11:0.00}\t{12:0.00}\t{13}\t{14}\t{15}\t{16}\t{17}\t{18}\t{19}",
+                "{0}\t{1}\t{2:0.0}\t{3}\t{4:0.0}\t{5:0.0}\t{6:0.0}\t{7:0.0}\t{8:0.0}\t{9:0.0}\t{10:0.00}\t{11:0.00}\t{12:0.00}\t{13}\t{14}\t{15}\t{16}\t{17}\t{18}\t{19}\t{20:0.0}\t{21:0.0}",
                 room.id, phase, t, fc != null ? fc.name : cam.name, frame.Average(), frame.Max(), render.Average(), render.Max(), loops.Average(), loops.Max(),
-                scripts, physics, anim, now.Length, now.Count(s => !s.Body.IsDead), awake, particles, lights, draws, FigureSleep.Asleep);
+                scripts, physics, anim, now.Length, now.Count(s => !s.Body.IsDead), awake, particles, lights, draws, FigureSleep.Asleep, waits.Average(), waits.Max());
             rows.AppendLine(row);
             Debug.Log("[FightPerf] " + row.Replace('\t', ' '));
             string movers = KinematicMovers();
