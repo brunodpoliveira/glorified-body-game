@@ -28,4 +28,5 @@ Bruno: "it has a honeycomb viewing window that it Is not implemented as of now".
    own texture as a cool emission instead.
 2. A lamp near a glass pane lights the pane itself. The premultiplied Hold glass took the cool fill lamp 1.6 m inside as a pale lilac
    veil over the whole garden (pass 5). Pass 3 did not show it only because the lamp limit dropped that lamp. The window has no lamp.
-3. The window has its own pane (`M_G18_window_glass`): no probe reflection, smoothness 0.82.
+3. Even a lit pane with no highlights and no probe reflection kept the veil (a garden pixel 103 of 255, 36 with no pane). The pane
+   is URP Unlit at a 7 % cool tint (`M_G18_window_glass`): 61.
