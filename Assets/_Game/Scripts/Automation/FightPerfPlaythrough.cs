@@ -172,7 +172,7 @@ namespace GlorifiedBody.Automation
                 }
                 SoldierBrain[] here = Soldiers(room);
                 // Round 518: GB_FIGHT_NEW_ASSETS=1 names the assets that load in the start and the fight (a first use that reads from disk).
-                HashSet<UnityEngine.Object> loadedBefore = Environment.GetEnvironmentVariable("GB_FIGHT_NEW_ASSETS") == "1" ? LoadedAssets() : null;
+                HashSet<UnityEngine.Object> loadedBefore = Environment.GetEnvironmentVariable("GB_FIGHT_NEW_ASSETS") is "1" or "all" ? LoadedAssets() : null;
                 // GB_FIGHT_PROFILE_START=1: the profiler over the start (the hitch when the soldiers first see her), worst frame included.
                 bool profileStart = Environment.GetEnvironmentVariable("GB_FIGHT_PROFILE_START") == "1";
                 Type helper = profileStart ? Type.GetType("GlorifiedBody.Editor.Automation.FightProfile, Assembly-CSharp-Editor") : null;
@@ -684,6 +684,17 @@ namespace GlorifiedBody.Automation
             Add(Resources.FindObjectsOfTypeAll<Mesh>());
             Add(Resources.FindObjectsOfTypeAll<Material>());
             Add(Resources.FindObjectsOfTypeAll<AudioClip>());
+            // Round 525: GB_FIGHT_NEW_ASSETS=all adds every other kind of asset (an animation, a prefab, a profile), not the objects
+            // of a scene.
+            if (Environment.GetEnvironmentVariable("GB_FIGHT_NEW_ASSETS") == "all")
+                foreach (UnityEngine.Object o in Resources.FindObjectsOfTypeAll<UnityEngine.Object>())
+                {
+                    if (o == null || o is Texture || o is Mesh || o is Material || o is AudioClip || string.IsNullOrEmpty(o.name)) continue;
+                    if (o is Component c && (c.gameObject.scene.IsValid() || c.gameObject.hideFlags != HideFlags.None)) continue;
+                    if (o is GameObject g && (g.scene.IsValid() || g.hideFlags != HideFlags.None)) continue;
+                    if (o.name.Contains("(Clone)") || o.name.Contains("(Instance)")) continue;
+                    set.Add(o);
+                }
             return set;
         }
 

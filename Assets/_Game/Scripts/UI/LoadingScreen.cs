@@ -155,6 +155,10 @@ namespace GlorifiedBody.UI
             // Round 519: the first wave of a fight built these (16 ms, and a walk of every renderer for the attachment index).
             if (GlorifiedBody.Spectacle.SpectacleFx.Enabled) GlorifiedBody.Spectacle.SpectacleRig.Get();
             GlorifiedBody.Spectacle.Attachments.Warm();
+            // Round 525: the bark table (a 134 KB CSV, read and parsed at the first bark: 160 ms when the G18 soldiers first saw her) and
+            // the comment on a dropped gun.
+            _ = GlorifiedBody.Enemy.BarkBook.Rows;
+            GlorifiedBody.Interaction.GunComment.Line();
             GlorifiedBody.Audio.OneShotPool.Warm(); // round 524: the sources of the one-shots
             GlorifiedBody.Destruction.BurstPool.Warm(); // round 524: the bursts of the chips and the breaks
             GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks
