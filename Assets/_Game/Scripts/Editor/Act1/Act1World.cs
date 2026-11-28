@@ -85,6 +85,7 @@ namespace GlorifiedBody.Editor.Act1
             var ids = new HashSet<string>(DemoWard.Rooms().Select(r => r.Id)) { DemoWorld.Stair };
             List<Act1Cameras.Cam> greyCams = Act1Cameras.ReadGreybox(ids);
             BarkBookSetup.Build();
+            ExamineLinesSetup.Build(); // game/examine.csv for the lines the game adds in play (the gun comment)
             BulletinSetup.Build();
             GlorifiedBody.Editor.Destruction.BreakableAssets.EnsureAll();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

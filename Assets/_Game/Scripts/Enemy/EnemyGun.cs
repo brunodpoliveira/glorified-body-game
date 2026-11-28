@@ -137,6 +137,7 @@ namespace GlorifiedBody.Enemy
             if (source != null) GlorifiedBody.Audio.GameAudio.Bind(source, GlorifiedBody.Audio.SoundChannel.Sfx, 1f, minDistance: GlorifiedBody.Audio.GameAudio.LoudMinDistance);
             shooter = GetComponent<DummyShooter>();
             health = GetComponent<Health>();
+            if (health != null) health.OnDeath.AddListener(OnOwnerDied); // the gun in a dead hand: her comment (rounds 483 to 485)
             animator = GetComponent<Animator>();
             if (animator != null && animator.isHuman) hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             if (animator != null && animator.isHuman) middleKnuckle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
@@ -413,6 +414,15 @@ namespace GlorifiedBody.Enemy
         /// <summary>He gave up (Bruno, 2026-11-05: "cowering figure drop its weapon"): the weapon falls and stays on the floor, his hands are free.</summary>
         public bool Dropped { get; private set; }
 
+        /// <summary>A gun with a pulse ring (not a knife, not an agent's power): the one her comment is about.</summary>
+        private bool IsGun => shooter == null || (shooter.WeaponKind != DummyShooter.Weapon.Knife && shooter.WeaponKind != DummyShooter.Weapon.Power);
+
+        // He dies with the gun in his hand: it stays there, and the Interact key on it shows her comment (GunComment).
+        private void OnOwnerDied()
+        {
+            if (gun != null && !Dropped && IsGun) GlorifiedBody.Interaction.GunComment.On(gun);
+        }
+
         public void Drop()
         {
             if (Dropped || gun == null) return;
@@ -433,6 +443,7 @@ namespace GlorifiedBody.Enemy
             if (debris >= 0)
                 foreach (Transform t in gun.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = debris; // a dropped gun blocks no one
             if (flashLight != null) flashLight.enabled = false;
+            if (IsGun) GlorifiedBody.Interaction.GunComment.On(gun); // her comment, never a pickup (rounds 483 to 485, 508)
             upperBodyId = 0; // the vendor animator's unarmed set
             if (animator != null && hasUpperBody) animator.SetFloat(UpperBodyId, 0f);
             RunTelemetry.Event("gun_dropped", name);
