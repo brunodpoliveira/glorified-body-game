@@ -230,8 +230,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(SaveSystem.HasSessionCheckpoint);
             Assert.IsTrue(SaveSystem.Exists(1), "the save slots stay");
             Debug.Log("[DeathMenuSaveTests] new game: slot 0 cleared, slot 1 kept");
-            SceneManager.LoadScene("Main_Menu"); // stop the intro before its level load
-            yield return null;
+            // Round 532: the level loads from START, behind the intro. The test stops it: the level starts, then the menu loads.
+            GlorifiedBody.UI.LoadingScreen.AbortNewGame();
+            yield return WaitUntil(() => !GlorifiedBody.UI.LoadingScreen.Busy && SceneManager.GetActiveScene().name == "Main_Menu"
+                && GameManager.Instance.IsInMenu, 90f);
+            Assert.AreEqual("Main_Menu", SceneManager.GetActiveScene().name, "back in the menu");
         }
 
         // ── Helpers ───────────────────────────────────────────────────

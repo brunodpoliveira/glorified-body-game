@@ -300,11 +300,32 @@ namespace GlorifiedBody.Systems
         private bool readyAfterLoading;
 
         /// <summary>The loading screen finished its preloads: the level that said it was ready starts.</summary>
-        public void OnLoadingDone()
+        public void OnLoadingDone(bool underOpening = false)
         {
             if (!readyAfterLoading) return;
             readyAfterLoading = false;
+            if (underOpening && GlorifiedBody.Story.CutscenePlayer.IsPlaying)
+            {
+                // The new game's opening still plays over the level (round 532): the game waits in the cutscene state, and its end
+                // (EndCutscene) starts play.
+                storedTimeScale = 1f;
+                Time.timeScale = 0f;
+                SetState(GameState.Cutscene);
+                return;
+            }
             SetState(GameState.Playing);
+        }
+
+        /// <summary>
+        /// A new game (round 532): the level loads behind the menu's intro and the opening cutscene (LoadingScreen.LoadNewGame).
+        /// introDone tells when the menu's intro ends on black; opening may be null (the tutorial has none).
+        /// </summary>
+        public void LoadNewGame(string sceneName, GlorifiedBody.Story.CutsceneAsset opening, System.Func<bool> introDone)
+        {
+            Time.timeScale = 1f;
+            SetState(GameState.Loading);
+            RunTelemetry.Event("level_load", sceneName);
+            GlorifiedBody.UI.LoadingScreen.LoadNewGame(sceneName, opening, introDone);
         }
 
         public void OnMainMenuReady()

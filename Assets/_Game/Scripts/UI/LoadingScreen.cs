@@ -31,6 +31,9 @@ namespace GlorifiedBody.UI
         public static void Load(string sceneName)
         {
             if (!GiveWay()) { Debug.LogWarning($"[Loading] a load runs already; {sceneName} waits for none"); return; }
+            // A plain load has no opening over it: a mark left by a new game that did not reach its level goes.
+            GlorifiedBody.Story.CutscenePlayer.OverLoadId = null;
+            GlorifiedBody.Story.CutscenePlayer.LoadHold = null;
             var go = new GameObject("[LoadingScreen]");
             DontDestroyOnLoad(go);
             current = go.AddComponent<LoadingScreen>();
@@ -52,6 +55,7 @@ namespace GlorifiedBody.UI
             if (!current.levelIn || SceneManager.GetActiveScene().name == current.loading) return false;
             Debug.Log($"[Loading] the screen of {current.loading} gives way: {SceneManager.GetActiveScene().name} replaced its level");
             current.StopAllCoroutines();
+            if (current.openingPlays != null) GlorifiedBody.Story.CutscenePlayer.LoadHold = null; // its title card holds no more
             Destroy(current.gameObject);
             current = null;
             Busy = false;
@@ -64,6 +68,7 @@ namespace GlorifiedBody.UI
         {
             Busy = false;
             current = null;
+            abortNewGame = false;
         }
 
         private static string ActName(string scene) =>
@@ -174,21 +179,7 @@ namespace GlorifiedBody.UI
             part.Restart();
             Show(0.97f, "THE EFFECTS");
             yield return null;
-            // Round 519: the first wave of a fight built these (16 ms, and a walk of every renderer for the attachment index).
-            if (GlorifiedBody.Spectacle.SpectacleFx.Enabled) GlorifiedBody.Spectacle.SpectacleRig.Get();
-            GlorifiedBody.Spectacle.Attachments.Warm();
-            // Round 525: the bark table (a 134 KB CSV, read and parsed at the first bark: 160 ms when the G18 soldiers first saw her) and
-            // the comment on a dropped gun.
-            _ = GlorifiedBody.Enemy.BarkBook.Rows;
-            GlorifiedBody.Interaction.GunComment.Line();
-            GlorifiedBody.Rendering.LaserScorch.Warm(); // round 527: the spare scorch marks and glows
-            GlorifiedBody.Rendering.FireFx.Warm(); // round 527: the fire rigs of bodies and things
-            GlorifiedBody.Enemy.ShotEffects.WarmImpacts(); // round 529: the vendor impacts and the explosion
-            GlorifiedBody.Enemy.EnemyProjectile.Warm(); // round 529: the bullets
-            GlorifiedBody.Audio.OneShotPool.Warm(); // round 524: the sources of the one-shots
-            GlorifiedBody.Destruction.BurstPool.Warm(); // round 524: the bursts of the chips and the breaks
-            GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks
-            GlorifiedBody.Gore.LimbGorePool.Prewarm(); // round 521: the copies of a kill's gore
+            WarmEffects();
             int touched = TouchAssets();
             float touchMs = (float)part.Elapsed.TotalMilliseconds;
 
@@ -212,6 +203,193 @@ namespace GlorifiedBody.UI
             for (float t = 0f; t < Fade; t += Time.unscaledDeltaTime)
             {
                 group.alpha = 1f - t / Fade;
+                yield return null;
+            }
+            Destroy(gameObject);
+        }
+
+
+        /// <summary>The pools and the tables that a fight uses at its first shot, kill or bark (rounds 519 to 527).</summary>
+        private static void WarmEffects()
+        {
+            // Round 519: the first wave of a fight built these (16 ms, and a walk of every renderer for the attachment index).
+            if (GlorifiedBody.Spectacle.SpectacleFx.Enabled) GlorifiedBody.Spectacle.SpectacleRig.Get();
+            GlorifiedBody.Spectacle.Attachments.Warm();
+            // Round 525: the bark table (a 134 KB CSV, read and parsed at the first bark: 160 ms when the G18 soldiers first saw her) and
+            // the comment on a dropped gun.
+            _ = GlorifiedBody.Enemy.BarkBook.Rows;
+            GlorifiedBody.Interaction.GunComment.Line();
+            GlorifiedBody.Rendering.LaserScorch.Warm(); // round 527: the spare scorch marks and glows
+            GlorifiedBody.Rendering.FireFx.Warm(); // round 527: the fire rigs of bodies and things
+            GlorifiedBody.Enemy.ShotEffects.WarmImpacts(); // round 529: the vendor impacts and the explosion
+            GlorifiedBody.Enemy.EnemyProjectile.Warm(); // round 529: the bullets
+            GlorifiedBody.Audio.OneShotPool.Warm(); // round 524: the sources of the one-shots
+            GlorifiedBody.Destruction.BurstPool.Warm(); // round 524: the bursts of the chips and the breaks
+            GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks
+            GlorifiedBody.Gore.LimbGorePool.Prewarm(); // round 521: the copies of a kill's gore
+        }
+
+        /// <summary>
+        /// A new game (round 532, Bruno: "surely we can squeeze in our loading as that happens?"). The level loads behind the menu's
+        /// intro and the opening cutscene, with no loading screen while they cover it:
+        /// 1. The scene loads in the background from START, at a low priority, so the intro stays smooth. It does not start yet.
+        /// 2. When the intro ends on black, the opening starts (CutscenePlayer.PlayOverLoad). Its title card (a still) holds while the
+        ///    scene starts and every preload runs (the cover map, the sounds, the music, the effects, the assets, the fonts, the shaders,
+        ///    the camera tour). A frame that takes seconds does not show on a picture that does not move.
+        /// 3. The movie plays with nothing behind it.
+        /// 4. The game enters the cutscene state, and the end of the opening starts play.
+        /// A skip, or an opening that ends before the load, shows this screen for the rest. With no opening (the tutorial) the screen
+        /// shows after the intro, as for any load.
+        /// </summary>
+        public static void LoadNewGame(string sceneName, GlorifiedBody.Story.CutsceneAsset opening, System.Func<bool> introDone)
+        {
+            if (!GiveWay()) { Debug.LogWarning($"[Loading] a load runs already; {sceneName} waits for none"); return; }
+            var go = new GameObject("[LoadingScreen]");
+            DontDestroyOnLoad(go);
+            current = go.AddComponent<LoadingScreen>();
+            current.Build(sceneName);
+            current.group.alpha = 0f; // the menu's intro covers the start
+            Busy = true;
+            current.StartCoroutine(current.RunNewGame(sceneName, opening, introDone));
+        }
+
+        private static bool abortNewGame;
+
+        /// <summary>Tests: a new game stopped in the menu's intro goes back to the menu (after the level, which cannot be cancelled).</summary>
+        public static void AbortNewGame()
+        {
+            if (current != null && Busy) abortNewGame = true;
+        }
+
+        private bool introOver;
+        private GlorifiedBody.Story.CutsceneAsset openingPlays;
+
+        /// <summary>This screen shows when nothing else covers the load: after the intro, with no opening, a skipped one or one at its end.</summary>
+        private void Cover()
+        {
+            bool show = introOver && (openingPlays == null || !GlorifiedBody.Story.CutscenePlayer.IsPlaying
+                || GlorifiedBody.Story.CutscenePlayer.SkippedNow || GlorifiedBody.Story.CutscenePlayer.ShotIndex < 0);
+            group.alpha = Mathf.MoveTowards(group.alpha, show ? 1f : 0f, Time.unscaledDeltaTime / 0.2f);
+        }
+
+        private IEnumerator RunNewGame(string sceneName, GlorifiedBody.Story.CutsceneAsset opening, System.Func<bool> introDone)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            ThreadPriority priority = Application.backgroundLoadingPriority;
+            Application.backgroundLoadingPriority = ThreadPriority.Low; // the intro first: a short slice of the main thread a frame
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
+            op.allowSceneActivation = false;
+            loading = sceneName;
+            Show(0f, "THE LEVEL");
+            while (introDone != null && !introDone() && !abortNewGame)
+            {
+                Show(0.5f * Mathf.Clamp01(op.progress / 0.9f), "THE LEVEL");
+                yield return null;
+            }
+            if (abortNewGame)
+            {
+                // A test stopped the new game in the intro (AbortNewGame). A load that waits to start blocks every other scene load, and
+                // Unity cannot cancel it: it starts, and the menu loads over it.
+                abortNewGame = false;
+                op.allowSceneActivation = true;
+                while (!op.isDone) yield return null;
+                Application.backgroundLoadingPriority = priority;
+                Time.timeScale = 1f;
+                Busy = false;
+                current = null;
+                SceneManager.LoadScene("Main_Menu");
+                Destroy(gameObject);
+                yield break;
+            }
+            float introMs = (float)clock.Elapsed.TotalMilliseconds;
+            float readAtIntro = op.progress;
+            introOver = true;
+
+            bool hold = true;
+            if (opening != null)
+            {
+                GlorifiedBody.Story.CutscenePlayer.LoadHold = () => hold;
+                if (GlorifiedBody.Story.CutscenePlayer.PlayOverLoad(opening)) openingPlays = opening;
+                else GlorifiedBody.Story.CutscenePlayer.LoadHold = null;
+            }
+            // The title card on the screen (its fade in done) before the long frames.
+            while (openingPlays != null && GlorifiedBody.Story.CutscenePlayer.IsPlaying
+                   && !(GlorifiedBody.Story.CutscenePlayer.ShowsPicture && ScreenFade.Alpha < 0.01f) && !GlorifiedBody.Story.CutscenePlayer.SkippedNow)
+            {
+                Cover();
+                yield return null;
+            }
+            Application.backgroundLoadingPriority = ThreadPriority.High;
+            while (op.progress < 0.9f)
+            {
+                Cover();
+                Show(0.5f * Mathf.Clamp01(op.progress / 0.9f), "THE LEVEL");
+                yield return null;
+            }
+            op.allowSceneActivation = true;
+            while (!op.isDone) { Cover(); yield return null; }
+            levelIn = true;
+            Application.backgroundLoadingPriority = priority;
+            float levelMs = (float)clock.Elapsed.TotalMilliseconds;
+            Time.timeScale = 0f; // the scene waits behind the title card
+            yield return null; // its Awake and Start ran
+            // The level's music director is new: it takes the opening's score, as it does when the level plays the cutscene itself.
+            if (openingPlays != null && GlorifiedBody.Story.CutscenePlayer.IsPlaying) GlorifiedBody.Audio.MusicDirector.Score(openingPlays.music);
+
+            var part = System.Diagnostics.Stopwatch.StartNew();
+            Show(0.55f, "THE COVER MAP");
+            Cover();
+            yield return null;
+            GlorifiedBody.Enemy.CoverMap.Warm();
+            GlorifiedBody.Audio.Sfx.WarmAll();
+            int tracks = GlorifiedBody.Audio.MusicDirector.Preload();
+            Show(0.6f, "THE EFFECTS");
+            Cover();
+            yield return null;
+            WarmEffects();
+            int touched = TouchAssets();
+            Show(0.65f, "THE TEXT");
+            Cover();
+            yield return null;
+            WarmFonts();
+            float heldMs = (float)part.Elapsed.TotalMilliseconds;
+
+            // The shaders and the camera tour stay behind the title card too: one camera a frame behind the movie took 11.8 s at about
+            // 17 frames a second (the first newgame run), and a movie that stutters shows it.
+            part.Restart();
+            IEnumerator shaders = GlorifiedBody.Gore.Warmup.FirstUseWarmup.RunProgressive(sceneName, p => Show(0.66f + 0.27f * p, "THE SHADERS"));
+            while (shaders.MoveNext()) { Cover(); yield return shaders.Current; }
+            float shaderMs = (float)part.Elapsed.TotalMilliseconds;
+
+            part.Restart();
+            int toured = 0;
+            if (System.Environment.GetEnvironmentVariable("GB_NO_TOUR") != "1")
+            {
+                IEnumerator tour = Tour(p => { Cover(); Show(0.93f + 0.06f * p, "THE ROOMS"); }, n => toured = n);
+                while (tour.MoveNext()) yield return tour.Current;
+            }
+            float tourMs = (float)part.Elapsed.TotalMilliseconds;
+
+            // The title card goes, and the movie plays with nothing behind it.
+            hold = false;
+            GlorifiedBody.Story.CutscenePlayer.LoadHold = null;
+
+            Show(1f, "READY");
+            Cover();
+            yield return null;
+            bool underOpening = openingPlays != null && GlorifiedBody.Story.CutscenePlayer.IsPlaying && !GlorifiedBody.Story.CutscenePlayer.SkippedNow;
+            string detail = $"scene={sceneName};new_game=1;opening={(openingPlays != null ? openingPlays.cutsceneId : "-")};intro_ms={introMs:0};read_at_intro={readAtIntro:0.00};level_ms={levelMs:0};held_ms={heldMs:0};tracks={tracks};touched={touched};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};under_opening={(underOpening ? 1 : 0)};total_ms={clock.Elapsed.TotalMilliseconds:0}";
+            RunTelemetry.Event("loading", detail);
+            Debug.Log("[Loading] " + detail);
+
+            Time.timeScale = 1f;
+            Busy = false;
+            GlorifiedBody.Systems.GameManager.Instance?.OnLoadingDone(underOpening); // the cutscene state while the opening plays on
+            group.blocksRaycasts = false;
+            current = null;
+            for (float a = group.alpha; a > 0f; a -= Time.unscaledDeltaTime / Fade)
+            {
+                group.alpha = a;
                 yield return null;
             }
             Destroy(gameObject);

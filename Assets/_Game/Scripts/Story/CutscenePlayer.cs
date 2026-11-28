@@ -60,6 +60,28 @@ namespace GlorifiedBody.Story
             return true;
         }
 
+        /// <summary>
+        /// The new game's opening over the load (round 532, Bruno: "surely we can squeeze in our loading as that happens?"). The level
+        /// loads behind the opening, before the game can stop for it: no game state is needed. The loading screen sets LoadHold. While it
+        /// is true, the first still (the title card) stays on the screen, so the scene can start behind a picture that does not move.
+        /// A skip waits on it too, before the done flag goes up. The level's own beat finds the opening by OverLoadId and waits for it.
+        /// </summary>
+        public static bool PlayOverLoad(CutsceneAsset asset)
+        {
+            if (asset == null || IsPlaying) return false;
+            OverLoadId = asset.cutsceneId;
+            Ensure().StartCoroutine(instance.Run(asset));
+            return true;
+        }
+
+        /// <summary>The loading screen holds the title card and the end of the opening while this is true (PlayOverLoad).</summary>
+        public static Func<bool> LoadHold;
+        /// <summary>The id of the opening that PlayOverLoad started; the level's beat takes it (ScriptedSequence) and clears it.</summary>
+        public static string OverLoadId;
+        /// <summary>The player skipped the cutscene that plays now: its end waits (the loading screen shows over it).</summary>
+        public static bool SkippedNow => instance != null && IsPlaying && instance.skipped;
+        private static bool Held => LoadHold != null && LoadHold();
+
         /// <summary>The cutscene's picture is on the screen (the fade may still clear over it).</summary>
         public static bool ShowsPicture => instance != null && instance.canvas != null && instance.canvas.enabled;
 
@@ -299,6 +321,8 @@ namespace GlorifiedBody.Story
                     t += Time.unscaledDeltaTime;
                     if (shot.video == null) picture.uvRect = Pan(shot, Mathf.Clamp01(t / length));
                     if (Time.unscaledTime - startedAt > SkipGuardSeconds && SkipPressed()) OpenMenu();
+                    // The title card over the load (PlayOverLoad): it stays until the level is in.
+                    if (t >= length && shot.video == null && ShotIndex == 0 && Held) t = length - 0.001f;
                     yield return null;
                 }
                 if (video.isPlaying) video.Stop();
@@ -310,6 +334,8 @@ namespace GlorifiedBody.Story
             foreach (AudioSource fx in sounds) if (fx != null && fx.isPlaying) fx.Stop();
             MenuOpen = false;
             ShowMenu();
+            // An opening over the load that ends before the level is in (a skip): the done flag waits for the level, under the loading screen.
+            while (Held) yield return null;
             if (skipped) Skipped++;
             RunTelemetry.Event(skipped ? "cutscene_skipped" : "cutscene_done", $"{asset.cutsceneId} at shot {ShotIndex}");
             fadeDone = false;
@@ -345,6 +371,8 @@ namespace GlorifiedBody.Story
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnLoad()
         {
+            LoadHold = null;
+            OverLoadId = null;
             instance = null;
             IsPlaying = false;
             Current = "";

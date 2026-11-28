@@ -83,7 +83,13 @@ namespace GlorifiedBody.UI
         private Image curtain;
         private bool introRunning;
         private float introTime;
-        public const float IntroSeconds = 2.6f;
+        /// <summary>The new-game intro (round 532): the background fades, the streaks come out of the logo, then the black.</summary>
+        public const float IntroSeconds = 4.3f;
+        private const float BackgroundFadeEnd = 1.0f, StreakStart = 1.0f, CurtainStart = 3.6f, CurtainSeconds = 0.6f;
+        private readonly List<(RectTransform rect, RawImage image, float delay, float grow, float height, float alpha)> streaks =
+            new List<(RectTransform, RawImage, float, float, float, float)>();
+        private float streakTop; // the top of the screen over the logo's middle, in the root's units
+        private const float LogoMiddle = 0.56f; // the logo's place in the intro, from the top of the screen (a little under the middle)
 
         /// <summary>The new-game intro plays (tests).</summary>
         public bool IntroRunning => introRunning;
@@ -108,6 +114,8 @@ namespace GlorifiedBody.UI
             // The "intro" bot (tools/unity.sh play Main_Menu Main_Menu intro 120): START after the menu shot, the intro,
             // its checks (RunIntroBot); no level loads.
             if (IntroBot) StartCoroutine(RunIntroBot());
+            // The "newgame" bot (round 532): START for real, the load behind the intro and the opening, timed (NewGameBot).
+            if (GlorifiedBody.Automation.NewGameBot.Wanted) GlorifiedBody.Automation.NewGameBot.Begin(() => PlayNewGameIntro(Act1Scene));
             // Quit from a challenge run comes back to the challenge screens (round 378, PROPOSED).
             if (GlorifiedBody.Story.ChallengeMode.ReturnToMenu)
             {
@@ -667,17 +675,17 @@ namespace GlorifiedBody.UI
         }
 
         /// <summary>
-        /// The new-game intro (Bruno, 2026-11-16, round 174: "as the game starts (only on a new game, not in continue nor
-        /// load) the stripes grow and occupy the screen as the bg fades to black"), after the opening titles of the
-        /// reference. The symbols and the strip fade out, the background fades to black, the stripe field grows from the
-        /// logo box to the whole screen behind the letters; then a short black and the scene loads.
+        /// The new-game intro (round 174: only on a new game, not in continue nor load), after the opening titles of Total Recall
+        /// (1990). Round 532 (Bruno: "the bg fades to black, then an animation of the stripes come out of the logo, then it fades
+        /// to black to start"): the symbols and the strip fade out, the background fades to black around the logo, red streaks rise
+        /// out of the logo (BuildStreaks), then the black closes over all. The level loads behind it from START.
         /// </summary>
         private static bool IntroBot => OverlayShot.Enabled && string.Equals(GlorifiedBody.Automation.BotArgs.Bot, "intro", System.StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
-        /// The "intro" bot: START, the intro to its end, then three checks into playthrough.json: the stripes cover the
-        /// screen, the background is black, no level loaded. No shots: a camera-mode render of the growing stripes
-        /// crashes the batch editor (exit 139, five runs on 2026-11-16, T46); the game draws the menu in overlay mode.
+        /// The "intro" bot: START, the intro to its end, then three checks into playthrough.json: the tallest streaks reach the
+        /// top of the screen, the background is black, no level loaded. No shots: a camera-mode render of the intro crashes the
+        /// batch editor (exit 139: five runs in T46, two in round 529, also with the canvas in camera mode before START).
         /// </summary>
         private System.Collections.IEnumerator RunIntroBot()
         {
@@ -685,14 +693,15 @@ namespace GlorifiedBody.UI
             PlayNewGameIntro(Act1Scene);
             yield return null;
             while (introRunning) yield return null;
-            var root = (RectTransform)stripesRect.parent;
-            bool covers = stripesRect.sizeDelta.x >= root.rect.width && stripesRect.sizeDelta.y >= root.rect.height;
+            float highest = 0f;
+            foreach (var s in streaks) if (s.rect != null && s.rect.pivot.y < 0.5f) highest = Mathf.Max(highest, s.rect.sizeDelta.y);
+            bool covers = streaks.Count > 0 && highest >= streakTop * 0.95f; // the tallest streaks reach the top of the screen
             bool black = backgroundPicture == null || backgroundPicture.color.r < 0.01f;
             bool stayed = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Main_Menu";
             string Step(string name, bool ok, string detail) =>
                 $"{{\"name\": \"{name}\", \"ok\": {(ok ? "true" : "false")}, \"t\": {introTime.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}, \"detail\": \"{detail}\"}}";
             string json = "{\n  \"bot\": \"intro\",\n  \"pass\": " + (covers && black && stayed ? "true" : "false") + ",\n  \"steps\": [\n    "
-                + Step("stripes_cover_screen", covers, $"stripes {stripesRect.sizeDelta} screen {root.rect.size}") + ",\n    "
+                + Step("streaks_reach_top", covers, $"{streaks.Count} streaks, tallest {highest:0} of {streakTop:0}") + ",\n    "
                 + Step("background_black", black, $"brightness {(backgroundPicture != null ? backgroundPicture.color.r : 0f):0.000}") + ",\n    "
                 + Step("no_level_in_bot", stayed, "") + "\n  ]\n}\n";
             System.IO.File.WriteAllText(System.IO.Path.Combine(GlorifiedBody.Automation.BotArgs.RunDir, "playthrough.json"), json);
@@ -751,6 +760,16 @@ namespace GlorifiedBody.UI
             StartCoroutine(NewGameIntro(scene));
         }
 
+        /// <summary>The cutscene that opens this new game over its load (LoadingScreen.LoadNewGame); none for the tutorial and the walk mode.</summary>
+        private static GlorifiedBody.Story.CutsceneAsset Opening(string scene)
+        {
+            if (scene != Act1Scene || GlorifiedBody.Story.Act1WalkMode.Requested) return null;
+            return Resources.Load<GlorifiedBody.Story.CutsceneAsset>(OpeningResource);
+        }
+
+        /// <summary>The opening of act 1: the title card, then the wake (the H1 beat plays the same cutscene).</summary>
+        public const string OpeningResource = "Cutscenes/cutscene_01_the_wake";
+
         private System.Collections.IEnumerator NewGameIntro(string scene)
         {
             introRunning = true;
@@ -768,19 +787,15 @@ namespace GlorifiedBody.UI
                 rows.Add(cg);
             }
 
-            // From the logo box (measured in the root's space) to the whole screen.
-            var root = (RectTransform)stripesRect.parent;
-            var corners = new Vector3[4];
-            logoRect.GetWorldCorners(corners);
-            Vector2 lo = root.InverseTransformPoint(corners[0]), hi = root.InverseTransformPoint(corners[2]);
-            Vector2 fromSize = hi - lo, fromPos = (lo + hi) / 2f;
-            Vector2 toSize = root.rect.size * 1.06f, toPos = Vector2.zero;
-            Debug.Log($"[MainMenu] new-game intro: stripes from {fromSize} at {fromPos} to {toSize}");
-            stripesRect.sizeDelta = fromSize;
-            stripesRect.anchoredPosition = fromPos;
-            stripesImage.color = new Color(1f, 1f, 1f, 0f);
-            stripesImage.enabled = true;
+            // Round 532: the level loads from now, behind the intro and the opening (LoadingScreen.LoadNewGame).
+            bool introOver = false;
+            if (!IntroBot) GameManager.Instance?.LoadNewGame(scene, Opening(scene), () => introOver);
 
+            // The logo glides to the middle of the screen while the background fades, so the streaks have room to rise (after the
+            // reference: the letters low, the light over them).
+            Vector2 logoFrom = logoRect.anchoredPosition;
+            Vector2 logoTo = new Vector2(logoFrom.x, -((RectTransform)logoRect.parent).rect.height * LogoMiddle);
+            bool built = false;
             float t = 0f;
             while (t < IntroSeconds)
             {
@@ -790,24 +805,124 @@ namespace GlorifiedBody.UI
                 foreach (CanvasGroup cg in rows) cg.alpha = chrome;
                 stripGroup.alpha = chrome;
 
-                float bg = BackgroundBrightness * (1f - Mathf.Clamp01(t / 1.6f));
+                // 1. The background fades to black; the logo stays.
+                float bg = BackgroundBrightness * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / BackgroundFadeEnd)));
                 if (backgroundPicture != null) backgroundPicture.color = new Color(bg, bg, bg, 1f);
 
-                float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.15f) / 1.85f));
-                stripesRect.sizeDelta = Vector2.Lerp(fromSize, toSize, grow);
-                stripesRect.anchoredPosition = Vector2.Lerp(fromPos, toPos, grow);
-                stripesImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01((t - 0.15f) / 0.35f));
+                logoRect.anchoredPosition = Vector2.Lerp(logoFrom, logoTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.1f) / (BackgroundFadeEnd - 0.1f))));
+                if (!built && t >= StreakStart)
+                {
+                    built = true;
+                    BuildStreaks();
+                    Debug.Log($"[MainMenu] new-game intro: {streaks.Count} streaks out of the logo, top {streakTop:0}");
+                }
 
-                curtain.color = new Color(0f, 0f, 0f, Mathf.Clamp01((t - 2.2f) / 0.4f));
+                // 2. The stripes come out of the logo: streaks of red light rise from behind the letters (and a short, dim one falls).
+                foreach (var s in streaks)
+                {
+                    float u = Mathf.Clamp01((t - StreakStart - s.delay) / s.grow);
+                    float ease = 1f - (1f - u) * (1f - u) * (1f - u);
+                    s.rect.sizeDelta = new Vector2(s.rect.sizeDelta.x, s.height * ease);
+                    s.image.color = new Color(s.image.color.r, s.image.color.g, s.image.color.b, s.alpha * Mathf.Clamp01(u * 4f));
+                }
+
+                // 3. The black, over the logo too; then the opening.
+                curtain.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - CurtainStart) / CurtainSeconds)));
                 yield return null;
             }
             curtain.color = Color.black;
+            introOver = true;
             if (IntroBot)
             {
                 introRunning = false; // the bot stops here: no level loads
                 yield break;
             }
-            GameManager.Instance?.LoadLevel(scene);
+        }
+
+        /// <summary>
+        /// The streaks of the intro (round 532, after the opening titles of Total Recall, 1990: red light rises from behind the black
+        /// letters, each streak to its own height). Built at START, behind the logo: each starts at the middle of the logo box, so the
+        /// box hides its foot and it seems to come out of the stripes of the logo. A short, dim twin falls under the box (the reflection).
+        /// </summary>
+        private void BuildStreaks()
+        {
+            foreach (var s in streaks) if (s.rect != null) Destroy(s.rect.gameObject);
+            streaks.Clear();
+            var root = (RectTransform)stripesRect.parent;
+            var corners = new Vector3[4];
+            logoRect.GetWorldCorners(corners);
+            Vector2 lo = root.InverseTransformPoint(corners[0]), hi = root.InverseTransformPoint(corners[2]);
+            float midY = (lo.y + hi.y) / 2f;
+            streakTop = root.rect.yMax - midY;
+            float boxHalf = (hi.y - lo.y) / 2f;
+            int order = stripesRect.GetSiblingIndex();
+            var rng = new System.Random(174);
+            float R() => (float)rng.NextDouble();
+            float width = hi.x - lo.x;
+            const int count = 64;
+            for (int i = 0; i < count; i++)
+            {
+                float x = lo.x + width * (0.03f + 0.94f * (i + 0.15f + 0.7f * R()) / count);
+                float w = 10f + 28f * R() * R(); // round 529: "make the streaks bolder and more glow and brigher"
+                float reach = boxHalf + (streakTop - boxHalf) * (0.35f + 0.75f * R()); // some past the top of the screen
+                Color c = R() < 0.25f ? new Color(1f, 0.32f, 0.22f) : R() < 0.5f ? new Color(1f, 0.08f, 0.05f) : new Color(0.8f, 0.03f, 0.03f);
+                float delay = 1.1f * R() * R();
+                float grow = 0.9f + 0.9f * R();
+                float alpha = 0.85f + 0.15f * R();
+                float fall = boxHalf + (reach - boxHalf) * 0.35f;
+                bool falls = R() < 0.7f;
+                // The glow first (under the core): a wide, soft copy of the streak.
+                streaks.Add(MakeStreak(root, x, midY, w * 4.5f, reach * 1.03f, c, delay, grow, alpha * 0.32f, true, order));
+                if (falls) streaks.Add(MakeStreak(root, x, midY, w * 4.5f, fall, c, delay + 0.1f, grow, alpha * 0.16f, false, order));
+                streaks.Add(MakeStreak(root, x, midY, w, reach, c, delay, grow, alpha, true, order));
+                if (falls) streaks.Add(MakeStreak(root, x, midY, w, fall, c, delay + 0.1f, grow, alpha * 0.5f, false, order));
+            }
+        }
+
+        private (RectTransform, RawImage, float, float, float, float) MakeStreak(RectTransform root, float x, float y, float w, float height,
+            Color c, float delay, float grow, float alpha, bool up, int order)
+        {
+            GameObject obj = CreateUIElement(up ? "Streak" : "StreakFall", root);
+            obj.transform.SetSiblingIndex(order);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, up ? 0f : 1f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(w, 0f);
+            var img = obj.AddComponent<RawImage>();
+            img.texture = StreakTexture(c); // the red is in the texture: a tint would turn the white centre red
+            img.uvRect = up ? new Rect(0f, 0f, 1f, 1f) : new Rect(0f, 1f, 1f, -1f);
+            img.color = new Color(1f, 1f, 1f, 0f);
+            img.raycastTarget = false;
+            return (rect, img, delay, grow, height, alpha);
+        }
+
+        private static readonly Dictionary<Color, Texture2D> streakTextures = new Dictionary<Color, Texture2D>();
+
+        /// <summary>One streak in one red: a soft core across, a white-hot centre at its foot, bright for most of its length.</summary>
+        private static Texture2D StreakTexture(Color c)
+        {
+            if (streakTextures.TryGetValue(c, out Texture2D made) && made != null) return made;
+            const int w = 16, h = 256;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "intro_streak", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float along = Mathf.Pow(1f - y / (h - 1f), 0.7f); // bright for most of its length, as in the reference
+                for (int x = 0; x < w; x++)
+                {
+                    float d = Mathf.Abs((x + 0.5f) / w - 0.5f) * 2f;
+                    float across = Mathf.Exp(-d * d * 3.2f) * (1f - d * 0.35f);
+                    float white = Mathf.Clamp01(across * along * 1.4f - 0.4f); // the hot centre
+                    Color col = Color.Lerp(c, Color.white, white * 0.75f);
+                    col.a = Mathf.Clamp01(across * along * 1.15f);
+                    px[y * w + x] = col;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            streakTextures[c] = tex;
+            return tex;
         }
 
         /// <summary>One symbol: a clear hit box, the tinted icon, the label and the blue rule under it (MenuSymbol).</summary>

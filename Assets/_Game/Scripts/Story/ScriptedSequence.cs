@@ -139,7 +139,9 @@ namespace GlorifiedBody.Story
             GlorifiedBody.Rooms.Room room = GetComponentInParent<GlorifiedBody.Rooms.Room>();
             // Start, not Awake: the flags of a load stand now. A load past this beat, or a start in another room, stays clear.
             GameObject her = Lucy();
-            if (startsBlack && !Done && (room == null || (her != null && room.Contains(her.transform.position + Vector3.up * 0.1f))))
+            // The opening plays over the load already (CutscenePlayer.PlayOverLoad, round 532): it covers the room, and a black cover would hide it.
+            bool opening = CutscenePlayer.IsPlaying && !string.IsNullOrEmpty(CutscenePlayer.OverLoadId);
+            if (startsBlack && !opening && !Done && (room == null || (her != null && room.Contains(her.transform.position + Vector3.up * 0.1f))))
             {
                 covered = true;
                 GlorifiedBody.UI.ScreenFade.Cover();
@@ -259,6 +261,13 @@ namespace GlorifiedBody.Story
                     break;
                 case StepKind.FreeMusic: MusicDirector.Hold(null); break;
                 case StepKind.Cutscene:
+                    if (step.cutscene != null && step.cutscene.cutsceneId == CutscenePlayer.OverLoadId)
+                    {
+                        // The new game's opening played over the load (round 532): wait for its end, do not play it again.
+                        CutscenePlayer.OverLoadId = null;
+                        while (CutscenePlayer.IsPlaying) yield return null;
+                        break;
+                    }
                     if (step.cutscene != null && CutscenePlayer.Play(step.cutscene))
                         while (CutscenePlayer.IsPlaying) yield return null;
                     break;
