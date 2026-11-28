@@ -480,7 +480,7 @@ namespace GlorifiedBody.Enemy
             Vector3 eye = transform.position + Vector3.up * 1.6f;
             Vector3 her = player.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
             if (Vector3.Distance(eye, her) > 20f) return false;
-            return !Physics.Linecast(eye, her, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore);
+            return !Physics.Linecast(eye, her, 1, QueryTriggerInteraction.Ignore); // the Default layer (0); round 483: GetMask made a string array a call
         }
 
         private static float Flat(Vector3 a, Vector3 b)

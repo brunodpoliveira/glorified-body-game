@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 using GlorifiedBody.DebugTools;
@@ -88,8 +89,10 @@ namespace GlorifiedBody.Interaction
             Scannable best = null;
             float bestDistance = float.MaxValue;
             Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-            foreach (Scannable target in Scannable.All)
+            IReadOnlyList<Scannable> all = Scannable.All;
+            for (int i = 0; i < all.Count; i++) // round 483: an index, not foreach (an interface boxes its enumerator)
             {
+                Scannable target = all[i];
                 if (target == null || (target.image == null && target.clip == null)) continue;
                 Vector3 to = Vector3.ProjectOnPlane(target.FocusPoint - transform.position, Vector3.up);
                 float distance = to.magnitude;

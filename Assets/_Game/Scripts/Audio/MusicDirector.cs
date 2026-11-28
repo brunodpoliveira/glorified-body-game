@@ -230,6 +230,9 @@ namespace GlorifiedBody.Audio
             RunTelemetry.Event("music_room", RoomKey);
         }
 
+        // Round 483: the lower-case name of each state, made once (ToString and ToLowerInvariant made two strings each frame).
+        private static readonly string[] StateKeys = System.Array.ConvertAll((MusicState[])System.Enum.GetValues(typeof(MusicState)), s => s.ToString().ToLowerInvariant());
+
         private void Update()
         {
             MusicState target = Decide();
@@ -251,7 +254,7 @@ namespace GlorifiedBody.Audio
             if (!setPieceOwns && !ArcActive)
             {
                 bool placeholder = false;
-                AudioClip clip = target == MusicState.Silent ? null : target == MusicState.Score ? score : Resolve(target == MusicState.Menu ? MenuKey : RoomKey, target.ToString().ToLowerInvariant(), out placeholder);
+                AudioClip clip = target == MusicState.Silent ? null : target == MusicState.Score ? score : Resolve(target == MusicState.Menu ? MenuKey : RoomKey, StateKeys[(int)target], out placeholder);
                 if (clip != CurrentClip || (clip == null && current.isPlaying))
                 {
                     StartTrack(clip, dsp);

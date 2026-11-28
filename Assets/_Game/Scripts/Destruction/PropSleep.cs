@@ -9,6 +9,14 @@ namespace GlorifiedBody.Destruction
     /// </summary>
     public static class PropSleep
     {
+        /// <summary>
+        /// Round 483 (Bruno: "2 to 3kb accumulates faster than one can think"): the physics gives each collision message a new Collision
+        /// object unless it reuses one (the project setting was off). No script keeps a Collision past its call (Invector's
+        /// vRagdollCollision reads it at once), so the game reuses them. Set in code: an open editor can write ProjectSettings back.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ReuseCollisions() => Physics.reuseCollisionCallbacks = true;
+
         public static int Apply()
         {
             int n = 0;

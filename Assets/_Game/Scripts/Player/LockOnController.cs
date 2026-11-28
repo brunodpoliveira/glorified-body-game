@@ -176,7 +176,7 @@ namespace GlorifiedBody.Player
 
         // In the world scene every room is loaded (2026-11-02): a target needs a clear line, or she locks on through a wall.
         private bool NeedsSight => requireLineOfSight || GlorifiedBody.Rooms.Room.Any;
-        private LayerMask SightMask => obstructionMask.value != 0 ? obstructionMask : (LayerMask)LayerMask.GetMask("Default");
+        private LayerMask SightMask => obstructionMask.value != 0 ? obstructionMask : (LayerMask)1; // the Default layer (0); round 483: GetMask made a string array a call
 
         private bool InSight(LockOnTargetable t)
         {

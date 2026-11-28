@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using GlorifiedBody.Combat;
 using GlorifiedBody.Core;
 using GlorifiedBody.Player;
@@ -45,13 +46,15 @@ namespace GlorifiedBody.Enemy
         /// </summary>
         public static GameObject Covering(Vector3 from, Vector3 to, GameObject shooter, Transform target = null)
         {
-            foreach (EnemyMorale m in EnemyMorale.All)
+            IReadOnlyList<EnemyMorale> all = EnemyMorale.All;
+            for (int i = 0; i < all.Count; i++) // round 483: an index, not foreach (an interface boxes its enumerator)
             {
+                EnemyMorale m = all[i];
                 if (m == null || m.gameObject == shooter || !m.isActiveAndEnabled) continue;
                 if (target != null && (target == m.transform || target.IsChildOf(m.transform))) continue;
                 GameObject person = m.gameObject;
                 if (!Alive(person)) continue;
-                TelekinesisLift lift = person.GetComponent<TelekinesisLift>();
+                person.TryGetComponent(out TelekinesisLift lift); // round 483: no error string when there is none
                 bool lifted = lift != null && lift.IsLifted;
                 if (!lifted && RagdollBodies.IsDown(m)) continue; // on the floor: the shot goes over
                 if (Covers(from, to, person)) return person;

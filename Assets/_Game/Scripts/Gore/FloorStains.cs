@@ -39,8 +39,10 @@ namespace GlorifiedBody.Gore
                 Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)),
                 new Vector3(size, size * Random.Range(0.75f, 1f), 1f));
             stains.Add(stain);
+            StainMerge.Add(stain); // round 483: still blood draws as one mesh for each room
             while (stains.Count > Cap)
             {
+                StainMerge.Gone(stains[0]);
                 if (stains[0] != null) Object.Destroy(stains[0]);
                 stains.RemoveAt(0);
             }
@@ -54,6 +56,7 @@ namespace GlorifiedBody.Gore
             if (material == null) return null;
             GameObject stain = Make(material, position, rotation, scale);
             stains.Add(stain);
+            StainMerge.Add(stain);
             return stain;
         }
 

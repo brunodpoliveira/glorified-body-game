@@ -314,7 +314,15 @@ namespace GlorifiedBody.Automation
                     }
                     yield return null;
                 }
-                if (!shooter.HoldsSlot) { Record($"{kind}_aims", false, "no aim in 30 s"); Destroy(body); yield return null; continue; }
+                if (!shooter.HoldsSlot)
+                {
+                    // Round 483: the state behind a miss (it failed in 2 of 4 runs of the shield guard).
+                    var brain = body.GetComponent<Enemy.SoldierBrain>();
+                    string why = $"shooter {shooter.Current}, attack {shooter.CurrentAttack}, brain {(brain != null ? brain.Current.ToString() : "-")} alerted {(brain != null && brain.Alerted)} engaged {(brain != null && brain.Engaged)}, " +
+                                 $"her distance {Vector3.Distance(body.transform.position, tank.transform.position):0.0} m, shooters aiming {Enemy.ShooterScheduler.ActiveCount}, asleep {Enemy.FigureSleep.Asleep}";
+                    Record($"{kind}_aims", false, "no aim in 30 s; " + why);
+                    Destroy(body); yield return null; continue;
+                }
                 yield return BotClock.Wait(melee ? 0.25f : 0.6f);
                 if ((fit == "1" || fit == "aim") && gun.HasLeftGrip && !kind.StartsWith("power_armour"))
                 {

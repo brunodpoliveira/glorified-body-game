@@ -45,6 +45,8 @@ namespace GlorifiedBody.DebugTools
             canvasObj.SetActive(GlorifiedBody.Systems.GameBuild.Dev);
         }
 
+        private string lastCam, lastTarget, lastMove;
+
         private void Update()
         {
             if (GlorifiedBody.Systems.GameBuild.Dev && Input.GetKeyDown(toggleKey) && canvas != null) canvas.gameObject.SetActive(!canvas.gameObject.activeSelf);
@@ -59,6 +61,9 @@ namespace GlorifiedBody.DebugTools
             string cam = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.CurrentName : "-";
             string target = lockOn != null ? lockOn.TargetName : "-";
             string move = tank == null ? "-" : tank.IsDodging ? "DODGE" : tank.MovementLocked ? (lockOn != null && lockOn.IsCharging ? "CHARGE" : "LOCKED") : tank.IsRunning ? "RUN" : tank.MoveInput != 0f || tank.TurnInput != 0f ? "WALK" : "IDLE";
+            // Round 483: a new string only when a part changes (it made one each frame).
+            if (cam == lastCam && target == lastTarget && move == lastMove) return;
+            lastCam = cam; lastTarget = target; lastMove = move;
             text.text = $"CAM {cam}   LOCK {target}   {move}";
         }
     }

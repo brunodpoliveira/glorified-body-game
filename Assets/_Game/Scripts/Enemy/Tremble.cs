@@ -92,7 +92,7 @@ namespace GlorifiedBody.Enemy
                 float y = (Mathf.PerlinNoise(seed + i * 3.3f + 50f, t) - 0.5f) * 2f * degrees;
                 float z = (Mathf.PerlinNoise(seed + i * 5.7f + 90f, t) - 0.5f) * 2f * degrees;
                 bones[i].localRotation *= Quaternion.Euler(x, y, z);
-                LastDegrees = Mathf.Max(LastDegrees, Mathf.Abs(x), Mathf.Abs(y), Mathf.Abs(z));
+                LastDegrees = Mathf.Max(Mathf.Max(LastDegrees, Mathf.Abs(x)), Mathf.Max(Mathf.Abs(y), Mathf.Abs(z))); // round 483: two values a call (the params overload made an array a bone, 2 to 4 KB a frame)
             }
         }
     }

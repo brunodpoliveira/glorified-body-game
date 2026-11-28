@@ -17,12 +17,15 @@ namespace GlorifiedBody.Editor.Automation
         public static void Begin()
         {
             ProfilerDriver.ClearAllFrames();
+            // Round 483: the call stack of each managed allocation, so the rows name the line that allocates, not only the script.
+            ProfilerDriver.memoryRecordMode = ProfilerMemoryRecordMode.GCAlloc;
             ProfilerDriver.enabled = true;
         }
 
         public static string End(string label)
         {
             ProfilerDriver.enabled = false;
+            ProfilerDriver.memoryRecordMode = ProfilerMemoryRecordMode.None;
             int first = ProfilerDriver.firstFrameIndex, last = ProfilerDriver.lastFrameIndex;
             var total = new Dictionary<string, double>();
             var self = new Dictionary<string, double>();
@@ -30,6 +33,8 @@ namespace GlorifiedBody.Editor.Automation
             var gc = new Dictionary<string, double>(); // round 477: the managed memory a sample allocates (its own, bytes)
             var nullBy = new Dictionary<string, double>(); // the scripts whose GetComponent found nothing (the editor makes an error string)
             var ancestors = new List<int>();
+            var byStack = new Dictionary<string, double>(); // round 483: the bytes of each allocating call stack (the top managed frames)
+            var callstack = new List<ulong>();
             int frames = 0, worst = -1;
             float worstMs = 0f;
             var children = new List<int>();
@@ -49,6 +54,33 @@ namespace GlorifiedBody.Editor.Automation
                     foreach (int c in children) stack.Push(c);
                     if (id == view.GetRootItemID()) continue;
                     string name = view.GetItemName(id);
+                    if (name == "GC.Alloc")
+                    {
+                        int samples = view.GetItemMergedSamplesCount(id);
+                        float allBytes = view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnGcMemory);
+                        for (int sIdx = 0; sIdx < samples && sIdx < 8; sIdx++)
+                        {
+                            callstack.Clear();
+                            view.GetItemMergedSampleCallstack(id, sIdx, callstack);
+                            var frames3 = new List<string>();
+                            foreach (ulong addr in callstack)
+                            {
+                                HierarchyFrameDataView.MethodInfo m = view.ResolveMethodInfo(addr);
+                                if (string.IsNullOrEmpty(m.methodName)) continue;
+                                string file = string.IsNullOrEmpty(m.sourceFileName) ? "" : System.IO.Path.GetFileName(m.sourceFileName) + ":" + m.sourceFileLine;
+                                frames3.Add(file != "" ? $"{m.methodName} ({file})" : m.methodName);
+                                if (frames3.Count == 4) break;
+                            }
+                            string key = frames3.Count > 0 ? string.Join(" <- ", frames3) : "(no stack)";
+                            if (frames3.Count == 0)
+                            {
+                                ancestors.Clear();
+                                view.GetItemAncestors(id, ancestors);
+                                if (ancestors.Count > 0) key += " under " + view.GetItemName(ancestors[0]);
+                            }
+                            byStack[key] = (byStack.TryGetValue(key, out double kb) ? kb : 0) + allBytes / System.Math.Max(1, System.Math.Min(samples, 8));
+                        }
+                    }
                     if (name == "GetComponentNullErrorMessage")
                     {
                         ancestors.Clear();
@@ -82,6 +114,10 @@ namespace GlorifiedBody.Editor.Automation
             // The allocators: the 25 samples with the most managed memory of their own a frame (KB).
             foreach (KeyValuePair<string, double> p in gc.OrderByDescending(p => p.Value).Take(25))
                 sb.Append(label).Append("_gc\t").Append(p.Key).Append('\t')
+                  .Append((p.Value / frames / 1024.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)).Append("\t0\t0\t")
+                  .Append(frames).Append('\n');
+            foreach (KeyValuePair<string, double> p in byStack.OrderByDescending(p => p.Value).Take(20))
+                sb.Append(label).Append("_gcstack\t").Append(p.Key.Replace('\t', ' ')).Append('\t')
                   .Append((p.Value / frames / 1024.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)).Append("\t0\t0\t")
                   .Append(frames).Append('\n');
             foreach (KeyValuePair<string, double> p in nullBy.OrderByDescending(p => p.Value).Take(12))

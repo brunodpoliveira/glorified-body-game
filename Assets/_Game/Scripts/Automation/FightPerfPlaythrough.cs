@@ -199,6 +199,9 @@ namespace GlorifiedBody.Automation
                     .OrderByDescending(x => x.n).Take(12).ToList();
                 Note($"particles {room.id}: {census.Sum(c => c.n)} in the top names; " + string.Join("; ", census.Select(c => $"{c.name} x{c.n} playing {c.playing} alive {c.alive}")));
                 Note($"debris {room.id}: {GlorifiedBody.Destruction.DebrisMerge.Built} merged meshes so far");
+                // Round 483: the blood that stays, and how much of it draws as merged meshes.
+                Note($"bodies {room.id}: " + BodyAudit());
+                Note($"blood {room.id}: {GlorifiedBody.Gore.FloorStains.Count} stains, {GlorifiedBody.Gore.BodyBloodPool.Count} pools, {GlorifiedBody.Gore.StainMerge.Merged} of them in {GlorifiedBody.Gore.StainMerge.Meshes} merged meshes");
                 yield return Shot(Path.Combine(shots, $"fight_{room.id}_wreck.jpg"));
                 if (Environment.GetEnvironmentVariable("GB_FIGHT_PARTS") == "1") yield return Parts(room, here);
             }
@@ -524,6 +527,8 @@ namespace GlorifiedBody.Automation
                 scripts, physics, anim, now.Length, now.Count(s => !s.Body.IsDead), awake, particles, lights, draws, FigureSleep.Asleep);
             rows.AppendLine(row);
             Debug.Log("[FightPerf] " + row.Replace('\t', ' '));
+            string movers = KinematicMovers();
+            if (movers != "") Debug.Log("[FightPerf] kinematic movers: " + movers);
         }
 
         private static IEnumerator Shot(string file)
@@ -569,5 +574,61 @@ namespace GlorifiedBody.Automation
             Debug.Log("[FightPerf] done: " + string.Join(" | ", log));
             if (!Application.isEditor) Application.Quit();
         }
-    }
+    
+        /// <summary>
+        /// Round 483 (Bruno: the bodies stay, a gameplay mechanic; "set to lower lod, set to static etc whatever to save up resources"):
+        /// what still runs on the dead. The ragdoll states, the animators on, the skinned renderers (and how many draw), the bones that
+        /// still move, and the scripts still on, by type.
+        /// </summary>
+        /// <summary>Round 483: the figures whose Invector motor runs on a kinematic body (the warning "Setting linear velocity of a kinematic body").</summary>
+        private static string KinematicMovers()
+        {
+            var sb = new StringBuilder();
+            foreach (HitReactions f in HitReactions.All)
+            {
+                if (f == null || !f.TryGetComponent(out Invector.vCharacterController.AI.vAIMotor motor) || !motor.enabled) continue;
+                if (!f.TryGetComponent(out Rigidbody rb) || !rb.isKinematic) continue;
+                bool dead = f.TryGetComponent(out Health h) && h.IsDead;
+                string brain = f.TryGetComponent(out SoldierBrain sb2) ? $"{sb2.Current} enabled={sb2.enabled}" : "-";
+                string rd = f.TryGetComponent(out EnemyRagdoll r) ? r.Current.ToString() : "-";
+                sb.Append($"{f.name} dead={dead} ragdoll={rd} brain={brain} fsm={(f.TryGetComponent(out Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController fsm) && fsm.enabled)}; ");
+            }
+            return sb.ToString();
+        }
+
+        private static string BodyAudit()
+        {
+            var dead = HitReactions.All.Where(f => f != null && f.TryGetComponent(out Health h) && h.IsDead).ToList();
+            var scripts = new Dictionary<string, int>();
+            var states = new Dictionary<string, int>();
+            int animators = 0, skinned = 0, skinnedSeen = 0, dynamicBones = 0, awakeBones = 0, otherBodies = 0;
+            foreach (HitReactions f in dead)
+            {
+                string st = f.TryGetComponent(out EnemyRagdoll rd) ? rd.Current.ToString() : "no ragdoll";
+                states[st] = states.TryGetValue(st, out int sc) ? sc + 1 : 1;
+                foreach (Behaviour b in f.GetComponentsInChildren<Behaviour>(false))
+                {
+                    if (b == null || !b.enabled) continue;
+                    if (b is Animator) { animators++; continue; }
+                    if (!(b is MonoBehaviour)) continue;
+                    string n = b.GetType().Name;
+                    scripts[n] = scripts.TryGetValue(n, out int c) ? c + 1 : 1;
+                }
+                foreach (SkinnedMeshRenderer r in f.GetComponentsInChildren<SkinnedMeshRenderer>(false)) { skinned++; if (r.isVisible) skinnedSeen++; }
+                foreach (Rigidbody rb in f.GetComponentsInChildren<Rigidbody>(false))
+                {
+                    if (rb.isKinematic) continue;
+                    dynamicBones++;
+                    if (!rb.IsSleeping()) awakeBones++;
+                }
+            }
+            // The guns and shields they dropped (free bodies with their cables), not children of the figure any more.
+            foreach (GunCable cable in FindObjectsByType<GunCable>(FindObjectsSortMode.None)) if (cable != null && cable.isActiveAndEnabled) otherBodies++;
+            (float far, float size) place = BodyRest.CheckPlace(out int placeMeshes);
+            return $"at rest {BodyRest.Bodies} bodies, {BodyRest.Meshes} static meshes (over {placeMeshes}: the farthest {place.far:0.00} m from its hips, the largest {place.size:0.00} m), {BodyRest.ScriptsOff} scripts off, {BodyRest.Wakes} wakes | " +
+                   $"{dead.Count} dead ({string.Join(", ", states.Select(p => $"{p.Key} {p.Value}"))}); animators on {animators}; skinned renderers {skinned} ({skinnedSeen} visible); " +
+                   $"moving bones {dynamicBones} ({awakeBones} awake); gun cables on {otherBodies}; scripts on: " +
+                   string.Join(", ", scripts.OrderByDescending(p => p.Value).Take(30).Select(p => $"{p.Key} {p.Value}"));
+        }
+}
 }

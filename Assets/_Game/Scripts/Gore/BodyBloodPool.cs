@@ -86,6 +86,7 @@ namespace GlorifiedBody.Gore
                 pool.transform.localScale = new Vector3(size, size * 0.85f, 1f);
                 yield return null;
             }
+            StainMerge.Add(pool); // round 483: at its full size it draws with the room's other blood
         }
 
         /// <summary>A pool that a load puts back, at its full size. The body has its pool: no hit grows another.</summary>
@@ -94,6 +95,7 @@ namespace GlorifiedBody.Gore
             if (material == null) return null;
             GameObject pool = FloorStains.Make(material, position, rotation, scale, "BodyBloodPool");
             pools.Add(pool);
+            StainMerge.Add(pool);
             return pool;
         }
 

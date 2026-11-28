@@ -45,7 +45,14 @@ namespace GlorifiedBody.Interaction
 
         private void Changed() => OnChanged?.Invoke();
 
-        public bool Has(string itemId) => critical.Exists(i => i != null && i.itemId == itemId) || carried.Exists(i => i != null && i.itemId == itemId);
+        public bool Has(string itemId) => HasIn(critical, itemId) || HasIn(carried, itemId);
+
+        // Round 483: a loop, not Exists with a lambda (it captured itemId: a new closure each call, and the doors ask each frame).
+        private static bool HasIn(List<ItemDefinition> list, string itemId)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i] != null && list[i].itemId == itemId) return true;
+            return false;
+        }
 
         /// <summary>True when the item fits now: a critical item always, a grabbable when a slot is free.</summary>
         public bool Fits(ItemDefinition item) => item != null && (item.IsCritical || !IsFull);

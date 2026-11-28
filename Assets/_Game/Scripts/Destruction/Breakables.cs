@@ -116,6 +116,8 @@ namespace GlorifiedBody.Destruction
             return pushed;
         }
 
+        private static readonly RaycastHit[] lineHits = new RaycastHit[32];
+
         /// <summary>
         /// The intact cover that stands first on the line, or null. A plain wall in front of it hides it (and the
         /// powers keep their rule for walls). The cover's box counts a little above its top, so a line that grazes
@@ -129,15 +131,22 @@ namespace GlorifiedBody.Destruction
             if (length < 0.01f) return null;
             var ray = new Ray(from, line / length);
             float wall = length;
-            foreach (RaycastHit hit in Physics.RaycastAll(ray, length, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
+            // Round 483: the hits go into a kept buffer (RaycastAll made an array, GetMask a string array, each shot). A full buffer
+            // asks again with RaycastAll, so a long line through many colliders still finds its nearest wall.
+            int n = Physics.RaycastNonAlloc(ray, lineHits, length, 1, QueryTriggerInteraction.Ignore); // the Default layer (0)
+            RaycastHit[] hits = lineHits;
+            if (n == lineHits.Length) { hits = Physics.RaycastAll(ray, length, 1, QueryTriggerInteraction.Ignore); n = hits.Length; }
+            for (int i = 0; i < n; i++)
             {
-                Breakable piece = hit.collider.GetComponentInParent<Breakable>();
-                if (piece == null && hit.distance < wall) wall = hit.distance;
+                Breakable piece = hits[i].collider.GetComponentInParent<Breakable>();
+                if (piece == null && hits[i].distance < wall) wall = hits[i].distance;
             }
             Breakable best = null;
             float bestDistance = wall;
-            foreach (Breakable b in Breakable.All)
+            IReadOnlyList<Breakable> all = Breakable.All;
+            for (int i = 0; i < all.Count; i++)
             {
+                Breakable b = all[i];
                 if (b == null || !b.IsCover) continue;
                 Bounds box = b.Bounds;
                 box.Expand(new Vector3(0f, CoverGraze * 2f, 0f));

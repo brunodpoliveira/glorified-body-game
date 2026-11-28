@@ -27,18 +27,38 @@ namespace GlorifiedBody.Story
         public bool Arrived { get; private set; }
         public int StandingAtCall { get; private set; } = -1;
 
+        // Round 483: the squad is read four times a second into lists it keeps (each frame it made two arrays and five LINQ queries).
+        private readonly System.Collections.Generic.List<SoldierBrain> found = new System.Collections.Generic.List<SoldierBrain>();
+        private readonly System.Collections.Generic.List<EnemySpawn> markers = new System.Collections.Generic.List<EnemySpawn>();
+        private float nextCheck;
+
+        private bool InArmour(Transform t) => armourGroup != null && t.IsChildOf(armourGroup.transform);
+
+        private static bool Up(SoldierBrain m) => m.Current != SoldierBrain.Phase.Dead && !(m.TryGetComponent(out Health h) && h.IsDead);
+
         private void Update()
         {
             if (Arrived || squad == null) return;
+            if (Time.time < nextCheck) return;
+            nextCheck = Time.time + 0.25f;
             if (StoryFlags.Has(flag)) { Arrived = true; return; }
-            SoldierBrain[] men = squad.GetComponentsInChildren<SoldierBrain>().Where(m => armourGroup == null || !m.transform.IsChildOf(armourGroup.transform)).ToArray();
-            if (men.Length == 0) return; // not spawned yet
-            int standing = men.Count(m => m.Current != SoldierBrain.Phase.Dead && !m.Retreating && !m.GetComponent<Health>().IsDead);
-            if (squad.GetComponentsInChildren<EnemySpawn>(true).Any(e => armourGroup == null || !e.transform.IsChildOf(armourGroup.transform))) return; // the markers still wait
+            squad.GetComponentsInChildren(found);
+            int men = 0, standing = 0;
+            SoldierBrain caller = null;
+            foreach (SoldierBrain m in found)
+            {
+                if (InArmour(m.transform)) continue;
+                men++;
+                if (Up(m) && !m.Retreating) standing++;
+                if (caller == null && Up(m)) caller = m;
+            }
+            if (men == 0) return; // not spawned yet
+            squad.GetComponentsInChildren(true, markers);
+            foreach (EnemySpawn e in markers) if (!InArmour(e.transform)) return; // the markers still wait
             if (standing > standingAtMost) return;
             Arrived = true;
             StandingAtCall = standing;
-            StartCoroutine(Arrive(men.FirstOrDefault(m => m.Current != SoldierBrain.Phase.Dead && !m.GetComponent<Health>().IsDead)));
+            StartCoroutine(Arrive(caller));
         }
 
         private IEnumerator Arrive(SoldierBrain caller)

@@ -77,7 +77,10 @@ namespace GlorifiedBody.Subtitles
         public static void Tick()
         {
             float now = Time.time;
-            if (lines.RemoveAll(l => l.Until <= now) > 0) Version++;
+            // Round 483: a loop, not RemoveAll with a lambda (it captured now: a new closure each frame).
+            int before = lines.Count;
+            for (int i = lines.Count - 1; i >= 0; i--) if (lines[i].Until <= now) lines.RemoveAt(i);
+            if (lines.Count != before) Version++;
         }
 
         /// <summary>The time to read the words: 1 s plus 55 ms a letter, 7 s at most. PROPOSED.</summary>
