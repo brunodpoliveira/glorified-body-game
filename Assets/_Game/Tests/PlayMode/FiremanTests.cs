@@ -188,7 +188,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Less(hold.LeftGrip.FistGap, 0.06f, "the left hand closed on the handle");
             Assert.Less(hold.RightGrip.FistGap, 0.06f, "the right hand closed on the nozzle");
             Debug.Log($"[FiremanTests] C's right fist along the nozzle: {hold.RightGrip.AlignError:0} deg");
-            Assert.Less(hold.RightGrip.AlignError, 25f, "the right fist round the nozzle, not across it");
+            Assert.Less(hold.RightGrip.AlignError, 25f, "the right fist round the nozzle grip, not across it");
+            float palmIn = Vector3.Dot(hold.RightGrip.Palm, -c.transform.right);
+            Debug.Log($"[FiremanTests] C's nozzle palm toward his body: {palmIn:0.00} (1 = straight in, -1 = out); B's grip palm to the gun's left: {Vector3.Dot(b.LauncherRightGrip.Palm, -b.LauncherGun.right):0.00}");
+            Assert.Greater(palmIn, 0.2f, "the nozzle palm faces in, not inverted (Bruno, 2026-11-28)");
+            Assert.Greater(Vector3.Dot(b.LauncherRightGrip.Palm, -b.LauncherGun.right), 0.2f, "the launcher grip palm faces the gun's left side, not inverted");
             Transform sprayFx = c.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher_Spray");
             Assert.IsNotNull(sprayFx);
             Assert.AreEqual(hold.Tip, sprayFx.parent, "the spray leaves from the tip of the nozzle");

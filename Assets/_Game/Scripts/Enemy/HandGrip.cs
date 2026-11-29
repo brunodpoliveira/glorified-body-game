@@ -131,20 +131,24 @@ namespace GlorifiedBody.Enemy
 
         private readonly System.Collections.Generic.Dictionary<int, float> bestTurns = new System.Collections.Generic.Dictionary<int, float>();
         private readonly System.Collections.Generic.Dictionary<int, float> nextSearch = new System.Collections.Generic.Dictionary<int, float>();
+        private readonly System.Collections.Generic.Dictionary<int, float> lastError = new System.Collections.Generic.Dictionary<int, float>();
 
         /// <summary>
         /// Hold with the truest palm side (Bruno, 2026-11-28: "in each pose the hand that is incorrect differs"). The palm side is
         /// the one of 16 round the handle (from baseSide) where the fist lies best along the handle with a natural wrist. It is found
         /// once for each pose (key: the low ready, the aim, the spray) and kept, because the arm of the pose decides which side fits.
         /// </summary>
-        public void HoldBest(int pose, Vector3 handlePoint, Vector3 handleAxis, Vector3 baseSide, Transform upper, Transform lower, Vector3 elbowHint)
+        /// <param name="sideWeight">How much the palm keeps to baseSide (degrees of error for each degree away from it). The nozzle
+        /// fist chose the inverted side, the palm out (Bruno, 2026-11-28: "nozzle hand seems inverted"); the axe keeps 0.</param>
+        public void HoldBest(int pose, Vector3 handlePoint, Vector3 handleAxis, Vector3 baseSide, Transform upper, Transform lower, Vector3 elbowHint, float sideWeight = 0f)
         {
             handleAxis.Normalize();
             baseSide = Vector3.ProjectOnPlane(baseSide, handleAxis);
             if (baseSide.sqrMagnitude < 1e-6f) baseSide = Vector3.ProjectOnPlane(Vector3.up, handleAxis);
             baseSide.Normalize();
-            // A fist that drifts off its handle (the arm of the pose changed) searches again, at most each half second.
-            if (bestTurns.ContainsKey(pose) && AlignError > 20f && (!nextSearch.TryGetValue(pose, out float at) || Time.time >= at))
+            // A fist whose last grip drifted off its handle (the arm of the pose changed) searches again, at most each half second. The
+            // test reads the last grip, not the raw clip pose of the frame (that made it search each half second).
+            if (bestTurns.ContainsKey(pose) && lastError.TryGetValue(pose, out float last) && last > 20f && (!nextSearch.TryGetValue(pose, out float at) || Time.time >= at))
             {
                 bestTurns.Remove(pose);
                 nextSearch[pose] = Time.time + 0.5f;
@@ -155,13 +159,15 @@ namespace GlorifiedBody.Enemy
                 for (int i = 0; i < 16; i++)
                 {
                     float a = i * 22.5f;
-                    Hold(handlePoint, -handleAxis, Quaternion.AngleAxis(a, handleAxis) * baseSide, upper, lower, elbowHint);
-                    float err = AlignError + Mathf.Max(0f, WristBend - MaxWristBend) + Vector3.Distance(GripPoint, handlePoint) * 100f;
+                    Hold(handlePoint, -handleAxis, Quaternion.AngleAxis(a, handleAxis) * baseSide, upper, lower, elbowHint, false);
+                    float err = AlignError + Mathf.Max(0f, WristBend - MaxWristBend) + Vector3.Distance(GripPoint, handlePoint) * 100f
+                        + sideWeight * Vector3.Angle(Vector3.ProjectOnPlane(Palm, handleAxis), baseSide);
                     if (err < bestErr) { bestErr = err; turn = a; }
                 }
                 bestTurns[pose] = turn;
             }
-            Hold(handlePoint, -handleAxis, Quaternion.AngleAxis(turn, handleAxis) * baseSide, upper, lower, elbowHint);
+            Hold(handlePoint, -handleAxis, Quaternion.AngleAxis(turn, handleAxis) * baseSide, upper, lower, elbowHint, true);
+            lastError[pose] = AlignError;
         }
 
         /// <summary>Closes the four fingers (degrees at the three joints) and the thumb toward the palm.</summary>
@@ -202,7 +208,11 @@ namespace GlorifiedBody.Enemy
         /// fist needs, and the wrist bends little. Then the hand turns, the wrist moves so the fist centre sits on the handle point,
         /// and the fingers close. elbowHint only breaks a tie when the fingers point at the shoulder.
         /// </summary>
-        public void Hold(Vector3 handlePoint, Vector3 knuckles, Vector3 palm, Transform upper, Transform lower, Vector3 elbowHint)
+        public void Hold(Vector3 handlePoint, Vector3 knuckles, Vector3 palm, Transform upper, Transform lower, Vector3 elbowHint) =>
+            Hold(handlePoint, knuckles, palm, upper, lower, elbowHint, true);
+
+        /// <summary>The grip; curl false leaves the fingers as they are (the trials of HoldBest: the curls of 16 trials added up).</summary>
+        private void Hold(Vector3 handlePoint, Vector3 knuckles, Vector3 palm, Transform upper, Transform lower, Vector3 elbowHint, bool curl)
         {
             wantKnuckles = knuckles.normalized;
             Vector3 fingers = FingersFor(knuckles, palm);
@@ -217,7 +227,7 @@ namespace GlorifiedBody.Enemy
                 TwoBone.Solve(upper, lower, Hand, wrist, hint);
             }
             Orient(knuckles, palm);
-            Curl();
+            if (curl) Curl();
         }
     }
 }

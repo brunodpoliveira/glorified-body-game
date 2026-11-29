@@ -78,6 +78,9 @@ namespace GlorifiedBody.Enemy
         private Animator anim;
         private HandGrip launcherRight, launcherLeft;
 
+        /// <summary>The launcher (the tests), or null.</summary>
+        public Transform LauncherGun => launcher;
+
         /// <summary>The fists on the launcher (the tests).</summary>
         public HandGrip LauncherRightGrip => launcherRight;
         public HandGrip LauncherLeftGrip => launcherLeft;
@@ -199,13 +202,13 @@ namespace GlorifiedBody.Enemy
                 // forearm along the barrel (the elbow behind and below the fist), so the fist closes on the pistol grip with the palm to
                 // the side (Bruno, 2026-11-28: "the right hand is not gripping the nade grip correctly, and it is rotated at an unnatural angle").
                 Vector3 elbowBack = from - gunForward * 0.35f + Vector3.down * 0.22f + gunRight * 0.12f;
-                launcherRight.HoldBest(1, from, -gripKnuckles, -gunRight, rUpper, rLower, elbowBack);
+                launcherRight.HoldBest(1, from, -gripKnuckles, -gunRight, rUpper, rLower, elbowBack, 0.4f);
             }
             else
             {
                 // The carry: the right fist on the grip at his right hip, the arm down.
                 Vector3 hip = transform.position + transform.rotation * new Vector3(0.24f, 0.86f, 0.08f);
-                launcherRight.HoldBest(0, hip, -gripKnuckles, -gunRight, rUpper, rLower, hip + transform.right * 0.15f + Vector3.up * 0.3f - transform.forward * 0.1f);
+                launcherRight.HoldBest(0, hip, -gripKnuckles, -gunRight, rUpper, rLower, hip + transform.right * 0.15f + Vector3.up * 0.3f - transform.forward * 0.1f, 0.4f);
             }
             Vector3 fist = launcherRight.GripPoint;
             launcher.rotation = turn;
@@ -217,14 +220,14 @@ namespace GlorifiedBody.Enemy
             Vector3 leftPalm = (gunUp * 0.8f + gunRight * 0.6f).normalized, leftHint = transform.position + transform.rotation * LeftElbowHint;
             for (int pass = 0; pass < 3; pass++)
             {
-                launcherLeft.HoldBest(atHer || atFire ? 1 : 0, launcherSupport.position, gunForward, leftPalm, lUpper, lLower, leftHint);
+                launcherLeft.HoldBest(atHer || atFire ? 1 : 0, launcherSupport.position, gunForward, leftPalm, lUpper, lLower, leftHint, 0.4f);
                 Vector3 short_ = launcherLeft.GripPoint - launcherSupport.position;
                 LauncherHandMiss = short_.magnitude;
                 if (LauncherHandMiss < 0.02f) break;
                 // The left arm is short of the fore-grip: the gun comes back toward him, and the right fist follows it.
                 launcher.position += short_;
                 Vector3 gripAt = launcherGrip != null ? launcherGrip.position : launcher.position;
-                launcherRight.HoldBest(atHer || atFire ? 1 : 0, gripAt, -gripKnuckles, -gunRight, rUpper, rLower, gripAt - gunForward * 0.35f + Vector3.down * 0.22f + gunRight * 0.12f);
+                launcherRight.HoldBest(atHer || atFire ? 1 : 0, gripAt, -gripKnuckles, -gunRight, rUpper, rLower, gripAt - gunForward * 0.35f + Vector3.down * 0.22f + gunRight * 0.12f, 0.4f);
                 launcher.position += launcherRight.GripPoint - gripAt;
             }
         }

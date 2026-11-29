@@ -45,7 +45,7 @@ namespace GlorifiedBody.Enemy
         private HandGrip leftGrip, rightGrip;
         public LineRenderer Hose => hose;
 
-        private Transform bottle, nozzle;
+        private Transform bottle, nozzle, nozzleGrip;
         private LineRenderer hose;
         private Transform lUpper, lLower, lHand, rUpper, rLower, rHand;
         private float bottleBase, bottleTop;
@@ -97,6 +97,16 @@ namespace GlorifiedBody.Enemy
             n.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             n.transform.localScale = new Vector3(NozzleRadius * 2f, NozzleLength * 0.5f, NozzleRadius * 2f);
             n.transform.localPosition = new Vector3(0f, 0f, NozzleLength * 0.5f);
+            // The pistol grip under the barrel (Bruno, 2026-11-28: "nozzle hand seems inverted"): the fist closes round it like the
+            // launcher's grip, the palm to the side, the barrel out of the top of the fist.
+            GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name = "Extinguisher_NozzleGrip";
+            Destroy(g.GetComponent<Collider>());
+            g.GetComponent<Renderer>().sharedMaterial = dark;
+            g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            nozzleGrip = g.transform;
+            nozzleGrip.SetParent(nozzle, false);
+            nozzleGrip.localScale = new Vector3(0.032f, 0.05f, 0.032f); // 10 cm long, 3.2 cm thick
             Tip = new GameObject("Extinguisher_Tip").transform;
             Tip.SetParent(nozzle, false);
             Tip.localPosition = new Vector3(0f, 0f, NozzleLength);
@@ -156,11 +166,18 @@ namespace GlorifiedBody.Enemy
                 rTarget = shoulder + dir * SprayReach;
             }
             Vector3 aimDir = aim.sqrMagnitude > 0.001f ? aim.normalized : transform.forward;
-            rightGrip.HoldBest(AimAt.HasValue ? 1 : 0, rTarget, aimDir, -transform.right, rUpper, rLower, At(RightElbow));
+            // The palm to his body (sideWeight 0.4): with no preference the fist took the inverted side, the palm out.
+            // The fist round the pistol grip: the grip runs down and a little back from the barrel, the palm to his body side.
+            Vector3 upN = Vector3.ProjectOnPlane(Vector3.up, aimDir);
+            upN = upN.sqrMagnitude > 1e-4f ? upN.normalized : -transform.forward;
+            Vector3 gripDown = (-upN * 0.95f - aimDir * 0.3f).normalized;
+            rightGrip.HoldBest(AimAt.HasValue ? 1 : 0, rTarget, -gripDown, -transform.right, rUpper, rLower, At(RightElbow), 0.4f);
             Vector3 rFist = rightGrip.GripPoint;
             RightMiss = Vector3.Distance(rFist, rTarget);
-            // The nozzle goes through the fist along the aim (the spray rides on its tip). The wrist stays within its limit.
-            nozzle.SetPositionAndRotation(rFist - aimDir * (NozzleLength * 0.5f), Quaternion.LookRotation(aimDir, Vector3.up));
+            // The grip goes through the fist, the barrel out of its top along the aim (the spray rides on the tip).
+            Vector3 gripTop = rFist - gripDown * 0.05f;
+            nozzle.SetPositionAndRotation(gripTop - aimDir * 0.03f, Quaternion.LookRotation(aimDir, upN));
+            nozzleGrip.SetPositionAndRotation(rFist, Quaternion.FromToRotation(Vector3.up, gripDown));
 
             // The hose: from the valve on top of the bottle, down in a curve, up to the back of the nozzle.
             Vector3 valve = bottle.position + Vector3.up * (bottleTop - 0.02f);
