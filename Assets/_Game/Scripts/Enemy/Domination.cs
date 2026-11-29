@@ -197,8 +197,7 @@ namespace GlorifiedBody.Enemy
             bool tall = TryGetComponent(out EnemyMorale morale) && morale.RankOf == EnemyMorale.Rank.Heavy;
             mark.transform.localPosition = Vector3.up * ((tall ? MarkOverArmour : MarkOverHead) / scale);
             mark.transform.localScale = Vector3.one * (0.14f / scale);
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (shader != null) mark.GetComponent<Renderer>().material = new Material(shader) { color = new Color(0.72f, 0.42f, 1f) };
+            mark.GetComponent<Renderer>().sharedMaterial = ShotMaterials.Get(new Color(0.72f, 0.42f, 1f)); // round 545: shared, no leak
         }
 
         private void OnDied()

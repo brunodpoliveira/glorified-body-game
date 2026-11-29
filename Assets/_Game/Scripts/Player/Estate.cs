@@ -106,8 +106,7 @@ namespace GlorifiedBody.Player
             streak.line.widthMultiplier = 0.06f;
             streak.line.numCapVertices = 2;
             streak.line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (shader != null) streak.line.material = new Material(shader) { color = Red };
+            streak.line.sharedMaterial = GlorifiedBody.Enemy.ShotMaterials.Get(Red); // round 545: shared (a new material each streak stayed in memory)
             streak.line.startColor = streak.line.endColor = Red;
             streak.Place(0f);
             Shown++;

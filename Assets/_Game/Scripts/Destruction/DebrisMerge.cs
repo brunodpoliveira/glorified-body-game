@@ -90,7 +90,13 @@ namespace GlorifiedBody.Destruction
 
         private static void Build(Group g)
         {
-            foreach (GameObject m in g.merged) if (m != null) Destroy(m);
+            foreach (GameObject m in g.merged)
+            {
+                if (m == null) continue;
+                // Round 545: the merged mesh goes with its object (each rebuild left the old one in memory to the next level).
+                if (m.TryGetComponent(out MeshFilter f) && f.sharedMesh != null) Destroy(f.sharedMesh);
+                Destroy(m);
+            }
             g.merged.Clear();
             g.pieces.RemoveAll(p => p == null);
             Transform space = g.owner.transform;

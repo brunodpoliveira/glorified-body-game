@@ -235,6 +235,7 @@ namespace GlorifiedBody.UI
             GlorifiedBody.Destruction.BurstPool.Warm(); // round 524: the bursts of the chips and the breaks
             GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks
             GlorifiedBody.Gore.LimbGorePool.Prewarm(); // round 521: the copies of a kill's gore
+            GlorifiedBody.Player.ShockArc.Warm(); // round 545: the arcs of her shock
         }
 
         /// <summary>

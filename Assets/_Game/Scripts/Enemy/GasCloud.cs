@@ -139,8 +139,7 @@ namespace GlorifiedBody.Enemy
             line.loop = true;
             line.useWorldSpace = true;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (shader != null) line.material = new Material(shader) { color = EnemyGrenade.GasColour };
+            line.sharedMaterial = ShotMaterials.Get(EnemyGrenade.GasColour); // round 545: shared (a new material each cloud stayed in memory)
             line.startColor = EnemyGrenade.GasColour;
             line.endColor = EnemyGrenade.GasColour;
             for (int i = 0; i < RingPoints; i++)

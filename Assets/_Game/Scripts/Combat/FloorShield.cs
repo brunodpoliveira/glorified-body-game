@@ -127,13 +127,8 @@ namespace GlorifiedBody.Combat
             Destroy(scar.GetComponent<Collider>());
             scar.transform.SetPositionAndRotation(at, rotation);
             scar.transform.localScale = new Vector3(Width, 0.006f, Tall);
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            if (unlit != null)
-            {
-                var material = new Material(unlit);
-                material.SetColor("_BaseColor", new Color(0.03f, 0.03f, 0.035f));
-                scar.GetComponent<Renderer>().sharedMaterial = material;
-            }
+            Material dark = GlorifiedBody.Enemy.ShotMaterials.Get(new Color(0.03f, 0.03f, 0.035f)); // round 545: shared, no new material each scar
+            if (dark != null) scar.GetComponent<Renderer>().sharedMaterial = dark;
             scar.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             scar.AddComponent<FloorScar>();
             return scar;

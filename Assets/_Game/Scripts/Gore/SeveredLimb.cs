@@ -54,6 +54,13 @@ namespace GlorifiedBody.Gore
         public static bool TimeParts;
         public static string LastParts { get; private set; } = "";
 
+        private Mesh ownMesh;
+
+        private void OnDestroy()
+        {
+            if (ownMesh != null) Destroy(ownMesh);
+        }
+
         public static SeveredLimb Cut(GameObject victim, Transform bone, Vector3 away, ThatIndividualGoreProfile profile)
         {
             if (victim == null || bone == null) return null;
@@ -224,6 +231,7 @@ namespace GlorifiedBody.Gore
             if (lap != null)
                 LastParts = $"cut {bone.name} ({source.vertexCount} vertices, {triangles} tris): bones {tBones:0.0}, weights {tWeights:0.0}, bake {tBake:0.0}, tris {tTris:0.0}, mesh {tMesh:0.0}, body {tBody:0.0}, stump and gush {lap.Elapsed.TotalMilliseconds:0.0} ms";
             var limb = root.AddComponent<SeveredLimb>();
+            limb.ownMesh = mesh; // round 545: the piece's own mesh goes with it (it stayed in memory to the next level)
             limb.body = rb;
             limb.box = collider;
             limb.born = Time.time;
