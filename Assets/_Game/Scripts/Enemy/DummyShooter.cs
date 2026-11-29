@@ -282,7 +282,8 @@ namespace GlorifiedBody.Enemy
             GameObject held = coveredBy;
             RunTelemetry.Event("enemy_held_fire", $"{enemyId}:{(held != null ? held.name : "?")}");
             // A colleague in the way: no line yet. The writer's rows speak of staff; a guard or a soldier needs rows of its own.
-            CivilianBrain civilian = held != null ? held.GetComponent<CivilianBrain>() : null;
+            CivilianBrain civilian = null;
+            if (held != null) held.TryGetComponent(out civilian); // a soldier in the way has none (round 549: no error string)
             if (civilian == null) return;
             // "Hold fire, hold, I've got staff behind her, nobody shoots through that." (barks.csv, civilians present, round 162).
             // Forced: the one sign of a mechanic the game does not teach, and an answer to what she does. Its own gap: the
@@ -362,6 +363,9 @@ namespace GlorifiedBody.Enemy
 
         /// <summary>Every shooter that woke in the scene and is not destroyed (round 473: ChallengeRun reads this, not a scene search).</summary>
         public static IReadOnlyCollection<DummyShooter> All => all;
+        /// <summary>The same set for a loop each frame (round 549): a foreach on All boxes its enumerator, a foreach on this does not.
+        /// Read it only.</summary>
+        internal static HashSet<DummyShooter> AllSet => all;
 
         private void OnDestroy() => all.Remove(this);
 
@@ -727,7 +731,7 @@ namespace GlorifiedBody.Enemy
                 case Attack.Power:
                 {
                     // An agent's one power (rounds 405, 445): AgentPower applies it at the locked point, at once.
-                    AgentPower power = GetComponent<AgentPower>();
+                    TryGetComponent(out AgentPower power);
                     RoundsFired++;
                     Vector3 from = power != null ? power.Source : Muzzle;
                     if (power != null) power.Release(aimPoint, Suppressing ? null : player, enemyId);

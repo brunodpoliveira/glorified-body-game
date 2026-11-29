@@ -250,8 +250,10 @@ namespace GlorifiedBody.Enemy
 
             GameObject herObject = GameObject.FindWithTag("Player");
             Transform her = herObject != null ? herObject.transform : null;
-            LaserDeflect dome = her != null ? her.GetComponent<LaserDeflect>() : null;
-            CharacterController herBody = her != null ? her.GetComponent<CharacterController>() : null;
+            // TryGetComponent (round 549): a GetComponent that finds nothing makes an error string in the editor, every frame of a stream.
+            LaserDeflect dome = null;
+            CharacterController herBody = null;
+            if (her != null) { her.TryGetComponent(out dome); her.TryGetComponent(out herBody); }
 
             float worldDistance = WorldCast(Origin, Direction, Range, out RaycastHit worldHit, false);
             float herDistance = herBody != null && herBody.enabled ? HerDistance(herBody, Origin, Direction, worldDistance) : float.PositiveInfinity;

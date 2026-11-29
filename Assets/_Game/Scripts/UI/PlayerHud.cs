@@ -531,6 +531,21 @@ namespace GlorifiedBody.UI
             }
         }
 
+        // Round 549 (a G18 fight: 0.7 KB of new strings a frame from the HUD): each number, key and line is made once, and again only
+        // when it changes.
+        private static readonly string[] Numbers = new string[1000];
+        private static readonly string[] SlotKeys = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+        private int shownLevel = int.MinValue, shownShortTenths = int.MinValue;
+        private KeyCode orderKey = (KeyCode)(-1);
+        private string orderWords;
+
+        private string OrderWords()
+        {
+            KeyCode key = InputManager.Instance != null ? InputManager.Instance.GetKey(InputManager.GameAction.Defend) : KeyCode.None;
+            if (key != orderKey || orderWords == null) { orderKey = key; orderWords = $"{DefendKeyName}: SEND TO THE SWITCH"; }
+            return orderWords;
+        }
+
         private static string DefendKeyName
         {
             get
@@ -641,7 +656,7 @@ namespace GlorifiedBody.UI
         {
             if (stats == null || levelText == null) return;
             int level = stats.Level;
-            levelText.text = $"LV {level}";
+            if (level != shownLevel) { shownLevel = level; levelText.text = $"LV {level}"; }
             int from = ExperienceRules.Threshold(level);
             int to = ExperienceRules.Threshold(level + 1);
             expFill.fillAmount = level >= ExperienceRules.MaxLevel || to <= from ? 1f : Mathf.Clamp01((stats.Exp - from) / (float)(to - from));
@@ -701,13 +716,17 @@ namespace GlorifiedBody.UI
                 UpdatePowerSymbols();
                 string notice = Notice(powers.LastResult, Time.time - powers.LastResultTime);
                 noticeText.text = notice.Length == 0 && Time.time - sayAt <= NoticeSeconds ? sayWords : notice;
-                orderText.text = powers.OfferedSwitch != null ? $"{DefendKeyName}: SEND TO THE SWITCH" : "";
+                orderText.text = powers.OfferedSwitch != null ? OrderWords() : "";
             }
 
             bool shortActive = shortController != null && shortController.IsActive;
             if (shortText.gameObject.activeSelf != shortActive) shortText.gameObject.SetActive(shortActive);
             // No blink (round 257: "storbing is no bueno for epileptics"): the countdown stays on screen.
-            if (shortActive) shortText.text = $"SHORT   {shortController.Remaining:0.0}";
+            if (shortActive)
+            {
+                int tenths = Mathf.RoundToInt(shortController.Remaining * 10f);
+                if (tenths != shownShortTenths) { shownShortTenths = tenths; shortText.text = $"SHORT   {shortController.Remaining:0.0}"; }
+            }
 
             bool charging = powers != null && powers.ShownCharge > 0f;
             if (ringRect.gameObject.activeSelf != charging) ringRect.gameObject.SetActive(charging);
@@ -788,7 +807,7 @@ namespace GlorifiedBody.UI
                 plate.anchoredPosition = new Vector2(0f, 24f - 5f);
                 plate.sizeDelta = new Vector2(size + 10f, size + 10f);
                 slot.Plate.color = selected ? new Color(colour.r * 0.25f, colour.g * 0.25f, colour.b * 0.25f, 0.75f) : PlateColour;
-                string key = (i + 1).ToString();
+                string key = i + 1 < SlotKeys.Length ? SlotKeys[i + 1] : (i + 1).ToString();
                 if (slot.Key.text != key) slot.Key.text = key;
                 slot.Key.color = selected ? colour : LineDim;
                 if (selected) SelectedSymbol = p.kind;
@@ -848,7 +867,8 @@ namespace GlorifiedBody.UI
         private static void SetNumber(Text text, float value)
         {
             if (text == null) return;
-            string words = Mathf.CeilToInt(Mathf.Max(0f, value)).ToString("000");
+            int n = Mathf.CeilToInt(Mathf.Max(0f, value));
+            string words = n < Numbers.Length ? (Numbers[n] ??= n.ToString("000")) : n.ToString("000");
             if (text.text != words) text.text = words;
         }
 
@@ -1111,7 +1131,7 @@ namespace GlorifiedBody.UI
             ShownAttacks.Clear();
             if (cam != null)
             {
-                foreach (DummyShooter shooter in DummyShooter.All) // round 474: the list the shooters keep, not a scene search
+                foreach (DummyShooter shooter in DummyShooter.AllSet) // round 474: the list the shooters keep, not a scene search
                 {
                     if (shooter == null || !shooter.isActiveAndEnabled) continue;
                     // Suppression aims at a place, not at her: its laser is the warning, and it counts only as alerted.
