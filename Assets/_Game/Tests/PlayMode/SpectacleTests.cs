@@ -271,6 +271,9 @@ namespace GlorifiedBody.Tests.PlayMode
         [UnityTest]
         public IEnumerator ABigScour_SharesTheFrameBudget_AndEveryMarkLands()
         {
+            int pocksAtLoad = WallDamage.Pocks, tearsAtLoad = WallDamage.Tears, madeAtLoad = WallDamage.TearsMade;
+            Assert.AreEqual(0, madeAtLoad, "the warm-up mark leaves no tear count");
+            Assert.AreEqual(0, tearsAtLoad + pocksAtLoad, "the warm-up mark leaves no pock or tear in the room");
             // Round 547 (an H7 Blast: 39 marks in one frame cost 22 ms): 40 new marks of weight 4 (a tear and its chunks each) in
             // one frame. The first marks land at once, the rest wait for the next frames (WallDamage.FrameBudgetMs), and all land.
             yield return new WaitForSeconds(0.5f);
@@ -285,8 +288,8 @@ namespace GlorifiedBody.Tests.PlayMode
                 spots.Add((h.collider, h.point, h.normal));
             }
             Assert.GreaterOrEqual(spots.Count, 20, "the room has walls round her");
-            // One tear first, a frame before: the first tear of a scene pays once (about 10 ms in the editor: the first chunks and the
-            // first tear made active). This test is about the budget of a big scour after it.
+            // One tear first, a frame before. Round 548: the load's warm-up (WallDamage.WarmPath) makes one whole mark, so the first
+            // tear of the scene costs about as much as the next ones (before: 10 to 28 ms in the editor).
             var first = System.Diagnostics.Stopwatch.StartNew();
             WallDamage.Hit(spots[0].c, spots[0].p + Vector3.up * 0.5f, spots[0].n, 4);
             double firstMs = first.Elapsed.TotalMilliseconds;
@@ -301,6 +304,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[SpectacleTests] the big scour: {spots.Count} marks, {atOnce} at once in {callMs:0.0} ms, {waiting} waited, all landed in {frames} frames; " +
                       $"{torn} tore; the first tear of the scene {firstMs:0.0} ms; the most in one frame {WallDamage.MostFrameMs:0.0} ms (budget {WallDamage.FrameBudgetMs:0.0}), the most waiting {WallDamage.MostQueued}");
             Assert.AreEqual(spots.Count, landed, "every mark lands");
+            Assert.IsTrue(WallDamage.PathWarm, "the load made one whole mark on its probe wall");
+            Assert.Less(firstMs, 6.0, "the first tear of the scene costs about as much as the next ones (round 548)");
             Assert.Greater(waiting, 0, "the marks past the budget wait for the next frames");
             Assert.Less(callMs, 8.0, "the frame of the scour pays for its first marks only (the budget and one mark)");
             Assert.Greater(torn, spots.Count / 2, "the marks tear the plaster");

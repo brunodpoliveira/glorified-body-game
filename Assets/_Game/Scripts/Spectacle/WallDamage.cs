@@ -475,7 +475,72 @@ namespace GlorifiedBody.Spectacle
                     made++;
                 }
             }
+            WarmPath();
             return made;
+        }
+
+        /// <summary>The first mark of a load went down the path once at the load (WarmPath).</summary>
+        public static bool PathWarm { get; private set; }
+
+        // Round 548 (Bruno: "fix the first tear cost too"): after the load's warm-up, the first tear of a scene still cost 10 to 28 ms
+        // in the editor (the pock 7.8, the overlap check 5.7, the dust 2.6, the chunks 3.3; the second tear 0.6 in all). What it paid
+        // for once: the pock material of the surface, the first dust of the rig, the first chunk launched, the first overlap search,
+        // and the code that CodeWarm cannot compile ahead (the generic tables). The load makes one whole mark (a pock, a tear of
+        // stage 2 and its chunks, the dust) on a probe wall far under the level, then puts every object back: the cell, the pock,
+        // the tear and the chunks go back to the spares, and the counts are as before.
+        private static void WarmPath()
+        {
+            PathWarm = false;
+            if (!SpectacleFx.Enabled || tearMats == null || chunkMat == null) return;
+            foreach (GlorifiedBody.Combat.SurfaceKind kind in System.Enum.GetValues(typeof(GlorifiedBody.Combat.SurfaceKind))) PockFor(kind);
+            var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            probe.name = "Spec_WarmProbe";
+            probe.transform.SetPositionAndRotation(new Vector3(0f, -5000f, 0f), Quaternion.identity);
+            probe.transform.localScale = new Vector3(4f, 4f, 0.5f);
+            Physics.SyncTransforms();
+            Collider c = probe.GetComponent<Collider>();
+            int pocks0 = pocks.Count, tears0 = tears.Count, chunks0 = chunks.Count, log0 = TearLog.Count;
+            int made0 = TearsMade, blocked0 = TearsBlocked, stage0 = MaxStage, pockNext0 = pockNext, tearNext0 = tearNext, chunkNext0 = chunkNext;
+            Vector3 point = probe.transform.position + Vector3.back * 0.25f;
+            try
+            {
+                if (IsRoom(c) && Tearable(c)) Hit(c, point, Vector3.back, 4);
+            }
+            finally
+            {
+                cells.Remove(Key(c, point));
+                Return(pocks, sparePocks, pocks0);
+                Return(tears, spareTears, tears0);
+                for (int i = chunks.Count - 1; i >= chunks0; i--)
+                {
+                    DebrisPiece piece = chunks[i];
+                    chunks.RemoveAt(i);
+                    if (piece == null) continue;
+                    piece.gameObject.SetActive(false);
+                    spareChunks.Add(piece);
+                }
+                if (TearLog.Count > log0) TearLog.RemoveRange(log0, TearLog.Count - log0);
+                TearsMade = made0;
+                TearsBlocked = blocked0;
+                MaxStage = stage0;
+                pockNext = pockNext0;
+                tearNext = tearNext0;
+                chunkNext = chunkNext0;
+                Object.Destroy(probe);
+                PathWarm = true;
+            }
+        }
+
+        private static void Return(List<GameObject> ring, List<GameObject> spare, int keep)
+        {
+            for (int i = ring.Count - 1; i >= keep; i--)
+            {
+                GameObject g = ring[i];
+                ring.RemoveAt(i);
+                if (g == null) continue;
+                g.SetActive(false);
+                spare.Add(g);
+            }
         }
 
         /// <summary>
