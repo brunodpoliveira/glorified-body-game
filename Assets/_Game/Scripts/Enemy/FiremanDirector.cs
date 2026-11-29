@@ -38,6 +38,13 @@ namespace GlorifiedBody.Enemy
         private int appliesAtStart;
         private bool loadSeen;
 
+        // The check runs four times a second, not each frame (a G18 fight profile: 0.9 ms a frame, 3.1 ms at worst, from the flag
+        // scans of Due for every room). The rooms that are due come from the flags again only when a flag changes.
+        private const float TickSeconds = 0.25f;
+        private readonly List<Room> due = new List<Room>();
+        private bool dueDirty = true;
+        private float lastTick = -1f;
+
         /// <summary>The firemen made in this scene (the tests).</summary>
         public readonly List<FiremanBrain> Made = new List<FiremanBrain>();
 
@@ -59,11 +66,17 @@ namespace GlorifiedBody.Enemy
             foreach (string room in Visited()) Instance.Spawn(room, raise: false);
         }
 
-        private void OnEnable() => EnemyMorale.OnColleagueDied += OnDied;
+        private void OnEnable()
+        {
+            EnemyMorale.OnColleagueDied += OnDied;
+            StoryFlags.OnChanged += OnFlag;
+            dueDirty = true;
+        }
 
         private void OnDisable()
         {
             EnemyMorale.OnColleagueDied -= OnDied;
+            StoryFlags.OnChanged -= OnFlag;
             if (Instance == this) Instance = null;
         }
 
@@ -79,7 +92,17 @@ namespace GlorifiedBody.Enemy
         public static bool Burned(string room) => StoryFlags.Has(BurnedPrefix + room);
         public static bool Came(string room) => StoryFlags.Has(CamePrefix + room);
         public static List<string> Visited() => StoryFlags.All.Where(f => f.StartsWith(CamePrefix)).Select(f => f.Substring(CamePrefix.Length)).ToList();
-        public static int Visits => Visited().Count;
+
+        public static int Visits
+        {
+            get
+            {
+                int n = 0;
+                foreach (string f in StoryFlags.All) if (f.StartsWith(CamePrefix, System.StringComparison.Ordinal)) n++;
+                return n;
+            }
+        }
+
         public static bool Due(string room) => Kills(room) >= KillsNeeded && Burned(room) && !Came(room) && Visits < MaxVisits;
         public float Away(string room) => away.TryGetValue(room, out float s) ? s : 0f;
 
@@ -105,23 +128,40 @@ namespace GlorifiedBody.Enemy
 
         // ── The timer ─────────────────────────────────────────────────
 
+        private void OnFlag(string flag)
+        {
+            if (flag == null || flag.StartsWith("fire", System.StringComparison.Ordinal)) dueDirty = true;
+        }
+
         private void Update()
         {
+            if (lastTick < 0f) lastTick = Time.time;
+            float step = Time.time - lastTick;
+            if (step < TickSeconds) return;
+            lastTick = Time.time;
+            if (dueDirty)
+            {
+                dueDirty = false;
+                due.Clear();
+                if (Visits < MaxVisits) foreach (Room r in Room.All) if (r != null && Due(r.id)) due.Add(r);
+            }
             // Rule 4: a load in this scene makes every room that is due come at once (the timer disregarded).
             if (!loadSeen && SaveSystem.Applies > appliesAtStart)
             {
                 loadSeen = true;
-                foreach (Room r in Room.All) if (Due(r.id)) away[r.id] = DelaySeconds;
+                foreach (Room r in due) away[r.id] = DelaySeconds;
             }
-            if (Visits >= MaxVisits) return;
+            if (due.Count == 0) return;
             string here = RoomTracker.CurrentId;
-            foreach (Room r in Room.All)
+            for (int i = 0; i < due.Count; i++)
             {
-                if (r == null || !Due(r.id)) continue;
+                Room r = due[i];
+                if (r == null || r.id == here) continue;
                 // Rule 3: it counts while she is away and freezes while she is in the room; it never resets.
-                if (r.id != here) away[r.id] = Away(r.id) + Time.deltaTime;
-                if (Away(r.id) >= DelaySeconds && r.id != here && !RoomTracker.IsDrawn(r)) Spawn(r.id, raise: true);
-                if (Visits >= MaxVisits) return;
+                away[r.id] = Away(r.id) + step;
+                if (Away(r.id) >= DelaySeconds && !RoomTracker.IsDrawn(r)) Spawn(r.id, raise: true);
+                // A visit raises a flag, so the list is made again at the next check.
+                if (dueDirty) return;
             }
         }
 
