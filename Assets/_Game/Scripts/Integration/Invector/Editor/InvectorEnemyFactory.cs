@@ -915,7 +915,14 @@ namespace GlorifiedBody.Integration.Invector.Build
             knife.transform.SetParent(root.transform, false);
             knife.transform.localScale = Vector3.one / scale; // the root carries the model scale: the knife in metres
             Transform tip;
-            if (StockKnife(knife.transform, out tip)) { } // the T51 scalpel (W6c), its own grip and tip
+            if (StockKnife(knife.transform, out tip))
+            {
+                // The T51 scalpel (W6c), its own grip and tip, made KnifeReadScale times its true size about the grip (Bruno,
+                // 2026-11-28: "it's a scalpel; we can make it bigger to read better in-game": at 16 cm with a 2.4 cm blade the
+                // fixed cameras showed no blade).
+                knife.transform.localScale *= KnifeReadScale;
+                Debug.Log($"[InvectorEnemyFactory] knife: the scalpel at {KnifeReadScale:0.0} times its size, {Vector3.Distance(knife.transform.position, tip.position):0.00} m from the grip to the tip.");
+            }
             else if (!VendorKnife(knife.transform, out tip)) tip = BoxKnife(knife.transform);
             // The hold's points (EnemyGun.InvectorKnife): the grip in the palm, the tip ("muzzle") along the blade. A new model brings its own.
             if (knife.transform.Find("grip") == null)
@@ -931,6 +938,9 @@ namespace GlorifiedBody.Integration.Invector.Build
 
         /// <summary>The stock knife of T51 (StockWeapons "scalpel", W6c, Bruno's pick): its model, "grip" and "muzzle" under the knife root. False before tools/weapons_stock.sh.</summary>
         public const string StockKnifeThing = "scalpel";
+
+        /// <summary>How many times its true size the scalpel is in the game (PROPOSED: 40 cm long, a 6 cm blade).</summary>
+        public const float KnifeReadScale = 2.5f;
 
         private static bool StockKnife(Transform knife, out Transform tip)
         {
