@@ -80,7 +80,7 @@ namespace GlorifiedBody.Editor
             ground.lumps = 0.09f;
             ground.lumpSize = 0.9f;
             ground.edgeFade = 1.2f;
-            // Round RNUM (Bruno: "push them more"): prints that read from the beach camera.
+            // Round 542 (Bruno: "push them more"): prints that read from the beach camera.
             ground.printDepth = 0.16f;
             ground.rim = 1.2f;
             ground.rimReach = 1.0f;
