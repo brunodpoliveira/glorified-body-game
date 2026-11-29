@@ -47,6 +47,7 @@ namespace GlorifiedBody.Editor.Act1
                 AssetDatabase.SaveAssets();
                 Debug.Log("[T72] saved " + Act1World.ScenePath);
             }
+            AssetDatabase.SaveAssets(); // the garden's materials keep their maps without a save of the scene (round 541)
             string dir = Path.GetFullPath("runs/stills/t72");
             Directory.CreateDirectory(dir);
             Act1Sauce.GameStills(dir, "_after", Cameras);
@@ -268,6 +269,20 @@ namespace GlorifiedBody.Editor.Act1
             m.SetColor("_BaseColor", tint);
             m.SetFloat("_Smoothness", smooth);
             m.SetFloat("_Metallic", 0f);
+            // Round 541 (Bruno: "add textures, normal map"; round 499: "we may add textures to the garden later on"): the normal map
+            // of the texture (T_G18_<map>_n, made from the picture), when there is one.
+            string np = $"{Art}/{map}_n.png";
+            if (AssetImporter.GetAtPath(np) is TextureImporter ni && (ni.textureType != TextureImporterType.NormalMap || ni.maxTextureSize != 1024))
+            {
+                ni.textureType = TextureImporterType.NormalMap;
+                ni.maxTextureSize = 1024;
+                ni.wrapMode = TextureWrapMode.Repeat;
+                ni.SaveAndReimport();
+            }
+            Texture2D normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
+            m.SetTexture("_BumpMap", normal);
+            m.SetFloat("_BumpScale", 1f);
+            if (normal != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
             m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
             m.SetColor("_EmissionColor", dusk);
             m.EnableKeyword("_EMISSION");
@@ -317,7 +332,8 @@ namespace GlorifiedBody.Editor.Act1
             {
                 box.Box(new Vector3((xa + xb) * 0.5f, h * 0.5f, (za + zb) * 0.5f), new Vector3(Mathf.Abs(xb - xa), h, Mathf.Abs(zb - za)));
             }
-            var panels = new[] { new Rect(45.1f, -7.6f, 5.4f, 5.5f), new Rect(52.7f, -7.6f, 11.5f, 5.5f), new Rect(45.1f, -15.9f, 5.4f, 6.3f), new Rect(52.7f, -15.9f, 11.5f, 6.3f) };
+            // The south-west panel stops short of the hedge round the corner of G17 (round 541).
+            var panels = new[] { new Rect(45.1f, -7.6f, 5.4f, 5.5f), new Rect(52.7f, -7.6f, 11.5f, 5.5f), new Rect(45.1f, -14.8f, 5.4f, 5.2f), new Rect(52.7f, -15.9f, 11.5f, 6.3f) };
             const float low = 0.5f, edge = 0.36f;
             foreach (Rect p in panels)
             {
@@ -329,8 +345,13 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (Vector2 c in new[] { new Vector2(p.xMin, p.yMin), new Vector2(p.xMax, p.yMin), new Vector2(p.xMin, p.yMax), new Vector2(p.xMax, p.yMax) })
                     box.Lathe(new Vector3(c.x, 0f, c.y), new[] { new Vector2(0.38f, 0f), new Vector2(0.46f, 0.25f), new Vector2(0.36f, 0.9f), new Vector2(0.2f, 1.45f), new Vector2(0f, 1.85f) }, 14);
             }
-            Hedge(43.6f, 44.6f, -0.2f, -17.4f, 4.2f); // west, before the kitchen's outer wall
-            Hedge(43.6f, 66.6f, -16.6f, -17.4f, 3.0f); // south
+            // Round 541 (Bruno: "take a look at this supercomputer object sticking out in the garden"): the server room G17 stands in the
+            // garden's south-west corner (plan x 44 to 46.15, z -15.85 and south). Its walls have faces only inside, so from the hall its racks
+            // stood in the garden. A taller hedge wraps its north and east sides, and the west and south hedges stop at it.
+            Hedge(43.6f, 44.6f, -0.2f, -15.0f, 4.2f); // west, before the kitchen's outer wall, to G17
+            Hedge(43.6f, 47.0f, -15.0f, -15.8f, 3.4f); // round G17: its north side
+            Hedge(46.2f, 47.0f, -15.0f, -17.4f, 3.4f); // round G17: its east side
+            Hedge(47.0f, 66.6f, -16.6f, -17.4f, 3.0f); // south, from G17
             Hedge(64.9f, 65.7f, -0.2f, -17.4f, 3.0f); // east
             box.Put(group, "G18_garden_hedges", hedge, true);
 

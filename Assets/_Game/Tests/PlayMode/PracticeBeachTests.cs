@@ -11,7 +11,9 @@ using GlorifiedBody.Cameras;
 using GlorifiedBody.Combat;
 using GlorifiedBody.Core;
 using GlorifiedBody.Interaction;
+using GlorifiedBody.Automation;
 using GlorifiedBody.Player;
+using GlorifiedBody.Rendering;
 using GlorifiedBody.Saving;
 using GlorifiedBody.Story;
 using GlorifiedBody.Systems;
@@ -69,7 +71,11 @@ namespace GlorifiedBody.Tests.PlayMode
 
             // One camera, the walls, four dummies, her bars full, no pause.
             Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<FixedCamera>(FindObjectsSortMode.None).Length, "one camera");
-            Assert.AreEqual(4, GameObject.Find("[Walls]").GetComponentsInChildren<BoxCollider>().Length, "four walls");
+            BoxCollider[] walls = GameObject.Find("[Walls]").GetComponentsInChildren<BoxCollider>();
+            Assert.AreEqual(4, walls.Length, "four walls");
+            Assert.IsTrue(walls.All(w => w.gameObject.layer == LayerMask.NameToLayer("Ignore Raycast")), "no wall mark finds the unseen walls (round 541)");
+            Assert.IsFalse(Physics.Raycast(new Vector3(0f, 1f, 0f), Vector3.forward, 20f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore),
+                "a mark's ray toward the sea finds no wall");
             Health[] dummies = UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None).Where(h => h.name.StartsWith("Dummy_")).ToArray();
             Assert.AreEqual(4, dummies.Length, "four dummies");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
@@ -90,6 +96,43 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(PsychicStats.MaxNalcon, stats.Mk(PowerKind.Blast), 0.01f, "practice costs nothing: the bar is full again");
 
+            // The sand takes prints (round 541): the standing feet, then her walk across the strip.
+            Assert.AreEqual(1, DeformableGround.All.Count, "one print ground");
+            Assert.Greater(DeformableGround.Prints, 0, "the feet print the sand");
+            int printsBefore = DeformableGround.Prints;
+            TankController tank = lucy.GetComponent<TankController>();
+            tank.Teleport(new Vector3(-4.2f, 0.02f, -2.4f), 70f);
+            yield return new WaitForSeconds(0.3f);
+            var pad = new VirtualPad();
+            GameInput.SetBotSource(pad);
+            var driver = new GameObject("[Pad]").AddComponent<PadDriver>();
+            driver.pad = pad;
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            yield return new WaitForSeconds(2.6f);
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            yield return null;
+            GameInput.ClearBotSource(pad);
+            UnityEngine.Object.Destroy(driver.gameObject);
+            Vector3 end = lucy.transform.position;
+            int walked = DeformableGround.Prints - printsBefore;
+            float deepest = 0f;
+            DeformableGround ground = DeformableGround.All[0];
+            for (float k = 0.1f; k <= 0.9f; k += 0.02f)
+                for (float side = -0.25f; side <= 0.25f; side += 0.05f)
+                {
+                    Vector3 q = Vector3.Lerp(new Vector3(-4.2f, 0f, -2.4f), end, k) + Vector3.Cross(Vector3.up, (end - new Vector3(-4.2f, 0f, -2.4f)).normalized) * side;
+                    deepest = Mathf.Min(deepest, ground.HeightAt(q));
+                }
+            Debug.Log($"[PracticeBeachTests] the walk: {Vector3.Distance(end, new Vector3(-4.2f, 0f, -2.4f)):0.0} m, {walked} prints, the deepest {deepest * 100f:0.0} cm");
+            Assert.Greater(walked, 3, "her steps print the sand");
+            Assert.Less(deepest, -0.05f, "a print sinks the sand deep (round 541: exaggerated)");
+            string shots = System.Environment.GetEnvironmentVariable("GB_TEST_SHOTS");
+            if (!string.IsNullOrEmpty(shots))
+            {
+                yield return new WaitForSeconds(0.2f);
+                GlorifiedBody.Automation.ShotRenderer.Render(Camera.main, Path.Combine(shots, "practice_beach_prints.png"));
+            }
+
             int returns = PracticeDummy.Returns;
             Health a = UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None).First(h => h.name == "Dummy_A" && !h.IsDead);
             a.Kill();
@@ -108,6 +151,67 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(LoadingScreen.Practicing);
             yield return WaitUntil(() => SaveSystem.Applies > applied, 5f);
             Assert.Greater(SaveSystem.Applies, applied, "the save applied in its room");
+        }
+
+        [UnityTest]
+        public IEnumerator APrint_ShowsOnTheScreen_DarkerThanTheSandAround()
+        {
+            SavePoint point = UnityEngine.Object.FindFirstObjectByType<SavePoint>();
+            Assert.IsTrue(SaveSystem.SaveManual(1, point.SpotId));
+            Assert.IsTrue(SaveSystem.Load(1, practice: true));
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == PracticeBeach.SceneName && GameManager.Instance.IsPlaying, 20f);
+            yield return new WaitForSeconds(0.5f);
+            Camera cam = Camera.main;
+            DeformableGround ground = DeformableGround.All[0];
+            var filter = ground.GetComponent<MeshFilter>();
+            var mr = ground.GetComponent<MeshRenderer>();
+            Vector3 at = new Vector3(2.2f, 0f, -0.2f);
+            float before = Brightness(cam, at);
+            int uploads = DeformableGround.Uploads;
+            for (int i = 0; i < 3; i++) DeformableGround.Press(at + new Vector3(0.12f * i, 0f, 0f), 0.5f, 0.35f, 0f, 1f);
+            DeformableGround.Press(at, 2f, 2f, 0f, 1f); // a big print too, for the brightness
+            yield return null;
+            yield return null;
+            float after = Brightness(cam, at);
+            Vector3 local = ground.transform.InverseTransformPoint(at);
+            Vector3[] mv = filter.sharedMesh.vertices;
+            Color[] mc = filter.sharedMesh.colors;
+            int near = 0;
+            for (int i = 1; i < mv.Length; i++) if ((mv[i] - local).sqrMagnitude < (mv[near] - local).sqrMagnitude) near = i;
+            Debug.Log($"[PracticeBeachTests] the mesh at the print: y {mv[near].y * 100f:0.0} cm, colour {mc[near]}, uploads {uploads} to {DeformableGround.Uploads}, " +
+                $"static batch {mr.isPartOfStaticBatch}, mesh id {filter.sharedMesh.GetInstanceID()}");
+            Debug.Log($"[PracticeBeachTests] a print on the screen: {before:0.000} to {after:0.000}; mesh {filter.sharedMesh?.name} ({filter.sharedMesh?.vertexCount} verts, " +
+                $"colours {filter.sharedMesh?.colors?.Length}), the press {ground.HeightAt(at) * 100f:0.0} cm, shader {mr.sharedMaterial?.shader?.name}, enabled {mr.enabled}, visible {mr.isVisible}");
+            Assert.Less(after, before * 0.9f, "the print shows darker than the sand around");
+            yield return WaitUntil(() => PracticeBeach.Ready, 60f);
+        }
+
+        /// <summary>The mean brightness of a 9 x 9 pixel patch of the camera's frame round a world point.</summary>
+        private static float Brightness(Camera cam, Vector3 world)
+        {
+            var rt = RenderTexture.GetTemporary(640, 360, 24);
+            RenderTexture keep = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = keep;
+            Vector3 sp = cam.WorldToViewportPoint(world);
+            var tex = new Texture2D(9, 9, TextureFormat.RGB24, false);
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(sp.x * 640f - 4f, sp.y * 360f - 4f, 9f, 9f), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            float sum = 0f;
+            foreach (Color c in tex.GetPixels()) sum += c.grayscale;
+            UnityEngine.Object.Destroy(tex);
+            return sum / 81f;
+        }
+
+        private sealed class PadDriver : MonoBehaviour
+        {
+            public VirtualPad pad;
+            private void Update() => pad?.Commit();
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)

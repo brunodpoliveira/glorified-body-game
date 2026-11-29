@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using GlorifiedBody.Cameras;
 using GlorifiedBody.Characters;
+using GlorifiedBody.Rendering;
 using GlorifiedBody.Story;
 
 namespace GlorifiedBody.Editor
@@ -22,7 +23,8 @@ namespace GlorifiedBody.Editor
         public const string ScenePath = MenuLoopSetup.ScenesFolder + "/" + PracticeBeach.SceneName + ".unity";
         private const string ArtFolder = "Assets/_Game/Art/PracticeBeach";
 
-        // The play strip: x -6 to 6, z -3.5 to 4.5. The shore (the wash) at z 5.5.
+        // The play strip: x -6 to 6, z -3.5 to 4.5. The shore (the wash) at z 5.5. The print ground covers the strip and a margin.
+        private const float PrintsW = 14f, PrintsD = 9.5f, PrintsZ = 0.5f, UvMetres = 4f;
         private const float HalfWidth = 6f, NearZ = -3.5f, FarZ = 4.5f, ShoreZ = 5.6f;
         private static readonly Color Fog = new Color(0.652f, 0.691f, 0.727f); // the haze over the horizon of the painted plate
 
@@ -34,7 +36,7 @@ namespace GlorifiedBody.Editor
 
             // Light and air: low grey cloud, soft light, fog that eats the far cliff.
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.40f, 0.42f, 0.45f);
+            RenderSettings.ambientLight = new Color(0.32f, 0.34f, 0.37f); // less flat light, so the relief of the sand shows
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = Fog;
@@ -44,10 +46,10 @@ namespace GlorifiedBody.Editor
             Light light = sun.AddComponent<Light>();
             light.type = LightType.Directional;
             light.color = new Color(0.86f, 0.89f, 0.93f);
-            light.intensity = 0.9f;
+            light.intensity = 1.3f;
             light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.45f;
-            sun.transform.rotation = Quaternion.Euler(58f, -25f, 0f);
+            light.shadowStrength = 0.7f;
+            sun.transform.rotation = Quaternion.Euler(38f, -25f, 0f); // a low sun through the cloud: the prints and the lumps cast shade
 
             // The one camera, from the dunes over her shoulder to the sea.
             Vector3 eye = new Vector3(0f, 2.9f, -9.2f), look = new Vector3(0f, 1.52f, 2.0f); // 7 degrees down: 17 degrees of sky over the horizon
@@ -60,21 +62,57 @@ namespace GlorifiedBody.Editor
             FixedCamera beachCam = MenuLoopSetup.EnsureFixedCamera(camerasRoot, "Cam_Beach", eye, look, 48f);
             director.SetDefaultCamera(beachCam);
 
-            // The ground: black sand to the shore, then the sea.
-            GameObject sand = Plane("Sand", new Vector3(0f, 0f, (ShoreZ - 40f) / 2f), new Vector2(160f, ShoreZ + 40f),
-                Lit("sand", new Color(0.5f, 0.5f, 0.52f), 0.32f, Tex("T_beach_sand"), new Vector2(40f, 12f)), collider: true);
-            sand.isStatic = true;
-            Plane("Sea", new Vector3(0f, -0.06f, ShoreZ - 1f + 150f), new Vector2(420f, 300f),
-                Lit("sea", new Color(0.70f, 0.76f, 0.80f), 0.5f, Tex("T_beach_sea"), new Vector2(24f, 16f)), collider: false);
-            // The wet band at the edge of the sea: the sand darker and shiny.
-            Plane("WetSand", new Vector3(0f, 0.004f, ShoreZ - 1.2f), new Vector2(160f, 2.4f),
-                Lit("wet_sand", new Color(0.32f, 0.34f, 0.38f), 0.85f, Tex("T_beach_sand"), new Vector2(40f, 0.6f)), collider: false);
+            // The ground (round 541). The play strip is a DeformableGround: feet, bodies and crates press it (round 541, Bruno: "deformation
+            // of mesh on the sand"). Plain sand frames it out to the dunes, the wet shore slopes from it under the sea, so the waterline wanders.
+            // All three share world-space UVs (4 m a repeat), so the sand runs on with no seam.
+            // The sand takes the prints' shade from the vertex colour (DeformableGround), so it uses the particles' lit shader (it multiplies
+            // the vertex colour and takes the normal map); the frame's quads carry white.
+            Material sandMat = Lit("sand", new Color(0.62f, 0.62f, 0.64f), 0.28f, Tex("T_beach_sand"), Vector2.one, Tex("T_beach_sand_n"), 1.1f, "Universal Render Pipeline/Particles/Lit");
+            Material wetMat = Lit("wet_sand", new Color(0.36f, 0.38f, 0.42f), 0.8f, Tex("T_beach_sand"), Vector2.one, Tex("T_beach_sand_n"), 0.7f);
+            GameObject prints = new GameObject("Sand_Prints");
+            prints.transform.position = new Vector3(0f, 0f, PrintsZ);
+            DeformableGround ground = prints.AddComponent<DeformableGround>();
+            ground.size = new Vector2(PrintsW, PrintsD);
+            ground.cell = 0.05f;
+            ground.uvMetres = UvMetres;
+            // Bruno: "exxagerate the deformation ... don't be shy abt it" (Beach Spikers, the sand of Virtua Fighter 4): lumpy sand
+            // everywhere, feet that sink deep, piles round each print.
+            ground.lumps = 0.09f;
+            ground.lumpSize = 0.9f;
+            ground.edgeFade = 1.2f;
+            ground.printDepth = 0.12f;
+            ground.rim = 1.0f;
+            ground.rimReach = 0.8f;
+            ground.printShade = new Color(0.42f, 0.42f, 0.45f); // the dark, packed sand in the pit
+            ground.rimShade = new Color(1.3f, 1.3f, 1.32f);    // the light, dry sand on the pile: the print reads on black sand
+            prints.GetComponent<MeshRenderer>().sharedMaterial = sandMat;
+            prints.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Mesh flat = ground.Build();
+            flat.name = "Sand_Prints";
+            SaveMesh(flat); // the flat grid in the scene; play makes its own copy to press
+            var groundBox = prints.AddComponent<BoxCollider>(); // flat: a print is a few centimetres
+            groundBox.center = new Vector3(0f, -0.05f, 0f);
+            groundBox.size = new Vector3(PrintsW, 0.1f, PrintsD);
+            prints.isStatic = false;
+            float px0 = -PrintsW / 2f, px1 = PrintsW / 2f, pz0 = PrintsZ - PrintsD / 2f, pz1 = PrintsZ + PrintsD / 2f;
+            var frame = new GameObject("Sand_Frame");
+            frame.isStatic = true;
+            WorldQuad(frame, "West", -80f, px0, -40f, pz1, sandMat);
+            WorldQuad(frame, "East", px1, 80f, -40f, pz1, sandMat);
+            WorldQuad(frame, "South", px0, px1, -40f, pz0, sandMat);
+            var floor = frame.AddComponent<BoxCollider>(); // a body thrown past the strip lands on sand too (just under the strip's collider)
+            floor.center = new Vector3(0f, -0.052f, 0f);
+            floor.size = new Vector3(200f, 0.1f, 120f);
+            Shore(pz1, wetMat);
+            GameObject sea = Plane("Sea", new Vector3(0f, -0.06f, ShoreZ - 1f + 150f), new Vector2(420f, 300f),
+                Lit("sea", new Color(0.70f, 0.76f, 0.80f), 0.6f, Tex("T_beach_sea"), new Vector2(24f, 16f), Tex("T_beach_sea_n"), 0.3f), collider: false);
+            sea.AddComponent<UvScroll>(); // the swell drifts in
 
             // The surf: three wash strips at the shore, two wave lines that roll in from the sea.
             Material foam = Foam();
-            Surf("Wash_A", new Vector3(0f, 0.02f, ShoreZ), 2.4f, foam, BeachSurf.Kind.Wash, 7f, 0f, 1.3f, 0.8f, 2.5f);
-            Surf("Wash_B", new Vector3(-30f, 0.021f, ShoreZ + 0.6f), 2.0f, foam, BeachSurf.Kind.Wash, 8.5f, 0.4f, 1.0f, 0.65f, -3.5f);
-            Surf("Wash_C", new Vector3(30f, 0.022f, ShoreZ + 0.2f), 2.2f, foam, BeachSurf.Kind.Wash, 6.2f, 0.7f, 1.1f, 0.7f, 4f);
+            Surf("Wash_A", new Vector3(0f, 0.02f, ShoreZ + 0.9f), 2.4f, foam, BeachSurf.Kind.Wash, 7f, 0f, 1.3f, 0.8f, 2.5f);
+            Surf("Wash_B", new Vector3(-30f, 0.021f, ShoreZ + 1.3f), 2.0f, foam, BeachSurf.Kind.Wash, 8.5f, 0.4f, 1.0f, 0.65f, -3.5f);
+            Surf("Wash_C", new Vector3(30f, 0.022f, ShoreZ + 0.8f), 2.2f, foam, BeachSurf.Kind.Wash, 6.2f, 0.7f, 1.1f, 0.7f, 4f);
             Surf("Wave_A", new Vector3(0f, -0.02f, ShoreZ + 12f), 1.6f, foam, BeachSurf.Kind.Wave, 7f, 0.15f, 10f, 0.4f, -2f);
 
             // The far view is a painted plate (Nano Banana Pro, round 533: renders/game_design/practice_beach/beach_plate_v1_1.png): the sky,
@@ -92,7 +130,8 @@ namespace GlorifiedBody.Editor
 
             // Her, the dummies (each with its place, PracticeDummy), two crates the sea left.
             CharacterCatalog catalog = MenuLoopSetup.LoadCatalog();
-            MenuLoopSetup.EnsureLucy(catalog, new Vector3(0f, 0f, -1.6f), 0f);
+            GameObject lucy = MenuLoopSetup.EnsureLucy(catalog, new Vector3(0f, 0f, -1.6f), 0f);
+            MenuLoopSetup.EnsureComponent<GroundPrints>(lucy).print = new Vector2(0.34f, 0.16f); // her feet print the sand, big
             var spots = new[]
             {
                 ("Dummy_A", new Vector3(-3.6f, 0f, 2.4f), "soldier"),
@@ -105,6 +144,7 @@ namespace GlorifiedBody.Editor
             {
                 GameObject dummy = MenuLoopSetup.EnsureDummy(name, at, catalog, classId);
                 dummy.transform.rotation = Quaternion.LookRotation(new Vector3(-at.x, 0f, -1.6f - at.z).normalized, Vector3.up); // she is the middle
+                MenuLoopSetup.EnsureComponent<GroundPrints>(dummy).print = new Vector2(0.36f, 0.17f); // its feet, and its body when it falls (its contacts)
                 var place = new GameObject("Place_" + name);
                 place.transform.SetParent(places.transform, false);
                 place.AddComponent<PracticeDummy>().dummy = dummy;
@@ -181,6 +221,10 @@ namespace GlorifiedBody.Editor
             obj.transform.position = centre;
             obj.AddComponent<BoxCollider>().size = size;
             obj.isStatic = true;
+            // Round 541 (Bruno: "remove wall debris and blood splatter; whatever affects walls, since it looks weird"): the marks of a
+            // wall (WallDamage, the blood of SpectacleFx, the gore's stains) find their wall with a ray on the Default layer. On this layer
+            // no ray finds the unseen walls, so no mark hangs in the air. Her body and the bodies still collide with them.
+            obj.layer = LayerMask.NameToLayer("Ignore Raycast");
         }
 
         private static void Surf(string name, Vector3 centre, float depth, Material material, BeachSurf.Kind kind, float period, float phase, float reach, float alpha, float yaw)
@@ -201,12 +245,30 @@ namespace GlorifiedBody.Editor
             surf.alpha = alpha;
         }
 
-        private static Texture2D Tex(string id) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{ArtFolder}/{id}.png");
+        private static Texture2D Tex(string id)
+        {
+            string path = $"{ArtFolder}/{id}.png";
+            // A normal map (its name ends in _n) imports as one; the others repeat, at up to 1024.
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+            {
+                bool normal = id.EndsWith("_n");
+                TextureImporterType type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                if (ti.textureType != type || ti.wrapMode != TextureWrapMode.Repeat || ti.anisoLevel < 4)
+                {
+                    ti.textureType = type;
+                    ti.wrapMode = TextureWrapMode.Repeat;
+                    ti.anisoLevel = 4;
+                    ti.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
 
-        private static Material Lit(string id, Color colour, float smooth, Texture2D texture, Vector2 tiling)
+        private static Material Lit(string id, Color colour, float smooth, Texture2D texture, Vector2 tiling, Texture2D normal = null, float bump = 1f,
+            string shaderName = "Universal Render Pipeline/Lit")
         {
             string path = $"{ArtFolder}/M_beach_{id}.mat";
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            Shader shader = Shader.Find(shaderName);
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
@@ -219,8 +281,80 @@ namespace GlorifiedBody.Editor
             m.SetFloat("_Metallic", 0f);
             m.SetTexture("_BaseMap", texture);
             m.SetTextureScale("_BaseMap", tiling);
+            m.SetTexture("_BumpMap", normal);
+            m.SetFloat("_BumpScale", bump);
+            if (normal != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>A flat rectangle of floor with world-space UVs (UvMetres a repeat) and tangents for the normal map.</summary>
+        private static void WorldQuad(GameObject parent, string name, float x0, float x1, float z0, float z1, Material material)
+        {
+            var obj = new GameObject("Sand_" + name);
+            obj.transform.SetParent(parent.transform, false);
+            obj.isStatic = true;
+            var mesh = new Mesh { name = "Sand_" + name };
+            var v = new[] { new Vector3(x0, 0f, z0), new Vector3(x0, 0f, z1), new Vector3(x1, 0f, z1), new Vector3(x1, 0f, z0) };
+            mesh.vertices = v;
+            mesh.uv = v.Select(p => new Vector2(p.x / UvMetres, p.z / UvMetres)).ToArray();
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
+            mesh.tangents = Enumerable.Repeat(new Vector4(1f, 0f, 0f, -1f), 4).ToArray();
+            mesh.colors = Enumerable.Repeat(Color.white, 4).ToArray(); // the particles' shader multiplies it
+            mesh.RecalculateBounds();
+            SaveMesh(mesh);
+            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = obj.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>
+        /// The wet shore: from the print strip's edge it slopes under the sea (the sea at y -0.06), with a slow wave along x, so the
+        /// waterline wanders as on the reference.
+        /// </summary>
+        private static void Shore(float z0, Material material)
+        {
+            const float x0 = -80f, x1 = 80f, dx = 0.5f, depth = 3.2f, dz = 0.2f;
+            int nx = Mathf.RoundToInt((x1 - x0) / dx) + 1, nz = Mathf.RoundToInt(depth / dz) + 1;
+            var v = new Vector3[nx * nz];
+            var uv = new Vector2[nx * nz];
+            for (int z = 0; z < nz; z++)
+                for (int x = 0; x < nx; x++)
+                {
+                    float wx = x0 + x * dx, wz = z0 + z * dz, k = z * dz;
+                    float wander = 0.045f * Mathf.Sin(wx * 0.19f) + 0.025f * Mathf.Sin(wx * 0.53f + 1.3f) + 0.012f * Mathf.Sin(wx * 1.7f + 0.4f);
+                    float y = -0.002f - k * 0.03f + wander * Mathf.Clamp01(k / 0.6f); // flat where it meets the strip, then gently down
+                    v[z * nx + x] = new Vector3(wx, y, wz);
+                    uv[z * nx + x] = new Vector2(wx / UvMetres, wz / UvMetres);
+                }
+            var tris = new List<int>();
+            for (int z = 0; z < nz - 1; z++)
+                for (int x = 0; x < nx - 1; x++)
+                {
+                    int a = z * nx + x, b = a + 1, c = a + nx, d = c + 1;
+                    tris.AddRange(new[] { a, c, b, b, c, d });
+                }
+            var mesh = new Mesh { name = "Sand_Shore", vertices = v, uv = uv, triangles = tris.ToArray() };
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            SaveMesh(mesh);
+            var obj = new GameObject("Sand_Shore");
+            obj.isStatic = true;
+            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = obj.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>A built mesh goes into the scene's mesh asset, so the saved scene keeps it.</summary>
+        private static void SaveMesh(Mesh mesh)
+        {
+            string path = $"{ArtFolder}/Mesh_{mesh.name}.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
         }
 
         private static Material Foam()
