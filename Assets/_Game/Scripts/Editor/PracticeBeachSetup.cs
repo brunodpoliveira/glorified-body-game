@@ -49,7 +49,7 @@ namespace GlorifiedBody.Editor
             light.intensity = 1.3f;
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.7f;
-            sun.transform.rotation = Quaternion.Euler(38f, -25f, 0f); // a low sun through the cloud: the prints and the lumps cast shade
+            sun.transform.rotation = Quaternion.Euler(30f, -25f, 0f); // a low sun through the cloud: the prints and the lumps cast shade
 
             // The one camera, from the dunes over her shoulder to the sea.
             Vector3 eye = new Vector3(0f, 2.9f, -9.2f), look = new Vector3(0f, 1.52f, 2.0f); // 7 degrees down: 17 degrees of sky over the horizon
@@ -80,13 +80,14 @@ namespace GlorifiedBody.Editor
             ground.lumps = 0.09f;
             ground.lumpSize = 0.9f;
             ground.edgeFade = 1.2f;
-            ground.printDepth = 0.12f;
-            ground.rim = 1.0f;
-            ground.rimReach = 0.8f;
-            ground.printShade = new Color(0.42f, 0.42f, 0.45f); // the dark, packed sand in the pit
-            ground.rimShade = new Color(1.3f, 1.3f, 1.32f);    // the light, dry sand on the pile: the print reads on black sand
+            // Round RNUM (Bruno: "push them more"): prints that read from the beach camera.
+            ground.printDepth = 0.16f;
+            ground.rim = 1.2f;
+            ground.rimReach = 1.0f;
+            ground.printShade = new Color(0.3f, 0.3f, 0.33f); // the dark, packed sand in the pit
+            ground.rimShade = new Color(2.0f, 2.0f, 2.02f);   // the light, dry sand on the pile: on black sand the pile is what reads
             prints.GetComponent<MeshRenderer>().sharedMaterial = sandMat;
-            prints.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            prints.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; // a pile shades its pit
             Mesh flat = ground.Build();
             flat.name = "Sand_Prints";
             SaveMesh(flat); // the flat grid in the scene; play makes its own copy to press
@@ -131,7 +132,9 @@ namespace GlorifiedBody.Editor
             // Her, the dummies (each with its place, PracticeDummy), two crates the sea left.
             CharacterCatalog catalog = MenuLoopSetup.LoadCatalog();
             GameObject lucy = MenuLoopSetup.EnsureLucy(catalog, new Vector3(0f, 0f, -1.6f), 0f);
-            MenuLoopSetup.EnsureComponent<GroundPrints>(lucy).print = new Vector2(0.34f, 0.16f); // her feet print the sand, big
+            GroundPrints herPrints = MenuLoopSetup.EnsureComponent<GroundPrints>(lucy);
+            herPrints.print = new Vector2(0.45f, 0.22f); // her feet print the sand, big
+            herPrints.dragStep = 0.15f;
             var spots = new[]
             {
                 ("Dummy_A", new Vector3(-3.6f, 0f, 2.4f), "soldier"),
@@ -144,7 +147,9 @@ namespace GlorifiedBody.Editor
             {
                 GameObject dummy = MenuLoopSetup.EnsureDummy(name, at, catalog, classId);
                 dummy.transform.rotation = Quaternion.LookRotation(new Vector3(-at.x, 0f, -1.6f - at.z).normalized, Vector3.up); // she is the middle
-                MenuLoopSetup.EnsureComponent<GroundPrints>(dummy).print = new Vector2(0.36f, 0.17f); // its feet, and its body when it falls (its contacts)
+                GroundPrints itsPrints = MenuLoopSetup.EnsureComponent<GroundPrints>(dummy); // its feet, and its body when it falls (its contacts)
+                itsPrints.print = new Vector2(0.47f, 0.23f);
+                itsPrints.dragStep = 0.15f;
                 var place = new GameObject("Place_" + name);
                 place.transform.SetParent(places.transform, false);
                 place.AddComponent<PracticeDummy>().dummy = dummy;

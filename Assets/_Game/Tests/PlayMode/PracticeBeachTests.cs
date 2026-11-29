@@ -125,7 +125,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 }
             Debug.Log($"[PracticeBeachTests] the walk: {Vector3.Distance(end, new Vector3(-4.2f, 0f, -2.4f)):0.0} m, {walked} prints, the deepest {deepest * 100f:0.0} cm");
             Assert.Greater(walked, 3, "her steps print the sand");
-            Assert.Less(deepest, -0.05f, "a print sinks the sand deep (round 541: exaggerated)");
+            Assert.Less(deepest, -0.1f, "a print sinks the sand deep (rounds 541 and 542: exaggerated)");
             string shots = System.Environment.GetEnvironmentVariable("GB_TEST_SHOTS");
             if (!string.IsNullOrEmpty(shots))
             {
@@ -182,7 +182,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 $"static batch {mr.isPartOfStaticBatch}, mesh id {filter.sharedMesh.GetInstanceID()}");
             Debug.Log($"[PracticeBeachTests] a print on the screen: {before:0.000} to {after:0.000}; mesh {filter.sharedMesh?.name} ({filter.sharedMesh?.vertexCount} verts, " +
                 $"colours {filter.sharedMesh?.colors?.Length}), the press {ground.HeightAt(at) * 100f:0.0} cm, shader {mr.sharedMaterial?.shader?.name}, enabled {mr.enabled}, visible {mr.isVisible}");
-            Assert.Less(after, before * 0.9f, "the print shows darker than the sand around");
+            Assert.Less(after, before * 0.85f, "the print shows darker than the sand around (round 542: pushed; black sand is near the floor of dark)");
             yield return WaitUntil(() => PracticeBeach.Ready, 60f);
         }
 
