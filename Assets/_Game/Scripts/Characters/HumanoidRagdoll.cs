@@ -121,7 +121,7 @@ namespace GlorifiedBody.Characters
             {
                 // Only the bone colliders: a gun or a shield model under a hand keeps its own.
                 if (c is CapsuleCollider || c is BoxCollider || c is SphereCollider)
-                    if (c.GetComponent<Renderer>() == null && c.GetComponentInChildren<Renderer>() == null) Object.DestroyImmediate(c);
+                    if (!c.TryGetComponent(out Renderer _) && c.GetComponentInChildren<Renderer>() == null) Object.DestroyImmediate(c);
             }
         }
 

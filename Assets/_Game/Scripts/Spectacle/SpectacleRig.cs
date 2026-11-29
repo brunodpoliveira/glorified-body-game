@@ -378,6 +378,7 @@ namespace GlorifiedBody.Spectacle
 
         private void Update()
         {
+            WallDamage.Drain(); // the wall marks that wait for this frame's budget (round 547)
             if (lights == null) return;
             for (int i = 0; i < lights.Length; i++)
                 if (lights[i].enabled && Time.time >= lightOff[i]) lights[i].enabled = false;

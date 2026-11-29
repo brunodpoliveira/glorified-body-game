@@ -43,8 +43,8 @@ namespace GlorifiedBody.Gore
                 manager.name = prefab.name;
                 foreach (GoreDebugControls keys in manager.GetComponentsInChildren<GoreDebugControls>(true)) Object.Destroy(keys);
                 foreach (DismembermentDebugControls keys in manager.GetComponentsInChildren<DismembermentDebugControls>(true)) Object.Destroy(keys);
-                if (manager.GetComponent<GruesomeDeathFx>() == null) manager.AddComponent<GruesomeDeathFx>();
-                if (manager.GetComponent<BodyBloodPool>() == null) manager.AddComponent<BodyBloodPool>();
+                if (!manager.TryGetComponent(out GruesomeDeathFx _)) manager.AddComponent<GruesomeDeathFx>();
+                if (!manager.TryGetComponent(out BodyBloodPool _)) manager.AddComponent<BodyBloodPool>();
             }
             ThatIndividualGoreDriver.EnsureDriver();
             ApplySetting();

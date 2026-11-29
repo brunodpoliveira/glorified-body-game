@@ -51,6 +51,7 @@ namespace GlorifiedBody.Combat
         private readonly List<Renderer> tinted = new List<Renderer>();
         private MaterialPropertyBlock block;
         private bool ending, paper;
+        private float nextTint;
         /// <summary>Things this fire set alight by the spread (the tests).</summary>
         public int Spread { get; private set; }
 
@@ -105,7 +106,12 @@ namespace GlorifiedBody.Combat
             transform.position = thing.transform.TransformPoint(offset);
             left -= dt;
             charred = Mathf.MoveTowards(charred, 1f, dt * 0.4f);
-            Tint();
+            if (Time.time >= nextTint)
+            {
+                // The char darkens slowly: ten times a second is enough (round 547: every frame cost 0.5 ms a fire in a G18 fight).
+                nextTint = Time.time + 0.1f;
+                Tint();
+            }
             if (left <= 0f) { End(); return; }
             tick += dt;
             if (tick < TickSeconds) return;

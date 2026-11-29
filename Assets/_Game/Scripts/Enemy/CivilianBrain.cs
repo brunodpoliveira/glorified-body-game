@@ -179,7 +179,7 @@ namespace GlorifiedBody.Enemy
             plea = GetComponent<PleaHands>();
             if (plea == null) plea = gameObject.AddComponent<PleaHands>();
             // The arms down, not the guard's pistol stance (UnarmedArms; Bruno, 2026-11-28).
-            if (GetComponent<UnarmedArms>() == null) gameObject.AddComponent<UnarmedArms>();
+            if (!TryGetComponent(out UnarmedArms _)) gameObject.AddComponent<UnarmedArms>();
             variant = nextVariant++ % 4;
         }
 

@@ -533,7 +533,7 @@ namespace GlorifiedBody.Combat
                     Breakable piece = wall.collider.GetComponentInParent<Breakable>();
                     // A thrown body smashes through any breakable (Bruno, 2026-10-24: a part-charge lift stopped at
                     // the barricade, and the soldier behind it never fell). A thrown prop does its damage.
-                    bool body = self != null && (GetComponent<LockOnTargetable>() == null || !GetComponent<LockOnTargetable>().IsProp);
+                    bool body = self != null && (!TryGetComponent(out LockOnTargetable _) || !GetComponent<LockOnTargetable>().IsProp);
                     bool through = piece != null && !piece.IsBroken
                         && (body ? BreakPiece(piece, wall.point, direction) : piece.Damage(slamDamage * ThroughShare, DamageType.PsychicTelekinesis, wall.point, direction));
                     if (!through)

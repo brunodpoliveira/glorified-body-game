@@ -31,6 +31,8 @@ namespace GlorifiedBody.Spectacle
         public static int Thrown { get; private set; }
         public static int Shaken { get; private set; }
         public static int Scoured { get; private set; }
+        // A mark lands at once or in a later frame (WallDamage.HitSoon, round 547): it counts when it lands.
+        private static readonly System.Action<int> CountScour = stage => { if (stage >= 0) Scoured++; };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnLoad() => Damaged = Thrown = Shaken = Scoured = 0;
@@ -136,7 +138,7 @@ namespace GlorifiedBody.Spectacle
                     // Straight on, only to the next step: a column on the line is hit once on its face, not from far back.
                     float reach = ray == dir ? 0.95f : radius;
                     if (!Physics.Raycast(p, ray, out RaycastHit h, reach, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
-                    if (WallDamage.Hit(h.collider, h.point, h.normal, Mathf.RoundToInt(Mathf.Lerp(4f, 2f, h.distance / radius))) >= 0) Scoured++;
+                    WallDamage.HitSoon(h.collider, h.point, h.normal, Mathf.RoundToInt(Mathf.Lerp(4f, 2f, h.distance / radius)), CountScour);
                 }
                 SpectacleRig rig = SpectacleRig.Get();
                 Vector3 floor = new Vector3(p.x, floorY + 0.15f, p.z);
@@ -148,7 +150,7 @@ namespace GlorifiedBody.Spectacle
             }
             SpectacleFx.Haze(to + Vector3.up * 0.5f, 1.4f);
             if (lap != null)
-                LastParts = $"damage {tDamage:0.0} ({Damaged - damaged0} props, {broken1 - broken0} broken, of {Breakable.All.Count}), throw {tThrow:0.0}, shake {tShake:0.0}, scour {lap.Elapsed.TotalMilliseconds:0.0} ({Scoured - scoured0} marks, {length:0.0} m: pocks {WallDamage.PockMs - pock0:0.0}, chunks {WallDamage.ChunkMs - chunk0:0.0}, tears {WallDamage.TearMs - tear0:0.0} of which overlaps {Attachments.OverlapMs - over0:0.0}, index {(Attachments.IndexMs != index0 ? Attachments.IndexMs : 0):0.0} of {Attachments.Indexed} things, {Attachments.Moving} can move)";
+                LastParts = $"damage {tDamage:0.0} ({Damaged - damaged0} props, {broken1 - broken0} broken, of {Breakable.All.Count}), throw {tThrow:0.0}, shake {tShake:0.0}, scour {lap.Elapsed.TotalMilliseconds:0.0} ({Scoured - scoured0} marks now, {WallDamage.Queued} later, {length:0.0} m: pocks {WallDamage.PockMs - pock0:0.0}, chunks {WallDamage.ChunkMs - chunk0:0.0}, tears {WallDamage.TearMs - tear0:0.0} of which overlaps {Attachments.OverlapMs - over0:0.0}, index {(Attachments.IndexMs != index0 ? Attachments.IndexMs : 0):0.0} of {Attachments.Indexed} things, {Attachments.Moving} can move)";
             return moved;
         }
 

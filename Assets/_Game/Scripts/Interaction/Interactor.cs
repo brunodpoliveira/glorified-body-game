@@ -24,6 +24,7 @@ namespace GlorifiedBody.Interaction
         public State Current { get; private set; } = State.Free;
         public Interactable Focus { get; private set; }
         private float nextFocus;
+        private Vector3 focusFrom, focusFacing; // where she stood and faced at the last search
         public Interactable Pending { get; private set; }
         public ItemDefinition Reading { get; private set; }
         /// <summary>The words on screen: the question or the message.</summary>
@@ -49,7 +50,7 @@ namespace GlorifiedBody.Interaction
             scanner = GetComponent<PsychicScanner>();
             health = GetComponentInChildren<GlorifiedBody.Core.Health>();
             // The feed (2026-10-30) came after the rooms were built: her Lucy gets it here when the room lacks it.
-            if (GetComponent<GlorifiedBody.Player.Feeding>() == null) gameObject.AddComponent<GlorifiedBody.Player.Feeding>();
+            if (!TryGetComponent(out GlorifiedBody.Player.Feeding _)) gameObject.AddComponent<GlorifiedBody.Player.Feeding>();
         }
 
         private void OnDisable()
@@ -71,10 +72,14 @@ namespace GlorifiedBody.Interaction
                 case State.Free:
                     // Round 474: the test of every interactable of the level took about 1 ms a frame. Ten times a second is enough for the
                     // hint; a key press finds the focus at once.
-                    if (interact || Time.time >= nextFocus)
+                    // Round 547: a jump (a teleport, a load, a cut) searches at once. A walk or a turn moves less than this in 0.1 s.
+                    bool jumped = (transform.position - focusFrom).sqrMagnitude > 0.25f || Vector3.Angle(transform.forward, focusFacing) > 30f;
+                    if (interact || jumped || Time.time >= nextFocus)
                     {
                         Focus = FindFocus();
                         nextFocus = Time.time + 0.1f;
+                        focusFrom = transform.position;
+                        focusFacing = transform.forward;
                     }
                     bool scanBusy = scanner != null && (scanner.IsViewing || scanner.EndFrame == Time.frameCount);
                     if (interact && Focus != null && !scanBusy) Approach(Focus);

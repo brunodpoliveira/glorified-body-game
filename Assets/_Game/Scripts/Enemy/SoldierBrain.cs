@@ -280,7 +280,7 @@ namespace GlorifiedBody.Enemy
             tremble = GetComponent<Tremble>();
             // The escort of a living civilian (round 160): only the soldiers do it.
             EnemyMorale morale = GetComponent<EnemyMorale>();
-            if (morale != null && morale.RankOf == EnemyMorale.Rank.Soldier && GetComponent<CivilianEscort>() == null) gameObject.AddComponent<CivilianEscort>();
+            if (morale != null && morale.RankOf == EnemyMorale.Rank.Soldier && !TryGetComponent(out CivilianEscort _)) gameObject.AddComponent<CivilianEscort>();
         }
 
         /// <summary>Ends a care of either kind: a body (CorpseCare) or a living civilian (CivilianEscort).</summary>

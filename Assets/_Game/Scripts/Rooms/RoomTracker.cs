@@ -76,7 +76,7 @@ namespace GlorifiedBody.Rooms
         private void Awake()
         {
             Instance = this;
-            if (GetComponent<GlorifiedBody.Enemy.FigureSleep>() == null) gameObject.AddComponent<GlorifiedBody.Enemy.FigureSleep>(); // round 473: the figures far from her sleep
+            if (!TryGetComponent(out GlorifiedBody.Enemy.FigureSleep _)) gameObject.AddComponent<GlorifiedBody.Enemy.FigureSleep>(); // round 473: the figures far from her sleep
             Current = null;
         }
 

@@ -172,7 +172,7 @@ namespace GlorifiedBody.Spectacle
                         string boxName = model.name.Substring(0, model.name.Length - "_Model".Length);
                         Transform box = model.parent != null && model.parent.name == boxName ? model.parent : model.parent == props ? props.Find(boxName) : null;
                         if (box == null || box.parent != props) continue;
-                        if (box == null || box.GetComponent<Breakable>() != null) continue;
+                        if (box == null || box.TryGetComponent(out Breakable _)) continue;
                         if (!TypeOf(boxName, out string type, out Breakable.Kind kind, out float health))
                         {
                             SkippedByType[type] = LeftOut.TryGetValue(type, out string why) ? why : "not in the list";
@@ -323,7 +323,7 @@ namespace GlorifiedBody.Spectacle
             TypeOf(box.name, out string rowType, out _, out _);
             foreach (Transform other in parent.Cast<Transform>().ToList())
             {
-                if (other == box || other == model || other.name.EndsWith("_Model") || other.GetComponent<Breakable>() != null) continue;
+                if (other == box || other == model || other.name.EndsWith("_Model") || other.TryGetComponent(out Breakable _)) continue;
                 if (other.GetComponentInChildren<Transform>() != null && other.Find(other.name + "_Model") != null) continue;
                 Collider c = other.GetComponent<Collider>();
                 Renderer r = other.GetComponent<Renderer>();

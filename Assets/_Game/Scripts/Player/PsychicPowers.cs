@@ -90,7 +90,7 @@ namespace GlorifiedBody.Player
         private void Awake()
         {
 
-            if (GetComponent<PowerArm>() == null) gameObject.AddComponent<PowerArm>(); // one pose for every power (2026-11-08)
+            if (!TryGetComponent(out PowerArm _)) gameObject.AddComponent<PowerArm>(); // one pose for every power (2026-11-08)
             stats = GetComponent<PsychicStats>();
             drugs = GetComponent<DrugInventory>();
             lockOn = GetComponent<LockOnController>();
@@ -1150,7 +1150,7 @@ namespace GlorifiedBody.Player
                 GlorifiedBody.Interaction.Rideable ride = c.GetComponentInParent<GlorifiedBody.Interaction.Rideable>();
                 if (ride != null && ride.Riding) continue;
                 LockOnTargetable prop = c.GetComponentInParent<LockOnTargetable>();
-                if (prop != null && (prop.IsHeavy || !prop.IsProp || prop.GetComponent<TelekinesisLift>() != null)) continue;
+                if (prop != null && (prop.IsHeavy || !prop.IsProp || prop.TryGetComponent(out TelekinesisLift _))) continue;
                 Rigidbody body = c.attachedRigidbody;
                 if (body == null && prop != null)
                 {

@@ -171,7 +171,7 @@ namespace GlorifiedBody.Enemy
             lockable = GetComponent<LockOnTargetable>();
             if (lockable != null) lockable.SetAlly(true);
             EnemyMorale morale = GetComponent<EnemyMorale>();
-            TimeLeft = morale != null ? LimitFor(morale.RankOf, GetComponent<DominableUnhurt>() != null) : float.PositiveInfinity;
+            TimeLeft = morale != null ? LimitFor(morale.RankOf, TryGetComponent(out DominableUnhurt _)) : float.PositiveInfinity;
             if (health != null)
             {
                 health.OnDeath ??= new UnityEngine.Events.UnityEvent();

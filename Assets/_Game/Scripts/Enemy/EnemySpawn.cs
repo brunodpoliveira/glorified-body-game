@@ -103,7 +103,7 @@ namespace GlorifiedBody.Enemy
             BarkVoice.Of(figure); // its personality for the night, from the room it spawns in (rounds 133 and 134)
             if (drop != null) figure.AddComponent<GlorifiedBody.Interaction.ItemCarrier>().Bind(drop);
             // Bruno, 2026-11-02: she can also ask an unarmed civilian for the item.
-            if (drop != null && figure.GetComponent<CivilianBrain>() != null)
+            if (drop != null && figure.TryGetComponent(out CivilianBrain _))
             {
                 var talk = figure.AddComponent<GlorifiedBody.Interaction.CarrierTalk>();
                 talk.giveAfterFlag = giveAfterFlag;

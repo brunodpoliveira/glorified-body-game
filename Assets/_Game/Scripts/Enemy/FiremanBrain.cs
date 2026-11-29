@@ -433,7 +433,7 @@ namespace GlorifiedBody.Enemy
             Room r = MyRoom;
             foreach (EnemyMorale m in EnemyMorale.All)
             {
-                if (m == null || m.gameObject == gameObject || m.GetComponent<FiremanBrain>() != null) continue;
+                if (m == null || m.gameObject == gameObject || m.TryGetComponent(out FiremanBrain _)) continue;
                 Health h = m.GetComponent<Health>();
                 if (h == null || !h.IsDead) continue;
                 if (r != null && !r.Contains(m.transform.position, 0.3f)) continue;

@@ -22,7 +22,7 @@ namespace GlorifiedBody.Destruction
             int n = 0;
             foreach (Rigidbody b in Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (b == null || b.GetComponentInParent<Animator>(true) != null || b.GetComponent<Joint>() != null) continue;
+                if (b == null || b.GetComponentInParent<Animator>(true) != null || b.TryGetComponent(out Joint _)) continue;
                 if (b.GetComponentInParent<GlorifiedBody.Player.TankController>(true) != null || b.CompareTag("Player")) continue;
                 if (b.sleepThreshold < DebrisPiece.SleepEnergy) { b.sleepThreshold = DebrisPiece.SleepEnergy; n++; }
             }

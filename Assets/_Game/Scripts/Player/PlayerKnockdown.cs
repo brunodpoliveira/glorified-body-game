@@ -133,7 +133,7 @@ namespace GlorifiedBody.Player
             muscles = new RagdollMuscles(animator, parts);
             bones.Clear();
             foreach (Transform t in hips.GetComponentsInChildren<Transform>(true))
-                if (t != hips && t.GetComponent<Renderer>() == null) bones.Add(t);
+                if (t != hips && !t.TryGetComponent(out Renderer _)) bones.Add(t);
 
             // Her controls go: the walk, the turn, the dodge, the lock and the powers. A thing she holds drops.
             if (powers != null)

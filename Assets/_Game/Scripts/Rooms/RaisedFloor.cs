@@ -20,7 +20,7 @@ namespace GlorifiedBody.Rooms
         {
             Vector3 from = p + Vector3.up * MaxRise;
             if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, MaxRise + 0.05f, solid, QueryTriggerInteraction.Ignore)) return p;
-            if (hit.collider.GetComponent<RaisedFloor>() == null || hit.point.y < p.y) return p;
+            if (!hit.collider.TryGetComponent(out RaisedFloor _) || hit.point.y < p.y) return p;
             return new Vector3(p.x, hit.point.y, p.z);
         }
     }

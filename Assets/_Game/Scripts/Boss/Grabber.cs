@@ -92,7 +92,7 @@ namespace GlorifiedBody.Boss
         private void Update()
         {
             if (her == null) { Retract("no_target"); return; }
-            if (Current != State.Ripped && GetComponent<TelekinesisLift>() != null) { Rip(); return; }
+            if (Current != State.Ripped && TryGetComponent(out TelekinesisLift _)) { Rip(); return; }
             t += Time.deltaTime;
             switch (Current)
             {
@@ -199,7 +199,7 @@ namespace GlorifiedBody.Boss
         private void LateUpdate()
         {
             // A ripped head that is no longer held (it flew, it fell): it rots away.
-            if (Current == State.Ripped && GetComponent<TelekinesisLift>() == null && t > 0.1f) Destroy(gameObject, 0.6f);
+            if (Current == State.Ripped && !TryGetComponent(out TelekinesisLift _) && t > 0.1f) Destroy(gameObject, 0.6f);
         }
 
         private void OnDestroy()

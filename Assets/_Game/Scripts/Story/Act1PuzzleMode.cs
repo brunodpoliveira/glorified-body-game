@@ -52,7 +52,7 @@ namespace GlorifiedBody.Story
                 }
                 foreach (SoldierBrain s in root.GetComponentsInChildren<SoldierBrain>(true))
                 {
-                    if (s.GetComponent<CivilianBrain>() != null) continue;
+                    if (s.TryGetComponent(out CivilianBrain _)) continue;
                     Drop(s.gameObject);
                     s.gameObject.SetActive(false);
                     Object.Destroy(s.gameObject);

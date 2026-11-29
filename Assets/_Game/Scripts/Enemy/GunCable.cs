@@ -99,10 +99,21 @@ namespace GlorifiedBody.Enemy
                     link.AddComponent<MeshRenderer>().sharedMaterial = linkMaterial;
                     drawn[i] = link.transform;
                 }
+            if (linkMesh != null)
+                watched = new Renderer[] { drawn[0].GetComponent<Renderer>(), drawn[links / 2].GetComponent<Renderer>(), drawn[links - 1].GetComponent<Renderer>() };
             Draw();
         }
 
         private Vector3 lastPlug, lastSocket;
+        private Renderer[] watched; // three links: the cable is seen when one of them is
+        private float unseenSince = -1f;
+
+        private bool Seen()
+        {
+            if (watched == null || watched.Length == 0) return true;
+            foreach (Renderer r in watched) if (r != null && r.isVisible) return true;
+            return false;
+        }
         // The move of the two ends in the last step, and its time: the speed a joint had against the holder.
         private Vector3 lastMove0, lastMoveEnd;
         private float lastStep = -1f;
@@ -116,7 +127,14 @@ namespace GlorifiedBody.Enemy
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             // Small steps: a fast turn of the holder (the aim) must not throw the cable into a loop (2026-11-26, the first bot run).
             int steps = Mathf.Clamp(Mathf.CeilToInt(dt * 120f), 1, 4);
-            if (dt > 0f) for (int k = 0; k < steps; k++) Step(dt / steps, (k + 1f) / steps);
+            // Round 547 (a G18 fight: 0.6 ms a cable a frame): a cable that no camera has shown for half a second takes one step
+            // of a quarter of the sweeps. It still hangs and follows the man, and it is whole again one frame after a camera sees it.
+            if (Seen()) unseenSince = -1f;
+            else if (unseenSince < 0f) unseenSince = Time.time;
+            bool cheap = unseenSince >= 0f && Time.time - unseenSince > 0.5f;
+            int sweeps = cheap ? Mathf.Max(4, iterations / 4) : iterations;
+            if (cheap) steps = 1;
+            if (dt > 0f) for (int k = 0; k < steps; k++) Step(dt / steps, (k + 1f) / steps, sweeps);
             lastPlug = plug.position;
             lastSocket = s;
             Draw();
@@ -141,7 +159,7 @@ namespace GlorifiedBody.Enemy
         }
 
         /// <summary>One step of the rope. The ends move from their last places to the new ones over the steps of a frame (t 0 to 1).</summary>
-        private void Step(float dt, float t)
+        private void Step(float dt, float t, int sweeps)
         {
             int last = links;
             bool pinnedEnd = socket != null;
@@ -179,7 +197,7 @@ namespace GlorifiedBody.Enemy
             lastStep = dt;
             if (!released) before[0] = now[0];
             if (pinnedEnd) before[last] = now[last];
-            for (int k = 0; k < iterations; k++)
+            for (int k = 0; k < sweeps; k++)
             {
                 Collide(first, end); // the push-out first, the lengths last: the links keep their length
                 Sweep(pinnedEnd);
@@ -247,6 +265,8 @@ namespace GlorifiedBody.Enemy
             Vector3 up = socket != null ? socket.up : Vector3.up;
             Quaternion turn = Quaternion.identity;
             bool first = true;
+            Vector3 s = holder.lossyScale;
+            var unscale = new Vector3(1f / Mathf.Max(1e-4f, s.x), 1f / Mathf.Max(1e-4f, s.y), 1f / Mathf.Max(1e-4f, s.z));
             for (int i = 0; i < links; i++)
             {
                 if (drawn[i] == null) continue;
@@ -257,8 +277,7 @@ namespace GlorifiedBody.Enemy
                              : Quaternion.FromToRotation(turn * Vector3.forward, dir) * turn;
                 first = false;
                 drawn[i].SetPositionAndRotation(now[i], turn);
-                Vector3 s = holder.lossyScale;
-                drawn[i].localScale = new Vector3(1f / Mathf.Max(1e-4f, s.x), 1f / Mathf.Max(1e-4f, s.y), 1f / Mathf.Max(1e-4f, s.z));
+                drawn[i].localScale = unscale;
             }
         }
 

@@ -25,7 +25,9 @@ namespace GlorifiedBody.Tests.PlayMode
     /// </summary>
     public class ArmedCivilianTests
     {
-        private const float KnifeReach = 0.114f; // the T51 scalpel (W6c, StockWeapons): 0.114 m from the grip point to the tip (0.16 m long)
+        // The T51 scalpel (W6c, StockWeapons): 0.114 m from the grip point to the tip at its true size, times 2.5 since round 539
+        // (InvectorEnemyFactory.KnifeReadScale: "we can make it bigger to read better in-game").
+        private const float KnifeReach = 0.114f * 2.5f;
 
         private const string Room = "LabTest";
         private const string Knife = "Lab_Knife", Carrier = "Lab_Gun1", Gunman = "Lab_Gun2", Drop = "Drop_LabCard", Door = "Door_Store";
@@ -106,7 +108,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(knifeHold.Model, "the knife model in the hand");
             Assert.IsNotNull(knifeHold.Model.Find("model"), "the stock scalpel as the knife (T51 W6c, Bruno's pick)");
             float reach = Vector3.Distance(knifeHold.Model.position, knifeHold.Muzzle.position);
-            Assert.AreEqual(KnifeReach, reach, 0.01f, "the scalpel: 0.114 m from the grip point to the tip");
+            Assert.AreEqual(KnifeReach, reach, 0.01f, "the scalpel: 0.285 m from the grip point to the tip (round 539)");
 
             DummyShooter pistol = GameObject.Find(Gunman).GetComponent<DummyShooter>();
             Assert.AreEqual(DummyShooter.Weapon.Pistol, pistol.WeaponKind);

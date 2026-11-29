@@ -126,7 +126,7 @@ namespace GlorifiedBody.Rendering
         }
 
         private static bool IsUnlit(Renderer r) =>
-            r.GetComponent<Emissive>() == null && r.sharedMaterial != null && r.sharedMaterial.shader != null
+            !r.TryGetComponent(out Emissive _) && r.sharedMaterial != null && r.sharedMaterial.shader != null
             && r.sharedMaterial.shader.name.Contains("Unlit") && r.sharedMaterial.HasProperty(BaseColor);
 
         private static void Tint(Renderer r, float factor)

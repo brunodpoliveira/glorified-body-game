@@ -109,7 +109,7 @@ namespace GlorifiedBody.Enemy
         /// <summary>An enemy died (not a civilian, not a fireman): its room counts one more, and burns if it burned.</summary>
         private void OnDied(EnemyMorale corpse, Vector3 chest, bool gruesome)
         {
-            if (corpse == null || corpse.GetComponent<FiremanBrain>() != null) return;
+            if (corpse == null || corpse.TryGetComponent(out FiremanBrain _)) return;
             if (corpse.RankOf == EnemyMorale.Rank.UnarmedCivilian || corpse.RankOf == EnemyMorale.Rank.ArmedCivilian) return;
             Room room = Room.At(corpse.transform.position + Vector3.up * 0.1f);
             if (room == null) return;

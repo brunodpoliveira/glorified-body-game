@@ -150,7 +150,7 @@ namespace GlorifiedBody.Enemy
             projectile.speed = speed;
             projectile.damage = damage;
             projectile.attacker = attacker;
-            projectile.friendly = attacker != null && attacker.GetComponent<Dominated>() != null;
+            projectile.friendly = attacker != null && attacker.TryGetComponent(out Dominated _);
             projectile.killerId = killerId;
             return projectile;
         }
@@ -314,7 +314,7 @@ namespace GlorifiedBody.Enemy
             }
             // mk_edgar: the bullets of a dominated figure hurt its colleagues, and theirs hurt it. No other enemy bullet hurts a figure.
             Health figure = !returned && !isPlayer ? hit.transform.GetComponentInParent<Health>() : null;
-            if (figure != null && !figure.IsDead && friendly != (figure.GetComponent<Dominated>() != null))
+            if (figure != null && !figure.IsDead && friendly != (figure.TryGetComponent(out Dominated _)))
             {
                 figure.TakeDamage(damage);
                 HitEventBus.Raise(new HitInfo

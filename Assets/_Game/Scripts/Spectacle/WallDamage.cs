@@ -73,6 +73,9 @@ namespace GlorifiedBody.Spectacle
             MaxStage = 0;
             TearsMade = 0;
             TearLog.Clear();
+            pending.Clear();
+            MostQueued = 0;
+            MostFrameMs = 0;
         }
 
         private static int Live(List<GameObject> list)
@@ -198,6 +201,72 @@ namespace GlorifiedBody.Spectacle
             if (watch != null) TearMs += watch.Elapsed.TotalMilliseconds;
             SpectacleFx.Debris(point, normal, SurfaceDust, 6 + stage * 4, 1f + stage * 0.35f);
             return stage;
+        }
+
+        // Round 547 (a Blast down the H7 corridor: 39 marks in one frame, 22 ms: chunks 11.6, tears 8.2): the marks of a wave or an
+        // explosion share a budget of FrameBudgetMs a frame. The first marks land at once; the rest wait in order (the near end of
+        // the line first) and land in the next frames, a few a frame, so the scour runs out along the wall behind the wave.
+        public const float FrameBudgetMs = 3f;
+
+        private struct Pending
+        {
+            public Collider struck;
+            public Vector3 point, normal;
+            public int weight;
+            public System.Action<int> done;
+        }
+
+        private static readonly Queue<Pending> pending = new Queue<Pending>();
+        private static readonly System.Diagnostics.Stopwatch budgetWatch = new System.Diagnostics.Stopwatch();
+        private static int budgetFrame = -1;
+        private static double spentMs;
+
+        /// <summary>The marks that wait for a later frame (the tests).</summary>
+        public static int Queued => pending.Count;
+        /// <summary>The most marks that waited at one time, and the most milliseconds of marks in one frame (the tests and the bot).</summary>
+        public static int MostQueued { get; private set; }
+        public static double MostFrameMs { get; private set; }
+
+        /// <summary>
+        /// A hit as Hit, but under the frame's budget: at once when the budget has room and nothing waits, else in a later frame.
+        /// Done gets the stage (as Hit returns it) when the mark lands.
+        /// </summary>
+        public static void HitSoon(Collider struck, Vector3 point, Vector3 normal, int weight, System.Action<int> done = null)
+        {
+            if (!SpectacleFx.Enabled || !IsRoom(struck)) { done?.Invoke(-1); return; }
+            if (pending.Count == 0 && Spent() < FrameBudgetMs) { Timed(struck, point, normal, weight, done); return; }
+            pending.Enqueue(new Pending { struck = struck, point = point, normal = normal, weight = weight, done = done });
+            MostQueued = Mathf.Max(MostQueued, pending.Count);
+            SpectacleRig.Get(); // its Update lands the waiting marks
+        }
+
+        /// <summary>The rig's Update: lands the waiting marks while the frame's budget has room (one at the least).</summary>
+        public static void Drain()
+        {
+            bool first = true;
+            while (pending.Count > 0 && (first || Spent() < FrameBudgetMs))
+            {
+                first = false;
+                Pending p = pending.Dequeue();
+                if (p.struck == null) { p.done?.Invoke(-1); continue; } // its scene went
+                Timed(p.struck, p.point, p.normal, p.weight, p.done);
+            }
+        }
+
+        private static double Spent()
+        {
+            if (budgetFrame != Time.frameCount) { budgetFrame = Time.frameCount; spentMs = 0; }
+            return spentMs;
+        }
+
+        private static void Timed(Collider struck, Vector3 point, Vector3 normal, int weight, System.Action<int> done)
+        {
+            Spent();
+            budgetWatch.Restart();
+            int stage = Hit(struck, point, normal, weight);
+            spentMs += budgetWatch.Elapsed.TotalMilliseconds;
+            MostFrameMs = System.Math.Max(MostFrameMs, spentMs);
+            done?.Invoke(stage);
         }
 
         private static readonly Color SurfaceDust = new Color(0.95f, 0.93f, 0.88f, 0.85f);
@@ -475,7 +544,8 @@ namespace GlorifiedBody.Spectacle
 
         /// <summary>
         /// An explosion or a pressure wave scours the walls near it: rays from the centre in a ring and down at a slant; each
-        /// static surface they reach in the radius takes a hit of the weight (a tear at once). Returns the surfaces hit.
+        /// static surface they reach in the radius takes a hit of the weight (a tear, at once or in the next frames: HitSoon).
+        /// Returns the room surfaces hit.
         /// </summary>
         public static int Blast(Vector3 centre, float radius, int weight, int rays = 16)
         {
@@ -487,8 +557,10 @@ namespace GlorifiedBody.Spectacle
                 float down = (i % 3) * 0.25f;
                 var dir = new Vector3(Mathf.Cos(a), -down + 0.1f, Mathf.Sin(a)).normalized;
                 if (!Physics.Raycast(centre, dir, out RaycastHit h, radius, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
+                if (!IsRoom(h.collider)) continue;
                 int w = Mathf.Max(1, Mathf.RoundToInt(weight * (1f - h.distance / radius * 0.6f)));
-                if (Hit(h.collider, h.point, h.normal, w) >= 0) hit++;
+                HitSoon(h.collider, h.point, h.normal, w);
+                hit++;
             }
             return hit;
         }

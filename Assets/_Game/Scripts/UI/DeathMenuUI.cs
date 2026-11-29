@@ -248,7 +248,7 @@ namespace GlorifiedBody.UI
             Text text = button != null ? button.GetComponentInChildren<Text>() : null;
             if (text == null) return;
             // A line of the Arkham style shows its words in capitals (MenuLine.Make).
-            text.text = button.GetComponent<MenuLine>() != null ? words.ToUpperInvariant() : words;
+            text.text = button.TryGetComponent(out MenuLine _) ? words.ToUpperInvariant() : words;
         }
 
         /// <summary>The words on screen of line 0 to 2 (the tests).</summary>
@@ -344,7 +344,7 @@ namespace GlorifiedBody.UI
                 layout.childAlignment = TextAnchor.LowerLeft;
             }
             foreach (Transform child in panel.transform)
-                if (child.GetComponent<Button>() == null) child.gameObject.SetActive(false);
+                if (!child.TryGetComponent(out Button _)) child.gameObject.SetActive(false);
             foreach (Button b in panel.GetComponentsInChildren<Button>(true))
             {
                 MenuLine.Make(b, 40);

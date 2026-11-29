@@ -39,7 +39,7 @@ namespace GlorifiedBody.Interaction
             {
                 Rigidbody body = other.attachedRigidbody;
                 if (body == null || body.isKinematic || !seen.Add(body)) continue;
-                if (body.GetComponent<TelekinesisLift>() != null) continue; // still in the air, in her hands
+                if (body.TryGetComponent(out TelekinesisLift _)) continue; // still in the air, in her hands
                 resting += body.mass;
             }
             bool pressed = resting >= mass;

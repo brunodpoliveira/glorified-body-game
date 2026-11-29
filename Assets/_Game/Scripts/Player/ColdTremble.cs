@@ -53,7 +53,7 @@ namespace GlorifiedBody.Player
         private static void OnLoaded(Scene scene, LoadSceneMode mode)
         {
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player"))
-                if (p.GetComponent<PsychicStats>() != null && p.GetComponent<ColdTremble>() == null) p.AddComponent<ColdTremble>();
+                if (p.TryGetComponent(out PsychicStats _) && !p.TryGetComponent(out ColdTremble _)) p.AddComponent<ColdTremble>();
         }
 
         private void Awake() => stats = GetComponent<PsychicStats>();

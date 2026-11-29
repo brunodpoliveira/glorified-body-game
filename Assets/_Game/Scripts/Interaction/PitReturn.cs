@@ -61,7 +61,7 @@ namespace GlorifiedBody.Interaction
             for (int i = 0; i < n; i++)
             {
                 Rigidbody box = near[i].attachedRigidbody;
-                if (box == null || box.isKinematic || box.GetComponent<TelekinesisLift>() != null) continue;
+                if (box == null || box.isKinematic || box.TryGetComponent(out TelekinesisLift _)) continue;
                 LockOnTargetable prop = box.GetComponent<LockOnTargetable>();
                 if (prop == null || !prop.IsProp) continue;
                 if (box.linearVelocity.magnitude > 0.5f) continue; // still in the air or sliding

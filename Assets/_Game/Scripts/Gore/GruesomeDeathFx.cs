@@ -63,7 +63,7 @@ namespace GlorifiedBody.Gore
             if (!head && !CutsALimb(hit.DamageType, hit.Charge)) return;
             if (GoreManager.Instance == null || GoreManager.Instance.CurrentTier != GoreTier.Full) return;
             Animator animator = hit.Victim.GetComponentInChildren<Animator>();
-            if (animator == null || !animator.isHuman || hit.Victim.GetComponent<BoneStump>() != null) return;
+            if (animator == null || !animator.isHuman || hit.Victim.TryGetComponent(out BoneStump _)) return;
             ThatIndividualGoreProfile profile = ThatIndividualGoreDriver.Instance != null ? ThatIndividualGoreDriver.Instance.Profile : null;
             if (head) BurstHead(hit, animator, profile);
             else CutLimb(hit, animator, profile);

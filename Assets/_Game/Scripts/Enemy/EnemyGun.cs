@@ -252,7 +252,7 @@ namespace GlorifiedBody.Enemy
             Vector3 min = Vector3.one * float.MaxValue, max = Vector3.one * float.MinValue;
             foreach (MeshFilter filter in gun.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (filter.sharedMesh == null || filter.GetComponent<Renderer>() == null) continue;
+                if (filter.sharedMesh == null || !filter.TryGetComponent(out Renderer _)) continue;
                 Bounds b = filter.sharedMesh.bounds;
                 for (int i = 0; i < 8; i++)
                 {

@@ -79,9 +79,9 @@ namespace GlorifiedBody.Audio
         {
             if (health == null) return;
             PodBuzz.Equip(health.gameObject); // the armour pod gun: its high electric buzz in the burst (round 274 item 7)
-            if (health.GetComponent<Footsteps>() != null || health.GetComponentInChildren<Animator>() == null) return;
+            if (health.TryGetComponent(out Footsteps _) || health.GetComponentInChildren<Animator>() == null) return;
             bool lucy = health.CompareTag("Player");
-            if (lucy && health.GetComponent<PowerSounds>() == null) health.gameObject.AddComponent<PowerSounds>();
+            if (lucy && !health.TryGetComponent(out PowerSounds _)) health.gameObject.AddComponent<PowerSounds>();
             if (!lucy && !health.CompareTag("Enemy")) return;
             if (!lucy && health.GetComponent<LockOnTargetable>() is LockOnTargetable t && t.IsProp) return;
             bool armour = false; // the power armour: its own name or a parent's says so

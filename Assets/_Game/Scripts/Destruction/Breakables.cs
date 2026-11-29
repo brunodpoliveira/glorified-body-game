@@ -85,7 +85,7 @@ namespace GlorifiedBody.Destruction
         {
             if (collider == null || collider.GetComponentInParent<GlorifiedBody.Core.Health>() != null || collider.GetComponentInParent<IRagdollBody>() != null) return false;
             LockOnTargetable prop = collider.GetComponentInParent<LockOnTargetable>();
-            if (prop != null && (prop.IsHeavy || !prop.IsProp || prop.GetComponent<TelekinesisLift>() != null)) return false;
+            if (prop != null && (prop.IsHeavy || !prop.IsProp || prop.TryGetComponent(out TelekinesisLift _))) return false;
             GlorifiedBody.Interaction.Rideable ride = collider.GetComponentInParent<GlorifiedBody.Interaction.Rideable>();
             if (ride != null && ride.Riding) return false;
             Rigidbody body = collider.attachedRigidbody;

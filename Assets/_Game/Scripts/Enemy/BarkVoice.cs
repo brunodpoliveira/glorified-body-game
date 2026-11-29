@@ -92,8 +92,8 @@ namespace GlorifiedBody.Enemy
             if (string.IsNullOrEmpty(enemy))
             {
                 // A men in black agent has no rows yet (the writers): the group "agent" keeps him silent, not in the armour's voice.
-                if (GetComponent<AgentPower>() != null) enemy = "agent";
-                else if (GetComponent<PatientBrain>() != null) enemy = "patient";
+                if (TryGetComponent(out AgentPower _)) enemy = "agent";
+                else if (TryGetComponent(out PatientBrain _)) enemy = "patient";
                 else if (civilian != null) enemy = civilian.IsNurse ? "nurse" : "labworker";
                 else if (soldier != null)
                 {
