@@ -335,9 +335,12 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual("Cam_NorthEast", director.CurrentName, "the north-east zone cuts to its camera");
             Assert.Less(Vector3.Distance(Camera.main.transform.position, director.Current.transform.position), 0.01f, "Camera.main took the pose");
 
+            // Round 399 (Bruno: "on G16 sometimes the camera cuts back to h1"): with no zone under her, the camera of the moment stays.
+            // The default camera only starts a scene.
             tank.Teleport(new Vector3(0f, 1f, 0f), 0f);
-            yield return WaitUntil(() => director.CurrentName == "Cam_Wide", 1.5f);
-            Assert.AreEqual("Cam_Wide", director.CurrentName, "leaving the zone returns the default camera");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(0, director.ActiveZones.Count, "no zone at the middle of the room");
+            Assert.AreEqual("Cam_NorthEast", director.CurrentName, "out of the zone, onto no zone: the camera of the moment stays (round 399)");
         }
 
         [UnityTest]

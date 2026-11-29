@@ -168,6 +168,9 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(GameObject.Find("Exit_KitWest").GetComponent<RoomExit>().Use());
             yield return WaitUntil(() => SaveSystem.Arrivals > arrivals, 10f);
             Assert.AreEqual("TravelTest_B", SceneManager.GetActiveScene().name);
+            // The arrival counts before the loading screen ends its warm steps, and a load asked in that time is refused (round 549:
+            // "a load runs already; KitTest waits for none"). The player cannot use a door under the screen, so the test waits for it too.
+            yield return WaitUntil(() => !GlorifiedBody.UI.LoadingScreen.Busy, 10f);
             arrivals = SaveSystem.Arrivals;
             Assert.IsTrue(WorldState.Travel(Room, "Entry_KitWest"), "back to the hall");
             yield return WaitUntil(() => SaveSystem.Arrivals > arrivals, 10f);
