@@ -32,6 +32,10 @@ namespace GlorifiedBody.Editor.Destruction
         public const float DefaultHealth = 60f;
         public const float BoothDoorHealth = 400f; // the booth door breaks on the second blast (GlassDoor.BlastsToBreak), not on a few shots
         public const float MinColliderDepth = 0.04f; // m: a flat glass face gets a thin box to take the hits
+        // Round 549 (the walk bot: no NavMesh in the main entrance G13b): one glass mesh can hold the panes of several walls (the G13b
+        // clerestory, both long walls). Its bounds box filled the room from 0.8 m up: no walk, no NavMesh. A glass deeper than this gets
+        // a MeshCollider on its own faces.
+        public const float MaxBoxDepth = 0.3f;
 
         /// <summary>
         /// THE CALL for a new pane: a box of glass at a centre, turned, of a size in metres (its thin axis is the glass), with the
@@ -73,7 +77,10 @@ namespace GlorifiedBody.Editor.Destruction
             bool flat = Mathf.Min(b.size.x * scale.x, Mathf.Min(b.size.y * scale.y, b.size.z * scale.z)) < 0.001f;
             // Solid null: a glass with thickness gets a box; a flat face does not (a wall stands behind it, and a hit on that wall
             // within GlassPane.BehindReach is a hit on the glass).
-            if (pane.GetComponent<Collider>() == null && (solid ?? !flat))
+            bool deep = mf != null && mf.sharedMesh != null && Mathf.Min(b.size.x * scale.x, Mathf.Min(b.size.y * scale.y, b.size.z * scale.z)) > MaxBoxDepth;
+            if (pane.GetComponent<Collider>() == null && deep)
+                pane.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+            else if (pane.GetComponent<Collider>() == null && (solid ?? !flat))
             {
                 BoxCollider box = pane.AddComponent<BoxCollider>();
                 Vector3 size = b.size;
@@ -125,6 +132,32 @@ namespace GlorifiedBody.Editor.Destruction
         public static GameObject OuterWindow(GameObject glass, Vector3 inward) { Fit(glass, GlassPane.Kind.Invincible, inward: inward); return glass; }
 
         /// <summary>A sealed window inside the Memorial (the Hold gallery, the H6 arch, the G9b glass, the G13b glass blocks): Invincible, her comment, no lock target.</summary>
+        /// <summary>
+        /// Round 549: the saved Act1 scene, after the MaxBoxDepth fix. Each glass with a box deeper than MaxBoxDepth (a box round several
+        /// walls of glass) gets a MeshCollider on its own mesh. Then the NavMesh again (Act1NavProps.Rebake), which saves the scene.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Destruction.GlassPanes.RepairDeepBoxes
+        /// </summary>
+        public static void RepairDeepBoxes()
+        {
+            var scene = EditorSceneManager.OpenScene(GlorifiedBody.Editor.Act1.Act1World.ScenePath, OpenSceneMode.Single);
+            int fixedBoxes = 0;
+            foreach (GlassPane gp in Object.FindObjectsByType<GlassPane>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!gp.TryGetComponent(out BoxCollider box) || !gp.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) continue;
+                Vector3 size = Vector3.Scale(box.size, DemoAbs(gp.transform.lossyScale));
+                float depth = Mathf.Min(size.x, Mathf.Min(size.y, size.z));
+                Debug.Log($"[GlassPanes] {gp.name}: box {size} (depth {depth:0.00} m){(depth > MaxBoxDepth ? ": a MeshCollider now" : "")}");
+                if (depth <= MaxBoxDepth) continue;
+                Object.DestroyImmediate(box);
+                gp.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                fixedBoxes++;
+            }
+            Debug.Log($"[GlassPanes] {fixedBoxes} deep glass boxes changed to MeshColliders");
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            if (fixedBoxes > 0) GlorifiedBody.Editor.Act1.Act1NavProps.Rebake();
+        }
+
         public static GameObject SealedWindow(GameObject glass) { Fit(glass, GlassPane.Kind.Invincible, lockable: false, comment: true); return glass; }
 
         /// <summary>The glass of the Hold's box, its floor, the booth's side panes and the airlock door: Invincible, no comment, no lock target (the containment).</summary>

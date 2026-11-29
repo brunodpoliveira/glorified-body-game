@@ -89,11 +89,15 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             Assert.AreEqual(10f, Room.Of("G2").rect.x, 0.05f, "the concourse starts at x 10 (it gave its west 5 m to the gallery)");
             Assert.AreEqual(-21f, Room.Of("U1").rect.w, 0.05f, "sector C moved 5 m south");
-            foreach ((string a, string b) in new[] { ("G1", "G20"), ("G20", "G2"), ("G20", "G18"), ("G18", "G21"), ("U0", "U1") })
+            foreach ((string a, string b) in new[] { ("G1", "G20"), ("G20", "G2"), ("G20", "G18"), ("G18", "G21"), ("U0", "U1"), ("G20", "G13b") })
             {
                 Assert.IsTrue(NavPath(Room.Of(a), Room.Of(b), out float m), $"a path from {a} to {b}");
                 Debug.Log($"[PaceRoomsTests] path {a} to {b}: {m:0.0} m");
             }
+            // Round 549 (the walk bot found no NavMesh path from G20 into the main entrance: the G13b glass box filled the room): the way
+            // is through the south door of the gallery, about 9 m, not round by the concourse and the foyer (over 25 m).
+            Assert.IsTrue(NavPath(Room.Of("G20"), Room.Of("G13b"), out float direct), "a path from the gallery into the main entrance");
+            Assert.Less(direct, 14f, "the gallery to the main entrance through its own south door");
             // The drug store: the security post key, the same key as the post W13.
             LockedDoor w18 = Room.Of("W18").GetComponentsInChildren<LockedDoor>(true).FirstOrDefault() ?? Room.Of("W13").GetComponentsInChildren<LockedDoor>(true).FirstOrDefault(d => d.name.Contains("W18"));
             LockedDoor post = UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None).FirstOrDefault(d => d.GetComponentInParent<Room>()?.id == "W12" && d.keyItemId == w18?.keyItemId);
