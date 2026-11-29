@@ -188,7 +188,7 @@ namespace GlorifiedBody.UI
             else if (Current == Mode.Load && SaveSystem.Read(slot) != null)
             {
                 Close();
-                SaveSystem.Load(slot);
+                SaveSystem.Load(slot, practice: true); // round 533: the practice beach first
             }
             else if (Current == Mode.Restart && SaveSystem.Read(slot) != null)
             {

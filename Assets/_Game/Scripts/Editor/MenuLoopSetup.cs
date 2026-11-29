@@ -321,6 +321,7 @@ namespace GlorifiedBody.Editor
             if (File.Exists(AiTestSetup.ScenePath)) EnsureBuildScene(scenes, AiTestSetup.ScenePath);
             if (File.Exists(Destruction.CoverTestSetup.ScenePath)) EnsureBuildScene(scenes, Destruction.CoverTestSetup.ScenePath);
             if (File.Exists(CivilianTestSetup.ScenePath)) EnsureBuildScene(scenes, CivilianTestSetup.ScenePath);
+            if (File.Exists(PracticeBeachSetup.ScenePath)) EnsureBuildScene(scenes, PracticeBeachSetup.ScenePath); // the practice room of a load (round 533)
 
             // The main menu loads first.
             scenes.Sort((a, b) =>

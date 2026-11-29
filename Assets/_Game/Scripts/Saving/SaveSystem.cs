@@ -325,7 +325,7 @@ namespace GlorifiedBody.Saving
         // ── Load ──────────────────────────────────────────────────────
 
         /// <summary>Loads the slot: the scene of the save, then her and the room as saved. False when the slot is empty.</summary>
-        public static bool Load(int slot)
+        public static bool Load(int slot, bool practice = false)
         {
             SaveData data = Read(slot);
             if (data == null || GameManager.Instance == null) return false;
@@ -357,7 +357,9 @@ namespace GlorifiedBody.Saving
             Loads++;
             RunTelemetry.Event("load", $"slot {slot}: {data.scene} at {data.spot}");
             EnsureRunner();
-            GameManager.Instance.LoadLevel(data.scene);
+            // The menu's CONTINUE and LOAD open the practice beach while the level reads (round 533); a restart after a death does not.
+            if (practice) GameManager.Instance.LoadLevelWithPractice(data.scene);
+            else GameManager.Instance.LoadLevel(data.scene);
             return true;
         }
 

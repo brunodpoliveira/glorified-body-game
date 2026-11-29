@@ -248,7 +248,7 @@ namespace GlorifiedBody.UI
         private void OnContinueClicked()
         {
             int slot = GlorifiedBody.Saving.SaveSystem.Newest();
-            if (slot >= 0) GlorifiedBody.Saving.SaveSystem.Load(slot);
+            if (slot >= 0) GlorifiedBody.Saving.SaveSystem.Load(slot, practice: true); // round 533: the practice beach first
         }
 
         private void OnLoadClicked() => SaveMenuUI.OpenLoad();

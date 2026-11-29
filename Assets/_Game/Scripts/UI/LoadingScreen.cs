@@ -67,6 +67,7 @@ namespace GlorifiedBody.UI
         private static void ResetStatics()
         {
             Busy = false;
+            Practicing = false;
             current = null;
             abortNewGame = false;
         }
@@ -138,6 +139,13 @@ namespace GlorifiedBody.UI
             }
             levelIn = true;
             float levelMs = (float)clock.Elapsed.TotalMilliseconds;
+            IEnumerator rest = Preloads(sceneName, clock, levelMs, "");
+            while (rest.MoveNext()) yield return rest.Current;
+        }
+
+        /// <summary>The steps after the level is in: the game time stops, the first-use costs, then play (Run, RunWithPractice).</summary>
+        private IEnumerator Preloads(string sceneName, System.Diagnostics.Stopwatch clock, float levelMs, string extra)
+        {
             Time.timeScale = 0f; // the scene waits behind the screen
             yield return null; // its Awake and Start ran
 
@@ -191,7 +199,7 @@ namespace GlorifiedBody.UI
 
             Show(1f, "READY");
             yield return null;
-            string detail = $"scene={sceneName};level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};touch_ms={touchMs:0};touched={touched};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
+            string detail = $"scene={sceneName};{extra}level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};touch_ms={touchMs:0};touched={touched};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
             RunTelemetry.Event("loading", detail);
             Debug.Log("[Loading] " + detail);
 
@@ -251,6 +259,98 @@ namespace GlorifiedBody.UI
             current.group.alpha = 0f; // the menu's intro covers the start
             Busy = true;
             current.StartCoroutine(current.RunNewGame(sceneName, opening, introDone));
+        }
+
+        /// <summary>The practice beach shows while the level reads (the menu's CONTINUE and LOAD, round 533).</summary>
+        public static bool Practicing { get; private set; }
+
+        /// <summary>
+        /// A load of a save with the practice room first (round 533, Bruno: "a quick black beach room where the player can pratice
+        /// their powers on dummies"; his picks: CONTINUE and LOAD, a READY prompt, tight invisible walls, dummies that come back):
+        /// 1. The beach loads behind this screen (about a second), and the screen fades. She plays there.
+        /// 2. The level reads in the background at a low priority, so the beach stays smooth. It does not start yet.
+        /// 3. When it is read, the beach shows READY and the key (PracticeBeach). The player leaves when they want.
+        /// 4. This screen fades in, and the level starts behind it with the usual preloads (Preloads).
+        /// The level's start and the preloads need the main thread, so they cannot run under the beach: only the read hides there.
+        /// </summary>
+        public static void LoadWithPractice(string sceneName)
+        {
+            if (!GiveWay()) { Debug.LogWarning($"[Loading] a load runs already; {sceneName} waits for none"); return; }
+            GlorifiedBody.Story.CutscenePlayer.OverLoadId = null;
+            GlorifiedBody.Story.CutscenePlayer.LoadHold = null;
+            var go = new GameObject("[LoadingScreen]");
+            DontDestroyOnLoad(go);
+            current = go.AddComponent<LoadingScreen>();
+            current.Build(sceneName);
+            Busy = true;
+            current.StartCoroutine(current.RunWithPractice(sceneName));
+        }
+
+        private IEnumerator RunWithPractice(string sceneName)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            loading = sceneName;
+            Show(0f, "THE BEACH");
+            yield return null; // the screen shows before the beach loads
+            AsyncOperation beach = SceneManager.LoadSceneAsync(GlorifiedBody.Story.PracticeBeach.SceneName);
+            while (beach != null && !beach.isDone) yield return null;
+            float beachMs = (float)clock.Elapsed.TotalMilliseconds;
+
+            // The beach plays: the game is not busy (its GameplayInitializer starts play), and this screen fades.
+            GlorifiedBody.Story.PracticeBeach.Ready = false;
+            GlorifiedBody.Story.PracticeBeach.Progress = 0f;
+            Practicing = true;
+            Busy = false;
+            Time.timeScale = 1f;
+            // The beach's GameplayInitializer can start in the frame its load ends, before this line: then it left "ready after the
+            // load" with the game manager. This starts play in both orders.
+            GlorifiedBody.Systems.GameManager.Instance?.OnLoadingDone();
+            group.blocksRaycasts = false;
+            ThreadPriority priority = Application.backgroundLoadingPriority;
+            Application.backgroundLoadingPriority = ThreadPriority.Low; // a short slice of the main thread a frame: the beach first
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
+            op.allowSceneActivation = false;
+            for (float a = 1f; a > 0f; a -= Time.unscaledDeltaTime / Fade)
+            {
+                group.alpha = a;
+                GlorifiedBody.Story.PracticeBeach.Progress = Mathf.Clamp01(op.progress / 0.9f);
+                yield return null;
+            }
+            group.alpha = 0f;
+            while (op.progress < 0.9f)
+            {
+                GlorifiedBody.Story.PracticeBeach.Progress = Mathf.Clamp01(op.progress / 0.9f);
+                yield return null;
+            }
+            float readMs = (float)clock.Elapsed.TotalMilliseconds;
+            GlorifiedBody.Story.PracticeBeach.Progress = 1f;
+            GlorifiedBody.Story.PracticeBeach.Ready = true;
+            while (!GlorifiedBody.Story.PracticeBeach.ContinuePressed) yield return null;
+            float practiceMs = (float)clock.Elapsed.TotalMilliseconds - readMs;
+
+            // The player leaves: this screen fades in, then the level starts behind it.
+            Practicing = false;
+            GlorifiedBody.Story.PracticeBeach.Ready = false;
+            Busy = true;
+            GlorifiedBody.Systems.GameManager.Instance?.EnterLoading();
+            group.blocksRaycasts = true;
+            Show(0.5f, "THE LEVEL");
+            for (float a = 0f; a < 1f; a += Time.unscaledDeltaTime / Fade)
+            {
+                group.alpha = a;
+                yield return null;
+            }
+            group.alpha = 1f;
+            yield return null;
+            var start = System.Diagnostics.Stopwatch.StartNew();
+            Application.backgroundLoadingPriority = ThreadPriority.High;
+            op.allowSceneActivation = true;
+            while (!op.isDone) yield return null;
+            levelIn = true;
+            Application.backgroundLoadingPriority = priority;
+            float levelMs = (float)start.Elapsed.TotalMilliseconds;
+            IEnumerator rest = Preloads(sceneName, clock, levelMs, $"practice=1;beach_ms={beachMs:0};read_ms={readMs:0};practice_ms={practiceMs:0};");
+            while (rest.MoveNext()) yield return rest.Current;
         }
 
         private static bool abortNewGame;

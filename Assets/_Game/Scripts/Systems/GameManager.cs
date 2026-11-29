@@ -187,6 +187,8 @@ namespace GlorifiedBody.Systems
         public void Pause()
         {
             if (currentState != GameState.Playing) return;
+            // The practice beach (round 533) has no pause: its level waits to start, and a menu load would wait behind it.
+            if (GlorifiedBody.UI.LoadingScreen.Practicing) return;
 
             storedTimeScale = Time.timeScale;
 
@@ -259,6 +261,18 @@ namespace GlorifiedBody.Systems
             RunTelemetry.Event("level_load", sceneName);
             GlorifiedBody.UI.LoadingScreen.Load(sceneName); // round 476: the load and the preloads behind the loading screen
         }
+
+        /// <summary>A load of a save with the practice beach first (round 533: the menu's CONTINUE and LOAD).</summary>
+        public void LoadLevelWithPractice(string sceneName)
+        {
+            Time.timeScale = 1f;
+            SetState(GameState.Loading);
+            RunTelemetry.Event("level_load", sceneName + " (practice)");
+            GlorifiedBody.UI.LoadingScreen.LoadWithPractice(sceneName);
+        }
+
+        /// <summary>The player left the practice beach: the game waits for the level (LoadingScreen).</summary>
+        public void EnterLoading() => SetState(GameState.Loading);
 
         public void RestartLevel()
         {
