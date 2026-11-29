@@ -49,10 +49,10 @@ namespace GlorifiedBody.Tests.PlayMode
         private const string CardFlag = "demo_g12_card";
         private const string FlashbackId = "07b_the_conference_room";
 
-        /// <summary>The rooms behind the doors of each room, as the map draws them. W13's second door is W10 (the built ward has no wall of W8 by W12).</summary>
+        /// <summary>The rooms behind the doors of each room, as the map draws them. W13's second door is W10 (the built ward has no wall of W8 by W12). Its third door is the drug store W18 (round 510).</summary>
         private static readonly (string id, string[] doors)[] Map =
         {
-            ("W13", new[] { "W12", "W10" }), ("W14", new[] { "W2", "W6" }), ("W15", new[] { "W2" }), ("W16", new[] { "W11" }), ("W17", new[] { "W11" }),
+            ("W13", new[] { "W12", "W10", "W18" }), ("W14", new[] { "W2", "W6" }), ("W15", new[] { "W2" }), ("W16", new[] { "W11" }), ("W17", new[] { "W11" }),
             ("G9b", new[] { "G9", "G19" }), // G19's service exit opens into G9b: G9 has no free wall (2026-11-10, the Dining Hall) ("G10", new[] { "G2", "G5" }), ("G11", new[] { "G8", "G15" }), ("G12", new[] { "G5" }), ("G13", new[] { "G2", "G7" }),
             ("G14", new[] { "U1" }), ("G15", new[] { "G11" }), ("G6", new[] { "G5" }), ("G8", new[] { "G5", "G11" }),
         };
@@ -125,11 +125,11 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach ((string id, Vector4 rect) in new[]
             {
                 ("H1", new Vector4(25, 33, 31, 38)), // 4 m east since 2026-11-15 (H2b, Bruno) ("H9", new Vector4(1, 14, 7, 19)), ("W2", new Vector4(0, 11, 24, 14)), ("W5", new Vector4(0, -9, 3, 11)), ("W9", new Vector4(3, -10, 17, -2)),
-                ("W11", new Vector4(3, -18, 13, -10)), ("W12", new Vector4(13, -14, 17, -10)), ("G1", new Vector4(0, 0, 5, 5)), ("G2", new Vector4(5, 0, 35, 6)),
-                ("G5", new Vector4(12, -16, 28, 0)), ("G9", new Vector4(28, -16, 34, -9)), ("U1", new Vector4(14, -28, 26, -16)),
+                ("W11", new Vector4(3, -18, 13, -10)), ("W12", new Vector4(13, -14, 17, -10)), ("G1", new Vector4(0, 0, 5, 5)), ("G2", new Vector4(10, 0, 35, 6)), // round 510: the concourse gave its west 5 m to the gallery G20
+                ("G5", new Vector4(12, -16, 28, 0)), ("G9", new Vector4(28, -16, 34, -9)), ("U1", new Vector4(14, -33, 26, -21)), // round 510: 5 m south, the dust tunnel U0 between it and G5
             })
                 Assert.AreEqual(rect, Room.Of(id).rect, id + " stands where it stood");
-            Assert.AreEqual(58, Room.All.Count, "the main entrance G13b (2026-11-14), the Hold (H1 to H9, H2b and H3b of 2026-11-15, and the tube HT, map v3, 2026-11-13) in place of W1 and W1B, 38 more rooms, the stair, the brain sector B1 with its door B2 (2026-11-09), the Dining Hall G18 and its kitchen G19, the halon room G17 and G17b (2026-11-10)");
+            Assert.AreEqual(62, Room.All.Count, "the four pace rooms G20, W18, G21 and U0 (round 510), the main entrance G13b (2026-11-14), the Hold (H1 to H9, H2b and H3b of 2026-11-15, and the tube HT, map v3, 2026-11-13) in place of W1 and W1B, 38 more rooms, the stair, the brain sector B1 with its door B2 (2026-11-09), the Dining Hall G18 and its kitchen G19, the halon room G17 and G17b (2026-11-10)");
         }
 
         [UnityTest]
@@ -189,7 +189,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return SkipTheWake();
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             var hands = lucy.GetComponent<Interactor>();
-            Assert.AreEqual(16, UnityEngine.Object.FindObjectsByType<Fixture>(FindObjectsSortMode.None).Length, "W4 2, W6 2, W15 3, G6 2, G10 2, G11 3, G15 2: 16 fixtures");
+            Assert.AreEqual(17, UnityEngine.Object.FindObjectsByType<Fixture>(FindObjectsSortMode.None).Length, "W4 3 (the shower tap of round 399), W6 2, W15 3, G6 2, G10 2, G11 3, G15 2: 17 fixtures");
 
             // The microwave of W15: the light while it runs, then the ding.
             Fixture microwave = Of("W15", Fixture.Kind.Microwave);
@@ -272,7 +272,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.IsTrue(gate.Showing && gate.transform.Find("Trigger_U1_Encore").gameObject.activeSelf, "the flag is up: the line is in the voices");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
-            lucy.GetComponent<TankController>().Teleport(Room.Of("U1").transform.position + new Vector3(20f, 0f, -25.5f), 180f);
+            lucy.GetComponent<TankController>().Teleport(Room.Of("U1").transform.position + new Vector3(20f, 0f, -30.5f), 180f); // the trigger of DemoPublic (round 510: U1 5 m south)
             yield return WaitUntil(() => SubtitleService.Lines.Any(l => l.Text == "Encore."), 15f);
             Assert.IsTrue(SubtitleService.Lines.Any(l => l.Text == "Encore."), "\"Encore.\" among the voices of the night");
             yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == "X1", 60f);
