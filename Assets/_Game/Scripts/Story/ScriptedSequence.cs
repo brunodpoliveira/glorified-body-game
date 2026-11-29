@@ -148,6 +148,9 @@ namespace GlorifiedBody.Story
             }
             if (room != null && GlorifiedBody.Rooms.RoomTracker.Instance != null)
                 while (GlorifiedBody.Rooms.RoomTracker.Current != room) yield return null;
+            // Round 537: the beat waits for the end of the load. Behind the loading screen the game is not in play, so a cutscene
+            // could not start, and the beat skipped it (the wake of H1 after a plain load of Act1). The black cover above stays up.
+            while (GlorifiedBody.UI.LoadingScreen.Busy) yield return null;
             if (!Run()) ClearCover();
         }
 
@@ -270,6 +273,8 @@ namespace GlorifiedBody.Story
                     }
                     if (step.cutscene != null && CutscenePlayer.Play(step.cutscene))
                         while (CutscenePlayer.IsPlaying) yield return null;
+                    else if (step.cutscene != null)
+                        Debug.LogWarning($"[ScriptedSequence] {name}: the cutscene {step.cutscene.cutsceneId} did not start (game {(GameManager.Instance != null ? GameManager.Instance.CurrentState.ToString() : "none")}, loading screen {(GlorifiedBody.UI.LoadingScreen.Busy ? "busy" : "free")}, a cutscene playing {CutscenePlayer.IsPlaying})");
                     break;
                 case StepKind.MoveHer:
                 {

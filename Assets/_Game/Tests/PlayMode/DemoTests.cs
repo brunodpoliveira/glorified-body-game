@@ -1398,8 +1398,10 @@ namespace GlorifiedBody.Tests.PlayMode
             // Bruno, 2026-11-04: "we see the game screen, then it fades to the cutscene. it needs to start on the curscene
             // right away".
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World, 30f);
+            // Round 537: since the loading screen (round 476) the level starts behind it; the wake follows the end of the load.
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && !GlorifiedBody.UI.LoadingScreen.Busy, 60f);
             Assert.AreEqual(World, SceneManager.GetActiveScene().name);
+            Assert.IsFalse(GlorifiedBody.UI.LoadingScreen.Busy, "the load ends");
             int frames = 0;
             float shown = -1f;
             float t0 = Time.realtimeSinceStartup;
