@@ -51,7 +51,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreSame(asset.GetRenderer(LookQualityApplier.GameRendererIndex), data.scriptableRenderer, "the stock renderer");
             Assert.AreEqual(AntialiasingMode.SubpixelMorphologicalAntiAliasing, data.antialiasing, "SMAA");
             Assert.AreEqual(1, asset.msaaSampleCount, "no MSAA with SMAA");
-            Assert.AreEqual(1f, asset.renderScale, 0.001f);
+            Assert.AreEqual(0.75f, asset.renderScale, 0.001f, "High renders at 75 % (round 477, Bruno: \"75%\")");
             Assert.AreEqual(2048, asset.mainLightShadowmapResolution, "the look's own sun map");
             Assert.AreEqual(4096, asset.additionalLightsShadowmapResolution, "the look's own spot atlas");
             Assert.AreEqual(0, QualitySettings.globalTextureMipmapLimit, "the full 2K textures");

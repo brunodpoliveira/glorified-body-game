@@ -74,8 +74,10 @@ namespace GlorifiedBody.Story
             SoldierBrain armour = armourGroup != null ? armourGroup.GetComponentInChildren<SoldierBrain>() : null;
             if (armour != null)
             {
-                // His own personality's "armour_enter" row (barks.csv, BarkBook), else the line the room gave.
-                if (!GlorifiedBody.Enemy.BarkBook.Say(armour.gameObject, GlorifiedBody.Enemy.BarkSituation.ArmourEnter, 2.6f) && !string.IsNullOrEmpty(enterLine))
+                // His own personality's "armour_enter" row (barks.csv, BarkBook), else the line the room gave. Forced, as the room's line
+                // (round 549): the caller still speaks 1.5 s into his 2.6 s call, so the two-voice rule refused the row every time and the
+                // room's line (the professional row) came out for every personality.
+                if (!GlorifiedBody.Enemy.BarkBook.Say(armour.gameObject, GlorifiedBody.Enemy.BarkSituation.ArmourEnter, 2.6f, forced: true) && !string.IsNullOrEmpty(enterLine))
                     Bark.SayForced(armour.gameObject, enterLine, 2.6f);
                 armour.Alert("script", callOthers: false);
             }

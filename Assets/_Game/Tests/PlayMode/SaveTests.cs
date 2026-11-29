@@ -47,6 +47,14 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TearDown()
         {
             if (SaveMenuUI.Instance != null && SaveMenuUI.Instance.IsOpen) SaveMenuUI.Instance.Close();
+            // Never leave the practice beach waiting (round 549): its level blocks every later scene load until it starts, and the
+            // night suite lost 37 tests after this class.
+            if (LoadingScreen.Practicing)
+            {
+                yield return WaitUntil(() => GlorifiedBody.Story.PracticeBeach.Ready, 60f);
+                GlorifiedBody.Story.PracticeBeach.Continue();
+                yield return WaitUntil(() => !LoadingScreen.Busy && !LoadingScreen.Practicing, 60f);
+            }
             SaveSystem.Folder = null;
             yield return null;
         }
@@ -188,7 +196,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Contains(SaveSystem.CheckpointSlot, (System.Collections.ICollection)menu.Slots);
             int applied = SaveSystem.Applies;
             menu.Choose(2); // slot 3
-            yield return WaitUntil(() => SaveSystem.Applies > applied, 10f);
+            // A load from the menu opens the practice beach first (round 533): READY, then the key leaves it for the slot's room.
+            yield return WaitUntil(() => LoadingScreen.Practicing && GlorifiedBody.Story.PracticeBeach.Ready, 60f);
+            Assert.IsTrue(LoadingScreen.Practicing, "the menu's LOAD opens the practice beach (round 533)");
+            GlorifiedBody.Story.PracticeBeach.Continue();
+            yield return WaitUntil(() => SaveSystem.Applies > applied, 30f);
             yield return Room();
             Assert.AreEqual("TrainingRoom", SceneManager.GetActiveScene().name);
             Assert.AreEqual(44f, health.CurrentHealth, 0.5f, "the slot's HP");

@@ -74,7 +74,9 @@ namespace GlorifiedBody.Interaction
                     // hint; a key press finds the focus at once.
                     // Round 547: a jump (a teleport, a load, a cut) searches at once. A walk or a turn moves less than this in 0.1 s.
                     bool jumped = (transform.position - focusFrom).sqrMagnitude > 0.25f || Vector3.Angle(transform.forward, focusFacing) > 30f;
-                    if (interact || jumped || Time.time >= nextFocus)
+                    // Round 549: the thing in focus went (a card taken, a door opened): the next one at once, not up to 0.1 s later.
+                    bool lost = !ReferenceEquals(Focus, null) && (Focus == null || !Focus.Available);
+                    if (interact || jumped || lost || Time.time >= nextFocus)
                     {
                         Focus = FindFocus();
                         nextFocus = Time.time + 0.1f;

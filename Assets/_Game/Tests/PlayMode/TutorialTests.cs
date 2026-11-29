@@ -201,7 +201,8 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (string part in new[] { "Box_Tutorial", "Plate", "Gate_Leaf", "Switch_Far", "Locker_Uniform", "FireDoor_Tutorial", TutorialDirector.WorkerName, TutorialDirector.GuardName })
                 Assert.IsNotNull(GameObject.Find(part), part + ", the annex");
             foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
-                if (r.gameObject.scene.name == TutorialDirector.SceneName && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseMap") && r.GetComponentInParent<Animator>() == null && r.GetComponentInParent<GlorifiedBody.Enemy.EnemyGun>() == null && r.GetComponentInParent<GlorifiedBody.Destruction.Breakable>() == null)
+                // Not the effects (round 549): the loading screen makes the spectacle rig's particles (its Flame has a star texture).
+                if (r.gameObject.scene.name == TutorialDirector.SceneName && !(r is ParticleSystemRenderer) && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseMap") && r.GetComponentInParent<Animator>() == null && r.GetComponentInParent<GlorifiedBody.Enemy.EnemyGun>() == null && r.GetComponentInParent<GlorifiedBody.Destruction.Breakable>() == null)
                     Assert.IsNull(r.sharedMaterial.GetTexture("_BaseMap"), r.name + " carries a texture: a greybox has none");
             Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<LookQualityApplier>(), "the graphics options apply here");
             Assert.IsNull(LookDirector.Instance, "no look director: a game room");

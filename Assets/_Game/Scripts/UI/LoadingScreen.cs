@@ -52,7 +52,14 @@ namespace GlorifiedBody.UI
         private static bool GiveWay()
         {
             if (current == null) return true;
-            if (!current.levelIn || SceneManager.GetActiveScene().name == current.loading) return false;
+            if (!current.levelIn || SceneManager.GetActiveScene().name == current.loading)
+            {
+                // Round 549 (a test left the beach open, and 37 later tests lost their loads): say what holds the loader.
+                if (Practicing)
+                    Debug.LogWarning($"[Loading] the practice beach holds the scene loader for {current.loading}: it waits for the READY key " +
+                                     "(a test calls PracticeBeach.Continue)");
+                return false;
+            }
             Debug.Log($"[Loading] the screen of {current.loading} gives way: {SceneManager.GetActiveScene().name} replaced its level");
             current.StopAllCoroutines();
             if (current.openingPlays != null) GlorifiedBody.Story.CutscenePlayer.LoadHold = null; // its title card holds no more
