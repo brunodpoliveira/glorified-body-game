@@ -40,14 +40,61 @@ namespace GlorifiedBody.Editor.Demo
             return spec;
         }
 
-        /// <summary>G20: two benches face the concourse through the wide opening, a planter in the north-west corner.</summary>
+        /// <summary>
+        /// Bench_B, in the middle of the gallery, facing Bench_A (PROPOSED). The art pass gives a bench the stock waiting seats, a row
+        /// 2.45 m long, and keeps it off the walls: at the old place (6.2, 0.9) by the south wall the row ran to x 7.85, in front of
+        /// the door to G13b (x 7.2 to 8.8), and the NavMesh had no way through it (the walk of 2026-11-29). Here the row covers
+        /// x 6.8 to 9.2 and z 1.26 to 1.94: a 1.26 m way along the south wall, and 0.56 m below the line of the west and east doors.
+        /// </summary>
+        public static readonly Vector3 BenchB = new Vector3(8.0f, 0f, 1.6f);
+
+        /// <summary>G20: two rows of waiting seats face each other across the gallery, a planter in the north-west corner.</summary>
         private static void G20(DemoRoom r)
         {
             r.Prop("Bench_A", new Vector3(8.4f, 0f, 4.9f), new Vector3(1.6f, 0.45f, 0.5f), 0.25f);
-            r.Prop("Bench_B", new Vector3(6.2f, 0f, 0.9f), new Vector3(1.6f, 0.45f, 0.5f), 0.25f);
+            r.Prop("Bench_B", BenchB, new Vector3(1.6f, 0.45f, 0.5f), 0.25f);
             r.Planter("Planter_Gallery", new Vector3(5.8f, 0f, 5.2f), new Vector3(0.9f, 0.9f, 0.9f));
             // The directory of the stair arrival (it hung on the old west wall of the concourse), on the north wall, facing the way in.
             r.Sign("Sign_Directory", "THE WARD  -  2ND FLOOR\nTHE CHAPEL\nRECEPTION\nSECURITY", new Vector3(7.6f, 1.6f, 5.83f), Vector3.back, new Vector2(1.2f, 1.2f), 36);
+        }
+
+        /// <summary>
+        /// The saved Act1 scene: Bench_B and its model to BenchB, then the NavMesh again (Act1NavProps.Rebake). For the scene built before
+        /// the move: tools/unity.sh exec GlorifiedBody.Editor.Demo.DemoPace.MoveBenchB.
+        /// </summary>
+        public static void MoveBenchB()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(GlorifiedBody.Editor.Act1.Act1World.ScenePath);
+            Transform props = null;
+            foreach (GameObject g in scene.GetRootGameObjects())
+                foreach (Transform t in g.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "[Props]" && t.parent != null && t.parent.name == "[G20]" && t.Find("Bench_B") != null) props = t;
+            if (props == null) { Debug.LogError("[DemoPace] no Bench_B under [G20]/[Props]"); return; }
+            // The plan frame is the frame of [Props] (the [World] root carries the plan origin).
+            Transform box = props.Find("Bench_B"), model = props.Find("Bench_B_Model");
+            box.localPosition = new Vector3(BenchB.x, box.localPosition.y, BenchB.z);
+            Vector3 centre = box.position;
+            string seen = "none";
+            if (model != null)
+            {
+                Bounds b = default;
+                bool any = false;
+                foreach (Renderer rr in model.GetComponentsInChildren<Renderer>(true)) { if (!any) { b = rr.bounds; any = true; } else b.Encapsulate(rr.bounds); }
+                Vector3 shift = any ? new Vector3(centre.x - b.center.x, 0f, centre.z - b.center.z) : Vector3.zero;
+                model.position += shift;
+                b.center += shift;
+                Vector3 lo = props.InverseTransformPoint(b.min), hi = props.InverseTransformPoint(b.max);
+                seen = $"plan x {lo.x:0.00} to {hi.x:0.00}, z {lo.z:0.00} to {hi.z:0.00}";
+            }
+            // The collider and the obstacle were fitted to the model off the walls (their centres 0.43 m east, 0.44 m north): on the box now.
+            BoxCollider col = box.GetComponent<BoxCollider>();
+            if (col != null) col.center = new Vector3(0f, col.center.y, 0f);
+            UnityEngine.AI.NavMeshObstacle ob = box.GetComponent<UnityEngine.AI.NavMeshObstacle>();
+            if (ob != null) ob.center = new Vector3(0f, ob.center.y, 0f);
+            Debug.Log($"[DemoPace] Bench_B: the box at plan {box.localPosition}, the model {seen}");
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            GlorifiedBody.Editor.Act1.Act1NavProps.Rebake();
         }
 
         /// <summary>U0: plastic on the west wall (Act1Finish makes it cloth), a dust heap, a growth in a crack of the east wall. The room look lights it.</summary>
