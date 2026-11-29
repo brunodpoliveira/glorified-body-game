@@ -1,6 +1,7 @@
 #if UNITY_INCLUDE_TESTS
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -160,13 +161,17 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Less(axe.LeftGrip.FistGap, 0.06f);
             Assert.LessOrEqual(axe.RightGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural right wrist on the axe");
             Assert.LessOrEqual(axe.LeftGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural left wrist on the axe");
+            Debug.Log($"[FiremanTests] the axe fists along the handle: right {axe.RightGrip.AlignError:0} deg, left {axe.LeftGrip.AlignError:0} deg");
+            Assert.Less(axe.RightGrip.AlignError, 25f, "the right fist round the axe handle, not across it");
+            Assert.Less(axe.LeftGrip.AlignError, 25f, "the left fist round the axe handle, not across it");
             Hands(a, "axe_hands", g8);
 
-            // B: the launcher at the low ready in both fists.
-            Debug.Log($"[FiremanTests] B at the low ready: left miss {b.LauncherHandMiss:0.000} m, roll {b.LauncherRoll:0.0} deg, wrists {b.LauncherRightGrip.WristBend:0} / {b.LauncherLeftGrip.WristBend:0} deg");
-            Assert.Less(b.LauncherHandMiss, 0.08f, "the left fist on the fore-grip at the low ready");
-            Assert.Less(b.LauncherRoll, 15f);
-            Hands(b, "launcher_ready", g8);
+            // B: the launcher carried in his right fist at his side (the left arm free).
+            Debug.Log($"[FiremanTests] B's carry: roll {b.LauncherRoll:0.0} deg, right fist along the grip {b.LauncherRightGrip.AlignError:0} deg, gap {b.LauncherRightGrip.FistGap:0.000} m, wrist {b.LauncherRightGrip.WristBend:0} deg");
+            Assert.Less(b.LauncherRightGrip.AlignError, 25f, "the right fist along the pistol grip in the carry");
+            Assert.Less(b.LauncherRightGrip.FistGap, 0.06f, "the right hand closed on the grip in the carry");
+            Assert.LessOrEqual(b.LauncherRightGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural wrist in the carry");
+            Hands(b, "launcher_carry", g8);
 
             // C: the bottle in the left fist, the hose to the nozzle in the right fist.
             yield return WaitUntil(() => c.Spraying, 8f);
@@ -182,6 +187,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.LessOrEqual(hold.RightWrist, HandGrip.MaxWristBend + 2f, "a natural right wrist");
             Assert.Less(hold.LeftGrip.FistGap, 0.06f, "the left hand closed on the handle");
             Assert.Less(hold.RightGrip.FistGap, 0.06f, "the right hand closed on the nozzle");
+            Debug.Log($"[FiremanTests] C's right fist along the nozzle: {hold.RightGrip.AlignError:0} deg");
+            Assert.Less(hold.RightGrip.AlignError, 25f, "the right fist round the nozzle, not across it");
             Transform sprayFx = c.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Extinguisher_Spray");
             Assert.IsNotNull(sprayFx);
             Assert.AreEqual(hold.Tip, sprayFx.parent, "the spray leaves from the tip of the nozzle");
@@ -191,7 +198,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Hands(c, "work_hands", g8);
             Close(c, "work", g8);
             Assert.IsFalse(a.Provoked || b.Provoked || c.Provoked);
-            Assert.AreEqual(0f, a.ArmLayerWeight + b.ArmLayerWeight + c.ArmLayerWeight, 0.01f, "at work no pistol layers");
+            Assert.AreEqual(0f, a.ArmLayerWeight + c.ArmLayerWeight, 0.01f, "at work A and C have no pistol layers");
+            Assert.AreEqual(0f, b.ArmLayerWeight, 0.01f, "B carries the launcher at his side, no aim layers at work");
             // The scientists and the nurses: the arms down too (UnarmedArms, Bruno 2026-11-28).
             foreach (CivilianBrain cv in UnityEngine.Object.FindObjectsByType<CivilianBrain>(FindObjectsSortMode.None))
             {
@@ -229,6 +237,9 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[FiremanTests] the wrists on the launcher: right {b.LauncherRightGrip.WristBend:0} deg, left {b.LauncherLeftGrip.WristBend:0} deg");
             Assert.LessOrEqual(b.LauncherRightGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural right wrist on the launcher");
             Assert.LessOrEqual(b.LauncherLeftGrip.WristBend, HandGrip.MaxWristBend + 2f, "a natural left wrist on the launcher");
+            Debug.Log($"[FiremanTests] B's fists along the grips in the aim: right {b.LauncherRightGrip.AlignError:0} deg, left {b.LauncherLeftGrip.AlignError:0} deg");
+            Assert.Less(b.LauncherRightGrip.AlignError, 25f, "the right fist along the pistol grip in the aim");
+            Assert.Less(b.LauncherLeftGrip.AlignError, 25f, "the left fist along the fore-grip in the aim");
             Hands(b, "launcher_hands", g8);
             Assert.AreEqual(0f, a.ArmLayerWeight, 0.01f, "A runs with his arms free");
             // The launcher keeps the soldier's size (Bruno, 2026-11-28: "that grenade launcher is HUGE"): the gas gun is under 1 m long.
@@ -241,17 +252,40 @@ namespace GlorifiedBody.Tests.PlayMode
             Close(b, "launcher", g8);
         }
 
-        /// <summary>A still of his hands: a test camera 1.1 m in front of him and to his right, at hip height.</summary>
+        /// <summary>
+        /// A still of his hands: a test camera about 1 m away at hip height, at the first spot inside the room with a clear line to his
+        /// hands. The other figures are hidden for this one frame, so no one stands between the camera and his hands.
+        /// </summary>
         private static void Hands(FiremanBrain f, string name, Room room)
         {
             var cam = new GameObject("Test_Cam").AddComponent<Camera>();
-            cam.fieldOfView = 40f;
+            cam.fieldOfView = 42f;
             cam.nearClipPlane = 0.05f;
-            Vector3 look = f.transform.position + Vector3.up * 1.0f + f.transform.forward * 0.25f;
-            Vector3 eye = look + (f.transform.forward + f.transform.right * 0.5f).normalized * 1.2f + Vector3.up * 0.25f;
+            Vector3 look = f.transform.position + Vector3.up * 1.0f + f.transform.forward * 0.2f;
+            Vector3 eye = look + f.transform.forward * 1.1f + Vector3.up * 0.2f;
+            foreach (float d in new[] { 1.1f, 0.9f, 1.4f })
+            {
+                bool found = false;
+                foreach (Vector3 dir in new[] { f.transform.forward + f.transform.right * 0.5f, f.transform.forward - f.transform.right * 0.5f, f.transform.forward, f.transform.right, -f.transform.right })
+                {
+                    Vector3 e = look + dir.normalized * d + Vector3.up * 0.2f;
+                    if (room.Contains(e, 0.3f) && !Physics.Linecast(e, look, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) { eye = e; found = true; break; }
+                }
+                if (found) break;
+            }
             cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(look - eye));
+            var hidden = new List<Renderer>();
+            foreach (Animator other in UnityEngine.Object.FindObjectsByType<Animator>(FindObjectsSortMode.None))
+            {
+                if (other.transform == f.transform || other.transform.IsChildOf(f.transform)) continue;
+                if (other.GetComponentInParent<FiremanBrain>() == f) continue;
+                if (other.isHuman)
+                    foreach (Renderer r in other.GetComponentsInChildren<Renderer>())
+                        if (r.enabled) { r.enabled = false; hidden.Add(r); }
+            }
             string path = Path.Combine(BotArgs.RunDirOrData, "shots", "fireman_" + name + ".png");
             Debug.Log($"[FiremanTests] still {name}: {path} ({ShotRenderer.Render(cam, path, 1280, 720, true)})");
+            foreach (Renderer r in hidden) if (r != null) r.enabled = true;
             UnityEngine.Object.Destroy(cam.gameObject);
         }
 

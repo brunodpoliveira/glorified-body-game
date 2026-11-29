@@ -156,7 +156,7 @@ namespace GlorifiedBody.Enemy
                 rTarget = shoulder + dir * SprayReach;
             }
             Vector3 aimDir = aim.sqrMagnitude > 0.001f ? aim.normalized : transform.forward;
-            rightGrip.Hold(rTarget, -aimDir, -transform.right, rUpper, rLower, At(RightElbow));
+            rightGrip.HoldBest(AimAt.HasValue ? 1 : 0, rTarget, aimDir, -transform.right, rUpper, rLower, At(RightElbow));
             Vector3 rFist = rightGrip.GripPoint;
             RightMiss = Vector3.Distance(rFist, rTarget);
             // The nozzle goes through the fist along the aim (the spray rides on its tip). The wrist stays within its limit.

@@ -67,9 +67,11 @@ namespace GlorifiedBody.Enemy
             Vector3 handle = (transform.rotation * HandleDir).normalized;
             Vector3 grip = At(GripAt), up = grip + handle * SupportUp;
             Vector3 bladeUp = Vector3.ProjectOnPlane(forward, handle).normalized;
-            // The fists round the handle: the knuckle line along it (the index toward the head), the palms to his chest.
-            right.Hold(grip, -handle, -forward, rUpper, rLower, At(RightElbow));
-            left.Hold(up, -handle, -forward, lUpper, lLower, At(LeftElbow));
+            // The fists round the handle, the knuckle line along it (the index toward the head). The palm side of each fist is the
+            // one of 8 round the handle where the fist lies best along the handle (picked at the first frame, then kept): two guessed
+            // palm sides left the left fist 27 and 32 degrees across the handle.
+            right.HoldBest(0, grip, handle, -forward, rUpper, rLower, At(RightElbow));
+            left.HoldBest(0, right.GripPoint + handle * SupportUp, handle, -forward, lUpper, lLower, At(LeftElbow));
             // The axe goes through both fists: its grip in the right fist, its handle toward the left fist.
             Vector3 r = right.GripPoint, l = left.GripPoint;
             Vector3 line = (l - r).sqrMagnitude > 0.01f ? (l - r).normalized : handle;
