@@ -47,8 +47,8 @@ namespace GlorifiedBody.Tests.PlayMode
         }
         private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
         private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
-            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10)
-        private static readonly string[] MainWay = { "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12", "S1", "G1", "G2", "G5", "G9", "G5", "U1" };
+            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17", "G20", "W18", "G21", "U0" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10), the four pace rooms (round 510)
+        private static readonly string[] MainWay = { "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12", "S1", "G1", "G20", "G2", "G5", "G9", "G5", "U0", "U1" }; // round 510: the gallery G20 between G1 and G2, the dust tunnel U0 between G5 and U1
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -128,6 +128,10 @@ namespace GlorifiedBody.Tests.PlayMode
                         Renderer floor = other.transform.Find("[Room]")?.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.EndsWith("Floor"));
                         if (floor == null) continue;
                         bool drawn = other == room || (cam != null && cam.sees.Length > 0 ? cam.sees.Contains(other.id) : room.IsNeighbour(other.id));
+                        if (drawn != floor.enabled)
+                            Debug.Log($"[DemoTests] in {id} (camera {(cam != null ? cam.name : "-")}, sees {(cam != null ? string.Join(",", cam.sees) : "-")}): the floor of {other.id} " +
+                                      $"'{floor.name}' enabled {floor.enabled}, active {floor.gameObject.activeInHierarchy}; the floors there: " +
+                                      string.Join(", ", other.GetComponentsInChildren<Renderer>(true).Where(r => r.name.ToLowerInvariant().Contains("floor")).Select(r => $"{r.name}={r.enabled}")));
                         Assert.AreEqual(drawn, floor.enabled, $"in {id}: the floor of {other.id} is {(drawn ? "drawn" : "culled")}");
                     }
                 }
@@ -425,7 +429,12 @@ namespace GlorifiedBody.Tests.PlayMode
 
             GlorifiedBody.Rendering.Blink blink = GameObject.Find("Tree_Lights").GetComponent<GlorifiedBody.Rendering.Blink>();
             int first = blink.Phase;
-            yield return new WaitForSeconds(blink.seconds + 0.1f);
+            int probeFrames = 0;
+            for (float t0 = Time.time; Time.time - t0 < blink.seconds + 0.1f && probeFrames < 300; probeFrames++)
+            {
+                Debug.Log($"[DemoTests] the tree lights: phase {blink.Phase}, enabled {blink.enabled}, active {blink.gameObject.activeInHierarchy}, time {Time.time:0.000}, scale {Time.timeScale:0.00}, frame {Time.frameCount}");
+                yield return null;
+            }
             Assert.AreNotEqual(first, blink.Phase, "the lights blink");
 
             var logs = UnityEngine.Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -711,7 +720,7 @@ namespace GlorifiedBody.Tests.PlayMode
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             yield return WaitUntil(() => { if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip(); return Woke(); }, 30f); // out of the frame of H1 first
             GlorifiedBody.Interaction.OutfitChange.Change(lucy, GlorifiedBody.Interaction.OutfitChange.Load(GlorifiedBody.Interaction.OutfitChange.GuardId));
-            lucy.GetComponent<TankController>().Teleport(GlorifiedBody.Rooms.Room.Of("U1").transform.position + new Vector3(20f, 0f, -25.5f), 180f);
+            lucy.GetComponent<TankController>().Teleport(GlorifiedBody.Rooms.Room.Of("U1").transform.position + new Vector3(20f, 0f, -30.5f), 180f); // the U1_Crown trigger of DemoPublic (round 510: U1 5 m south)
             // Beat 25 (the demo waits for it, round 52; built 2026-11-09): after the grab, the brain sector B1. The exit lines
             // and the car park come after its death (TheBrainSector_B1_...).
             yield return WaitUntil(() =>
