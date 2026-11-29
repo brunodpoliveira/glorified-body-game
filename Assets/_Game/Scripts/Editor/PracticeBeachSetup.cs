@@ -135,6 +135,7 @@ namespace GlorifiedBody.Editor
             GroundPrints herPrints = MenuLoopSetup.EnsureComponent<GroundPrints>(lucy);
             herPrints.print = new Vector2(0.45f, 0.22f); // her feet print the sand, big
             herPrints.dragStep = 0.15f;
+            herPrints.sink = 0.17f; // round 544 (Bruno: "sink her deeper"): her soles at the bottom of her prints
             var spots = new[]
             {
                 ("Dummy_A", new Vector3(-3.6f, 0f, 2.4f), "soldier"),
@@ -171,7 +172,21 @@ namespace GlorifiedBody.Editor
 
         private static void Plate(Vector3 eye)
         {
-            Texture2D picture = Tex("T_beach_plate");
+            // Round 544 (Bruno: the far cliff and stacks were "very clearly pixelated"): a 2K plate (3168 by 520), kept whole. No resize to a
+            // power of two, no block compression, no mipmaps (it faces a fixed camera at one distance).
+            string platePath = $"{ArtFolder}/T_beach_plate.png";
+            if (AssetImporter.GetAtPath(platePath) is TextureImporter pi)
+            {
+                pi.textureType = TextureImporterType.Default;
+                pi.npotScale = TextureImporterNPOTScale.None;
+                pi.textureCompression = TextureImporterCompression.Uncompressed;
+                pi.mipmapEnabled = false;
+                pi.maxTextureSize = 4096;
+                pi.wrapMode = TextureWrapMode.Clamp;
+                pi.filterMode = FilterMode.Bilinear;
+                pi.SaveAndReimport();
+            }
+            Texture2D picture = AssetDatabase.LoadAssetAtPath<Texture2D>(platePath);
             // The band over the horizon: from the camera's height (the horizon) to a little over the top of the frame (17 degrees at 29 m),
             // 60 m wide, so a 21:9 screen fills too (the picture stretches a little across).
             const float distance = 29f, height = 9.6f, width = 60f;

@@ -33,6 +33,10 @@ namespace GlorifiedBody.Rendering
         [Tooltip("The rim round a print, as a share of its depth.")] [Range(0f, 1f)] public float rim = 0.45f;
         [Tooltip("The rim's reach past the print's edge, as a share of the print's size.")] public float rimReach = 0.45f;
         [Tooltip("Metres a second that the ground rises back to flat (new snow). 0: the prints stay.")] public float refill = 0f;
+        [Tooltip("Smoothing passes over the cells a print touched: they round the pit's edge and the pile (round 544: the edges looked sharp).")]
+        [Range(0, 4)] public int soften = 1;
+        [Tooltip("How far each smoothing pass moves a cell toward the mean round it (1: all the way). A foot print is only a few cells across, so a full blur flattens it.")]
+        [Range(0f, 1f)] public float softenBlend = 0.6f;
         [Tooltip("The shade in a full print (packed sand is darker; for snow, a blue shade). Needs a material that multiplies the vertex colour.")]
         public Color printShade = new Color(0.55f, 0.55f, 0.57f);
         [Tooltip("The shade on the top of a rim (the loose, dry grains).")] public Color rimShade = new Color(1.1f, 1.1f, 1.1f);
@@ -159,8 +163,39 @@ namespace GlorifiedBody.Rendering
                     }
                     else continue;
                 }
+            Smooth(x0, x1, z0, z1);
             dx0 = Mathf.Min(dx0, x0); dz0 = Mathf.Min(dz0, z0); dx1 = Mathf.Max(dx1, x1); dz1 = Mathf.Max(dz1, z1);
             return true;
+        }
+
+        private float[] smoothBuffer;
+
+        /// <summary>Soften passes of a 3 by 3 blur over the press (not the lumps) in a rectangle of cells: round edges, soft piles.</summary>
+        private void Smooth(int x0, int x1, int z0, int z1)
+        {
+            if (soften <= 0) return;
+            if (smoothBuffer == null || smoothBuffer.Length != height.Length) smoothBuffer = new float[height.Length];
+            for (int pass = 0; pass < soften; pass++)
+            {
+                for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float sum = 0f;
+                        int n = 0;
+                        for (int dz = -1; dz <= 1; dz++)
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int xx = x + dx, zz = z + dz;
+                                if (xx < 0 || zz < 0 || xx >= nx || zz >= nz) continue;
+                                sum += height[zz * nx + xx];
+                                n++;
+                            }
+                        float h0 = height[z * nx + x];
+                        smoothBuffer[z * nx + x] = h0 + (sum / n - h0) * softenBlend;
+                    }
+                for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++) height[z * nx + x] = smoothBuffer[z * nx + x];
+            }
         }
 
         private void LateUpdate()
@@ -203,7 +238,7 @@ namespace GlorifiedBody.Rendering
             if (lumps <= 0f) return 0f;
             float s = Mathf.Max(0.05f, lumpSize), o = seed * 13.7f;
             float n = (Mathf.PerlinNoise(lx / s + o, lz / s + o) - 0.5f) * 1.0f
-                    + (Mathf.PerlinNoise(lx / (s * 0.45f) + o * 2f, lz / (s * 0.45f) - o) - 0.5f) * 0.55f
+                    + (Mathf.PerlinNoise(lx / (s * 0.45f) + o * 2f, lz / (s * 0.45f) - o) - 0.5f) * 0.3f
                     + (Mathf.PerlinNoise(lx / (s * 2.4f) - o, lz / (s * 2.4f) + o * 3f) - 0.5f) * 0.8f;
             float edge = Mathf.Min(size.x * 0.5f - Mathf.Abs(lx), size.y * 0.5f - Mathf.Abs(lz));
             return lumps * 2f * n * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edge / Mathf.Max(0.01f, edgeFade)));
