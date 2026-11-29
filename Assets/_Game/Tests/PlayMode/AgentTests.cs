@@ -134,8 +134,13 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(AgentPower.Kind.Orzabal, Agent("Agent_Orzabal").GetComponent<AgentPower>().Power);
         }
 
+        /// <summary>
+        /// The coat (rounds 455, 476). By default it sways on two spring bones under the hips (round 476): no Unity Cloth, the part
+        /// above the hips pinned, the skirt free. GB_COAT_CLOTH=1 keeps the Unity Cloth of round 455, and this test then checks the
+        /// cloth as before.
+        /// </summary>
         [UnityTest]
-        public IEnumerator TheCoat_IsACloth_PinnedAtTheShoulders_WithBodyCapsules()
+        public IEnumerator TheCoat_Sways_PinnedAboveTheHips()
         {
             GameObject agent = Alone("Agent_Erebus");
             agent.GetComponent<DummyShooter>().enabled = false;
@@ -143,7 +148,26 @@ namespace GlorifiedBody.Tests.PlayMode
             CoatCloth coat = agent.GetComponent<CoatCloth>();
             Assert.IsNotNull(coat, "the coat cloth (round 455)");
             Assert.AreEqual("", coat.Error);
-            Assert.IsNotNull(coat.Cloth, "Unity Cloth on the coat");
+            if (!CoatCloth.UseCloth)
+            {
+                Assert.IsTrue(coat.Swaying, "the coat sways on two spring bones (round 476)");
+                Assert.IsNull(coat.Cloth, "no Unity Cloth by default (round 476)");
+                Assert.Greater(coat.Pinned, 0, "the coat above the hips follows the body");
+                Assert.Greater(coat.Free, 0, "the skirt sways");
+                float most = 0f;
+                Vector3 from = agent.transform.position;
+                for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+                {
+                    agent.transform.position = from + Vector3.right * (t * 2.5f);
+                    yield return null;
+                    float w = coat.WidestSwing(out _);
+                    Assert.IsFalse(float.IsNaN(w), "no NaN in the sway");
+                    most = Mathf.Max(most, w);
+                }
+                Debug.Log($"[AgentTests] coat sway: {coat.Vertices} vertices, {coat.Pinned} pinned, {coat.Free} free; widest hem move {most:0.000} m");
+                yield break;
+            }
+            Assert.IsNotNull(coat.Cloth, "Unity Cloth on the coat (GB_COAT_CLOTH=1)");
             Assert.Greater(coat.Pinned, 0, "the collar and the shoulders are pinned");
             Assert.Greater(coat.Free, 0, "the skirt is free");
             Assert.AreEqual(5, coat.Capsules.Length, "capsules on the spine, the upper arms and the thighs");
@@ -183,7 +207,11 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 Assert.AreEqual(AgentDraw.Phase.Street, d.Current, $"{d.name}: on the street at the start");
                 Assert.IsNotNull(d.Box, $"{d.name}: carries the box of roses");
-                Assert.IsTrue(d.BoxIsPlaceholder, $"{d.name}: the box is the placeholder until Resources/{AgentDraw.BoxResource} exists");
+                Assert.IsFalse(d.BoxIsPlaceholder, $"{d.name}: the box is the T69 model (Resources/{AgentDraw.BoxResource}, round 478)");
+                AgentLook look = d.GetComponent<AgentLook>();
+                Assert.IsNotNull(look, $"{d.name}: the street look (round 478)");
+                Assert.AreEqual(AgentLook.Look.Street, look.Current, $"{d.name}: in the street look at the start ({look.Error})");
+                Assert.IsFalse(look.BattleShown, $"{d.name}: the battle meshes are off on the street");
             }
             yield return new WaitForSeconds(2f);
             float walked = draws.Sum(d => d.StreetDistance);
@@ -213,6 +241,10 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.IsNull(d.Box.transform.parent, $"{d.name}: the box left his arm");
                 Assert.IsNotNull(d.Box.GetComponent<Rigidbody>(), $"{d.name}: the box falls as a body");
                 Assert.Greater(d.GetComponent<DummyShooter>().ShotsFired, 0, $"{d.name}: then he attacks");
+                AgentLook look = d.GetComponent<AgentLook>();
+                Assert.AreEqual(AgentLook.Look.Battle, look.Current, $"{d.name}: the battle look after the draw");
+                Assert.AreEqual(d.OpenedAt, look.BattleAt, 0.1f, $"{d.name}: the look changes when the box opens");
+                Assert.IsFalse(look.StreetShown, $"{d.name}: the street model is gone");
             }
             Assert.IsTrue(warspite.WeaponShown, "the gauntlets are out");
             Debug.Log($"[AgentTests] the street walk before the fight: {walked:0.00} m in all");
