@@ -40,7 +40,7 @@ namespace GlorifiedBody.Automation
         {
             "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12",
             "W13", "W10", "W9", "W5", "W2", "W14", "W2", "W5", "W9", "W12", "S1",
-            "G1", "G2", "G5", "G9", "G5", "U1", // round 295: the whole level goes on down the stair (DemoTests.MainWay)
+            "G1", "G20", "G2", "G5", "G9", "G5", "U0", "U1", // round 295: the whole level goes on down the stair (DemoTests.MainWay); round 510: the gallery G20 and the dust tunnel U0
         };
 
         [Serializable]
