@@ -24,7 +24,7 @@ namespace GlorifiedBody.Editor
 
         // The play strip: x -6 to 6, z -3.5 to 4.5. The shore (the wash) at z 5.5.
         private const float HalfWidth = 6f, NearZ = -3.5f, FarZ = 4.5f, ShoreZ = 5.6f;
-        private static readonly Color Fog = new Color(0.66f, 0.68f, 0.70f);
+        private static readonly Color Fog = new Color(0.652f, 0.691f, 0.727f); // the haze over the horizon of the painted plate
 
         [MenuItem("Glorified/Build Practice Beach")]
         public static void Build()
@@ -50,7 +50,7 @@ namespace GlorifiedBody.Editor
             sun.transform.rotation = Quaternion.Euler(58f, -25f, 0f);
 
             // The one camera, from the dunes over her shoulder to the sea.
-            Vector3 eye = new Vector3(0f, 3.4f, -9.2f), look = new Vector3(0f, 0.9f, 2.0f);
+            Vector3 eye = new Vector3(0f, 2.9f, -9.2f), look = new Vector3(0f, 1.52f, 2.0f); // 7 degrees down: 17 degrees of sky over the horizon
             Camera camera = MenuLoopSetup.EnsureCamera(eye, look, 48f);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Fog;
@@ -65,28 +65,23 @@ namespace GlorifiedBody.Editor
                 Lit("sand", new Color(0.5f, 0.5f, 0.52f), 0.32f, Tex("T_beach_sand"), new Vector2(40f, 12f)), collider: true);
             sand.isStatic = true;
             Plane("Sea", new Vector3(0f, -0.06f, ShoreZ - 1f + 150f), new Vector2(420f, 300f),
-                Lit("sea", new Color(0.42f, 0.5f, 0.56f), 0.55f, Tex("T_beach_sea"), new Vector2(24f, 16f)), collider: false);
+                Lit("sea", new Color(0.70f, 0.76f, 0.80f), 0.5f, Tex("T_beach_sea"), new Vector2(24f, 16f)), collider: false);
             // The wet band at the edge of the sea: the sand darker and shiny.
             Plane("WetSand", new Vector3(0f, 0.004f, ShoreZ - 1.2f), new Vector2(160f, 2.4f),
                 Lit("wet_sand", new Color(0.32f, 0.34f, 0.38f), 0.85f, Tex("T_beach_sand"), new Vector2(40f, 0.6f)), collider: false);
 
             // The surf: three wash strips at the shore, two wave lines that roll in from the sea.
             Material foam = Foam();
-            Surf("Wash_A", new Vector3(0f, 0.02f, ShoreZ), 1.6f, foam, BeachSurf.Kind.Wash, 7f, 0f, 1.3f, 0.75f, 2.5f);
-            Surf("Wash_B", new Vector3(-30f, 0.021f, ShoreZ + 0.6f), 1.3f, foam, BeachSurf.Kind.Wash, 8.5f, 0.4f, 1.0f, 0.6f, -3.5f);
-            Surf("Wash_C", new Vector3(30f, 0.022f, ShoreZ + 0.2f), 1.4f, foam, BeachSurf.Kind.Wash, 6.2f, 0.7f, 1.1f, 0.65f, 4f);
-            Surf("Wave_A", new Vector3(0f, -0.02f, ShoreZ + 12f), 1.0f, foam, BeachSurf.Kind.Wave, 7f, 0.15f, 10f, 0.5f, -2f);
-            Surf("Wave_B", new Vector3(10f, -0.025f, ShoreZ + 22f), 0.8f, foam, BeachSurf.Kind.Wave, 9f, 0.55f, 14f, 0.35f, 3f);
+            Surf("Wash_A", new Vector3(0f, 0.02f, ShoreZ), 2.4f, foam, BeachSurf.Kind.Wash, 7f, 0f, 1.3f, 0.8f, 2.5f);
+            Surf("Wash_B", new Vector3(-30f, 0.021f, ShoreZ + 0.6f), 2.0f, foam, BeachSurf.Kind.Wash, 8.5f, 0.4f, 1.0f, 0.65f, -3.5f);
+            Surf("Wash_C", new Vector3(30f, 0.022f, ShoreZ + 0.2f), 2.2f, foam, BeachSurf.Kind.Wash, 6.2f, 0.7f, 1.1f, 0.7f, 4f);
+            Surf("Wave_A", new Vector3(0f, -0.02f, ShoreZ + 12f), 1.6f, foam, BeachSurf.Kind.Wave, 7f, 0.15f, 10f, 0.4f, -2f);
 
-            // The far shapes (the fog softens them): the cliff on the left, the sea stacks out to sea.
-            Material cliff = Lit("cliff", new Color(0.66f, 0.55f, 0.41f), 0.1f, null, Vector2.one);
-            Material rock = Lit("stack", new Color(0.07f, 0.07f, 0.08f), 0.2f, null, Vector2.one);
-            Block("Cliff_Main", new Vector3(-95f, 8f, 130f), new Vector3(120f, 16f, 40f), Quaternion.Euler(0f, 8f, 0f), cliff);
-            Block("Cliff_Head", new Vector3(-33f, 5.5f, 140f), new Vector3(20f, 11f, 18f), Quaternion.Euler(0f, 25f, 0f), cliff);
-            Block("Cliff_Foot", new Vector3(-22f, 2f, 142f), new Vector3(10f, 4f, 10f), Quaternion.Euler(0f, 40f, 0f), cliff);
-            Block("Stack_A", new Vector3(20f, 6f, 125f), new Vector3(4.5f, 12f, 5f), Quaternion.Euler(0f, 20f, 2f), rock);
-            Block("Stack_B", new Vector3(25f, 8f, 128f), new Vector3(5f, 16f, 5.5f), Quaternion.Euler(0f, -10f, -3f), rock);
-            Block("Stack_C", new Vector3(31f, 4f, 124f), new Vector3(3.2f, 8f, 3.6f), Quaternion.Euler(0f, 35f, 4f), rock);
+            // The far view is a painted plate (Nano Banana Pro, round 533: renders/game_design/practice_beach/beach_plate_v1_1.png): the sky,
+            // the tan cliff in the fog on the left, the three black sea stacks. Its bottom edge is the horizon: it stands upright 29 m from
+            // the camera, its foot at the camera's height (the horizon of the 3D sea), closer than the fog's start, so the fog leaves it.
+            // The 3D sea under it fades into the fog, whose colour is the plate's own haze at the horizon.
+            Plate(eye);
 
             // The walls: tight, unseen (Bruno's pick). 0.5 m thick, as the training room, so a run step does not pass them.
             GameObject walls = MenuLoopSetup.EnsureRoot("[Walls]");
@@ -129,6 +124,37 @@ namespace GlorifiedBody.Editor
             Debug.Log($"[PracticeBeachSetup] {ScenePath} built.");
         }
 
+        private static void Plate(Vector3 eye)
+        {
+            Texture2D picture = Tex("T_beach_plate");
+            // The band over the horizon: from the camera's height (the horizon) to a little over the top of the frame (17 degrees at 29 m),
+            // 60 m wide, so a 21:9 screen fills too (the picture stretches a little across).
+            const float distance = 29f, height = 9.6f, width = 60f;
+            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Quad); // it faces the camera (the camera looks along +z)
+            obj.name = "Plate_SkyCliffStacks";
+            Object.DestroyImmediate(obj.GetComponent<Collider>());
+            // Shifted left a little, so the three stacks on the right stay in the 16:9 frame with most of the cliff.
+            obj.transform.position = new Vector3(eye.x - width * 0.06f, eye.y + height / 2f, eye.z + distance);
+            obj.transform.localScale = new Vector3(width, height, 1f);
+            string path = $"{ArtFolder}/M_beach_plate.mat";
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = shader;
+            m.SetTexture("_BaseMap", picture);
+            m.SetColor("_BaseColor", Color.white);
+            EditorUtility.SetDirty(m);
+            Renderer r = obj.GetComponent<Renderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            obj.isStatic = true;
+        }
+
         private static void AddToBuild()
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
@@ -146,17 +172,6 @@ namespace GlorifiedBody.Editor
             if (!collider) Object.DestroyImmediate(obj.GetComponent<Collider>());
             obj.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return obj;
-        }
-
-        private static void Block(string name, Vector3 centre, Vector3 size, Quaternion turn, Material material)
-        {
-            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            obj.name = name;
-            obj.transform.SetPositionAndRotation(centre, turn);
-            obj.transform.localScale = size;
-            obj.GetComponent<Renderer>().sharedMaterial = material;
-            Object.DestroyImmediate(obj.GetComponent<Collider>());
-            obj.isStatic = true;
         }
 
         private static void Wall(GameObject parent, string name, Vector3 centre, Vector3 size)
@@ -220,7 +235,7 @@ namespace GlorifiedBody.Editor
             }
             m.shader = shader;
             m.SetTexture("_BaseMap", Tex("T_beach_foam"));
-            m.SetTextureScale("_BaseMap", new Vector2(11f, 1f));
+            m.SetTextureScale("_BaseMap", new Vector2(3f, 1f));
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Surface", 1f);
             m.SetFloat("_Blend", 0f);
