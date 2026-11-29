@@ -103,10 +103,17 @@ namespace GlorifiedBody.Enemy
 
         private static bool Sleeps(Behaviour b) =>
             b is Animator || b is Invector.vCharacterController.AI.vAIMotor || b is Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController
-            || b is HitReactions || b is CorpseCare || b is ChokeHold || b is EnemyGun || b is Tremble || b is GunCable;
+            || b is HitReactions || b is CorpseCare || b is ChokeHold || b is Tremble || b is GunCable;
+        // Not EnemyGun (the gun-hold audit, 2026-11-28): asleep, it keeps the gun in the hand and waits while the animator is off.
 
         private void Sleep(HitReactions f)
         {
+            // Never before the gun is in the hand: a figure asleep from the load had its gun at its feet.
+            if (f.TryGetComponent(out EnemyGun gun))
+            {
+                if (gun.Poses < 3) return;
+                gun.Asleep = true;
+            }
             var s = new Sleeping();
             parts.Clear();
             f.GetComponentsInChildren(false, parts);
@@ -120,6 +127,7 @@ namespace GlorifiedBody.Enemy
         {
             if (!asleep.TryGetValue(f, out Sleeping s)) return;
             asleep.Remove(f);
+            if (f.TryGetComponent(out EnemyGun gun)) gun.Asleep = false;
             // A figure that died asleep gets back neither its animator (its death owns it) nor its AI (it needs none).
             foreach (Behaviour b in s.off)
                 if (b != null && !(dead && (b is Animator || b is Invector.vCharacterController.AI.vAIMotor || b is Invector.vCharacterController.AI.FSMBehaviour.vFSMBehaviourController))) b.enabled = true;

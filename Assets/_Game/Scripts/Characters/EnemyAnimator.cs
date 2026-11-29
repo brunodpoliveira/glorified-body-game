@@ -42,7 +42,7 @@ namespace GlorifiedBody.Characters
             if (shooter == null) shooter = GetComponent<DummyShooter>();
 
             animator.SetFloat(SpeedHash, 0f);
-            bool aiming = shooter != null && shooter.isActiveAndEnabled && shooter.HoldsSlot;
+            bool aiming = shooter != null && shooter.isActiveAndEnabled && shooter.GunRaised; // the follow-through after a shot
             animator.SetBool(AimingHash, aiming);
             if (shooter != null)
             {

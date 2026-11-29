@@ -141,6 +141,14 @@ namespace GlorifiedBody.Enemy
         public State Current { get; private set; } = State.Idle;
         public bool IsDead => Current == State.Dead;
         public bool HoldsSlot => Current == State.Aiming || Current == State.Telegraph || Current == State.Firing;
+
+        /// <summary>
+        /// The gun stays up a moment after the shot (the gun-hold audit, 2026-11-28: a single-shot gun was down 0.12 s after the
+        /// shot while the flame stayed at the old muzzle). Only the pose reads it (EnemyGun, EnemyAnimator); the AI reads HoldsSlot.
+        /// </summary>
+        public bool GunRaised => HoldsSlot || Time.time < followThroughUntil;
+        public const float FollowThroughSeconds = 0.3f;
+        private float followThroughUntil;
         public Vector3 AimPoint => aimPoint;
         public float TelegraphProgress => Current == State.Telegraph ? 1f - Mathf.Clamp01(timer / telegraphLength) : 0f;
         /// <summary>Attacks made (a burst counts once, a melee strike too).</summary>
@@ -665,6 +673,7 @@ namespace GlorifiedBody.Enemy
         {
             if (ShieldStops(CurrentAttack, aimPoint)) { HoldForShield(); return; }
             ShotsFired++;
+            if (CurrentAttack != Attack.Melee) followThroughUntil = Time.time + FollowThroughSeconds;
             RunTelemetry.Event("enemy_fired", $"{enemyId}:{CurrentAttack}");
             switch (CurrentAttack)
             {

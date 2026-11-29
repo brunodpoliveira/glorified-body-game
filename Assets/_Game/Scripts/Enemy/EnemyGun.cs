@@ -449,8 +449,19 @@ namespace GlorifiedBody.Enemy
             RunTelemetry.Event("gun_dropped", name);
         }
 
+        /// <summary>FigureSleep sets it: asleep, the gun keeps its last place while the animator is off (the bones do not move).</summary>
+        public bool Asleep;
+
+        /// <summary>The frames this gun posed (FigureSleep waits for 3, so a figure never sleeps before its gun is in its hand).</summary>
+        public int Poses { get; private set; }
+
         private void LateUpdate()
         {
+            // The gun-hold audit (2026-11-28): FigureSleep turned the gun off with the animator, so a figure asleep from the load never
+            // had its gun in its hand (the gun at its feet, the hands open). The gun now stays on; asleep, it waits while the animator is
+            // off, and it follows at once when other code turns the animator on.
+            if (Asleep && animator != null && !animator.enabled && Poses > 0) return;
+            Poses++;
             // The slap's chest turn first: the hold that follows puts the gun in the right hand where the turned shoulder carries it.
             bool slapping = SlapState();
             if (slapping) SlapTwist();
@@ -499,6 +510,7 @@ namespace GlorifiedBody.Enemy
             {
                 ClipHoldPose(flatForward);
                 if (strikeWeight > 0f) StrikePose(windUp && !blow ? 0f : blow ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(swing * 1.6f)) : 1f); // the way back starts where the swing ended
+                else LevelRoll();
                 FreeHand();
                 return;
             }
@@ -528,6 +540,7 @@ namespace GlorifiedBody.Enemy
             else if (hold != null && !HandsFree)
             {
                 ClipHoldPose(flatForward);
+                LevelRoll();
                 FreeHand();
                 return;
             }
@@ -543,7 +556,7 @@ namespace GlorifiedBody.Enemy
                 FreeHand();
                 return;
             }
-            else if (shooter.HoldsSlot && shooter.CurrentAttack != DummyShooter.Attack.Melee && !(health != null && health.IsDead))
+            else if (shooter.GunRaised && shooter.CurrentAttack != DummyShooter.Attack.Melee && !(health != null && health.IsDead))
             {
                 aim = shooter.AimPoint - hand.position;
             }
@@ -677,7 +690,7 @@ namespace GlorifiedBody.Enemy
         {
             Vector3 right = Vector3.Cross(Vector3.up, flatForward);
             Vector3 pocket = rightUpper.position - right * PocketIn + flatForward * PocketForward - Vector3.up * PocketDown;
-            Vector3 aim = shooter.HoldsSlot ? shooter.AimPoint - pocket
+            Vector3 aim = shooter.GunRaised ? shooter.AimPoint - pocket
                 : Escorting ? flatForward // the escort (round 160): "gun raised", level, to her (he faces her)
                 : Quaternion.AngleAxis(-LowReadyIn, Vector3.up) * Quaternion.AngleAxis(LowReadyDown, right) * flatForward;
             if (aim.sqrMagnitude < 0.0001f) aim = flatForward;
@@ -727,7 +740,7 @@ namespace GlorifiedBody.Enemy
         /// </summary>
         private void PistolHold(Vector3 flatForward)
         {
-            bool aiming = shooter.HoldsSlot && shooter.CurrentAttack != DummyShooter.Attack.Melee;
+            bool aiming = shooter.GunRaised && shooter.CurrentAttack != DummyShooter.Attack.Melee;
             pistolRaise = Mathf.MoveTowards(pistolRaise, aiming ? 1f : 0f, Time.deltaTime * PistolRaiseRate);
             Vector3 right = Vector3.Cross(Vector3.up, flatForward);
             float arm = Vector3.Distance(rightUpper.position, rightLower.position) + Vector3.Distance(rightLower.position, hand.position);
@@ -785,7 +798,7 @@ namespace GlorifiedBody.Enemy
         /// </summary>
         private void ClipHoldPose(Vector3 flatForward)
         {
-            bool aiming = shooter.HoldsSlot && shooter.CurrentAttack != DummyShooter.Attack.Melee;
+            bool aiming = shooter.GunRaised && shooter.CurrentAttack != DummyShooter.Attack.Melee;
             clipWeight = Mathf.MoveTowards(clipWeight, aiming ? 1f : 0f, Time.deltaTime * PistolRaiseRate);
             Vector3 right = Vector3.Cross(Vector3.up, flatForward);
             // Our own grip (T55, HoldOffsets.handEuler): the hand turns at the wrist so the fingers close on the gun and the
@@ -1068,6 +1081,47 @@ namespace GlorifiedBody.Enemy
             }
             float arm = Vector3.Distance(rightUpper.position, rightLower.position) + Vector3.Distance(rightLower.position, hand.position);
             position = rightUpper.position + flatForward * (arm * PistolLowForward) - Vector3.up * (arm * PistolLowDown) - right * (leftGrip != null ? PistolLowIn : 0f);
+        }
+
+        /// <summary>The most a gun rolls about its barrel in the hand (the held poses of the audit stay under 25 degrees).</summary>
+        public const float MaxRoll = 20f;
+
+        /// <summary>The roll of the gun about its barrel now (the tests), in degrees from level.</summary>
+        public float Roll => RollNow(out _);
+
+        /// <summary>The roll as the gun-hold audit measures it: the up of the gun's model (not of the root: on the pistol they differ) about the barrel.</summary>
+        private float RollNow(out Vector3 barrel)
+        {
+            barrel = muzzle != null ? muzzle.forward : Vector3.forward;
+            Transform model = Model != null ? Model : gun;
+            if (model == null || muzzle == null || Mathf.Abs(barrel.y) > 0.94f) return 0f; // the audit skips a barrel over 70 degrees up or down
+            Vector3 up = Vector3.ProjectOnPlane(model.up, barrel), level = Vector3.ProjectOnPlane(Vector3.up, barrel);
+            if (up.sqrMagnitude < 1e-6f || level.sqrMagnitude < 1e-6f) return 0f;
+            return Vector3.SignedAngle(level, up, barrel);
+        }
+
+        /// <summary>
+        /// The gun-hold audit (2026-11-28): in the raise to the aim the hand blends from the low-ready turn to the clip's turn while the
+        /// chest turns, and the gun rolled 30 to 73 degrees on its side. The gun and the hand turn back together about the barrel line
+        /// until the roll is at most MaxRoll. A gun that points almost straight up or down keeps its roll.
+        /// </summary>
+        private void LevelRoll()
+        {
+            if (gun == null || muzzle == null || hand == null || Dropped) return;
+            float roll = RollNow(out Vector3 barrel);
+            if (Mathf.Abs(roll) <= MaxRoll) return;
+            float back = roll - Mathf.Sign(roll) * MaxRoll;
+            // The gun and the hand turn together about the barrel line through the wrist: the gun keeps its place in the hand, whatever
+            // branch placed it (a second PlaceGun moved the pistol of the two-hand hold, the first try of this fix).
+            gun.RotateAround(hand.position, barrel, -back);
+            hand.rotation = Quaternion.AngleAxis(-back, barrel) * hand.rotation;
+            // The fore-grip moved with the gun: the left hand goes back on it (the shotgun's left palm was 13 to 16 cm off after the turn).
+            if (leftGrip != null && hold != null && leftHand != null && leftUpper != null && leftLower != null && !HandsFree)
+            {
+                Vector3 wrist = leftGrip.position + gun.rotation * (hold.leftOffset + hold.tuneLeftOffset);
+                Reach(leftUpper, leftLower, leftHand, null, wrist, -transform.up - transform.right * 0.3f, Vector3.zero);
+                leftHand.rotation = hold.LeftHand(leftGrip.rotation);
+            }
         }
 
         /// <summary>The gun in the right hand by Invector's grip (HoldOffsets), in the forearm's length.</summary>
