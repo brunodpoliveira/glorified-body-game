@@ -168,7 +168,11 @@ namespace GlorifiedBody.UI
             float musicMs = (float)part.Elapsed.TotalMilliseconds;
 
             part.Restart();
-            Show(0.66f, "THE SHADERS");
+            Show(0.66f, "THE CODE");
+            IEnumerator code = GlorifiedBody.Core.CodeWarm.Run(); // round 546: the game's code compiled before the first fight
+            while (code.MoveNext()) yield return code.Current;
+            float codeMs = (float)part.Elapsed.TotalMilliseconds;
+            part.Restart();
             IEnumerator shaders = GlorifiedBody.Gore.Warmup.FirstUseWarmup.RunProgressive(sceneName, p => Show(0.66f + 0.3f * p, "THE SHADERS"));
             while (shaders.MoveNext()) yield return shaders.Current;
             float shaderMs = (float)part.Elapsed.TotalMilliseconds;
@@ -199,7 +203,7 @@ namespace GlorifiedBody.UI
 
             Show(1f, "READY");
             yield return null;
-            string detail = $"scene={sceneName};{extra}level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};touch_ms={touchMs:0};touched={touched};font_ms={fontMs:0};total_ms={clock.Elapsed.TotalMilliseconds:0}";
+            string detail = $"scene={sceneName};{extra}level_ms={levelMs:0};cover_ms={coverMs:0};sound_ms={soundMs:0};music_ms={musicMs:0};tracks={tracks};shader_ms={shaderMs:0};tour_ms={tourMs:0};cameras={toured};touch_ms={touchMs:0};touched={touched};font_ms={fontMs:0};code_ms={codeMs:0};compiled={GlorifiedBody.Core.CodeWarm.Compiled};total_ms={clock.Elapsed.TotalMilliseconds:0}";
             RunTelemetry.Event("loading", detail);
             Debug.Log("[Loading] " + detail);
 
@@ -236,6 +240,8 @@ namespace GlorifiedBody.UI
             GlorifiedBody.Spectacle.WallDamage.Warm(); // round 522: the spare wall marks
             GlorifiedBody.Gore.LimbGorePool.Prewarm(); // round 521: the copies of a kill's gore
             GlorifiedBody.Player.ShockArc.Warm(); // round 545: the arcs of her shock
+            _ = Resources.Load<AudioClip>(GlorifiedBody.Audio.RoomScore.PlaceholderMusic); // round 546: a fight with no kit loaded it in its first frame (10 ms)
+            GlorifiedBody.Subtitles.SubtitleUI.Ensure(); // round 546: the first bark built the overlay in combat
         }
 
         /// <summary>
@@ -447,6 +453,8 @@ namespace GlorifiedBody.UI
             Show(0.6f, "THE EFFECTS");
             Cover();
             yield return null;
+            IEnumerator code = GlorifiedBody.Core.CodeWarm.Run(); // round 546: the game's code compiled behind the title card
+            while (code.MoveNext()) { Cover(); yield return code.Current; }
             WarmEffects();
             int touched = TouchAssets();
             Show(0.65f, "THE TEXT");

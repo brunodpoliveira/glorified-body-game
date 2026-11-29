@@ -50,7 +50,8 @@ namespace GlorifiedBody.Interaction
         {
             if (Time.deltaTime <= 0f || Time.time < nextScan) { Hits(); return; }
             nextScan = Time.time + ScanSeconds;
-            bool resting = GetComponent<GlorifiedBody.Combat.TelekinesisLift>() == null && (body.isKinematic || body.linearVelocity.sqrMagnitude < 0.01f);
+            // TryGetComponent: in the editor a missing GetComponent builds an error message, 3 ms of garbage in a G18 frame (round 546).
+            bool resting = !TryGetComponent(out GlorifiedBody.Combat.TelekinesisLift _) && (body.isKinematic || body.linearVelocity.sqrMagnitude < 0.01f);
             Room room = null;
             int index = resting ? FindDoorway(out room) : -1;
             if (room != HoldingRoom || index != HoldingIndex)
