@@ -567,6 +567,10 @@ namespace GlorifiedBody.Rooms
         /// <summary>Renderers the cull turns off now (the tests).</summary>
         public int CulledCount => culled.Count;
 
+        /// <summary>True when the cull turned this renderer off (the tests, round 549): a renderer off for another reason, such as a greybox
+        /// floor that an art model replaces (Act1Rooms399), is not the cull's.</summary>
+        public bool Culls(Renderer r) => r != null && culled.Contains(r);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnLoad()
         {

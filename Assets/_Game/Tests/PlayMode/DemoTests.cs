@@ -127,11 +127,13 @@ namespace GlorifiedBody.Tests.PlayMode
                     {
                         Renderer floor = other.transform.Find("[Room]")?.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.EndsWith("Floor"));
                         if (floor == null) continue;
+                        // Round 549: a renderer off for another reason than the room cull is not this check's (a greybox floor an art model
+                        // replaces). And the camera's own sight (CameraSight, round 512) hides the parts of a seen room it cannot see: from
+                        // Cam_H2_02, H6 is seen but not its floor. The room cull is what this check is about.
+                        if (!floor.enabled && !GlorifiedBody.Rooms.RoomTracker.Instance.Culls(floor)) continue;
+                        CameraSight sight = cam != null ? cam.GetComponent<CameraSight>() : null;
+                        if (CameraSight.Enabled && sight != null && (sight.hidden.Contains(floor) || sight.shadowOnly.Contains(floor))) continue;
                         bool drawn = other == room || (cam != null && cam.sees.Length > 0 ? cam.sees.Contains(other.id) : room.IsNeighbour(other.id));
-                        if (drawn != floor.enabled)
-                            Debug.Log($"[DemoTests] in {id} (camera {(cam != null ? cam.name : "-")}, sees {(cam != null ? string.Join(",", cam.sees) : "-")}): the floor of {other.id} " +
-                                      $"'{floor.name}' enabled {floor.enabled}, active {floor.gameObject.activeInHierarchy}; the floors there: " +
-                                      string.Join(", ", other.GetComponentsInChildren<Renderer>(true).Where(r => r.name.ToLowerInvariant().Contains("floor")).Select(r => $"{r.name}={r.enabled}")));
                         Assert.AreEqual(drawn, floor.enabled, $"in {id}: the floor of {other.id} is {(drawn ? "drawn" : "culled")}");
                     }
                 }
@@ -428,14 +430,15 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == "W15", 3f);
 
             GlorifiedBody.Rendering.Blink blink = GameObject.Find("Tree_Lights").GetComponent<GlorifiedBody.Rendering.Blink>();
-            int first = blink.Phase;
-            int probeFrames = 0;
-            for (float t0 = Time.time; Time.time - t0 < blink.seconds + 0.1f && probeFrames < 300; probeFrames++)
+            // Round 549: a change of phase at any frame of the window. The phase at the end can equal the first one: a window of 0.7 s
+            // that starts just before a flip of the 0.6 s blink crosses two flips (the night suite: 0, 1 at 9.02 s, 0 again at 9.69 s).
+            int first = blink.Phase, flips = 0, last = first, probeFrames = 0;
+            for (float t0 = Time.time; Time.time - t0 < blink.seconds + 0.1f && probeFrames < 600; probeFrames++)
             {
-                Debug.Log($"[DemoTests] the tree lights: phase {blink.Phase}, enabled {blink.enabled}, active {blink.gameObject.activeInHierarchy}, time {Time.time:0.000}, scale {Time.timeScale:0.00}, frame {Time.frameCount}");
                 yield return null;
+                if (blink.Phase != last) { flips++; last = blink.Phase; }
             }
-            Assert.AreNotEqual(first, blink.Phase, "the lights blink");
+            Assert.Greater(flips, 0, "the lights blink");
 
             var logs = UnityEngine.Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach ((string id, string room) in new[] { ("l25_winter_schedule", "G10"), ("l26_gene_birthday", "W15") })
