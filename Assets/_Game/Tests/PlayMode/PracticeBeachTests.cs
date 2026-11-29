@@ -126,11 +126,25 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[PracticeBeachTests] the walk: {Vector3.Distance(end, new Vector3(-4.2f, 0f, -2.4f)):0.0} m, {walked} prints, the deepest {deepest * 100f:0.0} cm");
             Assert.Greater(walked, 3, "her steps print the sand");
             Assert.Less(deepest, -0.1f, "a print sinks the sand deep (rounds 541 and 542: exaggerated)");
+            // Her feet stand in the sand (round 543): her model sinks while her body stays on the floor.
+            Transform model = lucy.transform.Find("Model");
+            Assert.IsNotNull(model, "her model");
+            Assert.Less(model.localPosition.y, -0.08f, "her model sinks into the sand");
             string shots = System.Environment.GetEnvironmentVariable("GB_TEST_SHOTS");
             if (!string.IsNullOrEmpty(shots))
             {
                 yield return new WaitForSeconds(0.2f);
                 GlorifiedBody.Automation.ShotRenderer.Render(Camera.main, Path.Combine(shots, "practice_beach_prints.png"));
+                // A close look at her feet, low, as the reference.
+                var close = new GameObject("[FeetCam]").AddComponent<Camera>();
+                Vector3 feet = lucy.transform.position;
+                close.transform.position = feet + new Vector3(0.9f, 0.45f, -1.3f);
+                close.transform.LookAt(feet + Vector3.up * 0.3f);
+                close.fieldOfView = 45f;
+                close.clearFlags = CameraClearFlags.SolidColor;
+                close.backgroundColor = RenderSettings.fogColor;
+                GlorifiedBody.Automation.ShotRenderer.Render(close, Path.Combine(shots, "practice_beach_feet.png"));
+                UnityEngine.Object.Destroy(close.gameObject);
             }
 
             int returns = PracticeDummy.Returns;

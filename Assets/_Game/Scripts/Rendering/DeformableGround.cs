@@ -226,6 +226,17 @@ namespace GlorifiedBody.Rendering
             if (moved) { dx0 = 0; dz0 = 0; dx1 = nx - 1; dz1 = nz - 1; }
         }
 
+        /// <summary>A print ground lies under this world point (the figures sink their models there, GroundPrints).</summary>
+        public static bool Under(Vector3 world)
+        {
+            foreach (DeformableGround g in All)
+            {
+                Vector3 p = g.transform.InverseTransformPoint(world);
+                if (Mathf.Abs(p.x) <= g.size.x * 0.5f && Mathf.Abs(p.z) <= g.size.y * 0.5f && Mathf.Abs(p.y) < 1f) return true;
+            }
+            return false;
+        }
+
         /// <summary>The press at a world point, in metres (negative in a print; the tests).</summary>
         public float HeightAt(Vector3 world)
         {

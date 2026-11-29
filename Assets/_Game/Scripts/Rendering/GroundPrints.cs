@@ -16,13 +16,48 @@ namespace GlorifiedBody.Rendering
         public float liftBy = 0.035f;
         [Tooltip("The print of a foot: length and width in metres.")] public Vector2 print = new Vector2(0.27f, 0.11f);
         [Tooltip("A foot that drags this far on the ground leaves another print.")] public float dragStep = 0.22f;
+        [Tooltip("On a print ground the model sinks this deep, so the feet stand in their prints (round 543, Bruno: \"their feet sink into the sand, not float above it\"). The body (its collider) stays.")]
+        public float sink = 0.12f;
 
         private Transform[] feet;
         private readonly bool[] up = { true, true };
         private readonly Vector3[] last = new Vector3[2];
         private float groundY;
+        private float sunk;
+        private Core.Health health;
 
-        private void Start() => FindFeet();
+        private void Start()
+        {
+            FindFeet();
+            health = GetComponentInChildren<Core.Health>();
+            if (health == null) health = GetComponentInParent<Core.Health>();
+        }
+
+        /// <summary>The figure's model: the child "Model" (MenuLoopSetup, LucyModel swaps it), else the animator's own object under the root.</summary>
+        private Transform Model()
+        {
+            Transform m = transform.Find("Model");
+            if (m != null) return m;
+            var animator = GetComponentInChildren<Animator>();
+            return animator != null && animator.transform != transform ? animator.transform : null;
+        }
+
+        /// <summary>
+        /// On a print ground the model eases down by sink, off it back to its place. A dead figure (a ragdoll) is left alone. The feet
+        /// then find the floor at the sunk height.
+        /// </summary>
+        private void Sink()
+        {
+            if (health != null && health.IsDead) return;
+            float target = DeformableGround.All.Count > 0 && DeformableGround.Under(transform.position) ? sink : 0f;
+            sunk = Mathf.MoveTowards(sunk, target, Time.deltaTime * 0.6f);
+            Transform m = Model();
+            if (m != null)
+            {
+                Vector3 lp = m.localPosition;
+                if (!Mathf.Approximately(lp.y, -sunk)) m.localPosition = new Vector3(lp.x, -sunk, lp.z);
+            }
+        }
 
         private void FindFeet()
         {
@@ -46,8 +81,10 @@ namespace GlorifiedBody.Rendering
 
         private void LateUpdate()
         {
+            if (DeformableGround.All.Count == 0 && sunk <= 0f) return;
+            Sink();
             if (feet == null || DeformableGround.All.Count == 0) return;
-            groundY = transform.position.y; // the figure's root stands on the floor
+            groundY = transform.position.y - sunk; // the figure's root stands on the floor; its model stands sunk in the sand
             for (int i = 0; i < 2; i++)
             {
                 Transform f = feet[i];
