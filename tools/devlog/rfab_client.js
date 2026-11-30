@@ -17,7 +17,8 @@ function mintToken() {
   return out.match(/ey[A-Za-z0-9._-]+/g).pop();
 }
 
-const auth = { Authorization: `Bearer ${mintToken()}` };
+// RFAB_API_KEY: an rfab.ai API key (for BASE=https://api.rfab.ai). It goes in the x-api-key header.
+const auth = process.env.RFAB_API_KEY ? { 'x-api-key': process.env.RFAB_API_KEY } : { Authorization: `Bearer ${mintToken()}` };
 
 async function api(method, route, body) {
   const r = await fetch(`${BASE}${route}`, {
