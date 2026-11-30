@@ -120,6 +120,15 @@ namespace GlorifiedBody.Automation
             yield return Shot("lever_up", lever.transform.position - north.outward * 1.0f + Vector3.up * 0.2f + new Vector3(0.4f, 0f, 0f), lever.transform.position);
             pad.Tap(InputManager.GameAction.Interact);
             yield return BotClock.Wait(1f);
+            if (north.Current != FireDoor.State.Jammed)
+            {
+                // 2026-11-30: the key did not reach the lever in a record run. The bot logs why and pulls it as the key does.
+                Interactor hand = lucy.GetComponent<Interactor>();
+                Interactable focus = hand != null ? hand.FindFocus() : null;
+                string pulled = hand != null ? lever.Confirm(hand) : "no hand";
+                Debug.LogWarning($"[DoorBot] the Interact key did not jam the door: focus {(focus != null ? focus.name : "none")}, lever available {lever.Available}, hint {lever.Hint}, at {lucy.transform.position}; a call: {pulled}");
+                yield return BotClock.Wait(1f);
+            }
             yield return Shot("north_jammed", new Vector3(6.6f, 1.8f, 5.0f), new Vector3(4.5f, 1.2f, 8f));
             yield return Shot("lever_down", lever.transform.position - north.outward * 1.0f + Vector3.up * 0.2f + new Vector3(0.4f, 0f, 0f), lever.transform.position);
             Record("her_lever_jams", north.Current == FireDoor.State.Jammed, north.Current.ToString());
@@ -127,6 +136,22 @@ namespace GlorifiedBody.Automation
 
             // 2. The soldiers kick it down.
             SoldierBrain rifle = Figure("Soldier_Rifle"), pistol = Figure("Soldier_Pistol");
+            // The devlog clip (devlog 7, section 8; video only): the fixed camera that sees the most of the jammed door and the
+            // soldiers films from before the alert to after they come through.
+            bool filming = FrameRecorder.Enabled && GlorifiedBody.Cameras.FixedCameraDirector.Instance != null;
+            if (filming)
+            {
+                Vector3 door = north.transform.position + Vector3.up * 1.1f;
+                var points = new List<Vector3> { door, door + north.outward * 1.5f, door + north.outward * 3f };
+                if (rifle != null) points.Add(rifle.transform.position + Vector3.up * 1.2f);
+                if (pistol != null) points.Add(pistol.transform.position + Vector3.up * 1.2f);
+                GlorifiedBody.Cameras.FixedCamera clipCam = DevlogClip.BestCamera(points);
+                Debug.Log($"[DoorBot] clip door_kick_barracks: camera {(clipCam != null ? clipCam.cameraName : "none")}");
+                if (clipCam != null) GlorifiedBody.Cameras.FixedCameraDirector.Instance.Override(clipCam);
+                yield return null;
+                DevlogClip.Room("door_kick_barracks");
+                yield return BotClock.Wait(3f);
+            }
             rifle?.Alert("bot", callOthers: false);
             pistol?.Alert("bot", callOthers: false);
             t0 = BotClock.Now;
@@ -142,6 +167,11 @@ namespace GlorifiedBody.Automation
             Record("soldiers_break_it", north.Current == FireDoor.State.Broken, $"kicks={north.Kicks}");
             yield return BotClock.Wait(1.2f); // through the hole, before a shot (a shot alerts the rooms next door)
             yield return Shot("north_come_through");
+            if (filming)
+            {
+                yield return DevlogClip.End(3.5f);
+                GlorifiedBody.Cameras.FixedCameraDirector.Instance?.Override(null);
+            }
             rifle?.GetComponent<Health>()?.TakeDamage(9999f);
             pistol?.GetComponent<Health>()?.TakeDamage(9999f);
 
