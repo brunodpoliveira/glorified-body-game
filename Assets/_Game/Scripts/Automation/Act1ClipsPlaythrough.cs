@@ -268,7 +268,8 @@ namespace GlorifiedBody.Automation
             LockOnTargetable nurse = nurseGo.GetComponentInChildren<LockOnTargetable>();
             Vector3 her = lucy.transform.position + Vector3.up * 1.2f;
             Vector3 booth = glass.leaf != null ? glass.leaf.position : glass.transform.position;
-            var points = new List<Vector3> { her, booth + Vector3.up * 0.2f, nurseGo.transform.position + Vector3.up * 1.2f };
+            // Her point counts three times: the camera must show who fires (the first fire take showed the nurse alone).
+            var points = new List<Vector3> { her, her + Vector3.up * 0.4f, her - Vector3.up * 0.6f, booth + Vector3.up * 0.2f, nurseGo.transform.position + Vector3.up * 1.2f };
             if (way == "gurney") points.Add(gurney.transform.position + Vector3.up * 0.6f);
             Film("hold_theater_exit_" + way, points);
             yield return BotClock.Wait(1.5f);
@@ -286,11 +287,14 @@ namespace GlorifiedBody.Automation
             }
             else if (way == "blast")
             {
+                // The glass is a prop: the lock drops it and a blast never aims at a prop (PsychicPowers.Release). The player locks the
+                // nurse behind it, and the blast meets the glass on its way. If the glass does not count it, the bot fires at the
+                // glass as HoldTests does (FireAt).
                 LockOnTargetable target = glass.GetComponent<LockOnTargetable>();
-                yield return ChargeAt(PowerKind.Blast, target, () => glass.Blasts >= 1 || glass.IsBroken, 5f);
+                yield return ChargeAt(PowerKind.Blast, nurse, () => glass.Blasts >= 1 || glass.IsBroken, 4f, target);
                 int first = glass.Blasts;
                 yield return BotClock.Wait(1.2f);
-                yield return ChargeAt(PowerKind.Blast, target, () => glass.IsBroken, 5f);
+                yield return ChargeAt(PowerKind.Blast, nurse, () => glass.IsBroken, 4f, target);
                 yield return BotClock.Wait(3f);
                 ok = glass.IsBroken;
                 detail = $"blasts {first} then {glass.Blasts}, broken {glass.IsBroken}, {powers.LastResult}";
@@ -341,14 +345,16 @@ namespace GlorifiedBody.Automation
             Rigidbody body = gurney.GetComponent<Rigidbody>();
             if (body != null) { body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; body.position = gStart; body.rotation = gTurn; }
             gurney.transform.SetPositionAndRotation(gStart, gTurn);
-            Vector3 hStart = herSpot != null ? herSpot.position : new Vector3(5.9f, 0f, 35.15f);
+            Vector3 pc = pit.transform.position;
+            float east = pc.x + pit.size.x * 0.5f, west = pc.x - pit.size.x * 0.5f, lane = pc.z;
+            // She stands on the gap's centre line, east of the gurney's spot, facing the gap (take 1: from her own spot off the
+            // line, the gurney turned across the tube's round door and caught on it).
+            Vector3 hStart = Floor(new Vector3(gStart.x + 1.7f, 0f, lane));
             tank.Teleport(new Vector3(hStart.x, 0f, hStart.z), 270f);
             Physics.SyncTransforms();
-            Vector3 pc = pit.transform.position;
-            float east = pc.x + pit.size.x * 0.5f, west = pc.x - pit.size.x * 0.5f;
             Collider deck = gurney.GetComponent<Collider>();
             yield return BotClock.Wait(2f);
-            Record("ride_setup", RoomTracker.CurrentId == "H5", $"room {RoomTracker.CurrentId}, her {lucy.transform.position}, gurney {gurney.transform.position} {gurney.transform.eulerAngles.y:0}, the gap x {west:0.0} to {east:0.0} at z {pc.z:0.0} (size {pit.size}), pit rot {pit.transform.eulerAngles.y:0}");
+            Record("ride_setup", RoomTracker.CurrentId == "H5", $"room {RoomTracker.CurrentId}, her {lucy.transform.position}, gurney {gurney.transform.position} {gurney.transform.eulerAngles.y:0} bounds {deck?.bounds.size}, the gap x {west:0.0} to {east:0.0} at z {lane:0.0} (size {pit.size}), pit rot {pit.transform.eulerAngles.y:0}");
 
             DevlogClip.Room("hold_gap_ride");
             yield return BotClock.Wait(1.2f);
@@ -363,13 +369,16 @@ namespace GlorifiedBody.Automation
             while (powers.HeldLift == null && BotClock.Now - t0 < 2f) yield return null;
             TelekinesisLift lift = powers.HeldLift;
             if (lift == null) { yield return DevlogClip.End(); Record("ride", false, $"no lift: {powers.LastResult}"); yield break; }
-            yield return BotClock.Wait(1.0f);
-            // 2. The mouse takes it over the gap, in line with her (its east end just past the edge).
-            float herZ = lucy.transform.position.z;
-            float halfLong = deck != null ? deck.bounds.extents.x : 1f;
-            Vector3 over = new Vector3(east - halfLong - 0.15f, 0f, herZ);
-            yield return SteerTo(lift, new Vector3(over.x, 0f, gurney.transform.position.z), 2.2f, 8f);
-            yield return SteerTo(lift, over, 1.5f, 5f);
+            yield return BotClock.Wait(0.8f);
+            // 2. The wheel takes it low, the mouse brings it onto the centre line, then west through the round door over the gap.
+            float tlow = BotClock.Now;
+            while (BotClock.Now - tlow < 1.0f && powers.HeldLift == lift) { lift.SteerBy(Vector3.zero, -0.8f * Time.deltaTime, powers.Selected.range); yield return null; }
+            float halfLong = deck != null ? Mathf.Max(deck.bounds.extents.x, deck.bounds.extents.z) : 1f;
+            yield return SteerTo(lift, new Vector3(gurney.transform.position.x, 0f, lane), 1.2f, 4f);
+            Debug.Log($"[Act1Clips] ride: on the line, gurney {gurney.transform.position} {gurney.transform.eulerAngles.y:0}, deck {deck?.bounds.min} to {deck?.bounds.max}");
+            Vector3 over = new Vector3(east - halfLong - 0.12f, 0f, lane);
+            yield return SteerTo(lift, over, 1.6f, 8f);
+            Debug.Log($"[Act1Clips] ride: over the gap, gurney {gurney.transform.position} {gurney.transform.eulerAngles.y:0}, deck {deck?.bounds.min} to {deck?.bounds.max}, target {over}");
             // 3. The wheel lowers it until the deck is level with the floor.
             float tl = BotClock.Now;
             while (deck != null && deck.bounds.max.y > 0.02f && BotClock.Now - tl < 6f && powers.HeldLift == lift)
@@ -379,25 +388,48 @@ namespace GlorifiedBody.Automation
             }
             yield return BotClock.Wait(0.6f);
             float deckTop = deck != null ? deck.bounds.max.y : -1f;
-            // 4. She turns to the gap and walks onto it.
-            yield return FaceYaw(270f, 3f);
-            pad.SetHeld(InputManager.GameAction.Forward, true);
+            Debug.Log($"[Act1Clips] ride: lowered, deck top {deckTop:0.00}, deck {deck?.bounds.min} to {deck?.bounds.max}, her {lucy.transform.position} yaw {lucy.transform.eulerAngles.y:0}");
+            // 4. She turns to the gap and walks straight onto it. One smooth turn (TankController.FaceTowards, as her turn to a lift),
+            // then the walk key only: takes 2 and 3 steered with the turn keys, and a second press of one key inside 0.4 s is a
+            // side dodge (TankController.DoubleTap), so she dodged south into the wall.
+            Vector3 west3 = new Vector3(-50f, lucy.transform.position.y, lane);
+            float tf = BotClock.Now;
+            while (BotClock.Now - tf < 2f && Mathf.Abs(tank.FaceTowards(west3, 150f)) > 0.5f) yield return null;
+            yield return BotClock.Wait(0.3f);
             float tw = BotClock.Now;
-            while (BotClock.Now - tw < 6f && deck != null && lucy.transform.position.x > deck.bounds.center.x + 0.2f) yield return null;
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            while (BotClock.Now - tw < 7f && deck != null && lucy.transform.position.x > deck.bounds.center.x + 0.3f) yield return null;
             pad.SetHeld(InputManager.GameAction.Forward, false);
             yield return BotClock.Wait(0.8f);
-            bool onDeck = deck != null && lucy.transform.position.x < deck.bounds.max.x && lucy.transform.position.y > deckTop - 0.25f;
+            bool onDeck = deck != null && lucy.transform.position.x < deck.bounds.max.x && lucy.transform.position.x > deck.bounds.min.x && lucy.transform.position.y > deckTop - 0.25f;
+            Debug.Log($"[Act1Clips] ride: on the deck {onDeck}, her {lucy.transform.position}, deck {deck?.bounds.min} to {deck?.bounds.max}");
+            if (!onDeck)
+            {
+                // What stops her at the mouth of the tube (takes 1 and 2 stopped at x 4.53): every collider there, and what a ray hits.
+                int herLayer = lucy.layer;
+                var found = new List<string>();
+                foreach (Collider c in Physics.OverlapBox(new Vector3(east + 0.2f, 0.9f, lane), new Vector3(0.5f, 0.85f, 1.4f), Quaternion.identity, ~0, QueryTriggerInteraction.Collide))
+                    if (!c.transform.IsChildOf(lucy.transform))
+                        found.Add($"{c.name}({LayerMask.LayerToName(c.gameObject.layer)}{(c.isTrigger ? ",trigger" : "")}{(Physics.GetIgnoreLayerCollision(herLayer, c.gameObject.layer) ? ",ignored" : "")}) {c.bounds.min:F2}-{c.bounds.max:F2}");
+                string ray = Physics.Raycast(new Vector3(east + 0.8f, 0.5f, lane), Vector3.left, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore)
+                    ? $"{hit.collider.name}({LayerMask.LayerToName(hit.collider.gameObject.layer)}) at {hit.point:F2}" : "nothing";
+                CharacterController cc = lucy.GetComponent<CharacterController>();
+                Debug.LogWarning($"[Act1Clips] ride: blocked at the mouth: her layer {LayerMask.LayerToName(herLayer)}, radius {(cc != null ? cc.radius : -1f):0.00}, step {(cc != null ? cc.stepOffset : -1f):0.00}; the ray west hits {ray}; colliders: {string.Join("; ", found)}");
+            }
             // 5. The mouse floats it west with her on it, until its west end meets the landing.
             float tr = BotClock.Now, lowest = 9f;
             while (BotClock.Now - tr < 14f && powers.HeldLift == lift && deck != null && deck.bounds.min.x > west + 0.12f)
             {
-                lift.SteerBy(new Vector3(-2.0f * Time.deltaTime, 0f, (herZ - gurney.transform.position.z) * Time.deltaTime), 0f, powers.Selected.range);
+                lift.SteerBy(new Vector3(-2.0f * Time.deltaTime, 0f, (lane - gurney.transform.position.z) * Time.deltaTime), 0f, powers.Selected.range);
                 lowest = Mathf.Min(lowest, lucy.transform.position.y);
                 yield return null;
             }
             float rideSeconds = BotClock.Now - tr;
+            Debug.Log($"[Act1Clips] ride: across in {rideSeconds:0.0} s, her {lucy.transform.position}, deck {deck?.bounds.min} to {deck?.bounds.max}, held {powers.HeldLift == lift}");
             yield return BotClock.Wait(0.5f);
             // 6. She walks off onto the landing.
+            float tf2 = BotClock.Now;
+            while (BotClock.Now - tf2 < 1.5f && Mathf.Abs(tank.FaceTowards(new Vector3(-50f, lucy.transform.position.y, lane), 150f)) > 0.5f) yield return null;
             pad.SetHeld(InputManager.GameAction.Forward, true);
             yield return BotClock.Wait(1.6f);
             pad.SetHeld(InputManager.GameAction.Forward, false);
@@ -427,7 +459,7 @@ namespace GlorifiedBody.Automation
         }
 
         /// <summary>A charge on the target with the Charge key held; a full circle fires by itself. A call to FireAt only when the key did not fire.</summary>
-        private IEnumerator ChargeAt(PowerKind kind, LockOnTargetable target, Func<bool> done, float max)
+        private IEnumerator ChargeAt(PowerKind kind, LockOnTargetable target, Func<bool> done, float max, LockOnTargetable fallback = null)
         {
             powers.Select(kind);
             stats.FillMk(kind);
@@ -442,7 +474,7 @@ namespace GlorifiedBody.Automation
             if (!done())
             {
                 Debug.LogWarning($"[Act1Clips] the Charge key did not do it ({kind} on {target?.name}, lock {lockOn.TargetName}, {powers.LastResult}): FireAt");
-                powers.FireAt(powers.Selected, 1f, target);
+                powers.FireAt(powers.Selected, 1f, fallback != null ? fallback : target);
                 float t1 = BotClock.Now;
                 while (!done() && BotClock.Now - t1 < 2f) yield return null;
             }
