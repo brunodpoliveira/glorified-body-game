@@ -390,24 +390,15 @@ namespace GlorifiedBody.UI
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
             ThreadPriority priority = Application.backgroundLoadingPriority;
-            Application.backgroundLoadingPriority = ThreadPriority.Low; // the intro first: a short slice of the main thread a frame
-            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
-            op.allowSceneActivation = false;
             loading = sceneName;
             Show(0f, "THE LEVEL");
-            while (introDone != null && !introDone() && !abortNewGame)
-            {
-                Show(0.5f * Mathf.Clamp01(op.progress / 0.9f), "THE LEVEL");
-                yield return null;
-            }
+            // Round 553 (Bruno, 2026-11-30: the logo animation "keeps stuck there"): the read of Act1 in the editor took 12.8 s and
+            // stopped the frames of the 4.3 s intro (intro_ms 13027). The read starts when the intro is black, under the title card.
+            while (introDone != null && !introDone() && !abortNewGame) yield return null;
             if (abortNewGame)
             {
-                // A test stopped the new game in the intro (AbortNewGame). A load that waits to start blocks every other scene load, and
-                // Unity cannot cancel it: it starts, and the menu loads over it.
+                // A test stopped the new game in the intro (AbortNewGame): no level load started, so the menu loads at once.
                 abortNewGame = false;
-                op.allowSceneActivation = true;
-                while (!op.isDone) yield return null;
-                Application.backgroundLoadingPriority = priority;
                 Time.timeScale = 1f;
                 Busy = false;
                 current = null;
@@ -416,6 +407,9 @@ namespace GlorifiedBody.UI
                 yield break;
             }
             float introMs = (float)clock.Elapsed.TotalMilliseconds;
+            Application.backgroundLoadingPriority = ThreadPriority.Low; // the title card fades in first: a short slice a frame
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
+            op.allowSceneActivation = false;
             float readAtIntro = op.progress;
             introOver = true;
 

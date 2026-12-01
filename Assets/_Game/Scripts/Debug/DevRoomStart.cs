@@ -19,12 +19,14 @@ namespace GlorifiedBody.DebugTools
     {
         public const string World = GlorifiedBody.UI.MainMenuUI.Act1Scene; // the act 1 level (2026-11-21: the Demo scene is retired)
         public const string WakeFlag = "demo_h1_wake";
+        /// <summary>The longest wait for the level (a cold editor load of Act1 is 45 to 80 s), then for the opening to end.</summary>
+        public const float LoadCap = 300f, OpeningCap = 60f;
 
         private string roomId;
         private Vector3 local;
         private float yaw;
 
-        /// <summary>Loads Act1 and puts her in the room, at the point in metres from the room's origin (the same as DiningHallTests).</summary>
+        /// <summary>Loads Act1 (the practice beach first) and puts her in the room, at the point in metres from the room's origin (the same as DiningHallTests).</summary>
         public static void Begin(string roomId, Vector3 planPoint, float yaw)
         {
             var go = new GameObject("[DevRoomStart]");
@@ -33,7 +35,7 @@ namespace GlorifiedBody.DebugTools
             start.roomId = roomId;
             start.local = planPoint;
             start.yaw = yaw;
-            GameManager.Instance?.LoadLevel(World);
+            GameManager.Instance?.LoadLevelWithPractice(World); // round 553: the practice beach first, as CONTINUE and LOAD
             start.StartCoroutine(start.Run());
         }
 
@@ -42,7 +44,10 @@ namespace GlorifiedBody.DebugTools
             float t0 = Time.realtimeSinceStartup;
             while (!(SceneManager.GetActiveScene().name == World && GameManager.Instance != null && GameManager.Instance.IsPlaying))
             {
-                if (Time.realtimeSinceStartup - t0 > 60f) { Fail("the act 1 level did not load"); yield break; }
+                // 2026-11-30: a cold load of Act1 took 77 s in the editor (level_ms 60212), and the 60 s cap sent her to H1.
+                // The time on the beach is the player's: the cap counts from the READY key.
+                if (GlorifiedBody.UI.LoadingScreen.Practicing) t0 = Time.realtimeSinceStartup;
+                if (Time.realtimeSinceStartup - t0 > LoadCap) { Fail($"the act 1 level did not load in {LoadCap:0} s"); yield break; }
                 yield return null;
             }
             yield return null;
@@ -52,7 +57,7 @@ namespace GlorifiedBody.DebugTools
             {
                 if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
                 GlorifiedBody.Interaction.UprightRestraint.FreeAll();
-                if (Time.realtimeSinceStartup - t0 > 20f) { Fail("the opening did not end"); yield break; }
+                if (Time.realtimeSinceStartup - t0 > OpeningCap) { Fail($"the opening did not end in {OpeningCap:0} s"); yield break; }
                 yield return null;
             }
             yield return null;

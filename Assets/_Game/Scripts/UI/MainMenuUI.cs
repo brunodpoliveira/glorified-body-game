@@ -85,6 +85,7 @@ namespace GlorifiedBody.UI
         private float introTime;
         /// <summary>The new-game intro (round 532): the background fades, the streaks come out of the logo, then the black.</summary>
         public const float IntroSeconds = 4.3f;
+        private const float MaxIntroStep = 0.05f;
         private const float BackgroundFadeEnd = 1.0f, StreakStart = 1.0f, CurtainStart = 3.6f, CurtainSeconds = 0.6f;
         private readonly List<(RectTransform rect, RawImage image, float delay, float grow, float height, float alpha)> streaks =
             new List<(RectTransform, RawImage, float, float, float, float)>();
@@ -259,24 +260,30 @@ namespace GlorifiedBody.UI
             GameManager.Instance?.LoadLevel(tutorialScene);
         }
 
-        private void OnAiTestClicked()
-        {
-            GameManager.Instance?.LoadLevel(aiTestScene);
-        }
+        /// <summary>
+        /// A test room loads with the practice beach first (Bruno, 2026-11-30, round 553: "yes, add it to there"), as CONTINUE and
+        /// LOAD do (round 533). START, ACT 1: WALK and ACT 1: PUZZLES keep the new-game intro ("black beach to the start in fact
+        /// makes no sense").
+        /// </summary>
+        private static void LoadTestRoom(string scene) => GameManager.Instance?.LoadLevelWithPractice(scene);
 
-        private void OnKitTestClicked() => GameManager.Instance?.LoadLevel(kitTestScene);
-        private void OnPhysicsTestClicked() => GameManager.Instance?.LoadLevel(physicsTestScene);
-        private void OnBrainTestClicked() => GameManager.Instance?.LoadLevel(BrainTestScene);
+        private void OnAiTestClicked() => LoadTestRoom(aiTestScene);
+
+        private void OnKitTestClicked() => LoadTestRoom(kitTestScene);
+        private void OnPhysicsTestClicked() => LoadTestRoom(physicsTestScene);
+        private void OnBrainTestClicked() => LoadTestRoom(BrainTestScene);
         /// <summary>mk_sargon, the controlled short (round 324: "test it in an isolated room"). Not on the demo route.</summary>
         public const string SargonTestScene = "SargonTest";
-        private void OnSargonTestClicked() => GameManager.Instance?.LoadLevel(SargonTestScene);
+        private void OnSargonTestClicked() => LoadTestRoom(SargonTestScene);
         /// <summary>mk_estate, the drain of the dead (round 334: "an isolated room to test it, same as sargon").</summary>
         public const string EstateTestScene = "EstateTest";
-        private void OnEstateTestClicked() => GameManager.Instance?.LoadLevel(EstateTestScene);
+        private void OnEstateTestClicked() => LoadTestRoom(EstateTestScene);
         /// <summary>The Guard laser stream and its deflect (2026-11-26, LaserTestSetup). Not on the demo route.</summary>
         public const string LaserTestScene = "LaserTest";
-        private void OnLaserTestClicked() => GameManager.Instance?.LoadLevel(LaserTestScene);
-        private void OnTrainingClicked() => GameManager.Instance?.LoadGameplay();
+        private void OnLaserTestClicked() => LoadTestRoom(LaserTestScene);
+        private void OnTrainingClicked() => LoadTestRoom(TrainingScene);
+        /// <summary>The training room (GameManager.gameplaySceneName).</summary>
+        public const string TrainingScene = "TrainingRoom";
         // Inside the glass doors from G2, the hall in front of her (the point of DiningHallTests).
         /// <summary>
         /// START, SKIP TUTORIAL and the tutorial's end: the real level, act 1 (Scenes/Act1/Act1.unity, round 276; Bruno, 2026-11-21:
@@ -799,7 +806,9 @@ namespace GlorifiedBody.UI
             float t = 0f;
             while (t < IntroSeconds)
             {
-                t += Time.unscaledDeltaTime;
+                // Round 553: the START frame took 1.1 s (the new game's setup), and the intro began 1.1 s in, half its fade gone.
+                // A step of at most 50 ms a frame: a long frame pauses the intro, it never skips a part of it.
+                t += Mathf.Min(Time.unscaledDeltaTime, MaxIntroStep);
                 introTime = t;
                 float chrome = 1f - Mathf.Clamp01(t / 0.4f);
                 foreach (CanvasGroup cg in rows) cg.alpha = chrome;
