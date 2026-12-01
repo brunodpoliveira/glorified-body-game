@@ -211,6 +211,120 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreNotEqual("Armour_C", carer.name, "the power armour does not tend bodies");
         }
 
+        /// <summary>
+        /// Round 553, Bruno: "cpr continues even after body moved". The body moves 1 m during the CPR: the compressions stop at
+        /// once, he walks to its new side and starts the CPR again there.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Care_TheBodyMoves1mDuringTheCpr_TheCompressionsStop_HeFollowsIt()
+        {
+            yield return ToCpr();
+            CorpseCare care = cprCare;
+            Transform body = care.Patient;
+            Transform chest = body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Chest) ?? body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Spine);
+            yield return WaitUntil(() => care.CprAnchored || !care.Active, CorpseCare.SettleLimit + 1f);
+            Assert.IsTrue(care.Active && care.CprAnchored, "the CPR keeps the point of the chest when the body settled");
+            int pumps = care.Compressions;
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(CorpseCare.Step.Cpr, care.Current, "the CPR goes on while the body lies still");
+            Assert.GreaterOrEqual(care.Compressions - pumps, 1, "the compressions go on");
+            // The body moves 1 m on the floor, away from him (a free floor point of the NavMesh).
+            Vector3 away = Vector3.ProjectOnPlane(chest.position - care.transform.position, Vector3.up).normalized;
+            Vector3 shift = Vector3.zero;
+            for (int i = 0; i < 8 && shift == Vector3.zero; i++)
+            {
+                Vector3 d = Quaternion.Euler(0f, i * 45f, 0f) * away;
+                Vector3 to = body.position + d;
+                if (UnityEngine.AI.NavMesh.SamplePosition(to, out UnityEngine.AI.NavMeshHit hit, 0.3f, UnityEngine.AI.NavMesh.AllAreas)
+                    && !Physics.Linecast(chest.position, chest.position + d, 1, QueryTriggerInteraction.Ignore)) shift = d;
+            }
+            Assert.AreNotEqual(Vector3.zero, shift, "a free floor point 1 m from the body");
+            Vector3 before = chest.position;
+            body.position += shift;
+            Physics.SyncTransforms();
+            float t0 = Time.time;
+            yield return WaitUntil(() => care.Current != CorpseCare.Step.Cpr, 2f);
+            float stopped = Time.time - t0;
+            int atStop = care.Compressions;
+            Debug.Log($"[EnemyMoraleTests] the body moved {Flat(before, chest.position):0.00} m: the step {care.Current} after {stopped:0.00} s, follows {care.Follows}, compressions {atStop}");
+            Assert.Less(stopped, 0.5f, "the compressions stop within 0.5 s");
+            Assert.AreEqual(CorpseCare.Step.Follow, care.Current, "he goes after the body");
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(atStop, care.Compressions, "no compressions while he walks");
+            yield return WaitUntil(() => care.Current == CorpseCare.Step.Cpr || !care.Active, 7f);
+            float gap = Flat(care.transform.position, chest.position);
+            Debug.Log($"[EnemyMoraleTests] the CPR again: step {care.Current}, {gap:0.00} m from the chest, follows {care.Follows}, last stop '{care.LastStop}'");
+            Assert.AreEqual(CorpseCare.Step.Cpr, care.Current, "the CPR starts again at the new place");
+            Assert.AreEqual(1, care.Follows);
+            Assert.Less(gap, CorpseCare.FollowKneel + 0.15f, "he kneels at the body's side");
+            yield return WaitUntil(() => care.CprAnchored || !care.Active, CorpseCare.SettleLimit + 1f);
+            Assert.Less(Flat(care.CprAnchor, chest.position), 0.1f, "the new point is where the body lies now");
+            pumps = care.Compressions;
+            yield return new WaitForSeconds(1.5f);
+            Assert.GreaterOrEqual(care.Compressions - pumps, 2, "the compressions go on at the new place");
+        }
+
+        /// <summary>A body that goes far during the CPR (3.5 m, as if someone took it away): the care ends.</summary>
+        [UnityTest]
+        public IEnumerator Care_TheBodyGoesFar_TheCareEnds()
+        {
+            yield return ToCpr();
+            CorpseCare care = cprCare;
+            yield return WaitUntil(() => care.CprAnchored || !care.Active, CorpseCare.SettleLimit + 1f);
+            Assert.IsTrue(care.Active && care.CprAnchored);
+            Vector3 d = Vector3.ProjectOnPlane(care.Patient.position - care.transform.position, Vector3.up).normalized;
+            care.Patient.position += d * 3.5f;
+            Physics.SyncTransforms();
+            float t0 = Time.time;
+            yield return WaitUntil(() => !care.Active, 2f);
+            Debug.Log($"[EnemyMoraleTests] the body went 3.5 m: active {care.Active} after {Time.time - t0:0.00} s, last stop '{care.LastStop}'");
+            Assert.IsFalse(care.Active, "the care ends");
+            StringAssert.Contains("went away", care.LastStop);
+        }
+
+        [UnityTest]
+        public IEnumerator Care_TheBodyLiesStill_TheCprRunsItsFullTime()
+        {
+            yield return ToCpr();
+            CorpseCare care = cprCare;
+            float t0 = Time.time;
+            int pumps = care.Compressions;
+            yield return WaitUntil(() => !care.Active, 16f);
+            float lasted = Time.time - t0;
+            Debug.Log($"[EnemyMoraleTests] the still body: the CPR lasted {lasted:0.0} s, {care.Compressions - pumps} compressions, follows {care.Follows}, last stop '{care.LastStop}'");
+            Assert.AreEqual("cpr over", care.LastStop, "the CPR ran to its end");
+            Assert.AreEqual(0, care.Follows, "the settle of the drop did not stop it");
+            Assert.Greater(lasted, 11.5f, "the full 12 s");
+            Assert.GreaterOrEqual(care.Compressions - pumps, 18, "110 a minute for 12 s");
+        }
+
+        private CorpseCare cprCare;
+
+        /// <summary>A colleague drags Soldier_A's body and starts the CPR while she hides (as the first care test).</summary>
+        private IEnumerator ToCpr()
+        {
+            cprCare = null;
+            yield return WaitUntil(() => soldiers.All(s => s.Alerted), 8f);
+            SoldierBrain victim = Find("Soldier_A");
+            SoldierBrain medic = Find("Gasser_D");
+            Kill(victim, DamageType.PsychicBlast);
+            yield return new WaitForSeconds(2.2f);
+            Hide();
+            yield return new WaitForSeconds(0.2f);
+            CorpseCare care = UnityEngine.Object.FindObjectsByType<CorpseCare>(FindObjectsSortMode.None).FirstOrDefault(c => c.Patient == victim.transform);
+            if (care == null)
+            {
+                yield return WaitUntil(() => medic.CanCare, 3f);
+                care = medic.GetComponent<CorpseCare>();
+                Assert.IsTrue(care.Begin(victim.transform), "the medic takes the body");
+            }
+            yield return WaitUntil(() => care.Current == CorpseCare.Step.Cpr || !care.Active, 20f);
+            Assert.AreEqual(CorpseCare.Step.Cpr, care.Current, "he dragged the body, then started CPR");
+            Transform chest = victim.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Chest) ?? victim.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Spine);
+            Debug.Log($"[EnemyMoraleTests] carer {care.name} at the CPR, dragged {care.Dragged:0.0} m, {Flat(care.transform.position, chest.position):0.00} m from the chest");
+            cprCare = care;
+        }
+
         // ── Helpers ───────────────────────────────────────────────────
 
         /// <summary>A kill as the game does it: the damage, then the hit event with its cause.</summary>

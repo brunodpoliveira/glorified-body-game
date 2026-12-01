@@ -18,11 +18,16 @@ namespace GlorifiedBody.Enemy
     /// and the legs trail. At the CPR it lets go, and the body settles and freezes again (Bruno, 2026-10-25).
     /// The clips are placeholders: no CPR or drag clip exists in the vendor set or in RFab's motion presets (RFAB
     /// gap 13). Numbers PROPOSED.
+    /// The body moves during the CPR (round 553, Bruno: "cpr continues even after body moved"): the CPR keeps the point of the
+    /// chest when the dropped body has settled (CprAnchor). When the chest goes more than MovedLimit from that point, the
+    /// compressions stop. A body that slid or rolled a short way and lies still again: he walks to its side and starts the CPR
+    /// there (Step.Follow), as a person would. A body that someone holds or drags, that goes up, or that goes farther than
+    /// FollowLimit: the care ends. At most MaxFollows follows for one body.
     /// </summary>
     [RequireComponent(typeof(Health))]
     public sealed class CorpseCare : MonoBehaviour
     {
-        public enum Step { None, GoToBody, Drag, Cpr }
+        public enum Step { None, GoToBody, Drag, Cpr, Follow }
 
         [SerializeField, Min(1f)] private float careRange = 15f;
         [SerializeField, Min(0f)] private float unseenSeconds = 3f;
@@ -91,6 +96,10 @@ namespace GlorifiedBody.Enemy
         private Transform player;
         private float lastSeen;
         private Transform patient;
+        private EnemyRagdoll patientBody; // the body's ragdoll, or null (the settle and the hands of another)
+        private bool cprAnchored;
+        private Vector3 cprAnchor, lastChest;
+        private float cprStart, retargetAt;
         private Vector3 dragTarget;
         private Quaternion patientTurn;
         private EnemyRagdoll patientRagdoll; // set while the body hangs limp from his hands
@@ -115,6 +124,22 @@ namespace GlorifiedBody.Enemy
         /// <summary>True while the body hangs limp from his hands (a ragdoll drag), false for the rigid drag.</summary>
         public bool LimpDrag => patientRagdoll != null;
         public int Compressions { get; private set; }
+        /// <summary>The times he went after the body that moved in this care (the tests).</summary>
+        public int Follows { get; private set; }
+        /// <summary>The CPR has its point of the chest (the dropped body settled).</summary>
+        public bool CprAnchored => cprAnchored;
+        public Vector3 CprAnchor => cprAnchor;
+        /// <summary>Why the last care ended (the tests, the log).</summary>
+        public string LastStop { get; private set; } = "";
+
+        /// <summary>
+        /// The CPR and a body that moves (PROPOSED). MovedLimit: metres the chest goes on the floor from its point before the
+        /// compressions stop. LiftLimit: metres up (a lift, a carry): the care ends. FollowLimit: farther than this from the point,
+        /// the body was taken away: the care ends. KneelLimit: the settled chest farther than this from him (the drop rolled it
+        /// away): he follows. SettleLimit: seconds the CPR waits for the drop to settle before it keeps the point.
+        /// </summary>
+        public const float MovedLimit = 0.45f, LiftLimit = 0.5f, FollowLimit = 2.5f, KneelLimit = 1.6f, SettleLimit = 2.5f;
+        public const int MaxFollows = 2;
         public bool Active => Current != Step.None;
         /// <summary>The sight rule allows a start now: she is unseen long enough, or the carer does not mind her.</summary>
         private bool MayStart => brain.CareIgnoresHer || Time.time - lastSeen >= unseenSeconds;
@@ -180,10 +205,13 @@ namespace GlorifiedBody.Enemy
             if (!brain.TryBeginCare()) return false;
             patient = body;
             patientChest = null;
+            patientBody = body.GetComponent<EnemyRagdoll>();
             tended.Add(body);
             Current = Step.GoToBody;
             Dragged = 0f;
             Compressions = 0;
+            Follows = 0;
+            cprAnchored = false;
             stepTimer = 8f;
             brain.Body.MoveTo(BodySide(), MoveSpeed.Run);
             RunTelemetry.Event("care_start", $"{name}>{body.name}");
@@ -196,6 +224,7 @@ namespace GlorifiedBody.Enemy
         {
             if (!Active) return;
             RunTelemetry.Event("care_stop", $"{name}:{Current}:{why}");
+            LastStop = why;
             LetGo();
             Current = Step.None;
             if (patient != null) tended.Remove(patient);
@@ -245,7 +274,11 @@ namespace GlorifiedBody.Enemy
                     DragTick(dt);
                     break;
                 case Step.Cpr:
-                    if (stepTimer <= 0f) Stop("cpr over");
+                    if (stepTimer <= 0f) { Stop("cpr over"); break; }
+                    CprTick(dt);
+                    break;
+                case Step.Follow:
+                    FollowTick(dt);
                     break;
             }
         }
@@ -438,11 +471,101 @@ namespace GlorifiedBody.Enemy
             patientRagdoll = null;
         }
 
+        /// <summary>The hands of another (a lift, a drag) hold the body now.</summary>
+        private bool BodyHeld => patientBody != null && (patientBody.Current == EnemyRagdoll.State.Held || patientBody.Current == EnemyRagdoll.State.Dragged);
+
+        /// <summary>
+        /// The CPR watches the body. The point of the chest waits for the drop to settle (the ragdoll freezes, at most
+        /// SettleLimit s), so a normal settle never stops the CPR. Then a chest that moves from that point stops it.
+        /// </summary>
+        private void CprTick(float dt)
+        {
+            Vector3 chestNow = PatientChest();
+            lastChest = chestNow;
+            if (BodyHeld) { Stop("the body was taken"); return; }
+            if (!cprAnchored)
+            {
+                bool settling = patientBody != null && patientBody.Current == EnemyRagdoll.State.Down;
+                if (settling && Time.time - cprStart < SettleLimit) return;
+                cprAnchored = true;
+                cprAnchor = chestNow;
+                float off = Flat(transform.position, chestNow);
+                RunTelemetry.Event("care_cpr_point", $"{name}>{patient.name} at {chestNow.x:0.00},{chestNow.z:0.00}, {off:0.00} m from him, settled in {Time.time - cprStart:0.0} s");
+                if (off > KneelLimit) { BodyMoved(off, 0f, "the drop rolled it away"); return; }
+                Vector3 look = Vector3.ProjectOnPlane(chestNow - transform.position, Vector3.up);
+                if (look.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, look) > 25f) brain.Body.Face(look); // the body settled to his side
+                return;
+            }
+            float moved = Flat(chestNow, cprAnchor), up = chestNow.y - cprAnchor.y;
+            if (moved > MovedLimit || up > LiftLimit) BodyMoved(moved, up, "it moved");
+        }
+
+        /// <summary>
+        /// The body left the point of the CPR. Still near and on the floor: he follows it and starts the CPR again at its side.
+        /// Held by another, lifted, or gone far (or a third move): the care ends.
+        /// </summary>
+        private void BodyMoved(float moved, float up, string how)
+        {
+            string at = $"{moved:0.00} m, up {up:0.00} m ({how})";
+            if (BodyHeld) { Stop("the body was taken: " + at); return; }
+            if (up > LiftLimit) { Stop("the body was lifted: " + at); return; }
+            if (moved > FollowLimit) { Stop("the body went away: " + at); return; }
+            if (Follows >= MaxFollows) { Stop("the body moved again: " + at); return; }
+            Follows++;
+            Current = Step.Follow;
+            if (kneel != null && kneel.Current == kneelClip) kneel.Stop();
+            brain.Body.Crouch(false);
+            brain.Body.MoveTo(FollowSpot(), MoveSpeed.Walk);
+            retargetAt = Time.time + 0.3f;
+            stepTimer = 6f;
+            RunTelemetry.Event("care_follow", $"{name}>{patient.name} {at}, follow {Follows}");
+        }
+
+        /// <summary>He walks to the side of the body that moved; when it lies still and he is there, the CPR starts again.</summary>
+        private void FollowTick(float dt)
+        {
+            Vector3 chestNow = PatientChest();
+            float speed = dt > 0f ? Flat(chestNow, lastChest) / dt : 0f;
+            lastChest = chestNow;
+            if (BodyHeld) { Stop("the body was taken"); return; }
+            if (cprAnchored && chestNow.y - cprAnchor.y > LiftLimit) { Stop("the body was lifted"); return; }
+            if (cprAnchored && Flat(chestNow, cprAnchor) > FollowLimit) { Stop($"the body went away: {Flat(chestNow, cprAnchor):0.00} m"); return; }
+            if (Time.time >= retargetAt)
+            {
+                retargetAt = Time.time + 0.3f;
+                brain.Body.MoveTo(FollowSpot(), MoveSpeed.Walk);
+            }
+            // At the chest as at the first CPR (the vendor walk stops short of its point, so the point is near the chest).
+            float gap = Flat(transform.position, chestNow);
+            if (gap <= FollowKneel && speed < 0.3f) StartCpr();
+            else if (stepTimer <= 0f) { if (gap <= KneelLimit) StartCpr(); else Stop($"no way back to the body: {gap:0.0} m from its chest"); }
+        }
+
+        /// <summary>He kneels this near the chest after a follow (m, from his feet; PROPOSED).</summary>
+        public const float FollowKneel = 0.95f;
+
+        /// <summary>The walk's point for a follow: 0.25 m from the chest on his side, on the NavMesh (the walk stops short of it).</summary>
+        private Vector3 FollowSpot()
+        {
+            Vector3 chestPoint = PatientChest();
+            Vector3 to = transform.position - chestPoint;
+            to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) to = Vector3.forward;
+            Vector3 spot = chestPoint + to.normalized * 0.25f;
+            spot.y = patient.position.y;
+            if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 0.8f, NavMesh.AllAreas)) spot = hit.position;
+            return spot;
+        }
+
         private void StartCpr()
         {
             LetGo();
+            bool again = Current == Step.Follow;
             Current = Step.Cpr;
             stepTimer = cprSeconds;
+            cprStart = Time.time;
+            cprAnchored = false;
+            lastChest = PatientChest();
             brain.Body.Stop();
             brain.Body.Crouch(true);
             brain.Body.Face(PatientChest() - transform.position);
@@ -453,8 +576,8 @@ namespace GlorifiedBody.Enemy
                 kneel = animator.GetComponent<GlorifiedBody.Characters.PoseOverride>() ?? animator.gameObject.AddComponent<GlorifiedBody.Characters.PoseOverride>();
                 kneel.Play(kneelClip, loop: true, fade: 0f, from: KneelFrom, length: KneelLength);
             }
-            RunTelemetry.Event("care_cpr", $"{name}>{patient.name} dragged {Dragged:0.0} m");
-            Bark.Say(gameObject, brain.CprLine);
+            RunTelemetry.Event("care_cpr", $"{name}>{patient.name} dragged {Dragged:0.0} m{(again ? $", again after follow {Follows}" : "")}");
+            if (!again) Bark.Say(gameObject, brain.CprLine);
         }
 
         /// <summary>Debug (F12): the care counts her as unseen, so a colleague tends a body in an open room (Bruno, 2026-10-24: "B9 is really hard to test").</summary>
