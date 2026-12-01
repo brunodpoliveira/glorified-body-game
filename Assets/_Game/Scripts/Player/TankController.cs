@@ -105,6 +105,7 @@ namespace GlorifiedBody.Player
             // At a very high frame rate (batch mode, no vsync) a walk step is under 0.001 m. The controller's
             // default minMoveDistance drops such steps and she stands still. Zero keeps every step.
             controller.minMoveDistance = 0f;
+            if (!TryGetComponent(out PropPush _)) gameObject.AddComponent<PropPush>(); // round 563: she pushes the props she walks into
             health = GetComponent<Health>() ?? GetComponentInChildren<Health>();
             stats = GetComponent<PsychicStats>();
         }
