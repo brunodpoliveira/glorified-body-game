@@ -17,6 +17,9 @@ namespace GlorifiedBody.Audio
     /// - The state: Combat while an enemy aims at her, or for CombatHoldSeconds after a hit from her or on her.
     ///   Tension while an armed enemy in her room or a room next door hunts her (alerted, alive, not in retreat). Else Ambient. Menu on
     ///   the main menu, Silent on the death screen (the sting plays) and for a cutscene (Hold).
+    /// - A death ends every music (round 556, Bruno: "on game over screen music continues playting and through the loading
+    ///   screen as well"): the game-over screen drops a hold, a score and a set piece, and the music fades out over
+    ///   DeathFadeSeconds. The loading screen after it stays silent (no music, no room tone) until the level is in play.
     /// - The track: Resources/Audio/Music/&lt;room key&gt;/&lt;state&gt;, the room key from a RoomMusic in the scene (a
     ///   sector name) or the scene name. Else the demo's piece, Resources/Audio/Music/_demo/&lt;state&gt; (the T44 kit,
     ///   tools/music_kit_import.sh). A gap takes Resources/Audio/Music/_placeholder/&lt;state&gt; and logs once.
@@ -35,6 +38,8 @@ namespace GlorifiedBody.Audio
         public const string MenuKey = "_menu";
         public const float CombatHoldSeconds = 8f;
         public const float FadeSeconds = 2f;
+        /// <summary>The fade out when she dies: the game-over screen is silent but the sting (round 556). PROPOSED.</summary>
+        public const float DeathFadeSeconds = 0.5f;
         public const float DuckLevel = 0.4f;
         public const float VoiceDuckLevel = 0.6f;
         public const float RoomToneLevel = 0.22f;
@@ -82,6 +87,9 @@ namespace GlorifiedBody.Audio
         private float nextHuntCheck;
         private bool hunting;
         private MusicState? hold;
+        /// <summary>From the game-over screen until the next level is in play (the loading screen after a death is silent).</summary>
+        private bool afterDeath;
+        public bool AfterDeath => afterDeath;
         private float voiceDuckUntil;
         private AudioClip score;
         private readonly HashSet<string> warned = new HashSet<string>();
@@ -235,6 +243,7 @@ namespace GlorifiedBody.Audio
 
         private void Update()
         {
+            StepDeath();
             MusicState target = Decide();
             double dsp = AudioSettings.dspTime;
             SetState(target, dsp);
@@ -262,7 +271,7 @@ namespace GlorifiedBody.Audio
                 }
                 else if (target == MusicState.Combat) TryArc(dsp);
             }
-            fade = Mathf.MoveTowards(fade, 1f, Time.unscaledDeltaTime / FadeSeconds);
+            fade = Mathf.MoveTowards(fade, 1f, Time.unscaledDeltaTime / (afterDeath ? DeathFadeSeconds : FadeSeconds));
             DuckFactor = Duck();
             float level = GameAudio.Volume(SoundChannel.Music) * DuckFactor;
             if (setPieceOwns) SetPieceVolumes(level);
@@ -280,7 +289,31 @@ namespace GlorifiedBody.Audio
                     if (fade >= 1f) { Release(previous); previous = null; }
                 }
             }
-            roomTone.volume = RoomToneLevel * GameAudio.Volume(SoundChannel.Sfx);
+            roomTone.volume = afterDeath ? 0f : RoomToneLevel * GameAudio.Volume(SoundChannel.Sfx);
+        }
+
+        /// <summary>
+        /// Round 556: a hold (a set piece, a boss track, a scripted beat) won over the game-over state in Decide, so the Dining
+        /// Hall set piece played on over the death screen, and on through the loading screen until the old scene went. On the
+        /// game-over screen each frame drops the hold, the score and a set piece; the music then fades out as Silent.
+        /// </summary>
+        private void StepDeath()
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null) return;
+            GameManager.GameState now = gm.CurrentState;
+            if (now == GameManager.GameState.GameOver)
+            {
+                if (!afterDeath) RunTelemetry.Event("music_death", $"{State}{(SetPieceActive ? " (set piece)" : "")}{(hold.HasValue ? " hold " + hold.Value : "")}");
+                afterDeath = true;
+                hold = null;
+                score = null;
+                fightScore = false;
+                arcNow = false;
+                spRequested = false;
+                spRequestKit = null;
+            }
+            else if (now != GameManager.GameState.Loading) afterDeath = false;
         }
 
         private void SetState(MusicState target, double dsp)
@@ -320,7 +353,7 @@ namespace GlorifiedBody.Audio
             switch (gm.CurrentState)
             {
                 case GameManager.GameState.MainMenu: return MusicState.Menu;
-                case GameManager.GameState.Loading: return State;
+                case GameManager.GameState.Loading: return afterDeath ? MusicState.Silent : State;
                 case GameManager.GameState.GameOver: return MusicState.Silent;
                 case GameManager.GameState.Cutscene: return MusicState.Silent;
             }
