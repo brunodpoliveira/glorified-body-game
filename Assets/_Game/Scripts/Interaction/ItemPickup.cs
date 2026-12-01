@@ -7,29 +7,60 @@ namespace GlorifiedBody.Interaction
     /// the inventory and removes it from the room (a log opens for reading at once). A grabbable that finds no
     /// free slot stays. The pickup is drawn unlit so it stands out of the room light (Bruno, 2026-10-22, after
     /// Resident Evil 4).
+    /// A paper log (a log with a page that shows its words, Act1Logs) is different (Bruno, round 553): no question, the press saves it
+    /// and the interactor shows the closeup of the page, then the text. The page stays where it is (PageReread), for a second read.
     /// </summary>
     public sealed class ItemPickup : Interactable
     {
         public ItemDefinition item;
+        [Tooltip("A log: the words on its paper (a TextMeshPro) for the closeup. Empty = the first TextMeshPro under the pickup. A log with none has no closeup.")]
+        public Transform page;
 
         public override bool Available => base.Available && item != null && !Taken;
 
         /// <summary>She took it, or a load removed it: the saves count it as taken, even while it is still in the room.</summary>
         public bool Taken { get; private set; }
 
-        public void MarkTaken() => Taken = true;
+        /// <summary>A load removes a taken item (SaveSystem: this, then the object goes). A paper log leaves its page in the room.</summary>
+        public void MarkTaken()
+        {
+            if (!Taken && IsPaperLog && gameObject.activeInHierarchy) PageReread.Leave(this);
+            Taken = true;
+        }
+
+        private bool pageSearched;
+        private Transform foundPage;
+
+        /// <summary>The words on the paper of a log, or null (no log, or no page).</summary>
+        public Transform Page
+        {
+            get
+            {
+                if (page != null) return page;
+                if (!pageSearched)
+                {
+                    pageSearched = true;
+                    TMPro.TextMeshPro words = item != null && item.kind == ItemKind.Log ? GetComponentInChildren<TMPro.TextMeshPro>() : null;
+                    foundPage = words != null ? words.transform : null;
+                }
+                return foundPage;
+            }
+        }
+
+        /// <summary>A log with a page that shows its words: no question, a closeup, and the page stays in the room.</summary>
+        public bool IsPaperLog => item != null && item.kind == ItemKind.Log && Page != null;
 
         public string Name => item == null ? "it"
             : ItemDefinition.Spoken(item.ShownName).StartsWith("the ") ? ItemDefinition.Spoken(item.ShownName) // "THE WARD SISTER'S CARD"
             : "the " + ItemDefinition.Spoken(item.ShownName);
 
-        public override string Hint => "take " + Name;
+        public override string Hint => (IsPaperLog ? "read " : "take ") + Name;
 
         public override ItemDefinition Gives => item;
 
-        public override InteractKind KindFor(Interactor who) => InteractKind.Ask;
+        public override InteractKind KindFor(Interactor who) => IsPaperLog ? InteractKind.Act : InteractKind.Ask;
 
-        public override string TextFor(Interactor who) => $"Take {Name}?";
+        public override string TextFor(Interactor who) => IsPaperLog ? "" : $"Take {Name}?";
 
         /// <summary>
         /// A pickup made in play (a scripted beat, the tutorial): a box with a trigger, the item's colour unlit, the
@@ -61,6 +92,7 @@ namespace GlorifiedBody.Interaction
         {
             ItemInventory inventory = who != null ? who.Inventory : null;
             if (inventory == null || !inventory.TryAdd(item)) return "full:" + item.itemId;
+            if (IsPaperLog && gameObject.activeInHierarchy) PageReread.Leave(this); // the paper stays on the wall
             Taken = true;
             gameObject.SetActive(false);
             Destroy(gameObject);

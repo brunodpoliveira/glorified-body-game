@@ -15,6 +15,8 @@ namespace GlorifiedBody.UI
     /// their counts), the selected item's name and words to the right, and the slots used. A and D move the
     /// selection. Interact reads a log, uses a drug, or says where a key goes. The Inventory key or Back closes
     /// it (Back closes an open page first). Placeholder look: plain panels, coloured cells, the legacy font.
+    /// A log longer than the page scrolls (ReaderScroll, round 553): W and S (and the arrows, the wheel) move it, and then only
+    /// Interact or the Inventory key closes the page. A log that fits closes with Back too, as before.
     /// </summary>
     public sealed class InventoryUI : MonoBehaviour
     {
@@ -53,6 +55,8 @@ namespace GlorifiedBody.UI
         private GameObject readerPanel;
         private Text readerTitle;
         private Text readerBody;
+        private Text readerKeys;
+        private ReaderScroll readerScroll;
         private readonly Image[,] cells = new Image[CategoryNames.Length, VisibleRows];
         private readonly Text[] categoryHeaders = new Text[CategoryNames.Length];
         private readonly int[] scrolls = new int[CategoryNames.Length];
@@ -73,6 +77,10 @@ namespace GlorifiedBody.UI
         public Canvas Canvas => canvas;
         public bool IsOpen => root != null && root.activeSelf;
         public bool ReaderOpen => readerPanel != null && readerPanel.activeSelf;
+        /// <summary>The scroll of the page (the tests: its offset, its most, the marks).</summary>
+        public ReaderScroll PageScroll => readerScroll;
+        public string ReaderKeysShown => readerKeys != null ? readerKeys.text : "";
+        public string KeysShown => keysText != null ? keysText.text : "";
         public IReadOnlyList<Entry> Entries => entries;
         public int Selected { get; private set; }
         public string SlotsShown => slotsText != null ? slotsText.text : "";
@@ -151,7 +159,9 @@ namespace GlorifiedBody.UI
             bool drop = GameInput.GetActionDown(InputManager.GameAction.Drop, KeyCode.X);
             if (ReaderOpen)
             {
-                if (back || use || toggle) readerPanel.SetActive(false);
+                readerScroll.Tick();
+                // Back scrolls a long page down, so it closes only a page that fits.
+                if (use || toggle || (back && !readerScroll.Scrolls)) CloseReader();
                 return;
             }
             if (AskingDrop)
@@ -224,6 +234,7 @@ namespace GlorifiedBody.UI
             openFrame = Time.frameCount;
             root.SetActive(true);
             readerPanel.SetActive(false);
+            readerScroll.Hide();
             Rebuild();
             Select(0);
             OnOpened?.Invoke();
@@ -240,6 +251,7 @@ namespace GlorifiedBody.UI
             if (!IsOpen) return;
             openFrame = Time.frameCount;
             drugMode = false;
+            readerScroll.Hide();
             root.SetActive(false);
             OnClosed?.Invoke();
         }
@@ -449,8 +461,12 @@ namespace GlorifiedBody.UI
             if (e.Item != null && e.Item.kind == ItemKind.Log)
             {
                 readerTitle.text = e.Item.displayName;
-                readerBody.text = e.Item.logText;
                 readerPanel.SetActive(true);
+                readerScroll.Show(e.Item.logText); // from the top, every time
+                readerKeys.text = readerScroll.Scrolls
+                    ? $"{KeyTag(InputManager.GameAction.Forward)} / {KeyTag(InputManager.GameAction.Back)}  SCROLL        {KeyTag(InputManager.GameAction.Interact)} / {KeyTag(InputManager.GameAction.Inventory)}  CLOSE"
+                    : $"{KeyTag(InputManager.GameAction.Interact)} / {KeyTag(InputManager.GameAction.Back)}  CLOSE";
+                keysText.text = ""; // the list keys do not work on the page
                 ItemDefinition.MarkRead(e.Item);
                 OnLogRead?.Invoke(e.Item);
                 return "read:" + e.Item.itemId;
@@ -460,6 +476,15 @@ namespace GlorifiedBody.UI
                 : e.Words;
             return "look";
         }
+
+        private void CloseReader()
+        {
+            readerPanel.SetActive(false);
+            readerScroll.Hide();
+            Select(Selected); // the keys of the list again
+        }
+
+        private static string KeyTag(InputManager.GameAction action) => MenuStyle.KeyTag(Key(action));
 
         private static bool TapePlaying(ItemDefinition item) =>
             GlorifiedBody.Audio.TapePlayer.Instance != null && GlorifiedBody.Audio.TapePlayer.Instance.IsPlaying && GlorifiedBody.Audio.TapePlayer.Instance.Tape == item;
@@ -544,13 +569,19 @@ namespace GlorifiedBody.UI
             gaugeText.gameObject.SetActive(false);
             slotsText = frame.Subtitle; // "SLOTS 1 / 4   KEY ITEMS 2 (no slot)" on the header plate
 
-            Image reader = MenuStyle.Plate(content, "Reader", new Color(0.03f, 0.035f, 0.05f, 0.98f), new Color(0.95f, 0.94f, 0.9f, 0.85f));
+            // Fully opaque (round 553): at 0.98 the list and the words under the page showed through as ghosts, as in the T46 note of InteractionUI.
+            Image reader = MenuStyle.Plate(content, "Reader", new Color(0.03f, 0.035f, 0.05f, 1f), new Color(0.95f, 0.94f, 0.9f, 0.85f));
             Place(reader.rectTransform, new Vector2(0f, 0f), new Vector2(1000f, 620f));
             readerPanel = reader.gameObject;
             readerTitle = Label(readerPanel.transform, "Title", 34, FontStyle.Normal, MenuStyle.Orange, TextAnchor.UpperCenter, new Vector2(900f, 580f));
             readerTitle.font = MenuStyle.Head;
             readerBody = Label(readerPanel.transform, "Body", 25, FontStyle.Normal, MenuStyle.OffWhite, TextAnchor.MiddleLeft, new Vector2(880f, 460f));
             readerBody.font = MenuStyle.Prose; // round 129: the body font for text to read
+            readerScroll = ReaderScroll.Wrap(readerBody, MenuStyle.Orange); // the body in a viewport that clips it (round 553)
+            readerKeys = Label(readerPanel.transform, "Keys", 24, FontStyle.Normal, MenuStyle.Silver, TextAnchor.MiddleCenter, new Vector2(900f, 36f));
+            readerKeys.font = MenuStyle.Head;
+            readerKeys.supportRichText = true;
+            readerKeys.rectTransform.anchoredPosition = new Vector2(0f, -276f);
             readerPanel.SetActive(false);
             root.SetActive(false);
         }

@@ -12,6 +12,8 @@ namespace GlorifiedBody.UI
     /// "Take it?" with its two keys, the log reader, and the scan view (a picture, or a clip played into a
     /// render texture). The key names follow the remap. The look (T46, 2026-11-17) follows the AC3 menus: the game fonts, green
     /// keys, a dark plate under the hint, the compact AC3 dialog for the question and the log, a framed scan view.
+    /// The log text scrolls when it is longer than the reader (ReaderScroll, round 553), and a paper log shows the closeup of its page
+    /// first, framed as the scan view (PageCloseup).
     /// </summary>
     public sealed class InteractionUI : MonoBehaviour
     {
@@ -27,6 +29,15 @@ namespace GlorifiedBody.UI
         private Text readerTitle;
         private Text readerBody;
         private Text readerKeys;
+        private ReaderScroll readerScroll;
+        private ItemDefinition shownLog;
+        private GameObject closeupPanel;
+        private RawImage closeupImage;
+        private Image closeupEdge;
+        private Image closeupTag;
+        private Text closeupCaption;
+        private Text closeupKeys;
+        private Transform shownPage;
         private GameObject scanPanel;
         private RawImage scanImage;
         private Text scanCaption;
@@ -44,6 +55,12 @@ namespace GlorifiedBody.UI
         public bool ReaderShown => readerPanel != null && readerPanel.activeSelf;
         public bool ScanShown => scanPanel != null && scanPanel.activeSelf;
         public string ReaderTextShown => readerBody != null ? readerBody.text : "";
+        public string ReaderKeysShown => readerKeys != null ? readerKeys.text : "";
+        /// <summary>The scroll of the log text (the tests: its offset, its most, the marks).</summary>
+        public ReaderScroll PageScroll => readerScroll;
+        public bool CloseupShown => closeupPanel != null && closeupPanel.activeSelf;
+        public Texture CloseupTextureShown => closeupImage != null ? closeupImage.texture : null;
+        public string CloseupKeysShown => closeupKeys != null ? closeupKeys.text : "";
         public Texture ScanTextureShown => scanImage != null ? scanImage.texture : null;
         /// <summary>The frame index of the clip on screen (-1 when no clip plays).</summary>
         public long VideoFrame => video != null && video.isPlaying ? video.frame : -1;
@@ -78,11 +95,14 @@ namespace GlorifiedBody.UI
                 scanner.OnScanEnded -= HideScan;
             }
             if (videoTexture != null) videoTexture.Release();
+            readerScroll?.Hide();
+            PageCloseup.Release();
         }
 
         private void Update()
         {
             if (hintText == null) return;
+            if (ReaderShown) readerScroll.Tick();
             // The hint: what the two keys would do now. The plain words for the tests, the styled words on screen.
             string hint = "", shown = "";
             bool hintsOn = SettingsManager.Instance == null || SettingsManager.Instance.InteractHintsOn; // Options > Interaction Hints
@@ -139,13 +159,42 @@ namespace GlorifiedBody.UI
                 confirmKeys.text = "";
                 confirmText.rectTransform.offsetMin = new Vector2(10f, 0f);
             }
-            readerPanel.SetActive(interactor.Current == Interactor.State.Reading);
-            if (interactor.Current == Interactor.State.Reading && interactor.Reading != null)
+            bool reading = interactor.Current == Interactor.State.Reading && interactor.Reading != null;
+            readerPanel.SetActive(reading);
+            if (reading && shownLog != interactor.Reading)
             {
-                readerTitle.text = interactor.Reading.displayName;
-                readerBody.text = interactor.Reading.logText;
-                readerKeys.text = $"{MenuStyle.KeyTag(Key(InputManager.GameAction.Interact))} / {MenuStyle.KeyTag(Key(InputManager.GameAction.Back))}  CLOSE";
+                // Once for each log that opens (a result word while it is open must not take it back to the top).
+                shownLog = interactor.Reading;
+                readerTitle.text = shownLog.displayName;
+                readerScroll.Show(shownLog.logText);
+                // Round 553: a long text scrolls with the forward and back keys, so only Interact closes it.
+                readerKeys.text = readerScroll.Scrolls
+                    ? $"{MenuStyle.KeyTag(Key(InputManager.GameAction.Forward))} / {MenuStyle.KeyTag(Key(InputManager.GameAction.Back))}  SCROLL        {MenuStyle.KeyTag(Key(InputManager.GameAction.Interact))}  CLOSE"
+                    : $"{MenuStyle.KeyTag(Key(InputManager.GameAction.Interact))} / {MenuStyle.KeyTag(Key(InputManager.GameAction.Back))}  CLOSE";
             }
+            if (!reading)
+            {
+                shownLog = null;
+                readerScroll.Hide();
+            }
+            bool closeup = interactor.Current == Interactor.State.Closeup && interactor.CloseupPage != null && interactor.Reading != null;
+            closeupPanel.SetActive(closeup);
+            if (closeup && shownPage != interactor.CloseupPage) ShowCloseup(interactor.CloseupPage, interactor.Reading);
+            if (!closeup) shownPage = null;
+        }
+
+        /// <summary>The picture of the page, as large as the screen allows at its own shape, in the frame of the scan view.</summary>
+        private void ShowCloseup(Transform page, ItemDefinition log)
+        {
+            shownPage = page;
+            closeupImage.texture = PageCloseup.Capture(page, interactor.transform.position + Vector3.up * 1.4f); // from her eyes
+            float tall = 820f, wide = Mathf.Min(1600f, tall * PageCloseup.Aspect);
+            if (wide >= 1600f) tall = wide / PageCloseup.Aspect;
+            closeupImage.rectTransform.sizeDelta = new Vector2(wide, tall);
+            closeupEdge.rectTransform.sizeDelta = new Vector2(wide + 28f, tall + 28f);
+            closeupTag.rectTransform.anchoredPosition = new Vector2(-(wide + 28f) * 0.5f, 50f + (tall + 28f) * 0.5f + 8f);
+            closeupCaption.text = log.displayName;
+            closeupKeys.text = $"{MenuStyle.KeyTag(Key(InputManager.GameAction.Interact))}  READ        {MenuStyle.KeyTag(Key(InputManager.GameAction.Back))}  CLOSE";
         }
 
         private void ShowScan(Scannable target)
@@ -251,6 +300,7 @@ namespace GlorifiedBody.UI
             readerBody.rectTransform.offsetMax = new Vector2(-26f, -14f);
             readerBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             readerBody.lineSpacing = 1.1f;
+            readerScroll = ReaderScroll.Wrap(readerBody, MenuStyle.Orange); // the body in a viewport that clips it
             var keyRule = new GameObject("KeyRule", typeof(RectTransform), typeof(Image));
             keyRule.transform.SetParent(reader.Content, false);
             var keyRuleRect = (RectTransform)keyRule.transform;
@@ -283,6 +333,26 @@ namespace GlorifiedBody.UI
             MenuStyle.Place(scanCaption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(1400f, 40f));
             scanCaption.horizontalOverflow = HorizontalWrapMode.Wrap;
 
+            // The closeup of a paper log: the picture of the page in the off-white frame, an orange LOG tag, the name and the keys under it.
+            closeupPanel = MakePanel(root.transform, "Closeup", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f), new Color(0f, 0f, 0f, 0.92f));
+            MenuStyle.Fill((RectTransform)closeupPanel.transform, 0f);
+            var pageObj = new GameObject("Page", typeof(RectTransform));
+            pageObj.transform.SetParent(closeupPanel.transform, false);
+            closeupImage = pageObj.AddComponent<RawImage>();
+            closeupImage.raycastTarget = false;
+            MenuStyle.Place(closeupImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 50f), new Vector2(615f, 820f));
+            closeupEdge = MenuStyle.Plate(closeupPanel.transform, "Frame", Color.clear, new Color(0.95f, 0.94f, 0.9f, 0.85f));
+            MenuStyle.Place(closeupEdge.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 50f), new Vector2(643f, 848f));
+            closeupTag = MenuStyle.Plate(closeupPanel.transform, "Tag", MenuStyle.Orange, MenuStyle.OrangeDeep);
+            MenuStyle.Place(closeupTag.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(-321f, 482f), new Vector2(160f, 50f));
+            Text logTag = MenuStyle.Words(closeupTag.transform, "Text", "LOG", MenuStyle.Head, 40, new Color(0.03f, 0.03f, 0.04f, 1f), TextAnchor.MiddleCenter);
+            MenuStyle.Fill(logTag.rectTransform, 0f);
+            closeupCaption = MenuStyle.Words(closeupPanel.transform, "Caption", "", MenuStyle.Head, 34, MenuStyle.OffWhite, TextAnchor.MiddleCenter);
+            MenuStyle.Place(closeupCaption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 128f), new Vector2(1400f, 44f));
+            closeupKeys = MenuStyle.Words(closeupPanel.transform, "Keys", "", MenuStyle.Head, 28, MenuStyle.Silver, TextAnchor.MiddleCenter);
+            MenuStyle.Place(closeupKeys.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 66f), new Vector2(1400f, 40f));
+            closeupKeys.supportRichText = true;
+
             video = root.AddComponent<VideoPlayer>();
             video.playOnAwake = false;
             video.isLooping = false;
@@ -301,6 +371,7 @@ namespace GlorifiedBody.UI
 
             confirmPanel.SetActive(false);
             readerPanel.SetActive(false);
+            closeupPanel.SetActive(false);
             scanPanel.SetActive(false);
             hintPlate.gameObject.SetActive(false);
         }

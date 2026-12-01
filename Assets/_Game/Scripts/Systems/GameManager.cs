@@ -66,6 +66,8 @@ namespace GlorifiedBody.Systems
         public static bool IsReadingAction(InputManager.GameAction action) =>
             action == InputManager.GameAction.Interact || action == InputManager.GameAction.Back
             || action == InputManager.GameAction.Scan
+            // A log longer than its reader (round 553): forward scrolls up, as back scrolls down.
+            || (action == InputManager.GameAction.Forward && GlorifiedBody.UI.ReaderScroll.Active != null)
             // The keypad of a terminal (KeypadUI): the digit and cursor keys, and the Inventory key to close it.
             || (GlorifiedBody.UI.KeypadUI.IsOpen && (action == InputManager.GameAction.Forward || action == InputManager.GameAction.TurnLeft
                 || action == InputManager.GameAction.TurnRight || action == InputManager.GameAction.Inventory));
