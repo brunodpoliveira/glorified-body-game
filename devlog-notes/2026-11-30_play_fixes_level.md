@@ -22,6 +22,14 @@ no rebuild (then the NavMesh of each scene again).
 - The microwaves (W15, G10, G11): the greybox light panel and lunch box are gone. While it runs, a warm lit quad shows on the door glass
   of the stock model (found on the model: the dark part of its base colour map, cut at the handle; 80 % of it, a dark border stays)
   and a small warm lamp (1.1 m) lights the counter.
+- The coffee machines (W15, G10, G11; round 553, Bruno: "add an animation to the cofee machine as well"): `CoffeeRun`. The glass jug of
+  the stock coffee maker goes (a mesh copy with no jug, `SM_coffee_maker_no_carafe.asset`), and a stock mug stands on the warming plate
+  in its place (its own coffee part goes too, `SM_coffee_mug_empty.asset`). While it runs: the machine's red lamp is on (its own lamp,
+  found by its emission map: a quad on the side of the base; the model's emission is off when idle), a thin dark stream runs from the
+  drip point (the underside of the filter over the jug's middle) into the mug a beat after the pump and stops just before the mug is
+  full, the coffee rises inside the mug (a dark disc of the mug's inside, from its inside floor to the model's coffee level), and steam
+  rises from the full mug (`M_Fx_puff` particles). Then she drinks as before: the mug goes for 2 s and comes back empty.
+  `Fixture` has three new fields for it (`stream`, `steam`, `runLight`); a machine with none runs as before.
 - The wall notes are log pickups (`WallNotes`): the W15 handbook page (`note_w15_handbook`), the W15 pizza box notes
   (`note_w15_pizza`), the G8 IT note (`note_g8_it`), the G16 riser note (`note_g16_riser`). The log words are the words on the paper
   (`SignWords`, the CANON words of DEMO_PLAN §7). The pickup holds the dressed sign as its `Look`, and `ItemPickup.page` is the sign's
@@ -37,7 +45,8 @@ no rebuild (then the NavMesh of each scene again).
 `Tests/PlayMode/Act1PlayFixesTests` (the TV on the wall and seen by a camera, the microwaves with no greybox renderer, the notes and the
 readable signs, nothing in front of a W15 log page, the SHORT capsules), and `DemoTests.TheW14Tv_...` now walks her in through the W2
 doorway with the pad. Results (2026-12-01): those 5/5; the fixtures, the capsules, the logs, the halon room, the dining hall, the
-lift gate 8/8; EditMode `Act1SignTests` 1/1. Stills: `~/MEGA/glorified/renders/game/act1_slice/fixes_2026-11-30/`.
+lift gate 8/8; EditMode `Act1SignTests` 1/1. The coffee (2026-12-01): `Act1PlayFixesTests` (5 with the coffee test) and
+`TheFixtures` 6/6 (`TheFixtures` counts the dings from its start now: `Fixture.Dings` is static, and the microwave test ran first). Stills: `~/MEGA/glorified/renders/game/act1_slice/fixes_2026-11-30/`.
 
 Also: the log pages (`Act1Logs.Page`, `RefreshPages`) show the whole log, the pinned box reaches 1.5 cm over the foot of the paper, and
 the size shrinks to fit (the L26 email stopped at 360 characters, on the top 40 % of the page). The W15 handbook page moved 0.10 m along

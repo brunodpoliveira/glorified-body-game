@@ -13,6 +13,7 @@ namespace GlorifiedBody.Interaction
     /// her. The microwave runs its seconds with the light on, then dings. The coffee machine fills a cup, she drinks,
     /// nothing changes. The toilet flushes, and a hider of the room answers it once ("Occupied."). The faucet runs until
     /// she leaves the room, or until she turns it off. The sounds are placeholders (tools/fixture_placeholders.py).
+    /// Round 553: a coffee machine may have a stream, a steam and a lamp (Act1PlayFixes.CoffeeRun sets them); with none it runs as before.
     /// </summary>
     public sealed class Fixture : Interactable
     {
@@ -30,6 +31,17 @@ namespace GlorifiedBody.Interaction
         [Min(0.5f)] public float runSeconds = 12f;
         [Tooltip("The toilet: a hider of the room says it once when it flushes (the plan: the hider in G6, \"Occupied.\").")]
         public string answerLine = "";
+
+        [Header("The coffee machine (round 553; empty: the greybox run)")]
+        [Tooltip("The stream from the spout into the cup: shown while it pours, with a little wobble.")]
+        public GameObject stream;
+        [Tooltip("The steam over the full cup: it plays when the cup is full and stops when she drinks.")]
+        public ParticleSystem steam;
+        [Tooltip("A lamp of the machine (its lit button): on while it runs.")]
+        public GameObject runLight;
+
+        /// <summary>The coffee machine: the stream starts this long after the pump, and stops this long before the cup is full.</summary>
+        public const float StreamDelay = 0.3f, StreamStopsEarly = 0.25f;
 
         public bool Running { get; private set; }
         public int Uses { get; private set; }
@@ -107,20 +119,34 @@ namespace GlorifiedBody.Interaction
         private IEnumerator Coffee()
         {
             Running = true;
+            if (runLight != null) runLight.SetActive(true);
             Sfx.Play(PumpKey, Point, 0.8f, 0f);
-            float t = 0f;
+            float t = 0f, pour = FillSeconds - StreamStopsEarly;
+            Vector3 streamScale = stream != null ? stream.transform.localScale : Vector3.one;
             while (t < FillSeconds)
             {
                 t += Time.deltaTime;
-                SetFill(Mathf.Clamp01(t / FillSeconds));
+                if (stream != null)
+                {
+                    // Round 553: the coffee runs from the spout a beat after the pump, and stops just before the cup is full.
+                    bool on = t >= StreamDelay && t < pour;
+                    if (stream.activeSelf != on) stream.SetActive(on);
+                    if (on) { float w = 1f + 0.18f * Mathf.Sin(t * 37f) * Mathf.Sin(t * 11f); stream.transform.localScale = new Vector3(streamScale.x * w, streamScale.y, streamScale.z * w); }
+                    SetFill(Mathf.Clamp01((t - StreamDelay) / (pour - StreamDelay)));
+                }
+                else SetFill(Mathf.Clamp01(t / FillSeconds));
                 yield return null;
             }
+            if (stream != null) { stream.SetActive(false); stream.transform.localScale = streamScale; }
+            if (steam != null) steam.Play(true);
             yield return new WaitForSeconds(1f);
             // She drinks: the cup leaves the machine for a moment and comes back empty. Nothing changes (L9: ORAL INTAKE: NONE).
+            if (steam != null) steam.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (shown != null) shown.SetActive(false);
             yield return new WaitForSeconds(DrinkSeconds);
             SetFill(0f);
             if (shown != null) shown.SetActive(true);
+            if (runLight != null) runLight.SetActive(false);
             Running = false;
         }
 
@@ -198,6 +224,9 @@ namespace GlorifiedBody.Interaction
             run = null;
             StopLoop();
             if (Running && kind == Kind.Faucet && shown != null) shown.SetActive(false); // no water without its sound
+            if (stream != null) stream.SetActive(false);
+            if (runLight != null) runLight.SetActive(false);
+            if (steam != null) steam.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             Running = false;
         }
 

@@ -130,6 +130,47 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsEmpty(failures, string.Join("; ", failures));
         }
 
+        [UnityTest]
+        public IEnumerator TheCoffeeMachines_PourIntoAMug_TheStreamTheCoffeeTheLamp_NoGreyboxPart_TheMugComesBackEmpty()
+        {
+            // Round 553, Bruno: "add an animation to the cofee machine as well".
+            yield return LoadWorld();
+            Interactor hands = GameObject.FindGameObjectWithTag("Player").GetComponent<Interactor>();
+            var failures = new List<string>();
+            string[] greybox = { "Body", "Spout", "Tray", "Button", "Wall_N", "Wall_S", "Wall_E", "Wall_W", "Bottom", "Coffee" };
+            foreach (string id in new[] { "W15", "G10", "G11" })
+            {
+                Fixture coffee = Room.Of(id).GetComponentsInChildren<Fixture>(true).Single(f => f.kind == Fixture.Kind.Coffee);
+                if (coffee.transform.Find("coffee_maker_Model") == null) { failures.Add(id + ": no stock coffee maker"); continue; }
+                if (coffee.stream == null || coffee.runLight == null || coffee.steam == null || coffee.moving == null) { failures.Add($"{id}: stream {coffee.stream != null}, lamp {coffee.runLight != null}, steam {coffee.steam != null}, fill {coffee.moving != null}"); continue; }
+                if (coffee.shown.transform.Find("Mug_Model") == null) failures.Add(id + ": no mug");
+                StandBefore(hands.gameObject, Room.Of(id), coffee);
+                yield return null;
+                yield return null;
+                float empty = coffee.moving.localScale.y;
+                if (coffee.runLight.activeInHierarchy) failures.Add(id + ": the lamp is on before it runs");
+                Assert.AreEqual("fixture:coffee", coffee.Confirm(hands));
+                yield return new WaitForSeconds(1.2f);
+                if (!coffee.stream.activeInHierarchy) failures.Add(id + ": no stream while it pours");
+                if (!coffee.runLight.activeInHierarchy) failures.Add(id + ": the lamp is off while it runs");
+                if (coffee.moving.localScale.y <= empty + 0.001f) failures.Add(id + ": the coffee does not rise");
+                foreach (Renderer r in coffee.GetComponentsInChildren<Renderer>(false))
+                    if (r.enabled && greybox.Contains(r.name)) failures.Add($"{id}: the greybox {r.name} shows");
+                // The coffee stays inside the mug: its disc is narrower than the mug and under its rim.
+                Bounds mug = Shown(coffee.shown.transform.Find("Mug_Model")), fill = Shown(coffee.moving);
+                if (fill.size.x > mug.size.x || fill.size.z > mug.size.z || fill.max.y > mug.max.y + 0.001f) failures.Add($"{id}: the coffee {fill} leaves the mug {mug}");
+                yield return WaitUntil(() => !coffee.stream.activeSelf, Fixture.FillSeconds + 1f);
+                yield return new WaitForSeconds(0.4f);
+                if (!coffee.steam.isPlaying) failures.Add(id + ": no steam over the full mug");
+                yield return WaitUntil(() => !coffee.Running, Fixture.FillSeconds + Fixture.DrinkSeconds + 3f);
+                if (coffee.Running) { failures.Add(id + ": it does not end"); continue; }
+                if (coffee.runLight.activeInHierarchy) failures.Add(id + ": the lamp stays on after");
+                if (Mathf.Abs(coffee.moving.localScale.y - empty) > 0.001f) failures.Add(id + ": the mug is not empty again");
+                if (!coffee.shown.activeSelf) failures.Add(id + ": the mug does not come back");
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
         private const string Act1Glow = "Window_Glow";
 
         private static readonly (string pickup, string room, string itemId, string sign)[] Notes =
@@ -300,7 +341,7 @@ namespace GlorifiedBody.Tests.PlayMode
         private static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 120f); // the loading screen's preloads take 30 s and more
             yield return null;
             Assert.AreEqual(World, SceneManager.GetActiveScene().name);
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");

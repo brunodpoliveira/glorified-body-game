@@ -197,6 +197,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.AreSame(microwave, hands.FindFocus(), "the Interact key reaches the microwave");
             microwave.runSeconds = 1.5f;
+            // The dings so far: another test of the run may have run a microwave (Act1PlayFixesTests, round 553); Dings is static.
+            int dings = Fixture.Dings, dingSounds = GameAudio.PlayedCount(Fixture.DingKey);
             Assert.AreEqual("fixture:microwave", microwave.Confirm(hands));
             Assert.IsTrue(microwave.Running && microwave.shown.activeSelf, "the light is on");
             Assert.IsTrue(GameAudio.PlayedCount(Fixture.HumKey) > 0, "the hum");
@@ -204,8 +206,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(2.2f);
             Assert.IsFalse(microwave.Running, "it stops after its seconds");
             Assert.IsFalse(microwave.shown.activeSelf, "the light is off");
-            Assert.AreEqual(1, Fixture.Dings, "it dings");
-            Assert.AreEqual(1, GameAudio.PlayedCount(Fixture.DingKey));
+            Assert.AreEqual(dings + 1, Fixture.Dings, "it dings");
+            Assert.AreEqual(dingSounds + 1, GameAudio.PlayedCount(Fixture.DingKey));
 
             // The coffee machine of G11: the cup fills, she drinks, nothing changes.
             Fixture coffee = Of("G11", Fixture.Kind.Coffee);
