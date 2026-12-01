@@ -378,7 +378,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(trap.Sprung && trap.Blowing && trap.blast.activeSelf, "the blast blows in the doorway");
             yield return WaitUntil(() => trap.sleepers.All(x => x.IsAwake) && trap.hybrid.IsAwake, 12f);
             int awake = trap.sleepers.Count(x => x.IsAwake);
-            Debug.Log($"[Act1Trap] {awake} of {trap.sleepers.Length} sleepers awake, the hybrid {(trap.hybrid.IsAwake ? "awake" : "asleep")}");
+            Debug.Log($"[Act1Trap] {awake} of {trap.sleepers.Length} sleepers awake, the hybrid {(trap.hybrid.IsAwake ? "awake" : "asleep")}; time scale {Time.timeScale}, game {(GameManager.Instance.IsPlaying ? "playing" : "not playing")}, cutscene {CutscenePlayer.IsPlaying}, the trap {(trap.isActiveAndEnabled ? "on" : "off")}");
             Assert.AreEqual(trap.sleepers.Length, awake, "every sleeper breaks out");
             Assert.IsTrue(trap.hybrid.IsAwake, "the hybrid comes out of the machine");
             yield return new WaitForSeconds(1.5f);
@@ -654,7 +654,8 @@ namespace GlorifiedBody.Tests.PlayMode
         private static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            // 90 s: the scene (47 MB) took 53 s to load on a busy PC (round 553; 15 to 17 s when the PC is free).
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 90f);
             yield return null;
             Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the slice is in the build (Act1World.BuildAll)");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");

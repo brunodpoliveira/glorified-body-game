@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 using GlorifiedBody.Core;
@@ -11,10 +12,16 @@ namespace GlorifiedBody.Enemy
     /// zombies: civilians for the HP rule, one power kills each (low HP). The hybrid is larger, harder and talks: her ten phrases
     /// from barks.csv under the enemy cryo_hybrid. A simple brain of its own (no Invector AI): the hybrid's rig has no FSM yet.
     /// The numbers are PROPOSED.
+    /// It leaps out of its place onto the floor when it wakes (round 553: the hybrid stands in the hatch bay, 0.9 m over the floor
+    /// and inside the machine's solid; the snap to the NavMesh was a jump cut). A jammed fire door holds it (IDoorWaiter, DEMO_PLAN
+    /// §10.5c, round 188: "The hybrid cannot break the locked door: it bangs on it, and the door holds"). The NavMesh agent moved it
+    /// through the shut leaf before: the leaf does not carve the NavMesh.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class Sleeper : MonoBehaviour
+    public sealed class Sleeper : MonoBehaviour, IDoorWaiter
     {
+        /// <summary>Seconds of the leap out of its place, and its top over the straight line (PROPOSED).</summary>
+        public const float LeapSeconds = 0.55f, LeapArc = 0.45f;
         [Tooltip("The bark group of barks.csv (cryo_hybrid). Empty: no words (the zombies).")]
         public string barkGroup = "";
         public float damage = 6f, reach = 1.3f, strikeSeconds = 1.5f, speed = 1.4f;
@@ -23,13 +30,22 @@ namespace GlorifiedBody.Enemy
 
         public bool IsAwake { get; private set; }
         public int Strikes { get; private set; }
+        /// <summary>Where it stood asleep, and the floor point it leapt to (the tests).</summary>
+        public Vector3 WokeAt { get; private set; }
+        public Vector3 LandedAt { get; private set; }
+        /// <summary>In the leap out of its place: no hunt, no strike.</summary>
+        public bool Leaping { get; private set; }
+        /// <summary>A jammed door holds it now (FireDoor), and its bangs on doors so far.</summary>
+        public bool AtDoor => Time.time < doorUntil;
+        public int Bangs { get; private set; }
 
         private NavMeshAgent agent;
         private Health health;
         private Animator animator;
         private Transform her;
         private Health herHealth;
-        private float nextStrike, nextHunt;
+        private float nextStrike, nextHunt, doorUntil;
+        private Vector3 doorPoint;
         private bool down;
 
         private void Awake()
@@ -47,14 +63,78 @@ namespace GlorifiedBody.Enemy
             IsAwake = true;
             if (asleepLook != null) asleepLook.SetActive(false);
             gameObject.SetActive(true);
-            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3f, NavMesh.AllAreas)) transform.position = hit.position;
+            WokeAt = LandedAt = transform.position;
+            if (health != null) GlorifiedBody.Audio.AudioHost.Equip(health);
+            Say("spots her");
+            RunTelemetry.Event("sleeper_wakes", name);
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3f, NavMesh.AllAreas)) LandedAt = hit.position;
+            if (Vector3.Distance(LandedAt, WokeAt) > 0.3f && isActiveAndEnabled) StartCoroutine(Leap(WokeAt, LandedAt));
+            else { transform.position = LandedAt; Hunt(); }
+        }
+
+        /// <summary>Out of its place to the floor in one arc, facing the way it goes; then the hunt.</summary>
+        private IEnumerator Leap(Vector3 from, Vector3 to)
+        {
+            Leaping = true;
+            Vector3 flat = to - from; flat.y = 0f;
+            if (flat.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(flat.normalized);
+            RunTelemetry.Event("sleeper_leaps", $"{name}:{Vector3.Distance(from, to):0.00} m");
+            for (float t = 0f; t < 1f; )
+            {
+                t = Mathf.Min(1f, t + Time.deltaTime / LeapSeconds);
+                if (down) { Leaping = false; yield break; }
+                transform.position = Vector3.Lerp(from, to, t) + Vector3.up * (LeapArc * 4f * t * (1f - t));
+                yield return null;
+            }
+            transform.position = to;
+            Leaping = false;
+            if (!down) Hunt();
+        }
+
+        private void Hunt()
+        {
             agent.enabled = true;
             agent.speed = speed;
             agent.stoppingDistance = reach * 0.8f;
             nextStrike = Time.time + 1f;
-            if (health != null) GlorifiedBody.Audio.AudioHost.Equip(health);
-            Say("spots her");
-            RunTelemetry.Event("sleeper_wakes", name);
+            nextHunt = 0f;
+        }
+
+        // ── A jammed fire door (FireDoor) ─────────────────────────────
+
+        public bool Hunting => IsAwake && !down && !Leaping && (health == null || !health.IsDead);
+        public Vector3 Quarry => her != null ? her.position : transform.position;
+        /// <summary>The sleepers and the hybrid break no door (round 188).</summary>
+        public bool CanBreach => false;
+        public bool IsHeavy => !string.IsNullOrEmpty(barkGroup);
+
+        public void WaitAtDoor(Vector3 door, float seconds)
+        {
+            if (down) return;
+            doorPoint = door;
+            if (seconds <= 0f)
+            {
+                doorUntil = 0f;
+                if (agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+                return;
+            }
+            if (!AtDoor)
+            {
+                Say("goes for the door");
+                RunTelemetry.Event("sleeper_at_door", name);
+            }
+            doorUntil = Mathf.Max(doorUntil, Time.time + seconds);
+            if (agent.enabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+            }
+        }
+
+        public void SwingAtDoor()
+        {
+            if (down) return;
+            Bangs++;
         }
 
         public void Say(string situation)
@@ -76,7 +156,16 @@ namespace GlorifiedBody.Enemy
         {
             if (!IsAwake || down) return;
             if (health != null && health.IsDead) { Fall(); return; }
-            if (!FindHer() || !agent.isOnNavMesh) return;
+            if (Leaping || !FindHer() || !agent.isOnNavMesh) return;
+            if (AtDoor)
+            {
+                // The door holds it: it stands at the leaf, faces it and bangs (FireDoor counts the bangs and plays them).
+                if (animator != null) animator.SetFloat("Speed", 0f);
+                Vector3 toDoor = doorPoint - transform.position; toDoor.y = 0f;
+                if (toDoor.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toDoor), Time.deltaTime * 6f);
+                return;
+            }
+            if (agent.isStopped) agent.isStopped = false;
             if (Time.time >= nextHunt)
             {
                 nextHunt = Time.time + 0.3f;
