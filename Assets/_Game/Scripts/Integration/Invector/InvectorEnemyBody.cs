@@ -90,7 +90,75 @@ namespace GlorifiedBody.Integration.Invector
         }
 
         // The other switches of the root body (the ragdoll, a sleep): the step offset follows before the next frame's motor.
-        private void LateUpdate() => SyncStepOffset();
+        private void LateUpdate()
+        {
+            SyncStepOffset();
+            TurnBody(Time.deltaTime);
+        }
+
+        // ── The turn (round 557) ─────────────────────────────────────────────────────────────────────────────────────────
+        // Bruno, 2026-12-01: "the animations after they fire make the soldiers twist and turn around themselves in a very unnatural
+        // way". The spin bot (Automation/SpinPlaythrough) measured it: after a shot the brain walks to a new spot, and the vendor
+        // motor turned the body with Quaternion.Lerp(rotationSpeed 16 * dt): up to 97 degrees in one frame at 30 fps (2,929 deg/s),
+        // 49 degrees a frame in the Idle clip at the start of a walk, and back and forth in the walk (its target is its own smoothed
+        // local input, so each turn moved the target: 10 reversals a second). Now this body turns itself in free locomotion: to the
+        // agent's desired velocity in a walk, to the vendor's RotateTo direction at a stop, at most MaxTurnRate with TurnAccel, so a
+        // turn is smooth and ends on its target. The vendor's own turn is off (customRotationSpeed 0) except in a strafe (the drag,
+        // the escort), where the vendor keeps its facing. GB_TURN_GUARD=0 gives the vendor turn back (the A/B of the spin bot).
+        public const float MaxTurnRate = 300f;  // deg/s: an about-face in about 0.7 s (Bruno, 2026-10-24: a fighter turns fast), PROPOSED
+        public const float TurnAccel = 2400f;   // deg/s2: full rate in 0.125 s, PROPOSED
+        private const float TurnGain = 10f;     // 1/s: the rate for the angle left (30 degrees and more: the full rate)
+        private const float TurnMoveSpeed = 0.1f; // m/s of desired velocity: under it, no walk turn
+        private static readonly bool TurnGuard = System.Environment.GetEnvironmentVariable("GB_TURN_GUARD") != "0";
+        private static readonly System.Reflection.FieldInfo TempDirectionField =
+            typeof(vAIMotor).GetField("temporaryDirection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private static readonly System.Reflection.FieldInfo TempDirectionTimeField =
+            typeof(vAIMotor).GetField("temporaryDirectionTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private float turnRate;
+        private bool turnOwned;
+        /// <summary>The turn rate of the body's own turn now (deg/s); 0 when the vendor or other code turns it.</summary>
+        public float TurnRate => turnRate;
+
+        private void TurnBody(float dt)
+        {
+            if (!TurnGuard || ai == null || dt <= 0f) return;
+            bool own = ai.enabled && !ai.isStrafing && !IsDead && !suspended;
+            if (own != turnOwned)
+            {
+                ai.useCustomRotationSpeed = own;
+                ai.customRotationSpeed = 0f;
+                turnOwned = own;
+            }
+            Vector3 want = Vector3.zero;
+            if (own && !ai.lockRotation && !ai.customAction && !ai.isRolling && ai.isGrounded && !ai.isJumping)
+            {
+                if (agent != null && agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink && !ai.isInDestination && ai.input.magnitude > 0.1f)
+                    want = Vector3.ProjectOnPlane(agent.desiredVelocity, Vector3.up);
+                if (want.magnitude < TurnMoveSpeed)
+                {
+                    want = Vector3.zero;
+                    // At a stop the vendor turns only to a RotateTo direction (for 2 s).
+                    if (TempDirectionTimeField != null && TempDirectionField != null && (float)TempDirectionTimeField.GetValue(ai) > 0f)
+                        want = Vector3.ProjectOnPlane((Vector3)TempDirectionField.GetValue(ai), Vector3.up);
+                }
+            }
+            if (want.sqrMagnitude < 0.0001f)
+            {
+                turnRate = 0f; // other code (the gun's aim, the brain) turns him, or nothing does
+                return;
+            }
+            Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            float error = Vector3.SignedAngle(forward, want, Vector3.up);
+            float wanted = Mathf.Clamp(error * TurnGain, -MaxTurnRate, MaxTurnRate);
+            turnRate = Mathf.MoveTowards(turnRate, wanted, TurnAccel * dt);
+            float step = turnRate * dt;
+            if (Mathf.Abs(step) > Mathf.Abs(error) && Mathf.Sign(step) == Mathf.Sign(error))
+            {
+                step = error; // it ends on its target, no overshoot
+                turnRate = wanted;
+            }
+            if (Mathf.Abs(step) > 0.0001f) transform.rotation = Quaternion.AngleAxis(step, Vector3.up) * transform.rotation;
+        }
 
         private void Update()
         {

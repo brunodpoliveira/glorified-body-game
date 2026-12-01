@@ -929,10 +929,12 @@ namespace GlorifiedBody.Enemy
                     gun.HoldFire = body.IsMoving && !gun.HoldsSlot;
                     UpdateSuppression();
                     timer -= dt;
-                    bool fired = gun.ShotsFired > shotsAtShootStart && !gun.HoldsSlot;
+                    // Round 557: he moves on after the gun's follow-through (GunRaised, 0.3 s after a shot). He turned away from her with
+                    // the gun still up and the chest still on her: the spine twisted up to 137 degrees (the spin bot).
+                    bool fired = gun.ShotsFired > shotsAtShootStart && !gun.GunRaised;
                     bool gotAway = Closer && !gun.HoldsSlot && !gun.HerInReach; // a knife or a baton does not wait for her
-                    if (boundCalled && !gun.HoldsSlot) GoOnTheBound();
-                    else if (fired || gotAway || (timer <= 0f && !gun.HoldsSlot))
+                    if (boundCalled && !gun.GunRaised) GoOnTheBound();
+                    else if (fired || gotAway || (timer <= 0f && !gun.GunRaised))
                     {
                         if (!gotAway && CoverStillHolds()) BeginDuck();
                         else StartMove();

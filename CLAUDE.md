@@ -1156,3 +1156,10 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   (every hall camera looks south or west): concrete hexagons onto a walled garden at blue hour, six brass up-lights, a planter. A GARDEN
   BEHIND GLASS SHOWS ITS OWN LIGHT (emission): URP keeps only the extra lights nearest the camera. A LIT GLASS PANE IN A ROOM OF MANY LAMPS
   VEILS WHAT IS BEHIND IT: the pane is URP Unlit at 7 % (`M_G18_window_glass`). Not on the window helper of round 492 yet.
+- 2026-12-01, round 557, THE GOD CHEAT AND THE SOLDIER SPIN (`devlog-notes/2026-12-01_god_cheat_soldier_spin.md`, Bruno: "the animations after
+  they fire make the soldiers twist and turn around themselves"; "i'll need some invincibilty cheat"): Shift+F4 toggles the god cheat
+  (`Health.PlayerGod`, in `IsInvulnerable`; GOD on the status line; F4 still kills). The spin bot (`play Act1 Main_Menu spin 1200`,
+  `Automation/SpinMeter`) measured up to 2,929 deg/s and 146 degrees of chest twist after a shot. Fixes: `InvectorEnemyBody.TurnBody`
+  turns the body in free locomotion (300 deg/s, 2,400 deg/s2; the vendor Lerp is off, `GB_TURN_GUARD=0` restores it); the brain moves
+  on after the gun's follow-through (`GunRaised`); `EnemyGun.AimAlign` yaws to her bearing from the root (45 degrees in all a frame)
+  and pitches about the barrel's side. Guard: `SoldierSpinTests`. OPEN: the pivot on planted feet (aim 240 deg/s, walk start 300).

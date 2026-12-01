@@ -782,6 +782,9 @@ namespace GlorifiedBody.Enemy
         private vIKSolver leftIK;
         private float clipWeight;
         private const float MaxAimYaw = 45f, MaxAimPitch = 60f; // degrees the chest turns to the aim point, PROPOSED
+        // Round 557: the yaw of all the AimAlign calls of one frame (two passes, then one after the fitted arms). Each call took up to
+        // MaxAimYaw, so the chest turned up to 135 degrees off his hips at the start of an aim at her side (the spin bot: 111).
+        private float aimYawThisFrame;
         /// <summary>The barrel against the line to the aim point in the last aiming frame, degrees (0 at rest).</summary>
         public float AimError { get; private set; }
         /// <summary>The degrees the chest turned to the aim in the last frame (the vendor clip holds the gun across a bladed stance).</summary>
@@ -799,6 +802,7 @@ namespace GlorifiedBody.Enemy
         private void ClipHoldPose(Vector3 flatForward)
         {
             bool aiming = shooter.GunRaised && shooter.CurrentAttack != DummyShooter.Attack.Melee;
+            aimYawThisFrame = 0f;
             clipWeight = Mathf.MoveTowards(clipWeight, aiming ? 1f : 0f, Time.deltaTime * PistolRaiseRate);
             Vector3 right = Vector3.Cross(Vector3.up, flatForward);
             // Our own grip (T55, HoldOffsets.handEuler): the hand turns at the wrist so the fingers close on the gun and the
@@ -1146,10 +1150,27 @@ namespace GlorifiedBody.Enemy
             want.Normalize();
             Vector3 fromFlat = Vector3.ProjectOnPlane(from, Vector3.up), wantFlat = Vector3.ProjectOnPlane(want, Vector3.up);
             if (wantFlat.sqrMagnitude < 1e-4f) wantFlat = transform.forward;
-            float yaw = fromFlat.sqrMagnitude > 1e-4f ? Mathf.Clamp(Vector3.SignedAngle(fromFlat, wantFlat, Vector3.up) * gain, -MaxAimYaw, MaxAimYaw) : 0f;
+            // Round 557 (the spin bot): the yaw is measured against his hips (the root), not against the muzzle. With the target far
+            // to his side or behind him at the start of an aim, the muzzle's angle to it was near 180 degrees and changed its sign as
+            // the chest turned: the chest whipped from -109 to +63 degrees in two frames. Now the muzzle goes to the target's
+            // bearing from the root, held within MaxAimYaw of the root (the root turns to her, DummyShooter.FaceYaw, the short way).
+            Vector3 rootFlat = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            float yaw = 0f;
+            if (fromFlat.sqrMagnitude > 1e-4f && rootFlat.sqrMagnitude > 1e-4f)
+            {
+                float bearing = Mathf.Clamp(Vector3.SignedAngle(rootFlat, wantFlat, Vector3.up), -MaxAimYaw, MaxAimYaw);
+                float muzzleNow = Vector3.SignedAngle(rootFlat, fromFlat, Vector3.up);
+                yaw = Mathf.Clamp(Mathf.DeltaAngle(muzzleNow, bearing) * gain, -MaxAimYaw, MaxAimYaw);
+            }
+            yaw = Mathf.Clamp(yaw, -MaxAimYaw - aimYawThisFrame, MaxAimYaw - aimYawThisFrame); // the frame's total stays in MaxAimYaw
+            aimYawThisFrame += yaw;
             Vector3 turned = Quaternion.AngleAxis(yaw, Vector3.up) * from;
-            Vector3 side = Vector3.Cross(Vector3.up, wantFlat.normalized);
-            float pitch = Mathf.Clamp(Vector3.SignedAngle(turned, want, side) * gain, -MaxAimPitch, MaxAimPitch);
+            // The pitch turns about the side of the turned barrel (it was the side of the target's line: with the target behind
+            // him, that axis ran along his body, and the "pitch" rolled him sideways).
+            Vector3 turnedFlat = Vector3.ProjectOnPlane(turned, Vector3.up);
+            Vector3 side = Vector3.Cross(Vector3.up, turnedFlat.sqrMagnitude > 1e-4f ? turnedFlat.normalized : rootFlat.normalized);
+            float elevation = Mathf.Asin(Mathf.Clamp(turned.normalized.y, -1f, 1f)) - Mathf.Asin(Mathf.Clamp(want.y, -1f, 1f));
+            float pitch = Mathf.Clamp(elevation * Mathf.Rad2Deg * gain, -MaxAimPitch, MaxAimPitch);
             Quaternion turn = Quaternion.AngleAxis(pitch * weight, side) * Quaternion.AngleAxis(yaw * weight, Vector3.up);
             AimTurn += Quaternion.Angle(Quaternion.identity, turn);
             // Two joints share the bend (the chest, then the upper chest), so the back curves and does not fold at one place.
