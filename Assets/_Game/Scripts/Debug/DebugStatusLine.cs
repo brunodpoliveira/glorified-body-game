@@ -7,7 +7,7 @@ namespace GlorifiedBody.DebugTools
 {
     /// <summary>
     /// One line of state in the top-left corner of the greybox: the camera, the lock target, the move state.
-    /// It makes the bot shots readable. F1 hides and shows it. Only in dev (GameBuild.Dev): a release never shows it.
+    /// It makes the bot shots readable, and it starts with GOD while the god cheat is on (Shift+F4). F1 hides and shows it. Only in dev (GameBuild.Dev): a release never shows it.
     /// </summary>
     public sealed class DebugStatusLine : MonoBehaviour
     {
@@ -46,6 +46,7 @@ namespace GlorifiedBody.DebugTools
         }
 
         private string lastCam, lastTarget, lastMove;
+        private bool lastGod;
 
         private void Update()
         {
@@ -62,9 +63,10 @@ namespace GlorifiedBody.DebugTools
             string target = lockOn != null ? lockOn.TargetName : "-";
             string move = tank == null ? "-" : tank.IsDodging ? "DODGE" : tank.MovementLocked ? (lockOn != null && lockOn.IsCharging ? "CHARGE" : "LOCKED") : tank.IsRunning ? "RUN" : tank.MoveInput != 0f || tank.TurnInput != 0f ? "WALK" : "IDLE";
             // Round 483: a new string only when a part changes (it made one each frame).
-            if (cam == lastCam && target == lastTarget && move == lastMove) return;
-            lastCam = cam; lastTarget = target; lastMove = move;
-            text.text = $"CAM {cam}   LOCK {target}   {move}";
+            bool god = GlorifiedBody.Core.Health.PlayerGod; // round 557: Shift+F4 (DebugKillKey)
+            if (cam == lastCam && target == lastTarget && move == lastMove && god == lastGod) return;
+            lastCam = cam; lastTarget = target; lastMove = move; lastGod = god;
+            text.text = god ? $"GOD   CAM {cam}   LOCK {target}   {move}" : $"CAM {cam}   LOCK {target}   {move}";
         }
     }
 }

@@ -56,7 +56,20 @@ namespace GlorifiedBody.Core
         public bool IsDead { get; private set; }
         /// <summary>The frame of the death: a "fatal" hit on a body dead before that frame is not the kill.</summary>
         public int DeathFrame { get; private set; } = -1;
-        public bool IsInvulnerable => invulnerable || runtimeInvulnerable || downGuard || IsSecondWindInvulnerable || lastHpInvulnerableUntil > Time.time;
+        public bool IsInvulnerable => invulnerable || runtimeInvulnerable || downGuard || IsSecondWindInvulnerable || lastHpInvulnerableUntil > Time.time || IsGod;
+
+        /// <summary>
+        /// The god cheat (Bruno, 2026-12-01, round 557: Shift+F4, dev builds and the editor only, DebugKillKey). No hit lands on her:
+        /// every damage path asks IsInvulnerable (the shots, the melee and the slap, the grenades, the rockets, fire, the laser, the
+        /// gas, the halon, the grabbers, the short's own drain), so her HP never drops and the second wind stays unused. Kill() still
+        /// kills her (F4). Static, so it stays on through a checkpoint reload; a new play session starts with it off.
+        /// </summary>
+        public static bool PlayerGod { get; set; }
+        /// <summary>This is her Health and the god cheat is on.</summary>
+        public bool IsGod => isPlayerHealth && PlayerGod;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetGod() => PlayerGod = false;
         /// <summary>She is down after a slap (PlayerKnockdown): no hit lands until she stands.</summary>
         public bool IsDownGuarded => downGuard;
         public bool IsSecondWindEnabled => enableSecondWind;
@@ -111,7 +124,7 @@ namespace GlorifiedBody.Core
             }
         }
 
-        /// <summary>A death with no hit (a debug key, a test, a script): it passes the 1 HP rule and the second wind.</summary>
+        /// <summary>A death with no hit (a debug key, a test, a script): it passes the 1 HP rule, the second wind and the god cheat.</summary>
         public void Kill()
         {
             if (IsDead) return;

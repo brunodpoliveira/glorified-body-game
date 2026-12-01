@@ -234,7 +234,7 @@ namespace GlorifiedBody.Player
             }
             else if (health.IsInvulnerable)
             {
-                pendingSelf += selfDamage;
+                if (!health.IsGod) pendingSelf += selfDamage; // the god cheat (round 557) drops the drain: none lands when it goes off
             }
             else
             {
