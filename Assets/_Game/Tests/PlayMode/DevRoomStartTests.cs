@@ -14,8 +14,9 @@ namespace GlorifiedBody.Tests.PlayMode
 {
     /// <summary>
     /// The ACT 1: DINING HALL button of the test rooms (DevRoomStart, round 553). Bruno, 2026-11-30: the button gave a warning and
-    /// left Lucy in the Hold. A cold editor load of Act1 took 77 s, and the dev start gave up at 60 s. Now: the practice beach first,
-    /// READY, the key, then she stands in the Dining Hall G18, at the point of the button, with the figures of other rooms parked.
+    /// left Lucy in the Hold. A cold editor load of Act1 took 77 s, and the dev start gave up at 60 s. Now: the practice beach first;
+    /// round 558: the game goes from the beach into the level by itself when the load is done (no key), then she stands in the Dining
+    /// Hall G18, at the point of the button, with the figures of other rooms parked.
     /// Batch: tools/unity.sh test playmode DevRoomStartTests (an Act1 load: about 2 to 4 minutes).
     /// </summary>
     public class DevRoomStartTests
@@ -32,12 +33,9 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TearDown()
         {
             // Never leave the beach waiting: its level blocks every other scene load until it starts.
-            if (LoadingScreen.Practicing)
-            {
-                yield return WaitUntil(() => PracticeBeach.Ready, 300f);
-                PracticeBeach.Continue();
+            PracticeBeach.Hold = false;
+            if (LoadingScreen.Practicing || LoadingScreen.Busy)
                 yield return WaitUntil(() => !LoadingScreen.Busy && !LoadingScreen.Practicing, 300f);
-            }
             GameObject start = GameObject.Find("[DevRoomStart]");
             if (start != null) UnityEngine.Object.Destroy(start);
         }
@@ -52,15 +50,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(click, "MainMenuUI.OnDiningHallClicked");
             click.Invoke(main, null);
 
-            yield return WaitUntil(() => LoadingScreen.Practicing, 60f);
+            yield return WaitUntil(() => LoadingScreen.Practicing, 300f);
             Assert.IsTrue(LoadingScreen.Practicing, "the practice beach opens");
-            Assert.AreEqual(PracticeBeach.SceneName, SceneManager.GetActiveScene().name, "the beach plays while Act1 reads");
-            // The player stays on the beach as long as they want: the dev start must not give up meanwhile.
-            yield return WaitUntil(() => PracticeBeach.Ready, 300f);
-            Assert.IsTrue(PracticeBeach.Ready, "READY when Act1 is read");
-            yield return new WaitForSecondsRealtime(2f);
-            Assert.IsNotNull(GameObject.Find("[DevRoomStart]"), "the dev start waits for the key");
-            PracticeBeach.Continue();
+            Assert.AreEqual(PracticeBeach.SceneName, SceneManager.GetActiveScene().name, "the beach plays while Act1 loads");
+            Assert.IsNotNull(GameObject.Find("[DevRoomStart]"), "the dev start waits for the level");
+            // No key (round 558): the switch comes by itself when the load is done.
 
             GameObject lucy = null;
             GlorifiedBody.Rooms.Room g18 = null;
@@ -79,7 +73,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Vector3 d = lucy.transform.position - point;
             d.y = 0f;
             Assert.Less(d.magnitude, 1.5f, $"at the point of the button ({point}), she is at {lucy.transform.position}");
-            Debug.Log($"[DevRoomStartTests] she starts in G18 at {lucy.transform.position}");
+            Debug.Log($"[DevRoomStartTests] she starts in G18 at {lucy.transform.position}; the black of the switch {LoadingScreen.LastSwitchMs:0} ms");
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)

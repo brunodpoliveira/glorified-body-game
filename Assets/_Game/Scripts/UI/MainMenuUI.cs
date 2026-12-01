@@ -117,6 +117,8 @@ namespace GlorifiedBody.UI
             if (IntroBot) StartCoroutine(RunIntroBot());
             // The "newgame" bot (round 532): START for real, the load behind the intro and the opening, timed (NewGameBot).
             if (GlorifiedBody.Automation.NewGameBot.Wanted) GlorifiedBody.Automation.NewGameBot.Begin(() => PlayNewGameIntro(Act1Scene));
+            // The "beachload" bot (round 558): ACT 1: DINING HALL, the load under the practice beach, timed (BeachLoadBot).
+            if (GlorifiedBody.Automation.BeachLoadBot.Wanted) GlorifiedBody.Automation.BeachLoadBot.Begin(OnDiningHallClicked);
             // Quit from a challenge run comes back to the challenge screens (round 378, PROPOSED).
             if (GlorifiedBody.Story.ChallengeMode.ReturnToMenu)
             {

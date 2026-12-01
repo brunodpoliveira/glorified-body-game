@@ -45,7 +45,7 @@ namespace GlorifiedBody.DebugTools
             while (!(SceneManager.GetActiveScene().name == World && GameManager.Instance != null && GameManager.Instance.IsPlaying))
             {
                 // 2026-11-30: a cold load of Act1 took 77 s in the editor (level_ms 60212), and the 60 s cap sent her to H1.
-                // The time on the beach is the player's: the cap counts from the READY key.
+                // The load under the practice beach can be long on a cold editor: the cap counts from the switch to the level (round 558).
                 if (GlorifiedBody.UI.LoadingScreen.Practicing) t0 = Time.realtimeSinceStartup;
                 if (Time.realtimeSinceStartup - t0 > LoadCap) { Fail($"the act 1 level did not load in {LoadCap:0} s"); yield break; }
                 yield return null;

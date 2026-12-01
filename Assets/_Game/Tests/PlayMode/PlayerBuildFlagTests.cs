@@ -72,12 +72,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(button, "TRAINING ROOM in a dev menu");
             Assert.AreEqual("TestColumn", button.transform.parent.name, "with the test rooms");
             button.onClick.Invoke();
-            // Round 553: a test room opens the practice beach first; READY, then the key.
+            // Round 553: a test room opens the practice beach first; round 558: the room follows by itself when it is loaded (no key).
             float t0 = Time.realtimeSinceStartup;
-            while (!GlorifiedBody.Story.PracticeBeach.Ready && Time.realtimeSinceStartup - t0 < 30f) yield return null;
-            Assert.IsTrue(GlorifiedBody.Story.PracticeBeach.Ready, "the practice beach shows READY");
-            Assert.AreEqual(GlorifiedBody.Story.PracticeBeach.SceneName, SceneManager.GetActiveScene().name, "the beach plays while the room reads");
-            GlorifiedBody.Story.PracticeBeach.Continue();
+            while (!GlorifiedBody.UI.LoadingScreen.Practicing && Time.realtimeSinceStartup - t0 < 30f) yield return null;
+            Assert.IsTrue(GlorifiedBody.UI.LoadingScreen.Practicing, "the practice beach opens");
+            Assert.AreEqual(GlorifiedBody.Story.PracticeBeach.SceneName, SceneManager.GetActiveScene().name, "the beach plays while the room loads");
             t0 = Time.realtimeSinceStartup;
             while ((SceneManager.GetActiveScene().name != "TrainingRoom" || !GameManager.Instance.IsPlaying) && Time.realtimeSinceStartup - t0 < 30f) yield return null;
             Assert.AreEqual("TrainingRoom", SceneManager.GetActiveScene().name);

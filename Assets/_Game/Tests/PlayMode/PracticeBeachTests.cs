@@ -23,8 +23,9 @@ namespace GlorifiedBody.Tests.PlayMode
 {
     /// <summary>
     /// The practice beach of a load (round 533). A save of the training room, then LOAD with the beach: the beach plays while the
-    /// room reads (one camera, four walls, four dummies, her bars full, no pause), a dummy that dies comes back, her Blast reaches a
-    /// dummy, READY waits for the key, and the key leaves to the saved room with the save applied.
+    /// room loads (one camera, four walls, four dummies, her bars full, no pause), a dummy that dies comes back, her Blast reaches a
+    /// dummy. Round 558: no READY and no key; when the load is done the game goes into the saved room by itself, with the save
+    /// applied. PracticeBeach.Hold keeps her on the beach for the checks (a small room loads in about a second).
     /// Batch: tools/unity.sh test playmode PracticeBeachTests.
     /// </summary>
     public class PracticeBeachTests
@@ -46,12 +47,9 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TearDown()
         {
             // Never leave the beach waiting: its level blocks every other scene load until it starts.
-            if (LoadingScreen.Practicing)
-            {
-                yield return WaitUntil(() => PracticeBeach.Ready, 60f);
-                PracticeBeach.Continue();
+            PracticeBeach.Hold = false;
+            if (LoadingScreen.Practicing || LoadingScreen.Busy)
                 yield return WaitUntil(() => !LoadingScreen.Busy && !LoadingScreen.Practicing, 60f);
-            }
             SaveSystem.Folder = null;
         }
 
@@ -61,6 +59,7 @@ namespace GlorifiedBody.Tests.PlayMode
             SavePoint point = UnityEngine.Object.FindFirstObjectByType<SavePoint>();
             Assert.IsTrue(SaveSystem.SaveManual(1, point.SpotId), "saved in slot 1");
             int applied = SaveSystem.Applies;
+            PracticeBeach.Hold = true; // the checks below need time on the beach
             Assert.IsTrue(SaveSystem.Load(1, practice: true), "the load starts");
 
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == PracticeBeach.SceneName && GameManager.Instance.IsPlaying, 20f);
@@ -154,15 +153,23 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.GreaterOrEqual(PracticeDummy.Returns, returns + 1, "the dead dummy comes back (the Blast's dummy may come back too)");
             Assert.IsTrue(UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None).Any(h => h.name == "Dummy_A" && !h.IsDead), "a new Dummy_A stands");
 
-            // READY, then the key: the saved room, with the save.
-            yield return WaitUntil(() => PracticeBeach.Ready, 60f);
-            Assert.IsTrue(PracticeBeach.Ready, "the level is read: READY");
-            yield return new WaitForSeconds(1f);
-            Assert.AreEqual(PracticeBeach.SceneName, SceneManager.GetActiveScene().name, "she stays until the key");
-            PracticeBeach.Continue();
+            // The load ends under the beach (the share at 95 %: only the switch is left), then the game goes by itself into the saved
+            // room, with the save. No key.
+            yield return WaitUntil(() => PracticeBeach.Progress >= 0.95f, 60f);
+            Assert.GreaterOrEqual(PracticeBeach.Progress, 0.95f, "the level loaded under the beach");
+            Assert.AreEqual(PracticeBeach.SceneName, SceneManager.GetActiveScene().name, "the beach is still the active scene: the level waits, held");
+            Scene held = SceneManager.GetSceneByName("TrainingRoom");
+            Assert.IsTrue(held.isLoaded, "the room is loaded under the beach");
+            Assert.IsTrue(held.GetRootGameObjects().All(r => !r.activeSelf), "its roots are held inactive (no Start, no second Lucy)");
+            Assert.AreEqual(1, GameObject.FindGameObjectsWithTag("Player").Length, "one Lucy");
+            PracticeBeach.Hold = false;
+            float t0 = Time.realtimeSinceStartup;
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == "TrainingRoom" && GameManager.Instance.IsPlaying && !LoadingScreen.Busy, 60f);
+            Debug.Log($"[PracticeBeachTests] the switch by itself in {Time.realtimeSinceStartup - t0:0.00} s (black {LoadingScreen.LastSwitchMs:0} ms)");
             Assert.AreEqual("TrainingRoom", SceneManager.GetActiveScene().name, "the saved room");
             Assert.IsFalse(LoadingScreen.Practicing);
+            Assert.IsFalse(SceneManager.GetSceneByName(PracticeBeach.SceneName).isLoaded, "the beach is gone");
+            Assert.AreEqual(1, GameObject.FindGameObjectsWithTag("Player").Length, "one Lucy in the room");
             yield return WaitUntil(() => SaveSystem.Applies > applied, 5f);
             Assert.Greater(SaveSystem.Applies, applied, "the save applied in its room");
         }
@@ -172,6 +179,7 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             SavePoint point = UnityEngine.Object.FindFirstObjectByType<SavePoint>();
             Assert.IsTrue(SaveSystem.SaveManual(1, point.SpotId));
+            PracticeBeach.Hold = true;
             Assert.IsTrue(SaveSystem.Load(1, practice: true));
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == PracticeBeach.SceneName && GameManager.Instance.IsPlaying, 20f);
             yield return new WaitForSeconds(0.5f);
@@ -197,7 +205,6 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[PracticeBeachTests] a print on the screen: {before:0.000} to {after:0.000}; mesh {filter.sharedMesh?.name} ({filter.sharedMesh?.vertexCount} verts, " +
                 $"colours {filter.sharedMesh?.colors?.Length}), the press {ground.HeightAt(at) * 100f:0.0} cm, shader {mr.sharedMaterial?.shader?.name}, enabled {mr.enabled}, visible {mr.isVisible}");
             Assert.Less(after, before * 0.85f, "the print shows darker than the sand around (round 542: pushed; black sand is near the floor of dark)");
-            yield return WaitUntil(() => PracticeBeach.Ready, 60f);
         }
 
         /// <summary>The mean brightness of a 9 x 9 pixel patch of the camera's frame round a world point.</summary>
