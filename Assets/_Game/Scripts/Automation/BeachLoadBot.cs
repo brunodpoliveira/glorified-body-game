@@ -32,6 +32,15 @@ namespace GlorifiedBody.Automation
         private string forced;
         private VirtualPad pad;
         private string last;
+        private readonly List<string> freezes = new List<string>();
+        private bool shotScreen, shotSwitch;
+
+        private void Shot(string name)
+        {
+            GameObject screen = GameObject.Find("[LoadingScreen]");
+            Canvas canvas = screen != null ? screen.GetComponent<Canvas>() : null;
+            if (canvas != null) StartCoroutine(OverlayShot.Capture(canvas, name, 0f));
+        }
 
         public static void Begin(System.Action press)
         {
@@ -61,7 +70,13 @@ namespace GlorifiedBody.Automation
             string p = last ?? Phase();
             last = Phase();
             if (!frames.TryGetValue(p, out List<float> list)) { frames[p] = list = new List<float>(); order.Add(p); }
-            list.Add(Time.unscaledDeltaTime * 1000f);
+            float ms = Time.unscaledDeltaTime * 1000f;
+            list.Add(ms);
+            if (ms > 500f) freezes.Add($"{p}: {ms:0} ms");
+            // The stills for Bruno: the first screen, then the black of the switch (the beach and G18 are shot in Run).
+            if (!shotScreen && p == (LoadingScreen.HeavyBeforeBeach ? "screen THE LEVEL" : "screen THE BEACH")
+                && SceneManager.GetActiveScene().name == PracticeBeach.SceneName) { shotScreen = true; Shot("1_first_screen.png"); }
+            if (!shotSwitch && p == "screen THE SWITCH" && LoadingScreen.Covered) { shotSwitch = true; Shot("3_switch_black.png"); }
         }
 
         private IEnumerator Run()
@@ -92,7 +107,7 @@ namespace GlorifiedBody.Automation
                 {
                     shot = true;
                     GameObject line = GameObject.Find("[PracticeLine]");
-                    if (line != null) StartCoroutine(OverlayShot.Capture(line.GetComponent<Canvas>(), "beach_loading.png", 0f));
+                    if (line != null) StartCoroutine(OverlayShot.Capture(line.GetComponent<Canvas>(), "2_beach_loading.png", 0f));
                 }
                 if (beachShown == 0f && LoadingScreen.Practicing) beachShown = Time.realtimeSinceStartup;
                 if (scene == PracticeBeach.SceneName && Time.realtimeSinceStartup > nextBlast)
@@ -124,7 +139,7 @@ namespace GlorifiedBody.Automation
             if (hp != null) hp.SetInvulnerable(true);
             float p0 = Time.realtimeSinceStartup;
             yield return new WaitForSecondsRealtime(2f);
-            if (Camera.main != null) ShotRenderer.Render(Camera.main, System.IO.Path.Combine(BotArgs.RunDir, "shots", "g18_after_switch.png"));
+            if (Camera.main != null) ShotRenderer.Render(Camera.main, System.IO.Path.Combine(BotArgs.RunDir, "shots", "4_g18_after_switch.png"));
             while (Time.realtimeSinceStartup - p0 < PlaySeconds) yield return null;
             timing = false;
 
@@ -150,6 +165,8 @@ namespace GlorifiedBody.Automation
             bool pass = beach && inAct1 && playing && inG18;
             string json = "{\n  \"bot\": \"beachload\",\n  \"pass\": " + (pass ? "true" : "false")
                 + ",\n  \"beach_at_s\": " + beachAt.ToString("0.0", inv) + ", \"play_at_s\": " + playAt.ToString("0.0", inv) + ", \"blasts\": " + blasts + ", \"switch_black_ms\": " + switchMs.ToString("0", inv)
+                + ",\n  \"heavy_before_beach\": " + (LoadingScreen.HeavyBeforeBeach ? "true" : "false")
+                + ",\n  \"freezes_over_500ms\": [" + string.Join(", ", freezes.Select(f => "\"" + f + "\"")) + "]"
                 + ",\n  \"beach_all\": " + beachAll
                 + ",\n  \"phases\": {\n    " + string.Join(",\n    ", order.Select(Stats)) + "\n  },\n  \"steps\": [\n    "
                 + Step("beach", beach, "") + ",\n    "

@@ -8,51 +8,54 @@ says READY even when the level is not actually fully loaded". This replaces roun
 
 `UI/LoadingScreen.cs` (`LoadWithPractice`, `RunWithPractice`): CONTINUE, LOAD, the in-game LOAD and the TEST ROOMS buttons.
 
-1. Behind the first LOADING screen: the beach, then the level's assets (editor only, `EditorAssets`), the read of the level
-   (additive, not active), the activation with the level HELD, its music and figure prefabs, the code, the shader variants, the
-   sounds, the first-hit assets, the fonts.
-   - HELD (`ActivateHeld`, `HoldLevel`): the level's roots go inactive in its sceneLoaded call, after Awake and OnEnable, before any
-     Start. So no second Lucy, no level music, no AI, no second camera. The other sceneLoaded listeners do not hear this load (the
-     listener field of SceneManager is held for the activation). The beach's camera director goes first, so the level's own director
-     keeps its Awake (the probe found that the level's director destroyed itself). A root that the level's Awake made in the beach
-     scene moves into the level.
-2. The screen fades and she plays. Under the beach, 4 ms a frame (`BeachBudgetMs`): the textures and meshes of the held level. The
-   corner line shows LOADING and the share (80 % when she starts, 95 % when only the switch is left). No READY, no key.
-3. The switch, by itself when all is done and the beach has shown 1.5 s (`MinBeachSeconds`, PROPOSED): a black fade, the beach
-   unloads, the level is the active scene, its roots come back, its sceneLoaded listeners hear a single load (`Dispatch`: the save
-   applies, the music starts, the props become breakable, as on a plain load), the light probes join, the Starts, then the cover map,
-   the music list, the effect pools (they live in the active scene) and the camera tour. The fade opens on play.
-4. `PracticeBeach.Hold` (tests and bots) keeps her on the beach after the load.
+1. Behind the first LOADING screen: the beach, the list of the level's assets, the code, the shader variants, the sounds, the
+   first-hit assets, the fonts. Each of these loads or compiles in pieces of up to 1.2 s that cannot be cut.
+2. The screen fades and she plays. The corner line shows LOADING and the share. No READY, no key. Under the beach:
+   - the level's assets (editor only), 4 ms a frame (`BeachBudgetMs`);
+   - the read of the level (additive, not active yet): ONE FRAME of 2 to 4 s in the editor;
+   - the activation, with the level HELD: ONE FRAME of 1.8 to 2.5 s in the editor. The level's roots go inactive in its sceneLoaded
+     call, after Awake and before any Start: no second Lucy, no level music, no AI, no second camera. The props become breakable
+     there (as on a plain load: 0.5 to 0.75 s; it was 2 to 3 s in the black of the switch). The other sceneLoaded listeners do not
+     hear this load. The beach's camera director goes first (the level's director destroyed itself in the first probe).
+   - its music and figure prefabs, then the textures and meshes of its renderers.
+3. The switch, by itself when all is done (at least 1.5 s on the beach, `MinBeachSeconds`, PROPOSED): a black fade, the beach
+   unloads, the level is the active scene, its roots come back, its sceneLoaded listeners hear a single load (the save applies, the
+   music starts), the light probes join, the Starts, the cover map, the effect pools, then the camera tour, now of about 73 cameras
+   (every camera that sees her room, then the cameras that see the most rooms until each room is seen two times; was 311). The fade
+   opens on play.
+4. THE MODE, one setting: `LoadingScreen.HeavyBeforeBeach`. False (the default) = the read and the activation on the beach, as above.
+   True = they run behind the first screen, and the beach has only the textures. The bots set it with `GB_BEACH_HEAVY_FIRST=1|0`.
+   `GB_TOUR_FULL=1` gives the full tour.
+5. `PracticeBeach.Hold` (tests and bots) keeps her on the beach after the load.
 
-`Story/PracticeBeach.cs`: the READY line, the key and `Continue()` are gone. `Debug/DevRoomStart.cs`: it waits for the switch (its
-300 s cap counts from the switch). Bot `beachload` (`Automation/BeachLoadBot.cs`): `tools/unity.sh play Main_Menu Main_Menu beachload 900`.
+`Story/PracticeBeach.cs`: the READY line, the key and `Continue()` are gone. `Debug/DevRoomStart.cs`: it waits for the switch.
+Bot `beachload` (`Automation/BeachLoadBot.cs`): `GB_BEACH_HEAVY_FIRST=0 tools/unity.sh play Main_Menu Main_Menu beachload 900`.
 
-## Why the heavy steps are behind the first screen (measured, Act1, editor batch)
+## The two modes side by side (bot beachload, Act1 through ACT 1: DINING HALL, editor batch, 2026-12-01 04:07 and 04:09)
 
-The editor does not read a scene on a loading thread. These steps stop the main thread in one frame each:
+| | B: on the beach (default) | A: heavy first |
+|---|---|---|
+| First screen | 4.6 s | 17.0 s |
+| Beach | 11.2 s | 1.9 s |
+| Beach freezes over 0.5 s | read 2.56 s, activation 2.45 s | none |
+| Beach worst other frame, p95 | 263 ms (music), p95 17 ms | 74 ms, p95 7 ms |
+| Black of the switch | 4.2 s | 3.0 s |
+| LOAD to play | 20.2 s | 21.8 s |
+| G18 play, 15 s: worst, p95 | 122 ms, 13 ms | 96 ms, 10 ms |
 
-| Step | One frame |
-|---|---|
-| The read, with no asset load first (the round 533 beach) | 5.5 to 6.6 s |
-| The read, after the asset load | 2.4 to 4.3 s |
-| The activation (Awake of the whole level) | 1.8 to 3.1 s |
-| The sceneLoaded listeners at the switch (PropBreakables 2.3 to 3.0 s of it) | 2.7 to 3.5 s |
-| The Starts | 1.1 to 1.7 s |
-| One asset, one method, one shader variant, one music folder | up to 0.5 s |
+Before (round 533 flow, the same bot): first screen 2.8 s, beach with a 6.6 s freeze, READY and the key, then 15 s of loading screen
+(the full tour 5.5 s). The black of the switch went from 9.5 to 12 s (full tour, props in the black) to 3.0 to 4.2 s. The tour of 73
+cameras: G18 worst frame 96 to 122 ms (the full tour: 129 to 142 ms; no tour: 274 ms).
 
-A beach cannot hide a frame of seconds. So the read, the activation and the one-piece loads run behind the first screen, and the
-listeners, the Starts and the camera tour run in the black of the switch (they need the level active). `LoadingScreen.HeavyBeforeBeach
-= false` puts the read and the activation on the beach (then the beach freezes 2 to 4 s two times).
-
-## Numbers (bot beachload, Act1, ACT 1: DINING HALL)
-
-See the report of round 558 for the final run. Run 4 (03:20): first screen 15.7 s, beach 2.0 s (worst frame 404 ms at the first frame
-of play, p95 11 ms), black of the switch 9.5 s (listeners 3.2 s, Starts 1.3 s, tour 4.9 s), LOAD to play 25.5 s, play in G18 for
-15 s: worst frame 142 ms, p95 18 ms. TrainingRoom (PracticeBeachTests): black of the switch 0.4 to 0.5 s.
+Stills for Bruno: `~/MEGA/glorified/renders/game/act1_slice/beach_load_2026-12-01/mode_a_beach_load.png` and `mode_b_beach_load.png`
+(the first screen, the beach with the LOADING line, the start of the switch, G18).
 
 ## Open
 
-- The black of the switch (Act1, editor) is 9 to 12 s: the camera tour (4.9 to 6.9 s), PropBreakables at every load (2.3 to 3.0 s)
-  and the Starts (1.1 to 1.7 s). To make it short: a tour of fewer cameras (one or two a room) or none, and the props made breakable
-  once in the scene build instead of at each load.
-- A player build reads on its loading thread: there `HeavyBeforeBeach = false` can put the read under the beach. Not measured (rule 10).
+- Bruno picks the mode (B is the default: closest to his words; its two freezes are an editor cost, a player build reads on its
+  loading thread; not measured, rule 10).
+- PropBreakables at the scene build: not done. Its install keeps run-time state (the spark list, the counts, the reskin of old
+  breakables) and Act1.unity is patched by other sessions tonight. It now runs when the level wakes (0.5 to 0.75 s), not in the black.
+- The tour covers each room two times: a first sight in a room far from G18 is not measured (the H7 first sight was the case of
+  round 477).
+- `MinBeachSeconds` 1.5 s: PROPOSED.

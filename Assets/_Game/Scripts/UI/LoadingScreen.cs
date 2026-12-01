@@ -295,14 +295,15 @@ namespace GlorifiedBody.UI
         /// A load of a save with the practice beach first (round 533; round 558, Bruno: "the beach is a disguise to the loading ... so
         /// it's meant to be loading the level as the player is on the beach, and transition to the level (it wasn't even supposed to be
         /// a key press) when loading is complete"). No READY, no key.
-        /// 1. Behind this screen: the beach, then the steps that stop the main thread for a long frame (HeavyBeforeBeach; Act1 in the
-        ///    editor): the level's assets (EditorAssets), the read (additive, not active), the activation with the level held
-        ///    (ActivateHeld: its roots inactive in sceneLoaded, after Awake and before any Start; the other sceneLoaded listeners do not
-        ///    hear it; the beach's camera director goes first), its music and figure prefabs, the code, the shader variants, the
-        ///    sounds and the first-hit assets (each of these loads or compiles in pieces of up to 0.5 s that cannot be cut).
-        ///    The fonts too (the HUD draws its first text as the beach shows).
-        /// 2. The screen fades and she plays. Under the beach, a few milliseconds a frame (BeachBudgetMs): the textures and meshes of
-        ///    the held level. The corner line shows the share.
+        /// 1. Behind this screen: the beach, the list of the level's assets, the code, the shader variants, the sounds, the first-hit assets
+        ///    and the fonts (each loads or compiles in pieces of up to 1.2 s that cannot be cut).
+        /// 2. The screen fades and she plays. On the beach (the default, HeavyBeforeBeach false): the level's assets in the editor
+        ///    (EditorAssets, BeachBudgetMs a frame: the editor loads a scene's assets on the main thread), the read (additive, not
+        ///    active), the activation with the level held (ActivateHeld: its roots inactive in sceneLoaded, after Awake and before any
+        ///    Start; the props become breakable there, as at a plain load; the other sceneLoaded listeners do not hear it; the beach's
+        ///    camera director goes first), its music and figure prefabs, then the textures of the held level. In the editor the read and
+        ///    the activation each stop the beach once (Act1: 2 to 4 s and 1.3 to 3 s); a player build reads on its loading thread. With
+        ///    HeavyBeforeBeach true they run behind this screen, and the beach only has the textures. The corner line shows the share.
         /// 3. The switch, by itself when all is done (at least MinBeachSeconds on the beach): a black fade, the beach unloads, the level
         ///    is the active scene, its roots come back, its sceneLoaded listeners hear a single load (Dispatch: the save applies, the
         ///    music starts, the props become breakable, as on a plain load), the light probes join, the Starts, then the cover map, the
@@ -328,7 +329,8 @@ namespace GlorifiedBody.UI
         private System.Collections.Generic.HashSet<GameObject> beachRoots;
         private UnityEngine.Events.UnityAction<Scene, LoadSceneMode> heldListeners;
         private bool listenersHeld;
-        private float heldMs;
+        private float heldMs, propsMs;
+        private bool propsInstalled;
 
         private static System.Reflection.FieldInfo ListenerField =>
             typeof(SceneManager).GetField("sceneLoaded", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -352,16 +354,42 @@ namespace GlorifiedBody.UI
             bool additive = ListenerField != null;
             if (!additive) Debug.LogWarning("[Loading] SceneManager.sceneLoaded not found: the level loads behind the black at the switch");
             int assets = 0;
-            float assetsMs = 0f, readMs = 0f, activateMs = 0f, codeMs = 0f, shaderMs = 0f, warmMs = 0f;
+            float assetsMs = 0f, readMs = 0f, activateMs = 0f;
             AsyncOperation op = null;
+            IEnumerator steps;
 
-            // The steps that stop the main thread for seconds in the editor (Act1: the read 3.3 s, the activation 2.4 s, each in one frame)
-            // run behind this screen, before she plays (HeavyBeforeBeach): a beach that freezes for seconds is worse than a longer screen.
+            // Behind this screen in both modes: the list of the level's assets (one call of about 1 s), the code, the shader variants, the
+            // sounds, the first-hit assets and the fonts. Each compiles or loads in pieces of up to 1.2 s that cannot be cut (round 558:
+            // beach freezes of 1.1, 1.2 and 0.6 s when they ran on the beach).
+            Show(0.02f, "THE ASSETS");
+            yield return null;
+            string[] deps = EditorDependencies(sceneName);
+            part.Restart();
+            Show(0.05f, "THE CODE");
+            steps = GlorifiedBody.Core.CodeWarm.Run(40f);
+            while (steps.MoveNext()) yield return steps.Current;
+            float codeMs = (float)part.Elapsed.TotalMilliseconds;
+            part.Restart();
+            Show(0.1f, "THE SHADERS");
+            steps = WarmShaders(null);
+            while (steps.MoveNext()) yield return steps.Current;
+            float shaderMs = (float)part.Elapsed.TotalMilliseconds;
+            part.Restart();
+            Show(0.15f, "THE SOUNDS");
+            yield return null;
+            GlorifiedBody.Audio.Sfx.WarmAll();
+            steps = FirstHits(null);
+            while (steps.MoveNext()) yield return steps.Current;
+            WarmFonts(); // the HUD draws its first text as the beach shows
+            float warmMs = (float)part.Elapsed.TotalMilliseconds;
+
+            // The steps that stop the main thread for seconds in the editor (Act1: the read 2 to 4 s, the activation 1.3 to 3 s, each in
+            // one frame): behind this screen when HeavyBeforeBeach, else on the beach (below).
             if (HeavyBeforeBeach)
             {
-                Show(0.05f, "THE ASSETS");
-                IEnumerator heavy = EditorAssets(sceneName, 40f, p => Show(0.05f + 0.6f * p, "THE ASSETS"), n => assets = n);
-                while (heavy.MoveNext()) yield return heavy.Current;
+                part.Restart();
+                steps = EditorAssets(deps, 40f, p => Show(0.2f + 0.45f * p, "THE ASSETS"), n => assets = n);
+                while (steps.MoveNext()) yield return steps.Current;
                 assetsMs = (float)part.Elapsed.TotalMilliseconds;
                 part.Restart();
                 Show(0.65f, "THE LEVEL");
@@ -374,37 +402,16 @@ namespace GlorifiedBody.UI
                 {
                     part.Restart();
                     Show(0.85f, "THE LEVEL");
-                    heavy = ActivateHeld(op);
-                    while (heavy.MoveNext()) yield return heavy.Current;
+                    steps = ActivateHeld(op);
+                    while (steps.MoveNext()) yield return steps.Current;
                     activateMs = (float)part.Elapsed.TotalMilliseconds;
-                    // The music of its rooms: a folder load is one call of up to a third of a second (a beach hitch in the first run).
-                    heavy = HeldMusic(sceneName);
-                    while (heavy.MoveNext()) yield return heavy.Current;
+                    steps = HeldMusic(sceneName);
+                    while (steps.MoveNext()) yield return steps.Current;
                 }
-                // The code and the shader variants: a method or a variant compiles in one piece, up to 0.3 s (beach hitches in the first run).
-                part.Restart();
-                Show(0.9f, "THE CODE");
-                heavy = GlorifiedBody.Core.CodeWarm.Run(40f);
-                while (heavy.MoveNext()) yield return heavy.Current;
-                codeMs = (float)part.Elapsed.TotalMilliseconds;
-                part.Restart();
-                Show(0.95f, "THE SHADERS");
-                heavy = WarmShaders(null);
-                while (heavy.MoveNext()) yield return heavy.Current;
-                shaderMs = (float)part.Elapsed.TotalMilliseconds;
-                // The sounds and the first-hit assets: a folder load in one piece (up to 0.2 s, beach hitches in the second run).
-                part.Restart();
-                Show(0.97f, "THE SOUNDS");
-                yield return null;
-                GlorifiedBody.Audio.Sfx.WarmAll();
-                heavy = FirstHits(null);
-                while (heavy.MoveNext()) yield return heavy.Current;
-                WarmFonts(); // the HUD draws its first text as the beach shows
-                warmMs = (float)part.Elapsed.TotalMilliseconds;
-                GlorifiedBody.Story.PracticeBeach.Progress = additive ? 0.8f : 0.3f; // the corner line starts at the share done here
-                Show(1f, "THE BEACH");
-                yield return null;
             }
+            GlorifiedBody.Story.PracticeBeach.Progress = HeavyBeforeBeach ? (additive ? 0.8f : 0.3f) : 0.1f; // the share done here
+            Show(1f, "THE BEACH");
+            yield return null;
 
             // The beach plays: the game is not busy (its GameplayInitializer starts play), and this screen fades.
             Practicing = true;
@@ -425,64 +432,40 @@ namespace GlorifiedBody.UI
             if (frameRoot != null) frameRoot.SetActive(false); // the switch shows only the black
             float shownAt = Time.realtimeSinceStartup;
             Application.backgroundLoadingPriority = ThreadPriority.Low; // a short slice of the main thread a frame: the beach first
-            IEnumerator steps;
 
+            // On the beach: the level's assets a slice a frame, the read and the activation (each one long frame in the editor).
             if (!HeavyBeforeBeach)
             {
                 Step = "ASSETS";
                 part.Restart();
-                steps = EditorAssets(sceneName, BeachBudgetMs, p => Share(0f, 0.3f, p), n => assets = n);
+                steps = EditorAssets(deps, BeachBudgetMs, p => Share(0.1f, 0.5f, p), n => assets = n);
                 while (steps.MoveNext()) yield return steps.Current;
                 assetsMs = (float)part.Elapsed.TotalMilliseconds;
                 Step = "READ";
                 part.Restart();
                 op = SceneManager.LoadSceneAsync(sceneName, additive ? LoadSceneMode.Additive : LoadSceneMode.Single);
                 op.allowSceneActivation = false;
-                while (op.progress < 0.9f) { Share(0.3f, 0.45f, op.progress / 0.9f); yield return null; }
+                while (op.progress < 0.9f) { Share(0.5f, 0.65f, op.progress / 0.9f); yield return null; }
                 readMs = (float)part.Elapsed.TotalMilliseconds;
-            }
-
-            // What does not need the level active: the code, the shader variants, the sounds, the fonts, the first hits.
-            if (!HeavyBeforeBeach)
-            {
-                Step = "CODE";
-                part.Restart();
-                steps = GlorifiedBody.Core.CodeWarm.Run(BeachBudgetMs);
-                while (steps.MoveNext()) { Share(0.45f, 0.55f, GlorifiedBody.Core.CodeWarm.Compiled / 26000f); yield return steps.Current; }
-                codeMs = (float)part.Elapsed.TotalMilliseconds;
-                Step = "SHADERS";
-                part.Restart();
-                steps = WarmShaders(p => Share(0.55f, 0.65f, p));
-                while (steps.MoveNext()) yield return steps.Current;
-                shaderMs = (float)part.Elapsed.TotalMilliseconds;
-            }
-            Step = "FONTS";
-            part.Restart();
-            if (!HeavyBeforeBeach)
-            {
-                steps = WarmFontsSliced();
-                while (steps.MoveNext()) yield return steps.Current;
-                GlorifiedBody.Audio.Sfx.WarmAll();
-                yield return null;
-                steps = FirstHits(p => Share(0.65f, 0.7f, p));
-                while (steps.MoveNext()) yield return steps.Current;
-            }
-            float fontMs = (float)part.Elapsed.TotalMilliseconds;
-
-            // The level active and held (its roots inactive before any Start), then the steps on the held level.
-            float heldStepsMs = 0f;
-            if (additive)
-            {
-                if (!HeavyBeforeBeach)
+                if (additive)
                 {
+                    Share(0f, 0.65f, 1f);
                     Step = "ACTIVATE";
                     part.Restart();
                     steps = ActivateHeld(op);
                     while (steps.MoveNext()) yield return steps.Current;
                     activateMs = (float)part.Elapsed.TotalMilliseconds;
+                    Share(0f, 0.75f, 1f);
+                    Step = "MUSIC";
                     steps = HeldMusic(sceneName);
                     while (steps.MoveNext()) yield return steps.Current;
                 }
+            }
+
+            // The steps on the held level: the textures and meshes of its renderers.
+            float heldStepsMs = 0f;
+            if (additive)
+            {
                 Share(0f, 0.8f, 1f);
                 Step = "HELD";
                 part.Restart();
@@ -544,19 +527,22 @@ namespace GlorifiedBody.UI
             float levelMs = (float)black.Elapsed.TotalMilliseconds;
             IEnumerator rest = SwitchPreloads(sceneName, clock, black, levelMs,
                 $"practice=1;additive={(additive ? 1 : 0)};heavy_first={(HeavyBeforeBeach ? 1 : 0)};beach_ms={beachMs:0};assets={assets};assets_ms={assetsMs:0};" +
-                $"read_ms={readMs:0};activate_ms={activateMs:0};held_ms={heldMs:0};code_ms={codeMs:0};shader_ms={shaderMs:0};warm_ms={warmMs:0};font_ms={fontMs:0};" +
+                $"read_ms={readMs:0};activate_ms={activateMs:0};held_ms={heldMs:0};props_ms={propsMs:0};code_ms={codeMs:0};shader_ms={shaderMs:0};warm_ms={warmMs:0};" +
                 $"held_steps_ms={heldStepsMs:0};practice_ms={practiceMs:0};listeners={listeners};");
             while (rest.MoveNext()) yield return rest.Current;
         }
 
         /// <summary>
-        /// The read and the activation run behind the screen before the beach (true), or on the beach (false). Round 558 measures, Act1 in
-        /// the editor: the read stops the main thread 3.3 s in one frame (6.6 s without the asset load first), the activation 2.4 s.
+        /// THE MODE (round 558, Bruno decides): false (the default) = the read and the activation run on the beach, closest to Bruno's
+        /// words ("loading the level as the player is on the beach"); in the editor each stops the beach once (Act1: the read 2 to 4 s,
+        /// the activation 1.3 to 3 s), a player build reads on its loading thread. true = they run behind the first screen, with the
+        /// one-piece loads (code, shaders, sounds, music): a longer first screen, a smooth
+        /// short beach, a shorter black at the switch. The bots set it with GB_BEACH_HEAVY_FIRST=1 or 0.
         /// </summary>
-        public static bool HeavyBeforeBeach = true;
+        public static bool HeavyBeforeBeach = System.Environment.GetEnvironmentVariable("GB_BEACH_HEAVY_FIRST") == "1";
 
         /// <summary>The level's sceneLoaded listeners, one at a time, as a single load. Returns the slowest three, for the log.</summary>
-        private static string Dispatch(Scene level)
+        private string Dispatch(Scene level)
         {
             var all = ListenerField.GetValue(null) as UnityEngine.Events.UnityAction<Scene, LoadSceneMode>;
             if (all == null) return "";
@@ -564,6 +550,8 @@ namespace GlorifiedBody.UI
             var watch = new System.Diagnostics.Stopwatch();
             foreach (System.Delegate d in all.GetInvocationList())
             {
+                // The props were made breakable when the level woke (HoldLevel): not twice.
+                if (propsInstalled && d.Method.DeclaringType == typeof(GlorifiedBody.Spectacle.PropBreakables) && d.Method.Name == "OnLoaded") continue;
                 watch.Restart();
                 try { ((UnityEngine.Events.UnityAction<Scene, LoadSceneMode>)d).Invoke(level, LoadSceneMode.Single); }
                 catch (System.Exception e) { Debug.LogException(e); }
@@ -603,6 +591,15 @@ namespace GlorifiedBody.UI
             if (scene.name != loading) return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             RestoreListeners();
+            // The props become breakable here, as at a plain load: the level is awake and active, and no Start ran. Act1: 0.5 s here,
+            // 2 to 3 s when the same call ran in the black of the switch (the level active and lit then).
+            propsMs = 0f;
+            if (GlorifiedBody.Spectacle.SpectacleFx.Enabled)
+            {
+                GlorifiedBody.Spectacle.PropBreakables.Install(scene);
+                propsInstalled = true;
+                propsMs = (float)watch.Elapsed.TotalMilliseconds;
+            }
             foreach (GameObject root in scene.GetRootGameObjects())
                 if (root.activeSelf) { root.SetActive(false); heldRoots.Add(root); }
             Scene beachScene = SceneManager.GetSceneByName(GlorifiedBody.Story.PracticeBeach.SceneName);
@@ -632,21 +629,16 @@ namespace GlorifiedBody.UI
         /// The editor loads a scene's assets on the main thread at its read and its activation (Act1: 5.6 s in one frame). Here they load
         /// first, a slice a frame. A player build reads them on its loading thread, so this is for the editor only.
         /// </summary>
-        private IEnumerator EditorAssets(string sceneName, float budgetMs, System.Action<float> progress, System.Action<int> count)
+        private IEnumerator EditorAssets(string[] deps, float budgetMs, System.Action<float> progress, System.Action<int> count)
         {
 #if UNITY_EDITOR
-            string path = null;
-            foreach (UnityEditor.EditorBuildSettingsScene s in UnityEditor.EditorBuildSettings.scenes)
-                if (System.IO.Path.GetFileNameWithoutExtension(s.path) == sceneName) { path = s.path; break; }
-            if (path == null) { count(0); yield break; }
-            string[] deps = UnityEditor.AssetDatabase.GetDependencies(path, true);
-            yield return null;
+            if (deps == null) { count(0); yield break; }
             var slice = System.Diagnostics.Stopwatch.StartNew();
             int n = 0;
             for (int i = 0; i < deps.Length; i++)
             {
                 string dep = deps[i];
-                if (dep == path || dep.EndsWith(".cs") || dep.EndsWith(".unity") || dep.EndsWith(".dll")) continue;
+                if (dep.EndsWith(".cs") || dep.EndsWith(".unity") || dep.EndsWith(".dll")) continue;
                 Object main = UnityEditor.AssetDatabase.LoadMainAssetAtPath(dep);
                 if (main != null) { keepLoaded.Add(main); n++; }
                 if (slice.Elapsed.TotalMilliseconds > budgetMs)
@@ -661,6 +653,16 @@ namespace GlorifiedBody.UI
             count(0);
             yield break;
 #endif
+        }
+
+        /// <summary>The level's assets in the editor (null in a player build, which reads them with the scene).</summary>
+        private static string[] EditorDependencies(string sceneName)
+        {
+#if UNITY_EDITOR
+            foreach (UnityEditor.EditorBuildSettingsScene s in UnityEditor.EditorBuildSettings.scenes)
+                if (System.IO.Path.GetFileNameWithoutExtension(s.path) == sceneName) return UnityEditor.AssetDatabase.GetDependencies(s.path, true);
+#endif
+            return null;
         }
 
         /// <summary>The shader variants of both warm-up sets, a few a frame (FirstUseWarmup draws its prefabs at the switch).</summary>
@@ -693,20 +695,6 @@ namespace GlorifiedBody.UI
                 }
             }
             progress?.Invoke(1f);
-        }
-
-        /// <summary>The game fonts, one size of one font a frame (WarmFonts in one frame took 0.2 s).</summary>
-        private static IEnumerator WarmFontsSliced()
-        {
-            foreach (Font f in new[] { MenuStyle.Head, MenuStyle.Body, MenuStyle.Prose, MenuStyle.Names })
-            {
-                if (f == null || !f.dynamic) continue;
-                foreach (int size in FontSizes)
-                {
-                    f.RequestCharactersInTexture(FontChars, size, FontStyle.Normal);
-                    yield return null;
-                }
-            }
         }
 
         /// <summary>The Resources assets of the first hits (as TouchAssets), one load a frame.</summary>
@@ -853,7 +841,7 @@ namespace GlorifiedBody.UI
             int toured = 0;
             if (System.Environment.GetEnvironmentVariable("GB_NO_TOUR") != "1")
             {
-                IEnumerator tour = Tour(null, n => toured = n, 16);
+                IEnumerator tour = Tour(null, n => toured = n, 16, System.Environment.GetEnvironmentVariable("GB_TOUR_FULL") != "1");
                 while (tour.MoveNext()) yield return tour.Current;
             }
             float tourMs = (float)part.Elapsed.TotalMilliseconds;
@@ -1035,11 +1023,12 @@ namespace GlorifiedBody.UI
         /// frame each. The first draw of a room (its meshes, textures and shader states, 50 ms and more in H7) happens here, not in play.
         /// Then her own camera comes back. GB_NO_TOUR=1 skips it (the A/B).
         /// </summary>
-        private static IEnumerator Tour(System.Action<float> progress, System.Action<int> count, int perFrame = 4)
+        private static IEnumerator Tour(System.Action<float> progress, System.Action<int> count, int perFrame = 4, bool cover = false)
         {
             GlorifiedBody.Cameras.FixedCameraDirector director = GlorifiedBody.Cameras.FixedCameraDirector.Instance;
             if (director == null) yield break;
             GlorifiedBody.Cameras.FixedCamera[] cams = FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (cover) cams = CoverCameras(cams, 2);
             var rt = RenderTexture.GetTemporary(640, 360, 24, RenderTextureFormat.DefaultHDR);
             int n = 0;
             for (int i = 0; i < cams.Length; i++)
@@ -1062,6 +1051,47 @@ namespace GlorifiedBody.UI
             GlorifiedBody.Rooms.RoomTracker.Instance?.Recull();
             RenderTexture.ReleaseTemporary(rt);
             count?.Invoke(n);
+        }
+
+        /// <summary>
+        /// The tour of the switch from the beach (round 558: the full tour was 3.6 to 6.9 s of the black). Each camera draws her room and
+        /// the rooms it sees (FixedCamera.sees, RoomTracker.Cull). This keeps every camera that sees her room, then adds the camera that
+        /// sees the most rooms not yet seen twice, until each room is seen by `times` cameras (or by all that see it).
+        /// </summary>
+        private static GlorifiedBody.Cameras.FixedCamera[] CoverCameras(GlorifiedBody.Cameras.FixedCamera[] cams, int times)
+        {
+            string here = GlorifiedBody.Rooms.RoomTracker.Current != null ? GlorifiedBody.Rooms.RoomTracker.Current.id : null;
+            var need = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var c in cams)
+                if (c != null && c.sees != null)
+                    foreach (string id in c.sees) need[id] = times;
+            var chosen = new System.Collections.Generic.List<GlorifiedBody.Cameras.FixedCamera>();
+            var left = new System.Collections.Generic.List<GlorifiedBody.Cameras.FixedCamera>();
+            foreach (var c in cams)
+            {
+                if (c == null || c.sees == null || c.sees.Length == 0) continue; // it draws only her room and its neighbours
+                if (here != null && System.Array.IndexOf(c.sees, here) >= 0)
+                {
+                    chosen.Add(c);
+                    foreach (string id in c.sees) need[id]--;
+                }
+                else left.Add(c);
+            }
+            while (left.Count > 0)
+            {
+                int best = -1, bestGain = 0;
+                for (int i = 0; i < left.Count; i++)
+                {
+                    int gain = 0;
+                    foreach (string id in left[i].sees) if (need[id] > 0) gain++;
+                    if (gain > bestGain) { bestGain = gain; best = i; }
+                }
+                if (best < 0) break;
+                foreach (string id in left[best].sees) need[id]--;
+                chosen.Add(left[best]);
+                left.RemoveAt(best);
+            }
+            return chosen.ToArray();
         }
 
         /// <summary>
