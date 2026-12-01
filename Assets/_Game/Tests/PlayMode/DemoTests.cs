@@ -493,12 +493,36 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(tv.IsPlaying, "off before she comes");
             Assert.AreEqual("CABAL", tv.lines[0].speaker);
             StringAssert.Contains("THE TECHNOPURITAN CHURCH", tv.lines[tv.lines.Count - 1].text, "the copyright, last (round 109)");
-            Vector3 trigger = GameObject.Find("Trigger_W14_TV")?.transform.position ?? GameObject.Find("W14_TV").transform.position;
-            lucy.GetComponent<TankController>().Teleport(new Vector3(trigger.x, 0f, trigger.z), 270f);
-            yield return WaitUntil(() => tv.IsPlaying, 3f);
-            Assert.IsTrue(tv.IsPlaying, "it plays when she walks in (round 108)");
-            Examinable look = GameObject.Find("TV_Table").GetComponent<Examinable>();
-            StringAssert.DoesNotStartWith("Aw, man.", look.comment, "her text is not on the table");
+            // 2026-11-30 (Bruno: "the TV show does not start"): she WALKS in from W2 through its doorway (a teleport into the trigger
+            // passed while the trigger stood 1.1 m north of the doorway, out of her way).
+            GlorifiedBody.Rooms.Room w14 = GlorifiedBody.Rooms.Room.Of("W14");
+            GlorifiedBody.Rooms.Room.Exit door = w14.exits.First(e => e.to == "W2");
+            Vector3 mouth = w14.transform.position + door.mouth; // an exit's mouth is in the frame of its room
+            Vector3 start = mouth + door.outward * 1.5f;
+            start.y = w14.BaseY;
+            lucy.GetComponent<TankController>().Teleport(start, Quaternion.LookRotation(-door.outward).eulerAngles.y);
+            yield return WaitUntil(() => GlorifiedBody.Rooms.RoomTracker.CurrentId == "W2", 3f);
+            var pad = new VirtualPad();
+            GameInput.SetBotSource(pad);
+            var driver = new GameObject("[Pad]").AddComponent<PadDriver>();
+            UnityEngine.Object.DontDestroyOnLoad(driver.gameObject);
+            driver.pad = pad;
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            float walked = Time.realtimeSinceStartup;
+            while (!tv.IsPlaying && Time.realtimeSinceStartup - walked < 6f) yield return null;
+            float past = Vector3.Dot(lucy.transform.position - mouth, -door.outward); // where she is when the show starts
+            // On into the room (her text at the end needs her in the room of the TV).
+            while (GlorifiedBody.Rooms.RoomTracker.CurrentId != "W14" && Time.realtimeSinceStartup - walked < 8f) yield return null;
+            for (float t = 0f; t < 0.4f; t += Time.deltaTime) yield return null;
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            yield return null;
+            GameInput.ClearBotSource(pad);
+            UnityEngine.Object.Destroy(driver.gameObject);
+            Debug.Log($"[DemoTests] the W14 show starts {past:0.00} m past the W2 doorway, in {GlorifiedBody.Rooms.RoomTracker.CurrentId}");
+            Assert.IsTrue(tv.IsPlaying, "it plays when she walks in from W2 (round 108)");
+            Assert.Less(past, 1.5f, "it starts as she comes through the doorway");
+            Assert.AreEqual("W14", GlorifiedBody.Rooms.RoomTracker.CurrentId, "she walked on into the day room");
+            Assert.IsNull(GameObject.Find("TV_Table"), "the TV hangs on the wall (2026-11-30): no table");
             Interactor hands = lucy.GetComponent<Interactor>();
             Assert.IsTrue(tv.Available, "the TV takes the key while it plays");
             Assert.AreEqual(InteractKind.Act, tv.KindFor(hands), "no message: the key watches it");

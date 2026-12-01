@@ -237,6 +237,7 @@ namespace GlorifiedBody.Editor.Act1
             {
                 Act1Art.Dress(world, rooms, stretched, lower);
                 Act1Finish.Rooms(rooms); // rounds 399 and 400: the finishing pass of floor 2
+                Act1PlayFixes.Rooms(rooms); // round 553: the W14 show trigger at the doorways, the TV on the wall (before the last bake)
                 if (whole) Act1Trap.Build(world, rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // sweep items 2 and 3: the cold room trap, the copies to their rooms
                 Debug.Log($"[Act1World] {Act1Logs.Build(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value))} pickups show their carriers (round 399)");
                 Act1Finish.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // rounds 399 and 400: the movable props, the sprinklers, the alarms, the hand truck
@@ -288,6 +289,8 @@ namespace GlorifiedBody.Editor.Act1
             DemoRoom.FrameRule.Clear();
             // T59 (rounds 344 to 348): the plate of each sign's group or its own texture, the lit words, the 14 px rule from the final cameras.
             if (art) Act1Signs.Finish(world, Act1Art.ReportTag);
+            // 2026-11-30, after the signs are dressed: the paper notes become logs, the signs with reading text are read in place, the SHORT capsules.
+            if (art) Act1PlayFixes.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value));
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();

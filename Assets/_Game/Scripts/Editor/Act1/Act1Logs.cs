@@ -59,7 +59,15 @@ namespace GlorifiedBody.Editor.Act1
             Centre = r.Root.transform.position + new Vector3((r.Spec.X0 + r.Spec.X1) * 0.5f, 0f, (r.Spec.Z0 + r.Spec.Z1) * 0.5f),
         }).ToList());
 
-        private static int Build(List<Place> rooms)
+        /// <summary>
+        /// The look of these pickups only, in the rooms of the open scene (a saved scene or a build): the new SHORT capsules of
+        /// Act1PlayFixes (round 553). The other pickups keep the look they have.
+        /// </summary>
+        public static int Build(IEnumerable<GlorifiedBody.Rooms.Room> rooms, ICollection<ItemPickup> only) => Build(rooms
+            .Where(r => r != null && r.transform.Find("[Props]") != null)
+            .Select(r => new Place { Id = r.id, Root = r.gameObject, Props = r.transform.Find("[Props]").gameObject, Centre = r.Centre }).ToList(), only);
+
+        private static int Build(List<Place> rooms, ICollection<ItemPickup> only = null)
         {
             Directory.CreateDirectory(PickupFolder);
             meshes.Clear();
@@ -70,7 +78,7 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Place r in rooms)
                 foreach (ItemPickup p in r.Root.GetComponentsInChildren<ItemPickup>(true))
                 {
-                    if (p.item == null || p.transform.Find("Look") != null) continue;
+                    if (p.item == null || p.transform.Find("Look") != null || (only != null && !only.Contains(p))) continue;
                     if (Dress(r, p, lost)) done++;
                 }
             Debug.Log($"[Act1Logs] {done} pickups have their final look (round 399); no surface found for: {(lost.Count == 0 ? "none" : string.Join(", ", lost))}");
@@ -196,7 +204,7 @@ namespace GlorifiedBody.Editor.Act1
                 Quaternion q = Quaternion.LookRotation(face) * Quaternion.Euler(0f, 0f, tilt);
                 w.transform.SetPositionAndRotation(hit + face * 0.002f - q * Vector3.up * 0.1485f * k, q);
                 w.transform.localScale = Vector3.one * k;
-                Page(w, p.item, new Vector3(0f, 0.165f, 0.0052f), Quaternion.LookRotation(Vector3.back, Vector3.up), new Vector2(0.175f, 0.2f));
+                Page(w, p.item, PinnedWordsAt, Quaternion.LookRotation(Vector3.back, Vector3.up), PinnedWordsBox);
             }
             else
             {
@@ -329,7 +337,7 @@ namespace GlorifiedBody.Editor.Act1
             Quaternion q = Quaternion.LookRotation(face) * Quaternion.Euler(0f, 0f, 4f);
             card.transform.localScale = new Vector3(0.45f, 0.55f, 1f);
             card.transform.SetPositionAndRotation(hit + face * 0.002f - q * Vector3.up * 0.0817f, q);
-            Page(card, p.item, new Vector3(0f, 0.165f, 0.0052f), Quaternion.LookRotation(Vector3.back, Vector3.up), new Vector2(0.175f, 0.2f));
+            Page(card, p.item, PinnedWordsAt, Quaternion.LookRotation(Vector3.back, Vector3.up), PinnedWordsBox);
             GameObject key = AddTo(look.transform, "car_key");
             // The key lies in its file (its face up, the blade at -x in Unity): it hangs, the blade down.
             key.transform.SetPositionAndRotation(hit + face * 0.006f - Vector3.up * 0.13f, Quaternion.LookRotation(Vector3.Cross(Vector3.up, face), face));
@@ -441,12 +449,23 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>The words of the log on a page: its name, then its first lines (dark ink, the room light on them).</summary>
+        /// <summary>
+        /// The words on a pinned page (the paper is 0.21 x 0.297 m, its foot at the look's origin): 1.75 cm side margins, 3.2 cm at the top
+        /// under the pin, 1.5 cm at the foot (round 553: the box ended 6.5 cm over the foot and the text stopped at 360 characters, so the
+        /// L26 email showed on the top 40 % of the page).
+        /// </summary>
+        public static readonly Vector3 PinnedWordsAt = new Vector3(0f, 0.14f, 0.0052f);
+        public static readonly Vector2 PinnedWordsBox = new Vector2(0.175f, 0.25f);
+        /// <summary>The most characters of a log on its page (the whole of every log of §8 fits); the size shrinks to fit (SignText.Fit).</summary>
+        public const int PageMostChars = 1600;
+
         private static void Page(GameObject page, ItemDefinition item, Vector3 at, Quaternion turn, Vector2 box)
         {
-            string words = WordsOf(item, 360);
+            string words = WordsOf(item, PageMostChars);
             if (words.Length == 0) return;
             TextMeshPro t = SignText.Make(page, "Words", words, box, SignText.Face.Arimo, new Color(0.07f, 0.07f, 0.1f), true, false, 0.0125f); // unlit: the lit text shows a teal fringe at this size, and dark ink needs no light
             t.alignment = TextAlignmentOptions.TopLeft;
+            t.overflowMode = TextOverflowModes.Ellipsis; // a log too long for the page at the smallest size ends with "...": the reader shows it all
             Ink(t);
             t.transform.localPosition = at;
             t.transform.localRotation = turn;
@@ -469,6 +488,46 @@ namespace GlorifiedBody.Editor.Act1
             EditorUtility.SetDirty(m);
             t.fontSharedMaterial = m;
             t.ForceMeshUpdate(true, true);
+        }
+
+        /// <summary>
+        /// The pages of the paper logs in the saved scenes (Act1 and the ward slice) to the page rule of round 553: the whole log, the
+        /// pinned box to the foot of the paper, the size fitted again, "..." at the end only when the smallest size does not hold it.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Logs.RefreshPages
+        /// </summary>
+        public static void RefreshPages()
+        {
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
+            {
+                UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                int n = 0;
+                foreach (ItemPickup p in Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (p.item == null || p.item.kind != ItemKind.Log) continue;
+                    foreach (TextMeshPro t in p.GetComponentsInChildren<TextMeshPro>(true))
+                    {
+                        if (t.name != "Words" || t.fontSharedMaterial == null || t.fontSharedMaterial.name != "M_Pickup_text") continue;
+                        RectTransform rt = t.rectTransform;
+                        if (Mathf.Abs(rt.sizeDelta.y - 0.2f) < 0.001f && Mathf.Abs(t.transform.localPosition.y - 0.165f) < 0.001f)
+                        {
+                            rt.sizeDelta = PinnedWordsBox;
+                            t.transform.localPosition = PinnedWordsAt;
+                        }
+                        int before = t.text.Length;
+                        t.text = WordsOf(p.item, PageMostChars);
+                        t.overflowMode = TextOverflowModes.Overflow;
+                        SignText.Fit(t, 0.0125f);
+                        t.overflowMode = TextOverflowModes.Ellipsis;
+                        t.ForceMeshUpdate(true, true);
+                        EditorUtility.SetDirty(t);
+                        n++;
+                        Debug.Log($"[Act1Logs] {scene.name}/{p.name}: {before} -> {t.text.Length} characters, size {t.fontSize:0.000}{(t.isTextTruncated ? ", cut with ..." : "")}");
+                    }
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[Act1Logs] {scene.name}: {n} pages refreshed (round 553)");
+            }
         }
 
         private static string WordsOf(ItemDefinition item, int most)

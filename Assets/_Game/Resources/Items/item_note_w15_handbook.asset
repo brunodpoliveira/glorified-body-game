@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_note_w15_handbook
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: note_w15_handbook
+  displayName: STAFF HANDBOOK PAGE
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: staff handbook page.
+  logText: "STAFF HANDBOOK\nSection 9 \u2014 Staff Areas\n9.1 Personal celebrations
+    in staff areas (a birthday, a retirement, a new baby) are welcome. Please keep
+    them to the break rooms and the staff cafeteria, be considerate of colleagues
+    who are on shift, and clean up after yourselves when you are done.\n9.2 Religious
+    observance has its place in the Memorial chapel, which is open to all staff at
+    all hours. We ask that it be kept there rather than in the staff areas.\nQuestions
+    about this section may be directed to Human Resources."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []

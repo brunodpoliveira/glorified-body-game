@@ -294,7 +294,9 @@ namespace GlorifiedBody.Editor.Demo
         /// </summary>
         public static void W14Tv(DemoRoom r, GameObject tv)
         {
-            r.Beat("W14_TV", W14TvDone, new Vector3(-1.1f, 1f, 12.75f), new Vector3(1.2f, 2f, 1.8f), ScriptStep.Screen(tv));
+            // The east strip of the room, wall to wall (round 553, Bruno: "the TV show does not start"): she enters it through the W2 doorway (the
+            // east wall) and the W6 doorway (the south wall at x -1.5). Act1PlayFixes.DayRoomTrigger sets the same strip in the grown room of act 1.
+            r.Beat("W14_TV", W14TvDone, new Vector3(-1.3f, 1f, 11.5f), new Vector3(2.5f, 2f, 4.9f), ScriptStep.Screen(tv));
             InWorldScreen screen = tv.GetComponent<InWorldScreen>();
             screen.thing = "the TV";
             screen.range = 3.2f;

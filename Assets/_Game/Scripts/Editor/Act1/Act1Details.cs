@@ -490,8 +490,9 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>
         /// The staff kitchen W15 (round 290, Bruno: the coffee machine and the microwave are placeholders, the kitchen is spartan): the
         /// stock microwave P31a and coffee maker P32a at scale 1 on the counter, in the place of the greybox bodies. The fixtures keep
-        /// working: the microwave's lit window and the coffee cup are the greybox parts that show while they run. Bruno may still swap
-        /// the two models from the round 12 picks.
+        /// working: the coffee cup is the greybox part that shows while it runs; the microwave's greybox light and lunch box give way to a
+        /// lit window on the stock model and a warm lamp (Act1PlayFixes.MicrowaveGlow; round 553, Bruno: "microwave still shows placeholder
+        /// microwave when interacted with"). Bruno may still swap the two models from the round 12 picks.
         /// </summary>
         internal static void Kitchen(DemoRoom r)
         {
@@ -508,6 +509,7 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 GameObject model = Stock(h.gameObject, thing, thing + "_Model", foot, h.rotation, 0f);
                 if (model != null) Act1Art.Changes.Add($"{r.Spec.Id}\t{holder}\tthe greybox body -> the stock {thing} at scale 1 (round 290)");
+                if (model != null && thing == "microwave") Act1PlayFixes.MicrowaveGlow(h);
             }
         }
 
