@@ -109,7 +109,11 @@ namespace GlorifiedBody.Tests.PlayMode
             UnityEngine.AI.NavMeshAgent agent = gunner.GetComponent<UnityEngine.AI.NavMeshAgent>();
             float speedBefore = agent != null ? agent.velocity.magnitude : 0f;
             SoldierBrain.Phase phaseBefore = gunner.Current;
-            yield return WaitUntil(() => gunner.Current != SoldierBrain.Phase.Hold && (agent == null || agent.velocity.magnitude < 0.2f), 10f);
+            // Round 563: also out of Move. In two failed runs he stood still for a moment in Move (0.0 m/s, about to run to his next spot),
+            // she came, he ran at her to 1.3 m and struck nine times with his melee: no cone. A shotgunner who closes in and strikes is
+            // the game; the test needs him at rest.
+            yield return WaitUntil(() => gunner.Current != SoldierBrain.Phase.Hold && gunner.Current != SoldierBrain.Phase.Move
+                                         && (agent == null || agent.velocity.magnitude < 0.2f), 15f);
             Debug.Log($"[DiningHallTests] the gunner before she comes: {speedBefore:0.0} m/s, {phaseBefore}, then {(agent != null ? agent.velocity.magnitude : 0f):0.0} m/s, {gunner.Current}");
             lucy.GetComponent<TankController>().Teleport(gunner.transform.position + new Vector3(-3.5f, 0f, 1.5f), 90f); // open floor between the column rows (the 24 m hall, 2026-11-15)
             gunner.Alert("test", callOthers: false);
@@ -175,7 +179,8 @@ namespace GlorifiedBody.Tests.PlayMode
         private static IEnumerator InTheHall()
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            // 90 s, as Act1Tests (round 553): Act1 loads in 35 to 80 s on a busy PC, and the 30 s wait failed two tests with a null.
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 90f);
             yield return null;
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
