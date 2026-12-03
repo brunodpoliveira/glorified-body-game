@@ -37,6 +37,8 @@ namespace GlorifiedBody.Enemy
         public bool Catchable => !returned && !burst;
         public bool Returned => returned;
         public string KillerId => killerId;
+        /// <summary>The way and the speed in m/s (the parry reads the time to her).</summary>
+        public Vector3 Velocity => transform.forward * speed;
 
         public static EnemyRocket Launch(Vector3 origin, Vector3 direction, float speed, float damage, float radius, GameObject attacker, string killerId)
         {

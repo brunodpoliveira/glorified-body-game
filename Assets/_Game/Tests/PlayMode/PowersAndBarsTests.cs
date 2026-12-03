@@ -781,36 +781,115 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(burn == null || !burn.IsBurning, "no burn");
         }
 
+        // ── The parry (Bruno, 2026-12-02) ────────────────────────────
+        // The defend press with any power, at most Parry.Window before the hit: the shot goes back for no MK. A miss is the
+        // defend action of the power (mk_orzabal: the catch, for MK). The shots are launched here from Dummy_A, so each one
+        // reaches her chest in FlightSeconds, at any distance.
+        private const float FlightSeconds = 0.8f;
+
+        private Vector3 Chest => player.transform.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+        private Vector3 Muzzle => dummyA.transform.position + Vector3.up * GlorifiedBody.Characters.Body.MuzzleHeight;
+
+        private EnemyProjectile ShootBullet() =>
+            EnemyProjectile.Launch(Muzzle, (Chest - Muzzle).normalized, Vector3.Distance(Chest, Muzzle) / FlightSeconds, 15f, dummyA.gameObject, "test_rifle");
+
+        private float Eta(Parry parry, EnemyProjectile b) => b != null && b.gameObject.activeInHierarchy ? parry.TimeToHit(b.transform.position, b.Velocity) : 0f;
+
         [UnityTest]
-        public IEnumerator Telekinesis_CatchesABullet_AndSendsItBack()
+        public IEnumerator Parry_ATimedPress_WithAnyPower_SendsTheBulletBack_ForNoMk()
         {
-            // Bruno, 2026-10-20: the defensive telekinesis, first form. A bullet near her goes back at the shooter.
-            powers.Select(PowerKind.Telekinesis);
-            stats.DebugSet(100f, 0f);
-            DummyShooter shooter = dummyA.GetComponent<DummyShooter>();
+            powers.Select(PowerKind.Blast); // mk_warspite: no defend action of its own, the parry is generic
+            Parry parry = Parry.Of(player);
             Health shooterHealth = dummyA.GetComponent<Health>();
             float hp0 = shooterHealth.CurrentHealth;
-            shooter.enabled = true;
-            yield return WaitUntil(() => shooter.ShotsFired >= 1, 4f);
-            Assert.AreEqual(1, shooter.ShotsFired, "it fired at her");
-
-            // RMB presses, a release between them, until the bullet is inside the catch radius (RMB defends).
-            // A press also counts for the next 0.2 s, so an early press still catches.
-            float until = Time.time + 1.5f;
-            while (Time.time < until && powers.LastResult != "catch")
-            {
-                pad.Tap(InputManager.GameAction.Defend);
-                yield return null;
-                yield return null;
-            }
-            Assert.AreEqual("catch", powers.LastResult, "RMB caught the bullet inside the catch radius");
-            Assert.AreEqual(100f - PsychicPowers.CatchNalconCost, stats.Nalcon, 0.5f, "the catch costs nalcon (the nude outfit regenerates 2 per second, a frame or two passed)");
+            float mkBlast = stats.Mk(PowerKind.Blast), mkLift = stats.Mk(PowerKind.Telekinesis);
+            EnemyProjectile bullet = ShootBullet();
+            yield return WaitUntil(() => Eta(parry, bullet) <= Parry.Window - 0.05f, 2f);
+            Assert.Greater(Eta(parry, bullet), 0.02f, "the bullet is still on its way");
+            pad.Tap(InputManager.GameAction.Defend);
+            yield return WaitUntil(() => powers.LastResult == "parry", 1f);
+            Assert.AreEqual("parry", powers.LastResult, "a press inside the window is a parry, with any power");
+            Assert.IsTrue(bullet.Returned, "the bullet turned back");
+            Assert.AreEqual(1, parry.Parries);
+            Assert.AreEqual(0, parry.Misses);
+            Assert.AreEqual(mkBlast, stats.Mk(PowerKind.Blast), 0.001f, "the parry is free");
+            Assert.AreEqual(mkLift, stats.Mk(PowerKind.Telekinesis), 0.001f, "the parry is free, on every bar");
             Assert.AreEqual(health.MaxHealth, health.CurrentHealth, 0.01f, "the bullet never hit her");
-
             yield return WaitUntil(() => shooterHealth.CurrentHealth < hp0, 2f);
-            Assert.AreEqual(hp0 - 30f, shooterHealth.CurrentHealth, 0.5f, "the shooter takes twice the bullet damage");
-            Assert.AreEqual(DummyShooter.State.Staggered, shooter.Current, "and loses its aim");
-            shooter.enabled = false;
+            Assert.Less(shooterHealth.CurrentHealth, hp0, "the shooter takes his bullet back");
+        }
+
+        [UnityTest]
+        public IEnumerator Parry_AnEarlyPress_IsAMiss_AndWithOrzabalItIsThePaidCatch()
+        {
+            // Bruno, 2026-10-20: the defensive telekinesis, first form. Since 2026-12-02 it is the defend action of a missed parry.
+            powers.Select(PowerKind.Telekinesis);
+            Parry parry = Parry.Of(player);
+            float mk = stats.Mk(PowerKind.Telekinesis);
+            EnemyProjectile bullet = ShootBullet();
+            // Outside the window, but the catch press stays valid for CatchBuffer: the bullet comes inside CatchRadius in that time.
+            float pressAt = Parry.Window + 0.08f;
+            yield return WaitUntil(() => Eta(parry, bullet) <= pressAt, 2f);
+            Assert.Greater(Eta(parry, bullet), Parry.Window, "the press is early");
+            pad.Tap(InputManager.GameAction.Defend);
+            yield return WaitUntil(() => powers.LastResult == "catch" || !bullet.gameObject.activeInHierarchy, 1f);
+            Assert.AreEqual(1, parry.Misses, "an early press is a miss");
+            Assert.AreEqual(0, parry.Parries);
+            Assert.AreEqual("catch", powers.LastResult, "the miss is the defend action of mk_orzabal: the catch");
+            Assert.IsTrue(bullet.Returned, "it goes back all the same");
+            Assert.AreEqual(mk - PsychicPowers.CatchNalconCost, stats.Mk(PowerKind.Telekinesis), 0.01f, "the catch costs its MK");
+            Assert.AreEqual(health.MaxHealth, health.CurrentHealth, 0.01f, "the bullet never hit her");
+        }
+
+        [UnityTest]
+        public IEnumerator Parry_AMashedKey_DoesNotParry()
+        {
+            powers.Select(PowerKind.Blast);
+            Parry parry = Parry.Of(player);
+            EnemyProjectile bullet = ShootBullet();
+            yield return WaitUntil(() => Eta(parry, bullet) <= 0.4f, 2f);
+            pad.Tap(InputManager.GameAction.Defend); // too early: a miss, the parry shuts for MissLockout
+            yield return WaitUntil(() => Eta(parry, bullet) <= Parry.Window - 0.05f, 1f);
+            Assert.IsTrue(parry.Locked, "the second press comes inside the lockout");
+            pad.Tap(InputManager.GameAction.Defend);
+            yield return WaitUntil(() => !bullet.gameObject.activeInHierarchy || bullet.Returned, 1f);
+            Assert.IsFalse(bullet.Returned, "no parry from a mashed key");
+            Assert.AreEqual(2, parry.Misses);
+            Assert.Less(health.CurrentHealth, health.MaxHealth, "mk_warspite has no defend action: the bullet hit her");
+        }
+
+        [UnityTest]
+        public IEnumerator Parry_SendsARocketAndAGrenadeBack_ForNoMk()
+        {
+            powers.Select(PowerKind.Fire);
+            Parry parry = Parry.Of(player);
+            float mk = stats.Mk(PowerKind.Fire);
+            Vector3 muzzle = Muzzle; // the returned rocket may kill Dummy_A: the grenade comes from the same spot
+            float d = Vector3.Distance(Chest, muzzle);
+            EnemyRocket rocket = EnemyRocket.Launch(muzzle, (Chest - muzzle).normalized, d / FlightSeconds, 30f, 2f, dummyA.gameObject, "test_rocket");
+            yield return WaitUntil(() => rocket == null || parry.TimeToHit(rocket.transform.position, rocket.Velocity) <= Parry.Window - 0.05f, 2f);
+            Assert.IsNotNull(rocket);
+            pad.Tap(InputManager.GameAction.Defend);
+            yield return WaitUntil(() => powers.LastResult == "parry_rocket", 1f);
+            Assert.AreEqual("parry_rocket", powers.LastResult);
+            Assert.IsTrue(rocket == null || rocket.Returned, "the rocket turned back");
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(health.MaxHealth, health.CurrentHealth, 0.01f, "the rocket never hit her");
+
+            Vector3 feet = player.transform.position;
+            // With no live shooter, a returned grenade flies 6 m back along its way (EnemyGrenade.Return): far from her all the same.
+            EnemyGrenade grenade = EnemyGrenade.Launch(muzzle, feet, 1f, 1.5f, 20f, 2.5f, dummyA != null ? dummyA.gameObject : null, "test_grenade");
+            yield return WaitUntil(() => grenade == null || grenade.SecondsToLand <= Parry.Window - 0.05f, 2f);
+            Assert.IsNotNull(grenade);
+            Assert.Greater(grenade.SecondsToLand, 0f, "still in the air");
+            pad.Tap(InputManager.GameAction.Defend);
+            yield return WaitUntil(() => powers.LastResult == "parry_grenade", 1f);
+            Assert.AreEqual("parry_grenade", powers.LastResult);
+            Assert.IsTrue(grenade == null || grenade.Returned, "the grenade turned back");
+            Assert.AreEqual(2, parry.Parries);
+            Assert.AreEqual(mk, stats.Mk(PowerKind.Fire), 0.001f, "both parries are free");
+            yield return new WaitForSeconds(2.5f);
+            Assert.AreEqual(health.MaxHealth, health.CurrentHealth, 0.01f, "the grenade burst far from her");
         }
 
         [UnityTest]

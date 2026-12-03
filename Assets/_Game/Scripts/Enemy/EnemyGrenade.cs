@@ -53,6 +53,8 @@ namespace GlorifiedBody.Enemy
         public float Radius => radius;
         public string KillerId => killerId;
         public bool IsGas => gas;
+        /// <summary>The seconds to the landing, 0 on the floor (the parry).</summary>
+        public float SecondsToLand => landed ? 0f : Mathf.Max(0f, flight - flown);
         /// <summary>The shooter (her, once she returned it).</summary>
         public GameObject Attacker => attacker;
         /// <summary>The floor ring of the blast zone.</summary>

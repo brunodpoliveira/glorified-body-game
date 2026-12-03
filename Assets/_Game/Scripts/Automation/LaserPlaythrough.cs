@@ -187,7 +187,8 @@ namespace GlorifiedBody.Automation
             yield return Shot("things_burn_close", lucy.transform.position + new Vector3(-3.2f, 2.4f, -3.4f), lucy.transform.position + new Vector3(0.3f, 0.6f, 0.8f));
             herHealth.SetHealth(herHealth.MaxHealth);
 
-            // 2. The deflect: mk_orzabal, the defend key held at the end of the circle.
+            // 2. The deflect: mk_orzabal, the defend key held near the end of the circle, before the parry window (a press
+            // inside it is the free parry, 2026-12-02; this step shows the paid deflect, its slide and its MK).
             pad.Tap(InputManager.GameAction.PowerTelekinesis);
             yield return BotClock.Wait(0.2f);
             stats.FillMk(PowerKind.Telekinesis);
@@ -200,7 +201,7 @@ namespace GlorifiedBody.Automation
             Vector3 standAt = lucy.transform.position;
             float mk0 = stats.Mk(PowerKind.Telekinesis);
             t0 = BotClock.Now;
-            while (!(gun.Current == DummyShooter.State.Telegraph && gun.TelegraphProgress > 0.88f) && BotClock.Now - t0 < 15f) yield return null;
+            while (!(gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire < Parry.Window + 0.2f) && BotClock.Now - t0 < 15f) yield return null;
             pad.SetHeld(InputManager.GameAction.Defend, true);
             while (stream.Streams == streamsBefore && BotClock.Now - t0 < 18f) yield return null;
             Record("the_dome_rises_with_the_stream", dome.Up && stream.HitsOnHer == hitsBefore && stream.LastHit == LaserStream.Hit.Dome,
@@ -244,7 +245,7 @@ namespace GlorifiedBody.Automation
             hitsBefore = stream.HitsOnHer;
             streamsBefore = stream.Streams;
             t0 = BotClock.Now;
-            while (!(gun.Current == DummyShooter.State.Telegraph && gun.TelegraphProgress > 0.88f) && BotClock.Now - t0 < 15f) yield return null;
+            while (!(gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire < Parry.Window + 0.2f) && BotClock.Now - t0 < 15f) yield return null;
             pad.SetHeld(InputManager.GameAction.Defend, true);
             while (stream.Streams == streamsBefore && BotClock.Now - t0 < 18f) yield return null;
             yield return BotClock.Wait(0.5f);

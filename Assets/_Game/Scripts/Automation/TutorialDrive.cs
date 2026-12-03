@@ -724,7 +724,7 @@ namespace GlorifiedBody.Automation
             yield return null;
         }
 
-        /// <summary>Waits for a bullet near her chest and presses the defend key: the catch.</summary>
+        /// <summary>Waits for a bullet near her chest and presses the defend key: the parry (inside its window) or the catch.</summary>
         public static IEnumerator CatchOneBullet(Context c, float timeout)
         {
             float t0 = BotClock.Now;
@@ -732,7 +732,7 @@ namespace GlorifiedBody.Automation
             float closest = float.MaxValue;
             while (BotClock.Now - t0 < timeout)
             {
-                if (c.Powers != null && c.Powers.LastResult == "catch") yield break;
+                if (c.Powers != null && (c.Powers.LastResult == "catch" || c.Powers.LastResult == "parry")) yield break;
                 Vector3 chest = c.Lucy.position + Vector3.up * Body.ChestHeight;
                 foreach (EnemyProjectile bullet in Object.FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None))
                 {

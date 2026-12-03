@@ -36,6 +36,8 @@ namespace GlorifiedBody.Player
         private float catchPressUntil = -1f; // an RMB press counts for CatchBuffer seconds (the bullet may still be on its way)
         private TankController tank;
         private LaserDeflect deflect;
+        private Parry parry;
+        private bool parryHold; // the key of a parry is still down: it is no press and no hold of the paid dome
         private float defendHeldFor;
         private bool shieldLocked; // the shield's circle holds her feet
 
@@ -51,7 +53,10 @@ namespace GlorifiedBody.Player
         public bool Deflecting => deflect != null && deflect.Up;
         /// <summary>The muzzle of the stream the dome faces.</summary>
         public Vector3 DeflectSource => deflect != null ? deflect.Source : transform.position + transform.forward * 3f;
-        /// <summary>A result of the dome outside the input of the frame (a raise at the start of a stream, a break with no MK).</summary>
+        /// <summary>
+        /// A result outside the input of the frame: the dome (a raise at the start of a stream, a break with no MK) and the parry
+        /// (a projectile that turns back after the press, a stream that starts after it).
+        /// </summary>
         public void ReportDeflect(string result)
         {
             Result(result, 0f);
@@ -184,6 +189,20 @@ namespace GlorifiedBody.Player
                 defendDown = false;
             }
 
+            // The parry (Bruno, 2026-12-02: "make the parry free; if they miss the parry they do the power defend action"): the
+            // defend press with any power, at most Parry.Window before a hit, sends a bullet, a rocket or a grenade back and
+            // bends a laser stream, for no MK. That press does nothing else. A miss goes on below as the defend action of the
+            // selected power, at its own cost (the cancel, the drop, the catch and the paid dome of mk_orzabal, the send of mk_edgar).
+            if (parry == null) parry = Parry.Of(gameObject);
+            if (!GameInput.GetAction(InputManager.GameAction.Defend, KeyCode.Mouse1)) parryHold = false;
+            if (defendDown && !stats.Health.IsDead && parry.Press())
+            {
+                defendDown = false;
+                defendAfterCancel = true; // the key of a parry starts no shield and no carry: it must rise first
+                parryHold = true;
+            }
+            parry.Tick();
+
             // The cancel (Bruno, 2026-11-06): the defend press during a charge does only this.
             if (defendDown && Charge > 0f && IsCharging)
             {
@@ -243,7 +262,7 @@ namespace GlorifiedBody.Player
             // The laser stream (rounds 407 and 408): mk_orzabal cannot return it, only bend it on a dome of force (LaserDeflect),
             // with the input of the catch. While the dome is up the defend key makes no slab, and after it the key must rise first.
             if (deflect == null) deflect = LaserDeflect.Of(gameObject);
-            string bent = deflect.Tick(defendDown, GameInput.GetAction(InputManager.GameAction.Defend, KeyCode.Mouse1),
+            string bent = deflect.Tick(defendDown, GameInput.GetAction(InputManager.GameAction.Defend, KeyCode.Mouse1) && !parryHold,
                 Selected.kind == PowerKind.Telekinesis, stats, tank, stats.Health.IsDead);
             if (bent != null) Result(bent, 0f);
             if (deflect.Up)

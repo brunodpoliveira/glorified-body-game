@@ -176,7 +176,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             stats.FillMk(PowerKind.Telekinesis);
             float mk0 = stats.Mk(PowerKind.Telekinesis);
-            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.TelegraphProgress > 0.85f, 12f);
+            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire < Parry.Window + 0.2f, 12f);
             pad.SetHeld(InputManager.GameAction.Defend, true);
             yield return WaitUntil(() => gun.Current == DummyShooter.State.Firing, 3f);
             LaserStream stream = gun.Stream;
@@ -210,13 +210,14 @@ namespace GlorifiedBody.Tests.PlayMode
             PsychicStats stats = lucy.GetComponent<PsychicStats>();
             // mk_warspite selected: the defend key does not bend a stream.
             pad.Tap(InputManager.GameAction.PowerBlast);
-            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.TelegraphProgress > 0.85f, 12f);
+            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire < Parry.Window + 0.2f, 12f);
             pad.SetHeld(InputManager.GameAction.Defend, true);
             yield return WaitUntil(() => gun.Current == DummyShooter.State.Firing, 3f);
             yield return new WaitForSeconds(0.3f);
             LaserStream stream = gun.Stream;
             LaserDeflect dome = LaserDeflect.Of(lucy);
             Assert.IsFalse(dome.Up, "no dome without mk_orzabal");
+            Assert.AreEqual(1, Parry.Of(lucy).Misses, "a press before the parry window is a miss, and mk_warspite has no defend action");
             Assert.Greater(stream.HitsOnHer, 0, "the stream reaches her");
             pad.SetHeld(InputManager.GameAction.Defend, false);
             yield return WaitUntil(() => !stream.Running, 6f);
@@ -228,7 +229,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             stats.DebugSetMk(PowerKind.Telekinesis, 0f);
             int hits = stream.HitsOnHer;
-            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.TelegraphProgress > 0.85f, 12f);
+            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire < Parry.Window + 0.2f, 12f);
             pad.SetHeld(InputManager.GameAction.Defend, true);
             yield return WaitUntil(() => gun.Current == DummyShooter.State.Firing, 3f);
             yield return new WaitForSeconds(0.3f);
@@ -236,6 +237,42 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Greater(stream.HitsOnHer, hits, "the stream reaches her");
             Assert.AreEqual("no_nalcon", lucy.GetComponent<PsychicPowers>().LastResult);
             pad.SetHeld(InputManager.GameAction.Defend, false);
+        }
+
+        [UnityTest]
+        public IEnumerator TheParry_ATimedPress_WithAnyPower_BendsTheWholeStream_ForNoMk()
+        {
+            // Bruno, 2026-12-02: a timed press is a parry with any power, for no MK; the laser refracts where it goes now.
+            PsychicStats stats = lucy.GetComponent<PsychicStats>();
+            pad.Tap(InputManager.GameAction.PowerBlast);
+            yield return null;
+            yield return null;
+            float mkBlast = stats.Mk(PowerKind.Blast), mkLift = stats.Mk(PowerKind.Telekinesis);
+            yield return WaitUntil(() => gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire <= Parry.Window - 0.05f, 12f);
+            Assert.AreEqual(DummyShooter.State.Telegraph, gun.Current, "the press comes before the stream");
+            pad.Tap(InputManager.GameAction.Defend); // one frame: no key is held through the stream
+            yield return WaitUntil(() => gun.Current == DummyShooter.State.Firing, 3f);
+            LaserStream stream = gun.Stream;
+            LaserDeflect dome = LaserDeflect.Of(lucy);
+            Assert.IsTrue(dome.Up && dome.Parried, "the parried dome rises in the frame the stream starts");
+            Assert.AreEqual("parry_laser", lucy.GetComponent<PsychicPowers>().LastResult);
+            Assert.AreEqual(0, stream.HitsOnHer, "the first tick met the dome");
+            float hp = her.CurrentHealth;
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(dome.Up, "it stays up with the key up");
+            Assert.AreEqual(LaserStream.Hit.Dome, stream.LastHit);
+            Assert.AreEqual(hp, her.CurrentHealth, 0.001f, "no damage while it bends");
+            Vector3 toShooter = (stream.Origin - stream.EndPoint).normalized;
+            Assert.Less(Vector3.Dot(stream.LastStrandOutA, toShooter), 0f, "strand A leads away from the shooter");
+            Assert.Less(Vector3.Dot(stream.LastStrandOutB, toShooter), 0f, "strand B leads away from the shooter");
+            yield return WaitUntil(() => !stream.Running, 5f);
+            Assert.AreEqual(0, stream.HitsOnHer, "no hit on her in the whole stream");
+            Assert.Less(stream.WorstStrandToShooter, 0f, "never back to the shooter, in any frame");
+            Assert.AreEqual(0f, dome.Slid, 0.001f, "a parry keeps her feet: no slide");
+            Assert.GreaterOrEqual(stats.Mk(PowerKind.Blast), mkBlast - 0.001f, "the parry is free");
+            Assert.GreaterOrEqual(stats.Mk(PowerKind.Telekinesis), mkLift - 0.001f, "the parry is free, on every bar");
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(dome.Up, "it falls when the stream ends");
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)

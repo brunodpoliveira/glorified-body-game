@@ -74,7 +74,7 @@ namespace GlorifiedBody.Audio
             Vector3 there = lift != null ? lift.transform.position : Chest + transform.forward * 2f;
             if (result == "slam") Sfx.Play(Sfx.Slam, there, 1f);
             else if (result.StartsWith("launch")) Sfx.Play(Sfx.Throw, there, 0.9f);
-            else if (result.StartsWith("catch")) Sfx.Play(Sfx.Catch, Chest, 0.9f);
+            else if (result.StartsWith("catch") || result.StartsWith("parry")) Sfx.Play(Sfx.Catch, Chest, 0.9f);
             else if (result.StartsWith("drug:")) Sfx.Play(Sfx.Drug, Chest, 0.8f);
             else if (result == "too_heavy" || result == "no_nalcon" || result == "lift_refused" || result == "drug_none" || result == "hp_too_low" || result.StartsWith("sargon_")) Sfx.Ui(Sfx.Refuse, 0.6f);
         }

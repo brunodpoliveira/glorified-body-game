@@ -347,7 +347,7 @@ namespace GlorifiedBody.Tutorial
                 () => propThrown));
             steps.Add(new TutorialStep("catch",
                 "The dummy by the door has a gun. When the circle closes, catch the bullet and send it back.",
-                "With mk_orzabal selected, press {Defend} as the bullet reaches you.",
+                "Press {Defend} just before the bullet reaches you: a parry, for no MK. With mk_orzabal, an early press still catches it, for MK.",
                 () => caught,
                 onEnter: () => SetGunActive(true),
                 onExit: () => SetGunActive(false)));
@@ -699,7 +699,7 @@ namespace GlorifiedBody.Tutorial
             if (result.StartsWith("launch")) launched = true;
             if (result == "slam") slammed = true;
             if (result.StartsWith("launch_prop")) propThrown = true;
-            if (result == "catch") caught = true;
+            if (result == "catch" || result == "parry") caught = true; // the paid catch or the free parry (2026-12-02)
             if (result.StartsWith("drug:")) drugUsed = true;
         }
 

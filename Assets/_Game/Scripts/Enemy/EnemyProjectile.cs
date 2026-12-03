@@ -29,6 +29,8 @@ namespace GlorifiedBody.Enemy
         public bool Catchable => !returned;
         public bool Returned => returned;
         public string KillerId => killerId;
+        /// <summary>The way and the speed in m/s (the parry reads the time to her).</summary>
+        public Vector3 Velocity => transform.forward * speed;
 
         /// <summary>Telekinesis caught it: back at the shooter (its chest if alive, else the reverse way).</summary>
         public void Return(GameObject catcher)

@@ -151,6 +151,8 @@ namespace GlorifiedBody.Enemy
         private float followThroughUntil;
         public Vector3 AimPoint => aimPoint;
         public float TelegraphProgress => Current == State.Telegraph ? 1f - Mathf.Clamp01(timer / telegraphLength) : 0f;
+        /// <summary>The seconds to the end of the circle (the shot, the stream), or infinity outside the circle (the parry).</summary>
+        public float SecondsToFire => Current == State.Telegraph ? Mathf.Max(0f, timer) : float.PositiveInfinity;
         /// <summary>Attacks made (a burst counts once, a melee strike too).</summary>
         public int ShotsFired { get; private set; }
         /// <summary>Bullets and grenades that left the gun.</summary>

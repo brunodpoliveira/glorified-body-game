@@ -24,6 +24,11 @@ namespace GlorifiedBody.Player
     /// The cost: RaiseCost at the raise (a bullet's catch), then MkPerSecond while the dome bends a stream (no guard rails: the
     /// MK is spent). Out of MK the dome breaks and the stream reaches her. While the dome is up she does not walk, she turns to
     /// the stream, and she slides back up to MaxSlide. PsychicPowers calls Tick each frame. Numbers PROPOSED.
+    ///
+    /// The parry (Bruno, 2026-12-02, Parry): a defend press at most Parry.Window before the stream starts, with any power. The
+    /// dome rises in the frame the stream starts and stays up for the whole stream with no key held. It costs no MK, she keeps
+    /// her feet and her walk (no lock, no slide), and the strands go where they go in the paid deflect. A press outside the
+    /// window is the paid deflect above (mk_orzabal only).
     /// </summary>
     public sealed class LaserDeflect : MonoBehaviour
     {
@@ -51,6 +56,8 @@ namespace GlorifiedBody.Player
 
         /// <summary>The dome is up.</summary>
         public bool Up { get; private set; }
+        /// <summary>The dome of a parry: free, held up by the stream, not by the key.</summary>
+        public bool Parried { get; private set; }
         /// <summary>The muzzle of the stream it faces.</summary>
         public Vector3 Source => source;
         /// <summary>The sphere's centre and its axis (to the muzzle).</summary>
@@ -84,6 +91,13 @@ namespace GlorifiedBody.Player
                 if (!wantedNow || stream == null) return null;
                 return Raise(stream, stats, tank);
             }
+            if (Parried)
+            {
+                // Up while a stream bends on it, whatever the key and the power.
+                if (dead || now - lastBent >= GoneAfter + MinSeconds) Drop();
+                else if (stream != null) Face(stream.Origin, null);
+                return null;
+            }
             bool keep = orzabal && !dead && (held || now < raisedAt + MinSeconds) && now - lastBent < GoneAfter + MinSeconds;
             if (!keep)
             {
@@ -97,7 +111,15 @@ namespace GlorifiedBody.Player
         /// <summary>A stream starts: the dome rises in the same frame when she wants it (the key held, a press in its buffer).</summary>
         public void OnStreamStart(GlorifiedBody.Enemy.LaserStream stream)
         {
-            if (Up || !wantedNow) return;
+            if (Up) return;
+            Parry parry = GetComponent<Parry>();
+            if (parry != null && parry.TakeLaser(stream))
+            {
+                RaiseParried(stream);
+                GetComponent<PsychicPowers>()?.ReportDeflect("parry_laser");
+                return;
+            }
+            if (!wantedNow) return;
             PsychicStats stats = GetComponent<PsychicStats>();
             if (stats == null) return;
             string r = Raise(stream, stats, GetComponent<TankController>());
@@ -127,6 +149,23 @@ namespace GlorifiedBody.Player
             return "deflect";
         }
 
+        /// <summary>The parry: the dome rises for free, with no lock on her feet.</summary>
+        private void RaiseParried(GlorifiedBody.Enemy.LaserStream stream)
+        {
+            Up = true;
+            Parried = true;
+            Raises++;
+            raisedAt = lastBent = Time.time;
+            slid = 0f;
+            fade = 0f;
+            Face(stream.Origin, null);
+            Show(true);
+            if (hum == null) hum = GlorifiedBody.Audio.Sfx.Loop(DeflectSfx, gameObject, 0.8f);
+            else if (!hum.isPlaying) hum.Play();
+            GlorifiedBody.Audio.Sfx.Play(RaiseSfx, Centre, 0.9f);
+            RunTelemetry.Event("laser_deflect_up", stream.name + " parry");
+        }
+
         public const string DeflectSfx = "laser_deflect", RaiseSfx = "catch";
 
         /// <summary>The dome falls (the release, no stream, no MK, a hit that ends it).</summary>
@@ -134,6 +173,7 @@ namespace GlorifiedBody.Player
         {
             if (!Up) return;
             Up = false;
+            Parried = false;
             if (lockedTank != null) { lockedTank.LockMovement(false); lockedTank = null; }
             if (hum != null) hum.Stop();
             RunTelemetry.Event("laser_deflect_down", $"{BentFrames} frames, slid {slid:0.00} m");
@@ -219,7 +259,7 @@ namespace GlorifiedBody.Player
         public bool Bending(float dt, Vector3 contact)
         {
             PsychicStats stats = GetComponent<PsychicStats>();
-            if (stats != null && !stats.TrySpendMk(PowerKind.Telekinesis, MkPerSecond * dt))
+            if (!Parried && stats != null && !stats.TrySpendMk(PowerKind.Telekinesis, MkPerSecond * dt))
             {
                 Drop();
                 blockedTillRelease = true;
@@ -237,7 +277,7 @@ namespace GlorifiedBody.Player
                 glow.intensity = 3.2f + 1.5f * Mathf.PerlinNoise(Time.time * 15f, 2f);
             }
             Vector3 back = -Vector3.ProjectOnPlane(axis, Vector3.up).normalized;
-            if (slid < MaxSlide && body != null && body.enabled)
+            if (!Parried && slid < MaxSlide && body != null && body.enabled)
             {
                 float step = Mathf.Min(SlideSpeed * dt, MaxSlide - slid);
                 body.Move(back * step);
@@ -246,11 +286,14 @@ namespace GlorifiedBody.Player
             if (Time.time >= nextDebris)
             {
                 nextDebris = Time.time + 0.14f;
-                Vector3 heel = transform.position + back * 0.25f + Vector3.up * 0.03f;
-                Vector3 kick = (back + Vector3.up * 0.8f).normalized;
-                SpectacleFx.Debris(heel, kick, new Color(0.9f, 0.88f, 0.84f, 0.75f), 3, 0.55f);
-                SpectacleFx.Chips(heel, kick, 2, new Color(0.62f, 0.6f, 0.57f), new Color(0.48f, 0.46f, 0.44f));
-                if (slid < MaxSlide - 0.01f && Random.value < 0.5f) LaserScorch.Crack(new Vector3(heel.x, transform.position.y, heel.z), Vector3.up, Random.Range(0.45f, 0.7f));
+                if (!Parried) // the slide throws the floor up behind her heels; a parry has no slide
+                {
+                    Vector3 heel = transform.position + back * 0.25f + Vector3.up * 0.03f;
+                    Vector3 kick = (back + Vector3.up * 0.8f).normalized;
+                    SpectacleFx.Debris(heel, kick, new Color(0.9f, 0.88f, 0.84f, 0.75f), 3, 0.55f);
+                    SpectacleFx.Chips(heel, kick, 2, new Color(0.62f, 0.6f, 0.57f), new Color(0.48f, 0.46f, 0.44f));
+                    if (slid < MaxSlide - 0.01f && Random.value < 0.5f) LaserScorch.Crack(new Vector3(heel.x, transform.position.y, heel.z), Vector3.up, Random.Range(0.45f, 0.7f));
+                }
                 SpectacleRig rig = SpectacleRig.Get();
                 for (int i = 0; i < 3; i++)
                     SpectacleRig.Emit(rig.Spark, contact, (Vector3.Slerp(-axis, Random.onUnitSphere, 0.6f)).normalized * Random.Range(2f, 6f), Random.Range(0.012f, 0.025f), Random.Range(0.2f, 0.5f), Gold);
