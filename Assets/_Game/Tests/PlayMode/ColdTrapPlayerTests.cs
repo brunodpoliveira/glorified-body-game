@@ -101,17 +101,17 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 powers.Select(PowerKind.Telekinesis);
                 lucy.GetComponent<PsychicStats>().ResetShort();
-                pad.SetHeld(InputManager.GameAction.Defend, true);
+                pad.SetHeld(InputManager.GameAction.Carry, true);
                 yield return WaitUntil(() => powers.Carrying, 2f);
                 Debug.Log($"[ColdTrapPlayerTests] the lift: result '{powers.LastResult}', the copy {Vector3.Distance(lucy.transform.position, trap.copy.position):0.0} m away");
-                Assert.IsTrue(powers.Carrying, "the defend key lifts the copy");
+                Assert.IsTrue(powers.Carrying, "the carry key lifts the copy");
                 Assert.AreEqual(trap.copy.gameObject, powers.HeldLift.gameObject, "the copy in front of her");
                 yield return WaitUntil(() => trap.Sprung, 3f);
                 sprungAt = Time.time;
                 Debug.Log($"[ColdTrapPlayerTests] the trap: sprung {trap.Sprung}, blowing {trap.Blowing}, the copy at {trap.copy.position.ToString("F2")}");
                 Assert.IsTrue(trap.Sprung, "the lift springs the trap");
                 Assert.IsTrue(trap.Blowing && trap.blast.activeSelf, "the blast blows in the doorway");
-                pad.SetHeld(InputManager.GameAction.Defend, false);
+                pad.SetHeld(InputManager.GameAction.Carry, false);
                 yield return WaitUntil(() => !powers.Carrying, 2f);
             }
             finally

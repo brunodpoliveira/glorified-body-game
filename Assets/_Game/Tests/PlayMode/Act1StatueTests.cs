@@ -136,16 +136,16 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 powers.Select(PowerKind.Telekinesis);
                 lucy.GetComponent<PsychicStats>().ResetShort();
-                pad.SetHeld(InputManager.GameAction.Defend, true);
+                pad.SetHeld(InputManager.GameAction.Carry, true);
                 yield return WaitUntil(() => powers.Carrying, 2f);
                 Debug.Log($"[Act1StatueTests] the carry: result '{powers.LastResult}', Tuccia {Vector3.Distance(lucy.transform.position, tuccia.transform.position):0.0} m away, she at {lucy.transform.position}");
-                Assert.IsTrue(powers.Carrying, "the defend key lifts the copy");
+                Assert.IsTrue(powers.Carrying, "the carry key lifts the copy");
                 Assert.AreEqual(tuccia, powers.HeldLift.gameObject, "the copy in front of her");
                 yield return new WaitForSeconds(PsychicPowers.CarryRise + 0.1f);
                 pad.Look = new Vector2(1f, 0f);
                 yield return new WaitForSeconds(0.8f);
                 pad.Look = Vector2.zero;
-                pad.SetHeld(InputManager.GameAction.Defend, false);
+                pad.SetHeld(InputManager.GameAction.Carry, false);
                 yield return WaitUntil(() => !powers.Carrying, 2f);
                 yield return new WaitForSeconds(1.5f);
                 Vector3 moved = tuccia.transform.position - start;

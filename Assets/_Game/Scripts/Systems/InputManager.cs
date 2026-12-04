@@ -44,6 +44,7 @@ namespace GlorifiedBody.Systems
             LockNearest, // the lock jumps to the nearest enemy (Bruno, 2026-11-16: "it is very furstrating to keep scrolling")
             PowerSargon, // key 5: mk_sargon, the controlled short (round 320), once the story unlocks it (end of act 2)
             PowerEstate, // key 6: mk_estate, the drain of the dead (rounds 325 to 334), once the story unlocks it (end of act 3)
+            Carry, // R held: mk_orzabal carries a prop (2026-12-04: its own key, so the held defend key always makes the floor shield)
         }
 
         [Serializable]
@@ -79,7 +80,8 @@ namespace GlorifiedBody.Systems
                 GameAction.MapNextFloor => "Map: Next Floor",
                 GameAction.Tape => "Play / Pause Tape",
                 GameAction.Drop => "Drop Item (inventory)",
-                GameAction.Defend => "Defend (tap: catch or drop, hold: shield)",
+                GameAction.Defend => "Defend (tap: parry, catch or drop; hold: floor shield)",
+                GameAction.Carry => "Carry a Prop (hold, mk_orzabal)",
                 _ => action.ToString()
             };
         }
@@ -109,6 +111,7 @@ namespace GlorifiedBody.Systems
             new KeyBinding { action = GameAction.UseDrug, defaultKey = KeyCode.Q },
             new KeyBinding { action = GameAction.Interact, defaultKey = KeyCode.E },
             new KeyBinding { action = GameAction.Defend, defaultKey = KeyCode.Mouse1 },
+            new KeyBinding { action = GameAction.Carry, defaultKey = KeyCode.R },
             new KeyBinding { action = GameAction.Scan, defaultKey = KeyCode.F },
             new KeyBinding { action = GameAction.Inventory, defaultKey = KeyCode.I },
             new KeyBinding { action = GameAction.Map, defaultKey = KeyCode.M },

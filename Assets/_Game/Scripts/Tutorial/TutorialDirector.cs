@@ -441,7 +441,7 @@ namespace GlorifiedBody.Tutorial
                 () => doorSeenJammed && (FireDoorOfRoom == null || FireDoorOfRoom.Current == FireDoor.State.Open)));
             steps.Add(new TutorialStep("carry",
                 "Beyond the door: a box, a rail, a plate. You cannot cross. The box can.",
-                "With mk_orzabal, face the box and hold {Defend}: it rises. The mouse moves it, the wheel raises it. Release to drop it. It costs nothing. Put it on the plate.",
+                "With mk_orzabal, face the box and hold {Carry}: it rises. The mouse moves it, the wheel raises it. Release to drop it. It costs nothing. Put it on the plate.",
                 () => Plate == null || Plate.Pressed || Box == null,
                 onEnter: () =>
                 {

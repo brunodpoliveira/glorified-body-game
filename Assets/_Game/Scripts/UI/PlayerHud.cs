@@ -512,6 +512,7 @@ namespace GlorifiedBody.UI
             switch (result)
             {
                 case "too_heavy": return "TOO HEAVY";
+                case "carry_none": return "NOTHING TO CARRY"; // the carry key with no light prop in reach in front of her (PROPOSED words)
                 case "no_nalcon": return "NOT ENOUGH MK";
                 case "lift_refused": return "NOT ENOUGH MK"; // a TelekinesisLift.Refusals check (the low-MK lift of the Hold)
                 case "cancel": return "CANCELLED";
