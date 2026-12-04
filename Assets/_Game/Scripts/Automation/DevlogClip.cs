@@ -166,6 +166,20 @@ namespace GlorifiedBody.Automation
             return seen;
         }
 
+        /// <summary>
+        /// Every active screen-space canvas of the frame, in the order the game draws them (sorting order): the HUD, the subtitles,
+        /// a boss HUD, the death screen (2026-12-03, devlog 8). Not the dev status line (DebugStatusCanvas, top left): a player never sees it. A bot sets FrameRecorder.OverlayProvider = DevlogClip.AllOverlays.
+        /// </summary>
+        public static List<Canvas> AllOverlays()
+        {
+            var list = new List<Canvas>();
+            foreach (Canvas c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c != null && c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay && c.enabled && c.gameObject.activeInHierarchy
+                    && !c.name.StartsWith("Debug") && c.GetComponentInParent<GlorifiedBody.DebugTools.DebugStatusLine>() == null) list.Add(c);
+            list.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+            return list;
+        }
+
         /// <summary>Holds the clip for a moment on the bot clock (video only), then ends it.</summary>
         public static IEnumerator End(float holdSeconds = 0f)
         {

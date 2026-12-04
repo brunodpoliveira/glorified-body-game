@@ -158,6 +158,8 @@ namespace GlorifiedBody.Automation
                     case "blast": yield return TheaterExit("blast"); break;
                     case "gurney": yield return TheaterExit("gurney"); break;
                     case "ride": yield return GapRide(); break;
+                    case "dining": yield return DiningWalk(); break;
+                    case "death": yield return SoldierDeath(); break;
                     default: Record("part_" + part, false, "no such part"); break;
                 }
                 pad.ReleaseAll();
@@ -440,6 +442,257 @@ namespace GlorifiedBody.Automation
                 $"deck {deckTop:0.00} m, on the deck {onDeck}, ride {rideSeconds:0.0} s, lowest foot {lowest:0.00} m, her at {lucy.transform.position}, room {RoomTracker.CurrentId}, still held {powers.HeldLift == lift}, falls {pit.Returns}");
         }
 
+        /// <summary>
+        /// dining_hall_cuts (devlog 8, section 30): she walks the Dining Hall G18 end to end, west to east along its long side, through
+        /// its own fixed cameras (no override: the director cuts as in play). The figures of the level stand down, so no fight starts.
+        /// </summary>
+        private IEnumerator DiningWalk()
+        {
+            yield return Freed();
+            Room g18 = Room.Of("G18");
+            if (g18 == null) { Record("dining_walk", false, "no room G18"); yield break; }
+            int off = 0;
+            foreach (SoldierBrain b in FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None)) { b.gameObject.SetActive(false); off++; }
+            Vector4 r = g18.rect;
+            Vector3 o = g18.transform.position;
+            bool alongX = (r.z - r.x) >= (r.w - r.y);
+            float across0 = alongX ? o.z + r.y : o.x + r.x, across1 = alongX ? o.z + r.w : o.x + r.z;
+            float line = (across0 + across1) * 0.5f;
+            Vector3 At(float along, float across) => alongX ? new Vector3(along, o.y, across) : new Vector3(across, o.y, along);
+            float a0 = (alongX ? o.x + r.x : o.z + r.y) + 1.5f, a1 = (alongX ? o.x + r.z : o.z + r.w) - 1.5f;
+            Vector3 start = Floor(At(a0, line)), goal = Floor(At(a1, line));
+            tank.Teleport(start, Quaternion.LookRotation(goal - start).eulerAngles.y);
+            yield return BotClock.Wait(1.5f);
+            int cams = g18.GetComponentsInChildren<FixedCamera>(true).Length;
+            Record("dining_start", RoomTracker.CurrentId == "G18", $"room {RoomTracker.CurrentId}, {(r.z - r.x):0.0} x {(r.w - r.y):0.0} m, {cams} cameras in G18, at {lucy.transform.position}, goal {goal}, {off} figures off");
+            FrameRecorder.OverlayProvider = DevlogClip.AllOverlays;
+            DevlogClip.Room("dining_hall_cuts");
+            yield return BotClock.Wait(0.8f);
+            var seen = new List<string>();
+            float walk0 = BotClock.Now;
+            // The path goes around the tables and chairs (PropFreePath): the NavMesh does not hold them, and she pushes what she walks into.
+            List<Vector3> around = PropFreePath(g18, lucy.transform.position, goal);
+            yield return WalkTo(goal, 40f, around, () =>
+            {
+                string cam = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.CurrentName : "";
+                if (seen.Count == 0 || seen[seen.Count - 1] != cam) seen.Add(cam);
+            });
+            float walked = BotClock.Now - walk0;
+            yield return BotClock.Wait(1.2f);
+            yield return DevlogClip.End();
+            FrameRecorder.OverlayProvider = null;
+            Record("dining_walk", BotSteering.PlanarDistance(lucy.transform.position, goal) < 1.5f && seen.Count >= 3,
+                $"walk {walked:0.0} s, end {lucy.transform.position}, room {RoomTracker.CurrentId}, {seen.Count} cuts: {string.Join(" > ", seen)}");
+        }
+
+        /// <summary>
+        /// death_screen_soldier (devlog 8, section 32): a rifle soldier kills her, and the death screen of today's build plays (the killer
+        /// alone, the camera in, his line, the hint). The clip ends before the screen's time is up, so before the reload or a menu.
+        /// Setup: one soldier of the level stands 7 m from her in her room, alerted; she has 1 HP and no second wind left (the bot sets
+        /// both, as the tests do: the 1 HP rule would make the first lethal round leave her at 1 HP).
+        /// </summary>
+        private IEnumerator SoldierDeath()
+        {
+            yield return Freed();
+            DummyShooter shooter = Resources.FindObjectsOfTypeAll<DummyShooter>()
+                .Where(d => d != null && d.gameObject.scene.IsValid() && d.EnemyId.StartsWith("soldier") && d.GetComponent<SoldierBrain>() != null)
+                .OrderBy(d => d.EnemyId == "soldier_rifle" ? 0 : 1).FirstOrDefault();
+            if (shooter == null) { Record("death", false, "no soldier in the level"); yield break; }
+            foreach (SoldierBrain b in FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None)) if (b.gameObject != shooter.gameObject) b.gameObject.SetActive(false);
+            // His place: on the NavMesh, 5 to 7 m from her, where the game's own camera of her place sees both of them (2026-12-03,
+            // run 1: the camera picked by the line test saw him, but a lamp with no collider hid her).
+            Vector3 her = lucy.transform.position, at = her;
+            Camera view = Camera.main;
+            float bestScore = -1f;
+            Vector3 herOnMesh = NavMesh.SamplePosition(her, out NavMeshHit onMesh, 1.5f, NavMesh.AllAreas) ? onMesh.position : her;
+            for (int i = 0; i < 16; i++)
+            {
+                // The tables cut holes in the NavMesh (run 2: no 5.5 m line was free), so he stands where the line stops, 3 to 7 m out.
+                Vector3 dir = Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward;
+                float free = NavMesh.Raycast(herOnMesh, herOnMesh + dir * 7.5f, out NavMeshHit wall, NavMesh.AllAreas) ? wall.distance : 7.5f;
+                float d = Mathf.Min(7f, free - 0.5f);
+                if (d < 3f) continue;
+                Vector3 p = Floor(herOnMesh + dir * d);
+                bool seen = view == null || (InView(view, her + Vector3.up) && InView(view, p + Vector3.up));
+                float score = (seen ? 100f : 0f) + d;
+                if (score > bestScore) { bestScore = score; at = p; }
+            }
+            bool bothSeen = bestScore >= 100f;
+            Debug.Log($"[Act1Clips] death: camera {FixedCameraDirector.Instance?.CurrentName}, her {her}, him {at}, both in view {bothSeen}");
+            NavMeshAgent agent = shooter.GetComponent<NavMeshAgent>();
+            shooter.gameObject.SetActive(true);
+            if (agent != null && agent.isOnNavMesh) agent.Warp(at); else shooter.transform.position = at;
+            shooter.transform.rotation = Quaternion.LookRotation(her - at);
+            yield return BotClock.Wait(0.5f);
+            Vector3 toHim = at - her;
+            yield return FaceYaw(Mathf.Atan2(toHim.x, toHim.z) * Mathf.Rad2Deg, 3f);
+            Health hp = lucy.GetComponentInChildren<Health>();
+            hp.SetInvulnerable(false);
+            hp.SetSecondWindEnabled(false);
+            hp.SetHealth(1f);
+            GlorifiedBody.Subtitles.SubtitleService.Clear(); // no line left from the walk before
+            if (bothSeen) DevlogClip.Room("death_screen_soldier"); // the camera a player has here
+            else Film("death_screen_soldier", new[] { lucy.transform.position + Vector3.up, shooter.transform.position + Vector3.up });
+            FrameRecorder.OverlayProvider = DevlogClip.AllOverlays;
+            yield return BotClock.Wait(0.6f);
+            shooter.GetComponent<SoldierBrain>().Alert("bot", callOthers: false);
+            float t0 = BotClock.Now;
+            while (!hp.IsDead && BotClock.Now - t0 < 20f) yield return null;
+            bool dead = hp.IsDead;
+            float killedAt = BotClock.Now - t0;
+
+            // The death screen counts real time (Time.unscaledTime). In a record run a frame takes about 0.4 s of real time, so the
+            // 7.7 s screen would be about 20 frames of video. Video only: each frame the bot puts the screen's clock, the camera
+            // move and his animator on the video clock (1/30 s a frame), as a player sees them at 30 frames a second. It also
+            // stops the screen's bot shots (OverlayShot), which open the Escape menu 0.3 s in. The game code stays as it is.
+            DeathMenuUI screen = null;
+            var elapsedSetter = typeof(DeathMenuUI).GetProperty("Elapsed")?.GetSetMethod(true);
+            var startField = typeof(DeathStage).GetField("startTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var speakField = typeof(DeathStage).GetField("speakUntil", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            float shownAt = -1f, speakLength = 0f;
+            Animator his = null;
+            int screenFrames = 0;
+            t0 = BotClock.Now;
+            while (BotClock.Now - t0 < 15f)
+            {
+                if (screen == null) screen = FindFirstObjectByType<DeathMenuUI>();
+                if (screen != null && screen.MenuOpen) break;
+                if (screen != null && screen.Stage != null && GameManager.Instance.IsGameOver)
+                {
+                    if (shownAt < 0f)
+                    {
+                        shownAt = BotClock.Now;
+                        if (FrameRecorder.Enabled) screen.StopAllCoroutines();
+                        speakLength = startField != null && speakField != null ? (float)speakField.GetValue(screen.Stage) - (float)startField.GetValue(screen.Stage) : 0f;
+                        his = screen.Stage.Figure != null ? screen.Stage.Figure.GetComponentInChildren<Animator>() : null;
+                    }
+                    float video = BotClock.Now - shownAt;
+                    screenFrames++;
+                    if (FrameRecorder.Enabled)
+                    {
+                        elapsedSetter?.Invoke(screen, new object[] { video });
+                        if (startField != null) startField.SetValue(screen.Stage, Time.unscaledTime - video);
+                        if (speakField != null) speakField.SetValue(screen.Stage, Time.unscaledTime - video + speakLength);
+                        if (his != null) his.speed = Mathf.Clamp((1f / FrameRecorder.Fps) / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.01f, 1f);
+                    }
+                    // The clip ends before the screen's time is up: an Update with a long real frame would reach Duration first.
+                    if (screen.Duration > 0f && video >= screen.Duration - 0.7f) break;
+                }
+                yield return null;
+            }
+            string line = string.Join(" | ", GlorifiedBody.Subtitles.SubtitleService.Lines.Select(GlorifiedBody.Subtitles.SubtitleService.Format));
+            yield return DevlogClip.End();
+            FrameRecorder.OverlayProvider = null;
+            if (his != null) his.speed = 1f;
+            if (FixedCameraDirector.Instance != null) FixedCameraDirector.Instance.Override(null);
+            Record("death", dead && screen != null && screen.Stage != null && !screen.MenuOpen,
+                $"killer {DeathMenuUI.LastKillerId} ({shooter.name}) after {killedAt:0.0} s, stage {(screen?.Stage != null ? screen.Stage.ClassId : "none")}, " +
+                $"screen {(shownAt >= 0f ? BotClock.Now - shownAt : 0f):0.0} s of video in {screenFrames} frames, screen clock {screen?.Elapsed:0.0} of {screen?.Duration:0.0} s, " +
+                $"hint '{screen?.HintShown}', line '{line}', menu {screen?.MenuOpen}, camera {(bothSeen ? "the game's" : "override")}");
+        }
+
+        /// <summary>
+        /// A path around the props of a room (2026-12-03, devlog 8: the NavMesh does not hold the tables and chairs, and she pushes the
+        /// props she walks into, so a NavMesh path took a round table with her for 40 s). A 0.4 m grid over the room; a cell is free
+        /// when a capsule of her size (0.32 m, from 0.35 m to 1.5 m over the floor) touches nothing; a walk over the free cells (8 ways),
+        /// then only the turns where a line of her width is not clear. Null when no path.
+        /// </summary>
+        private List<Vector3> PropFreePath(Room room, Vector3 start, Vector3 goal)
+        {
+            const float cell = 0.4f, radius = 0.32f;
+            Vector4 r = room.rect;
+            Vector3 o = room.transform.position;
+            float x0 = o.x + r.x + 0.4f, z0 = o.z + r.y + 0.4f;
+            int nx = Mathf.FloorToInt((r.z - r.x - 0.8f) / cell) + 1, nz = Mathf.FloorToInt((r.w - r.y - 0.8f) / cell) + 1;
+            float y = start.y;
+            bool Clear(Vector3 p) => !Physics.CheckCapsule(p + Vector3.up * (0.35f + radius), p + Vector3.up * (1.5f - radius), radius, ~0, QueryTriggerInteraction.Ignore)
+                || Physics.OverlapCapsule(p + Vector3.up * (0.35f + radius), p + Vector3.up * (1.5f - radius), radius, ~0, QueryTriggerInteraction.Ignore).All(c => c.GetComponentInParent<TankController>() != null);
+            var free = new bool[nx, nz];
+            int freeCount = 0;
+            for (int i = 0; i < nx; i++)
+                for (int k = 0; k < nz; k++)
+                {
+                    free[i, k] = Clear(new Vector3(x0 + i * cell, y, z0 + k * cell));
+                    if (free[i, k]) freeCount++;
+                }
+            (int, int) CellOf(Vector3 p) => (Mathf.Clamp(Mathf.RoundToInt((p.x - x0) / cell), 0, nx - 1), Mathf.Clamp(Mathf.RoundToInt((p.z - z0) / cell), 0, nz - 1));
+            Vector3 PointOf(int i, int k) => new Vector3(x0 + i * cell, y, z0 + k * cell);
+            var (si, sk) = CellOf(start);
+            var (gi, gk) = CellOf(goal);
+            free[si, sk] = true;
+            free[gi, gk] = true;
+            // A Dijkstra over the grid (diagonal 1.41), with a small cost near a blocked cell so the path keeps off the props.
+            var cost = new float[nx, nz];
+            var from = new (int, int)[nx, nz];
+            for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) { cost[i, k] = float.MaxValue; from[i, k] = (-1, -1); }
+            cost[si, sk] = 0f;
+            var open = new SortedSet<(float, int, int)>();
+            open.Add((0f, si, sk));
+            int[] di = { 1, -1, 0, 0, 1, 1, -1, -1 }, dk = { 0, 0, 1, -1, 1, -1, 1, -1 };
+            while (open.Count > 0)
+            {
+                var (c, i, k) = open.Min;
+                open.Remove(open.Min);
+                if (i == gi && k == gk) break;
+                if (c > cost[i, k]) continue;
+                for (int n = 0; n < 8; n++)
+                {
+                    int a = i + di[n], b = k + dk[n];
+                    if (a < 0 || b < 0 || a >= nx || b >= nz || !free[a, b]) continue;
+                    if (n >= 4 && (!free[i + di[n], k] || !free[i, k + dk[n]])) continue; // no corner cut past a prop
+                    float near = 0f;
+                    for (int m = 0; m < 4; m++)
+                    {
+                        int u = a + di[m], v = b + dk[m];
+                        if (u >= 0 && v >= 0 && u < nx && v < nz && !free[u, v]) near += 0.6f;
+                    }
+                    float step = (n >= 4 ? 1.414f : 1f) + near;
+                    if (c + step < cost[a, b])
+                    {
+                        cost[a, b] = c + step;
+                        from[a, b] = (i, k);
+                        open.Add((cost[a, b], a, b));
+                    }
+                }
+            }
+            if (from[gi, gk].Item1 < 0 && !(gi == si && gk == sk))
+            {
+                Debug.LogWarning($"[Act1Clips] no prop-free path in {room.id} ({freeCount} of {nx * nz} cells free)");
+                return null;
+            }
+            var cells = new List<Vector3>();
+            for (var p = (gi, gk); p.Item1 >= 0; p = from[p.Item1, p.Item2]) cells.Add(PointOf(p.Item1, p.Item2));
+            cells.Reverse();
+            // Only the turns: from each point, the farthest point of the path that a line of her width reaches with nothing in the way.
+            bool Line(Vector3 a, Vector3 b)
+            {
+                Vector3 d = b - a;
+                for (float t = 0f; t <= d.magnitude; t += cell * 0.5f)
+                    if (!Clear(a + d.normalized * t)) return false;
+                return true;
+            }
+            var path = new List<Vector3>();
+            int at = 0;
+            while (at < cells.Count - 1)
+            {
+                int next = at + 1;
+                for (int j = cells.Count - 1; j > at + 1; j--) if (Line(cells[at], cells[j])) { next = j; break; }
+                path.Add(cells[next]);
+                at = next;
+            }
+            path[path.Count - 1] = goal;
+            Debug.Log($"[Act1Clips] prop-free path in {room.id}: {freeCount} of {nx * nz} cells free, {path.Count} turns, {string.Join(" > ", path.Select(p => p.ToString("0.0")))}");
+            return path;
+        }
+
+        /// <summary>A point in a camera's frame with a margin, and no wall between (a person's body still counts as seen).</summary>
+        private static bool InView(Camera c, Vector3 p)
+        {
+            Vector3 v = c.WorldToViewportPoint(p);
+            if (v.z < 0.5f || v.x < 0.1f || v.x > 0.9f || v.y < 0.12f || v.y > 0.88f) return false;
+            return !(Physics.Linecast(c.transform.position, p, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<Animator>() == null);
+        }
+
         // ── Helpers ───────────────────────────────────────────────────
 
         /// <summary>The world, the wake skipped, the restraint broken (as the last press), the world running (HoldTests.Freed).</summary>
@@ -513,11 +766,15 @@ namespace GlorifiedBody.Automation
         }
 
         /// <summary>A walk on the NavMesh with the tank keys: she turns to each corner, then walks; the walk key stays down between corners.</summary>
-        private IEnumerator WalkTo(Vector3 goal, float max, Action perFrame)
+        private IEnumerator WalkTo(Vector3 goal, float max, Action perFrame) => WalkTo(goal, max, null, perFrame);
+
+        /// <param name="given">The turns to walk through, or null for a NavMesh path.</param>
+        private IEnumerator WalkTo(Vector3 goal, float max, List<Vector3> given, Action perFrame)
         {
             var path = new NavMeshPath();
             List<Vector3> corners;
-            if (NavMesh.SamplePosition(lucy.transform.position, out NavMeshHit a, 1.5f, NavMesh.AllAreas) && NavMesh.SamplePosition(goal, out NavMeshHit b, 1.5f, NavMesh.AllAreas)
+            if (given != null && given.Count > 0) corners = given;
+            else if (NavMesh.SamplePosition(lucy.transform.position, out NavMeshHit a, 1.5f, NavMesh.AllAreas) && NavMesh.SamplePosition(goal, out NavMeshHit b, 1.5f, NavMesh.AllAreas)
                 && NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete)
                 corners = path.corners.Skip(1).ToList();
             else
@@ -525,21 +782,42 @@ namespace GlorifiedBody.Automation
                 Debug.LogWarning("[Act1Clips] no NavMesh path: a straight walk");
                 corners = new List<Vector3> { goal };
             }
-            float t0 = BotClock.Now;
-            bool walking = false;
-            foreach (Vector3 corner in corners)
+            Debug.Log($"[Act1Clips] walk corners: {string.Join(" > ", corners.Select(p => p.ToString("0.0")))}");
+            float t0 = BotClock.Now, nextLog = 0f, leftUp = -9f, rightUp = -9f, forwardUp = -9f;
+            bool walking = false, left = false, right = false;
+            bool Key(InputManager.GameAction action, bool down, bool press, bool release, ref float upAt)
             {
-                while (BotClock.Now - t0 < max && BotSteering.PlanarDistance(lucy.transform.position, corner) > 0.45f)
+                if (down && release) { down = false; upAt = BotClock.Now; }
+                else if (!down && press && BotClock.Now - upAt >= 0.5f) down = true;
+                pad.SetHeld(action, down);
+                return down;
+            }
+            for (int k = 0; k < corners.Count; k++)
+            {
+                Vector3 corner = corners[k];
+                // A corner on the way is reached at 0.9 m, the goal at 0.45 m (2026-12-03: at 0.45 m she circled a corner of G18
+                // for 40 s; the tank's turning circle at a walk is about 0.6 m).
+                float reach = k < corners.Count - 1 ? 0.9f : 0.45f;
+                float dist;
+                while (BotClock.Now - t0 < max && (dist = BotSteering.PlanarDistance(lucy.transform.position, corner)) > reach)
                 {
                     Vector3 to = corner - lucy.transform.position; to.y = 0f;
                     Vector3 fwd = lucy.transform.forward; fwd.y = 0f;
                     float signed = Vector3.SignedAngle(fwd, to, Vector3.up);
-                    pad.SetHeld(InputManager.GameAction.TurnLeft, signed < -3f);
-                    pad.SetHeld(InputManager.GameAction.TurnRight, signed > 3f);
+                    // A key goes down again only 0.5 s after it came up: a release and a press inside the double-tap window
+                    // (0.4 s) is a dodge (2026-12-03, Dining Hall run 6: the turn keys flicked at the 3 degree limit and she
+                    // dodged left three times). A turn key goes down past 6 degrees and comes up under 2 degrees.
+                    left = Key(InputManager.GameAction.TurnLeft, left, signed < -6f, signed > -2f, ref leftUp);
+                    right = Key(InputManager.GameAction.TurnRight, right, signed > 6f, signed < 2f, ref rightUp);
                     // The walk key stays down unless the corner is far to the side (a release and a press within the double-tap window is a dodge).
-                    if (!walking && Mathf.Abs(signed) < 30f) walking = true;
-                    if (walking && Mathf.Abs(signed) > 70f) walking = false;
-                    pad.SetHeld(InputManager.GameAction.Forward, walking);
+                    // She stops and turns in place when the corner is more than 25 degrees to the side, so she does not circle it
+                    // (2026-12-03, Dining Hall run 5: with a 70 degree limit her turn circle was larger than the 1.5 m slow zone).
+                    walking = Key(InputManager.GameAction.Forward, walking, Mathf.Abs(signed) < 8f, Mathf.Abs(signed) > 25f, ref forwardUp);
+                    if (BotClock.Now >= nextLog)
+                    {
+                        nextLog = BotClock.Now + 1f;
+                        Debug.Log($"[Act1Clips] walk t {BotClock.Now - t0:0.0} at {lucy.transform.position:0.00} yaw {lucy.transform.eulerAngles.y:0} turn {k} {corner:0.0} dist {dist:0.00} angle {signed:0} walk {walking} left {left} right {right}");
+                    }
                     perFrame?.Invoke();
                     yield return null;
                 }

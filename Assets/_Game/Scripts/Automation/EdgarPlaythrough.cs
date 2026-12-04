@@ -164,6 +164,45 @@ namespace GlorifiedBody.Automation
             soldier.SetActive(false);
             SoldierBrain guardBrain = guard.GetComponent<SoldierBrain>();
             Dominated mind = Domination.Current;
+            // The devlog 8 clip edgar_snap (2026-12-03, video only): she walks west, the taken guard follows; then the warning, the
+            // kneel, his line and the hunt, through the hall camera with the HUD and the subtitles.
+            bool film = FrameRecorder.Enabled;
+            if (film)
+            {
+                FrameRecorder.OverlayProvider = DevlogClip.AllOverlays;
+                GlorifiedBody.Subtitles.SubtitleService.Clear(); // the soldier the bot took away still had a line up
+                DevlogClip.Room("edgar_snap");
+                yield return BotClock.Wait(0.5f);
+                yield return FaceYaw(tank, 270f, 3f);
+                pad.SetHeld(InputManager.GameAction.Forward, true);
+                yield return BotClock.Wait(2.6f);
+                pad.SetHeld(InputManager.GameAction.Forward, false);
+                yield return BotClock.Wait(0.4f);
+                Debug.Log($"[EdgarBot] clip walk: her at {lucy.transform.position}, the guard at {guard.transform.position} ({Vector3.Distance(lucy.transform.position, guard.transform.position):0.0} m)");
+                // The hall camera is 10 m away: the flicker and the shake need a closer look. A camera beside the two of them, on the
+                // side of the room's middle (inside the walls), follows them, with the HUD and the subtitles over it.
+                var closeGo = new GameObject("[DevlogSnapCamera]");
+                snapCam = closeGo.AddComponent<Camera>();
+                if (Camera.main != null) snapCam.CopyFrom(Camera.main);
+                snapCam.enabled = false;
+                snapCam.fieldOfView = 50f;
+                snapCam.nearClipPlane = 0.05f;
+                Transform g = guard.transform, her = lucy.transform;
+                FrameRecorder.OverlaysOnOwnCamera = true;
+                FrameRecorder.CameraProvider = () =>
+                {
+                    if (g == null || her == null) return null;
+                    Vector3 mid = (g.position + her.position) * 0.5f; mid.y = 0f;
+                    Vector3 across = Vector3.Cross(Vector3.up, g.position - her.position); across.y = 0f;
+                    across = across.sqrMagnitude > 0.01f ? across.normalized : Vector3.forward;
+                    if (Vector3.Dot(across, -mid) < 0f) across = -across; // toward the middle of the room
+                    Vector3 at = mid + across * 4.2f;
+                    at.x = Mathf.Clamp(at.x, -11f, 11f); at.z = Mathf.Clamp(at.z, -7f, 7f); at.y = 1.8f;
+                    snapCam.transform.position = at;
+                    snapCam.transform.LookAt(mid + Vector3.up * 1.25f);
+                    return snapCam;
+                };
+            }
             mind.SetTimeLeft(Dominated.WarnSeconds);
             yield return BotClock.Wait(2f);
             CloseShot(guard.transform.position + Vector3.up, guard.transform.forward + guard.transform.right * 0.6f, Path.Combine(shots, "edgar_06_warning.png"), 3f, 0.3f);
@@ -173,6 +212,13 @@ namespace GlorifiedBody.Automation
             Shot(Path.Combine(shots, "edgar_08_snap_room.png"));
             yield return Until(() => !guardBrain.IsDominated, Dominated.SnapKneelSeconds + 2f);
             Record("snap", !guardBrain.IsDominated && guardBrain.Hunting && Domination.Current == null, $"hunting {guardBrain.Hunting}");
+            if (film)
+            {
+                yield return DevlogClip.End(2.5f);
+                FrameRecorder.OverlayProvider = null;
+                FrameRecorder.OverlaysOnOwnCamera = false;
+                if (snapCam != null) Destroy(snapCam.gameObject);
+            }
 
             // The order (Bruno, 2026-11-07): the HUD names the key, the lamp glows, the figure walks and the gate opens.
             guard.SetActive(false);
@@ -202,6 +248,25 @@ namespace GlorifiedBody.Automation
             pad = null;
             Finish();
         }
+
+        /// <summary>The turn keys until she faces the yaw (the devlog clip).</summary>
+        private IEnumerator FaceYaw(TankController tank, float yaw, float max)
+        {
+            float t0 = BotClock.Now;
+            while (BotClock.Now - t0 < max)
+            {
+                float d = Mathf.DeltaAngle(tank.transform.eulerAngles.y, yaw);
+                if (Mathf.Abs(d) < 3f) break;
+                pad.SetHeld(InputManager.GameAction.TurnRight, d > 0f);
+                pad.SetHeld(InputManager.GameAction.TurnLeft, d < 0f);
+                yield return null;
+            }
+            pad.SetHeld(InputManager.GameAction.TurnRight, false);
+            pad.SetHeld(InputManager.GameAction.TurnLeft, false);
+            yield return null;
+        }
+
+        private Camera snapCam;
 
         private void Update() => pad?.Commit();
 

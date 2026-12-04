@@ -109,16 +109,24 @@ namespace GlorifiedBody.Automation
             // The drop (Bruno, 2026-11-07): the lift by a press, the mouse over the other box, the defend press.
             GameObject under = GameObject.Find("Box_B");
             lucy.GetComponent<LockOnController>().SetTarget(box.GetComponent<LockOnTargetable>());
+            // The devlog 8 clip (2026-12-03): the lift by the left press, the right press lets it down on box B (video only).
+            DevlogClip.Room("orzabal_drop_stack");
+            yield return BotClock.Wait(1f);
             pad.Tap(InputManager.GameAction.Charge);
             yield return BotClock.Wait(powers.Selected.liftSeconds + 0.2f);
             Record("press_lift", powers.HeldLift != null, powers.LastResult);
-            yield return SteerOver(box, under.transform.position, 8f);
+            // On video the game clock runs at a fixed 30 frames a second and the small mouse steps take more than the 8 s (2026-12-03,
+            // record run: the press came 0.55 m short of box B and A slid down beside it). The clip steers as the mouse does, by the
+            // held thing's SteerBy at 0.8 m/s (as Act1ClipsPlaythrough.SteerTo).
+            if (FrameRecorder.Enabled) yield return SteerByOver(powers, box, under.transform.position, 8f);
+            else yield return SteerOver(box, under.transform.position, 8f);
             yield return BotClock.Wait(0.4f);
             Shot(Path.Combine(shots, "physics_01b_held_over_the_box.png"));
             Vector3 atPress = box.transform.position;
             pad.Tap(InputManager.GameAction.Defend);
             yield return BotClock.Wait(1.5f);
             float edge = under.GetComponent<Collider>().bounds.size.y;
+            yield return DevlogClip.End(1.5f);
             Record("drop_stacks", box != null && powers.LastResult == "drop" && Mathf.Abs(box.transform.position.y - under.transform.position.y - edge) < 0.1f, $"press at {atPress}: A at {box.transform.position}, B at {under.transform.position}");
             Shot(Path.Combine(shots, "physics_01c_stacked.png"));
 
@@ -185,6 +193,20 @@ namespace GlorifiedBody.Automation
                 yield return null;
             }
             pad.Look = Vector2.zero;
+        }
+
+        private static IEnumerator SteerByOver(PsychicPowers powers, GameObject box, Vector3 point, float seconds)
+        {
+            Rigidbody body = box.GetComponent<Rigidbody>();
+            float t0 = BotClock.Now;
+            while (BotClock.Now - t0 < seconds && powers.HeldLift != null)
+            {
+                Vector3 left = Vector3.ProjectOnPlane(point - box.transform.position, Vector3.up);
+                if (left.magnitude < 0.04f && body.linearVelocity.magnitude < 0.05f) break;
+                powers.HeldLift.SteerBy(Vector3.ClampMagnitude(left, 0.8f * Time.deltaTime), 0f, powers.Selected.range);
+                yield return null;
+            }
+            Debug.Log($"[PhysicsBot] steer by SteerBy: {BotClock.Now - t0:0.0} s, box at {box.transform.position}, over {point}");
         }
 
         private void Update() => pad?.Commit();

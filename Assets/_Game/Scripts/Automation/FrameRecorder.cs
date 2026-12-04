@@ -31,6 +31,10 @@ namespace GlorifiedBody.Automation
         /// Null, or a null return: the main camera. The provider may move its camera on each call.</summary>
         public static Func<Camera> CameraProvider;
 
+        /// <summary>True: the overlays (OverlayProvider) go over a bot camera's frame too (devlog 8: a close look at the snap with
+        /// the subtitles). False, the default: a bot camera has no HUD.</summary>
+        public static bool OverlaysOnOwnCamera;
+
         private readonly List<string> manifest = new List<string>();
         private string clip;
         private string dir;
@@ -106,7 +110,7 @@ namespace GlorifiedBody.Automation
             Camera cam = own != null ? own : Camera.main;
             if (cam == null) return;
             var canvases = new List<Canvas>();
-            if (own != null) { } // a bot camera (a close-up): no HUD
+            if (own != null && !(OverlaysOnOwnCamera && OverlayProvider != null)) { } // a bot camera (a close-up): no HUD
             else if (overlay != null) canvases.Add(overlay);
             else if (OverlayProvider != null) canvases.AddRange(OverlayProvider() ?? new List<Canvas>());
             else
