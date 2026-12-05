@@ -50,6 +50,13 @@ namespace GlorifiedBody.Editor.Act1
         public const float PostGap = 0.03f, RingGap = 0.04f, OnGlass = 0.002f;
         /// <summary>The gate on the glass door that hides its signs when the card opens it.</summary>
         public const string ShutGate = "Gate_Door_Shut";
+        /// <summary>The lockdown beacons of the airlock (T51 round 14, P112a): the stock model, the base of each over the floor.</summary>
+        public const string BeaconThing = "warning_beacon";
+        public const float BeaconBase = 2.30f, BeaconFromCorner = 0.40f;
+        public static readonly string[] BeaconNames = { "Beacon_S", "Beacon_N" };
+        public const string RoundWallName = "Wall_W_Round", ShownSuffix = "_Shown", PocketName = "Door_HT_Pocket";
+        public const string RoundWallAsset = "Assets/_Game/Art/Rooms/Act1_Greybox/H5_Wall_Round.asset";
+        public const string RoundLeafAsset = "Assets/_Game/Art/Rooms/Act1_Greybox/H5_Door_Leaf_Round.asset";
 
         private static readonly List<string> changes = new List<string>();
         public static IReadOnlyList<string> Changes => changes;
@@ -82,8 +89,10 @@ namespace GlorifiedBody.Editor.Act1
             Room h5 = list.FirstOrDefault(r => r.id == "H5");
             if (h5 != null)
             {
+                RoundDoor(h5); // first: the signs read the leaf's new shape
                 touched.AddRange(HoldSigns(h5));
                 touched.AddRange(FloorSign(h5));
+                touched.AddRange(Beacons(h5));
                 AirlockReader(h5);
             }
             touched.AddRange(Readers());
@@ -106,6 +115,7 @@ namespace GlorifiedBody.Editor.Act1
         /// </summary>
         public static void Patch()
         {
+            Debug.Log($"[Act1HoldFixes] the torus meshes get their normals from their shape: {Act1Details.SmoothToruses()} meshes");
             foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
             {
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
@@ -188,7 +198,7 @@ namespace GlorifiedBody.Editor.Act1
                 DoorSign(sealedSign, gateT, leaf, rc, rIn, cardBottom - 0.08f, 1.2f, touched);
             }
 
-            // The north panel: the tube warning, at its top.
+            // The north panel: the tube warning, at its top (the beacons are on the side walls: Beacons).
             Transform tube = Find(h5, "Sign_Tube_Warning");
             if (tube != null)
             {
@@ -329,6 +339,318 @@ namespace GlorifiedBody.Editor.Act1
             }
             touched.AddRange(sign.GetComponentsInChildren<Renderer>(true));
             changes.Add($"H5\tSign_Gap\t2 mm on the glass floor (y {y:0.000}), {cut} floor frame bars stop at its edges");
+            return touched;
+        }
+
+        // ── 1c. The round door: no casings, a round leaf ─────────────
+
+        /// <summary>
+        /// The round door of the airlock (Bruno, 2026-12-04: "is there a final object for the placeholder red alarm + vertical struts?", then
+        /// "both"). The struts are the casings every doorway gets (Act1Art): the round door has its own ring, so they go. The glass leaf was a
+        /// box 2.4 x 2.9 m, taller than the ring's opening: its corners showed when the casings went. Now the leaf is a disc 8 cm larger
+        /// than the opening, cut at the floor, so its edge is behind the ring. Its box collider stays (the doorway stays shut).
+        /// </summary>
+        private static void RoundDoor(Room h5)
+        {
+            LockedDoor door = h5.GetComponentsInChildren<LockedDoor>(true).FirstOrDefault(d => d.name == "Door_HT");
+            Transform ring = Find(h5, "Round_Door_Ring");
+            if (door == null || door.leaf == null || ring == null) { changes.Add("H5\tno round door"); return; }
+            Bounds rb = ring.GetComponent<Renderer>().bounds;
+            Bounds near = rb;
+            near.Expand(new Vector3(0.6f, 0f, 0.2f));
+            int gone = 0;
+            foreach (Transform t in h5.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Casing_")).ToList())
+            {
+                Renderer r = t.GetComponent<Renderer>();
+                if (r == null || !near.Intersects(r.bounds)) continue;
+                Object.DestroyImmediate(t.gameObject);
+                gone++;
+            }
+            changes.Add("H5\tWall_W_Round\t" + RoundWall(h5, rb, rb.extents.y - rb.size.x + 0.04f));
+
+            Transform leaf = door.leaf;
+            if (leaf.GetComponent<LockedDoor>() == null && leaf.GetComponent<MeshFilter>() is MeshFilter mf)
+            {
+                float radius = rb.extents.y - rb.size.x + 0.08f, floor = h5.BaseY + 0.005f;
+                Vector3 c = new Vector3(leaf.position.x, rb.center.y, rb.center.z);
+                const int n = 64;
+                var v = new List<Vector3>();
+                var uv = new List<Vector2>();
+                var nrm = new List<Vector3>();
+                var tri = new List<int>();
+                Vector3 Local(float z, float y, float side) { Vector3 q = leaf.InverseTransformPoint(new Vector3(c.x, y, z)); q.x = side; return q; }
+                Vector3[] rim = new Vector3[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float a = i * Mathf.PI * 2f / n;
+                    rim[i] = new Vector3(0f, Mathf.Max(floor, c.y + Mathf.Sin(a) * radius), c.z + Mathf.Cos(a) * radius);
+                }
+                foreach (float side in new[] { 0.5f, -0.5f }) // the faces: +x (the room) and -x (the tube)
+                {
+                    int centre = v.Count;
+                    v.Add(Local(c.z, c.y, side)); uv.Add(new Vector2(0.5f, 0.5f)); nrm.Add(new Vector3(Mathf.Sign(side), 0f, 0f));
+                    for (int i = 0; i < n; i++)
+                    {
+                        v.Add(Local(rim[i].z, rim[i].y, side));
+                        uv.Add(new Vector2(0.5f + (rim[i].z - c.z) / (2f * radius), 0.5f + (rim[i].y - c.y) / (2f * radius)));
+                        nrm.Add(new Vector3(Mathf.Sign(side), 0f, 0f));
+                    }
+                    for (int i = 0; i < n; i++)
+                    {
+                        int a0 = centre + 1 + i, a1 = centre + 1 + (i + 1) % n;
+                        if (side > 0f) tri.AddRange(new[] { centre, a1, a0 }); else tri.AddRange(new[] { centre, a0, a1 });
+                    }
+                }
+                for (int i = 0; i < n; i++) // the edge
+                {
+                    int b = v.Count;
+                    Vector3 p0 = rim[i], p1 = rim[(i + 1) % n];
+                    Vector3 out0 = new Vector3(0f, p0.y - c.y, p0.z - c.z).normalized, out1 = new Vector3(0f, p1.y - c.y, p1.z - c.z).normalized;
+                    v.Add(Local(p0.z, p0.y, 0.5f)); v.Add(Local(p1.z, p1.y, 0.5f)); v.Add(Local(p1.z, p1.y, -0.5f)); v.Add(Local(p0.z, p0.y, -0.5f));
+                    nrm.Add(out0); nrm.Add(out1); nrm.Add(out1); nrm.Add(out0);
+                    uv.Add(Vector2.zero); uv.Add(Vector2.right); uv.Add(Vector2.one); uv.Add(Vector2.up);
+                    tri.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+                }
+                Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(RoundLeafAsset);
+                bool fresh = mesh == null;
+                if (fresh) mesh = new Mesh();
+                mesh.Clear();
+                mesh.name = "H5_Door_Leaf_Round";
+                mesh.SetVertices(v);
+                mesh.SetNormals(nrm);
+                mesh.SetUVs(0, uv);
+                mesh.SetTriangles(tri, 0);
+                mesh.RecalculateBounds();
+                mesh.RecalculateTangents();
+                if (fresh) AssetDatabase.CreateAsset(mesh, RoundLeafAsset); else EditorUtility.SetDirty(mesh);
+                mf.sharedMesh = mesh;
+                EditorUtility.SetDirty(mf);
+                Bounds lb = leaf.GetComponent<Renderer>().bounds;
+                changes.Add($"H5\tDoor_HT\tthe leaf is a disc of radius {radius:0.00} m (z {lb.min.z:0.00} to {lb.max.z:0.00}, y {lb.min.y:0.00} to {lb.max.y:0.00}); {gone} casings gone");
+
+                // The open leaf: the 2.5 m slide of the square leaf left a crescent of the disc in the hole, and the disc stood out of the
+                // wall past the cell, in the air (seen through the north glass). Now it slides past the hole by 11 cm, into a steel pocket
+                // outside the cell.
+                float hole = rb.extents.y - rb.size.x + 0.04f;
+                float dir = door.openOffset.z < 0f ? -1f : 1f;
+                float slide = radius + hole + 0.11f;
+                door.openOffset = new Vector3(0f, 0f, dir * slide);
+                EditorUtility.SetDirty(door);
+                float w = DemoRoom.Wall * 0.5f;
+                Vector3 o = h5.transform.position;
+                float zEnd = dir > 0f ? o.z + h5.rect.w + w : o.z + h5.rect.y - w;
+                float zFar = c.z + dir * (slide + radius + 0.06f);
+                Transform room = Find(h5, "[Room]") ?? h5.transform;
+                Transform oldPocket = Find(h5, PocketName);
+                if (oldPocket != null) Object.DestroyImmediate(oldPocket.gameObject);
+                Renderer wall = h5.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.StartsWith("Wall_W_"));
+                float x0 = wall != null ? wall.bounds.min.x : leaf.position.x - w, x1 = wall != null ? wall.bounds.max.x : leaf.position.x + w;
+                float top = lb.max.y + 0.06f;
+                Vector3 mid = room.InverseTransformPoint(new Vector3((x0 + x1) * 0.5f, (h5.BaseY + top) * 0.5f, (zEnd + zFar) * 0.5f));
+                GameObject pocket = RoomKit.Box(room.gameObject, PocketName, mid, new Vector3(x1 - x0, top - h5.BaseY, Mathf.Abs(zFar - zEnd)));
+                Object.DestroyImmediate(pocket.GetComponent<Collider>());
+                if (wall != null) pocket.GetComponent<Renderer>().sharedMaterial = wall.sharedMaterial;
+                changes.Add($"H5\tDoor_HT\tthe leaf slides {dir * slide:0.00} m (its edge clears the hole by 11 cm) into {PocketName}, z {Mathf.Min(zEnd, zFar):0.00} to {Mathf.Max(zEnd, zFar):0.00}, outside the cell");
+            }
+        }
+
+        /// <summary>
+        /// The west wall had a square gap (z 34.30 to 36.70), narrower than the ring's opening (z 34.14 to 36.86): its two dark end
+        /// faces and the two white glass posts on them stood in the circle as struts (Bruno: "the edge of the wall has this black
+        /// material and that's what we're seeing"). Now one wall piece with a round hole fills the square of the ring. Its hole is 4 cm
+        /// wider than the ring's opening (the ring hides its edge) and 4 cm smaller than the leaf (the wall hides the leaf's rim). The old
+        /// wall boxes keep their colliders, with their renderers off, and a visual box shows each part outside the ring.
+        /// </summary>
+        private static string RoundWall(Room h5, Bounds rb, float hole)
+        {
+            Renderer first = h5.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.StartsWith("Wall_W_") && !r.name.EndsWith(ShownSuffix) && r.name != RoundWallName);
+            if (first == null) return "no west wall";
+            Transform parent = first.transform.parent;
+            foreach (Transform old in parent.Cast<Transform>().Where(t => t.name == RoundWallName || t.name.EndsWith(ShownSuffix)).ToList())
+                Object.DestroyImmediate(old.gameObject);
+            float z0 = rb.min.z, z1 = rb.max.z;
+            bool InRing(Bounds b) => b.max.z > z0 + 0.01f && b.min.z < z1 - 0.01f;
+            List<Renderer> walls = parent.Cast<Transform>().Select(t => t.GetComponent<Renderer>())
+                .Where(r => r != null && r.name.StartsWith("Wall_W_") && InRing(r.bounds)).ToList();
+            if (walls.Count == 0) return "no west wall in the ring";
+            Material mat = walls[0].sharedMaterial;
+            float x0 = walls.Min(r => r.bounds.min.x), x1 = walls.Max(r => r.bounds.max.x);
+            float y0 = walls.Min(r => r.bounds.min.y), y1 = walls.Max(r => r.bounds.max.y);
+            int off = 0;
+            void Shown(Renderer w, float za, float zb)
+            {
+                if (zb - za < 0.005f) return;
+                Bounds b = w.bounds;
+                Vector3 mid = parent.InverseTransformPoint(new Vector3(b.center.x, b.center.y, (za + zb) * 0.5f));
+                GameObject box = RoomKit.Box(parent.gameObject, w.name + ShownSuffix, mid, new Vector3(b.size.x, b.size.y, zb - za));
+                Object.DestroyImmediate(box.GetComponent<Collider>());
+                box.GetComponent<Renderer>().sharedMaterial = w.sharedMaterial;
+            }
+            foreach (Renderer w in walls)
+            {
+                Bounds b = w.bounds;
+                w.enabled = false; off++;
+                Shown(w, b.min.z, Mathf.Min(b.max.z, z0));
+                Shown(w, Mathf.Max(b.min.z, z1), b.max.z);
+            }
+            // The lintel and the white face over the old gap, and the glass posts on its edges: all in the circle.
+            foreach (Renderer r in h5.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled && InRing(r.bounds) && r.bounds.max.x > x0 - 0.01f && r.bounds.min.x < x1 + 0.08f
+                && (r.name.StartsWith("Lintel_W_") || r.name.StartsWith("Face_Over_W_") || r.name.StartsWith("Post_W_"))).ToList())
+            { r.enabled = false; off++; }
+
+            // The mesh: a ring of quads from the circle to the square, the rays through the four corners added.
+            Vector2 c = new Vector2(rb.center.z, rb.center.y);
+            var angles = new List<float>();
+            const int n = 64;
+            for (int i = 0; i < n; i++) angles.Add(i * Mathf.PI * 2f / n);
+            foreach (Vector2 k in new[] { new Vector2(z0, y0), new Vector2(z1, y0), new Vector2(z1, y1), new Vector2(z0, y1) })
+                angles.Add(Mathf.Repeat(Mathf.Atan2(k.y - c.y, k.x - c.x), Mathf.PI * 2f));
+            angles.Sort();
+            int m = angles.Count;
+            var inner = new Vector2[m];
+            var outer = new Vector2[m];
+            for (int i = 0; i < m; i++)
+            {
+                Vector2 d = new Vector2(Mathf.Cos(angles[i]), Mathf.Sin(angles[i]));
+                float t = float.MaxValue;
+                if (d.x > 1e-5f) t = Mathf.Min(t, (z1 - c.x) / d.x);
+                if (d.x < -1e-5f) t = Mathf.Min(t, (z0 - c.x) / d.x);
+                if (d.y > 1e-5f) t = Mathf.Min(t, (y1 - c.y) / d.y);
+                if (d.y < -1e-5f) t = Mathf.Min(t, (y0 - c.y) / d.y);
+                outer[i] = c + d * t;
+                inner[i] = c + d * Mathf.Min(hole, t);
+                inner[i].y = Mathf.Max(y0, inner[i].y);
+            }
+            var v = new List<Vector3>();
+            var nrm = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tri = new List<int>();
+            Vector3 P(float x, Vector2 zy) => parent.InverseTransformPoint(new Vector3(x, zy.y, zy.x));
+            foreach (float x in new[] { x1, x0 }) // the room face (+x), then the tube face (-x)
+            {
+                Vector3 nx = parent.InverseTransformDirection(new Vector3(x == x1 ? 1f : -1f, 0f, 0f));
+                for (int i = 0; i < m; i++)
+                {
+                    int j = (i + 1) % m, b = v.Count;
+                    foreach (Vector2 q in new[] { inner[i], inner[j], outer[j], outer[i] }) { v.Add(P(x, q)); nrm.Add(nx); uv.Add(new Vector2(q.x, q.y)); }
+                    // Clockwise from the +x side: (in_i, out_j, out_i) and (in_i, in_j, out_j).
+                    if (x == x1) tri.AddRange(new[] { b, b + 2, b + 3, b, b + 1, b + 2 });
+                    else tri.AddRange(new[] { b, b + 3, b + 2, b, b + 2, b + 1 });
+                }
+            }
+            for (int i = 0; i < m; i++) // the hole's edge, its face to the centre
+            {
+                int j = (i + 1) % m, b = v.Count;
+                if ((inner[i] - inner[j]).sqrMagnitude < 1e-8f) continue;
+                Vector3 in0 = parent.InverseTransformDirection(new Vector3(0f, c.y - inner[i].y, c.x - inner[i].x).normalized);
+                Vector3 in1 = parent.InverseTransformDirection(new Vector3(0f, c.y - inner[j].y, c.x - inner[j].x).normalized);
+                v.Add(P(x1, inner[i])); v.Add(P(x1, inner[j])); v.Add(P(x0, inner[j])); v.Add(P(x0, inner[i]));
+                nrm.Add(in0); nrm.Add(in1); nrm.Add(in1); nrm.Add(in0);
+                uv.Add(Vector2.zero); uv.Add(Vector2.right); uv.Add(Vector2.one); uv.Add(Vector2.up);
+                tri.AddRange(new[] { b, b + 2, b + 1, b, b + 3, b + 2 });
+            }
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(RoundWallAsset);
+            bool fresh = mesh == null;
+            if (fresh) mesh = new Mesh();
+            mesh.Clear();
+            mesh.name = RoundWallName;
+            mesh.SetVertices(v);
+            mesh.SetNormals(nrm);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tri, 0);
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            if (fresh) AssetDatabase.CreateAsset(mesh, RoundWallAsset); else EditorUtility.SetDirty(mesh);
+            var go = new GameObject(RoundWallName);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return $"a wall with a round hole of radius {hole:0.00} m fills z {z0:0.00} to {z1:0.00}, y {y0:0.00} to {y1:0.00}; {off} renderers off (the old wall boxes in the ring, the lintel, the face and the posts over the gap)";
+        }
+
+        // ── 1d. The lockdown beacons ─────────────────────────────────
+
+        /// <summary>
+        /// The red bar over the round door was a greybox (DemoHold: Lockdown_Lamp). Now two stock beacons (T51 round 14, P112a, its dome
+        /// painted red) stand on steel brackets on the side walls (south and north), 40 cm from the west corners, always there. On the west
+        /// wall the north one pushed the tube warning down to 0.61 m (Bruno, 2026-12-04: "move them to the side walls"). In the lockdown
+        /// the gate lights each lamp and turns a red beam round it (Spinner); the red room light of the lockdown stays (Lockdown_Light).
+        /// </summary>
+        private static List<Renderer> Beacons(Room h5)
+        {
+            var touched = new List<Renderer>();
+            Transform ring = Find(h5, "Round_Door_Ring");
+            Transform gate = Find(h5, "Gate_Lockdown");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Act1Art.PropsFolder}/{BeaconThing}/PF_Shared_{BeaconThing}.prefab");
+            if (ring == null || gate == null || prefab == null) { changes.Add($"H5\tbeacons\tnot placed (ring {ring != null}, gate {gate != null}, prefab {prefab != null})"); return touched; }
+            Transform bar = Find(h5, "Lockdown_Lamp");
+            if (bar != null) Object.DestroyImmediate(bar.gameObject);
+            float w = DemoRoom.Wall * 0.5f;
+            Vector3 o = h5.transform.position;
+            float glassX = o.x + h5.rect.x + w + OnGlass;
+            float baseY = h5.BaseY + BeaconBase;
+            float southFace = o.z + h5.rect.y + w + OnGlass, northFace = o.z + h5.rect.w - w - OnGlass;
+            Transform props = Find(h5, "[Props]") ?? h5.transform;
+            Transform head = Find(h5, "Head_W_00");
+            Material steel = head != null ? head.GetComponent<Renderer>().sharedMaterial : null;
+            Material lampOn = Act1Art.Emissive("beacon_lamp_on", new Color(1f, 0.04f, 0.02f), 1.2f);
+            foreach (string n in BeaconNames)
+            {
+                foreach (Transform old in h5.GetComponentsInChildren<Transform>(true).Where(t => t.name == n || t.name == n + "_Bracket" || t.name == n + "_On").ToList())
+                    if (old != null) Object.DestroyImmediate(old.gameObject);
+                bool south = n.EndsWith("_S");
+                float face = south ? southFace : northFace, into = south ? 1f : -1f;
+                float x = glassX + BeaconFromCorner, z = face + into * 0.13f;
+                // The bracket: a steel shelf 20 x 20 cm, 2 cm thick, and its plate on the side wall.
+                var bracket = new GameObject(n + "_Bracket");
+                bracket.transform.SetParent(props, false);
+                bracket.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); // its parts at world places
+                GameObject shelf = RoomKit.Box(bracket, "Shelf", new Vector3(x, baseY - 0.01f, face + into * 0.1f), new Vector3(0.2f, 0.02f, 0.2f));
+                GameObject plate = RoomKit.Box(bracket, "Plate", new Vector3(x, baseY - 0.08f, face + into * 0.006f), new Vector3(0.12f, 0.14f, 0.012f));
+                foreach (GameObject g in new[] { shelf, plate })
+                {
+                    Object.DestroyImmediate(g.GetComponent<Collider>());
+                    Renderer r = g.GetComponent<Renderer>();
+                    if (steel != null) r.sharedMaterial = steel;
+                    touched.Add(r);
+                }
+                var beacon = (GameObject)PrefabUtility.InstantiatePrefab(prefab, props);
+                beacon.name = n;
+                beacon.transform.SetPositionAndRotation(new Vector3(x, baseY, z), Quaternion.Euler(0f, south ? 30f : -30f, 0f));
+                foreach (Collider col in beacon.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+                touched.AddRange(beacon.GetComponentsInChildren<Renderer>(true));
+                // On in the lockdown: the lamp in the dome, and a beam that turns.
+                Bounds bb = Shown(beacon.transform);
+                var on = new GameObject(n + "_On");
+                on.transform.SetParent(gate, false);
+                on.transform.position = new Vector3(bb.center.x, bb.min.y + bb.size.y * 0.55f, bb.center.z);
+                GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                lamp.name = "Lamp";
+                Object.DestroyImmediate(lamp.GetComponent<Collider>());
+                lamp.transform.SetParent(on.transform, false);
+                lamp.transform.localScale = Vector3.one * 0.07f;
+                Renderer lr = lamp.GetComponent<Renderer>();
+                lr.sharedMaterial = lampOn;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                touched.Add(lr);
+                var turn = new GameObject("Beam");
+                turn.transform.SetParent(on.transform, false);
+                var spin = turn.AddComponent<GlorifiedBody.Rendering.Spinner>();
+                spin.axis = Vector3.up;
+                spin.degreesPerSecond = south ? 240f : -240f;
+                var beamT = new GameObject("Light");
+                beamT.transform.SetParent(turn.transform, false);
+                beamT.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
+                Light beam = beamT.AddComponent<Light>();
+                beam.type = LightType.Spot;
+                beam.color = new Color(1f, 0.1f, 0.05f);
+                beam.range = 7f;
+                beam.spotAngle = 45f;
+                beam.intensity = 4f;
+                beam.shadows = LightShadows.None;
+                changes.Add($"H5\t{n}\tthe stock beacon at ({x:0.00}, {baseY:0.00}, {z:0.00}), {bb.size.x:0.00} x {bb.size.y:0.00} m, on its bracket; its lamp and beam in the lockdown");
+            }
+            changes.Add("H5\tLockdown_Lamp\t" + (bar != null ? "the greybox bar is gone" : "no bar"));
             return touched;
         }
 
@@ -477,6 +799,28 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The probe and the stills of the saved scene, as "after" (the "probe" stills are the state before the fixes).</summary>
         public static void After() => Probe("after");
 
+        /// <summary>Every renderer in the Act1 scene near the round door of H5, with its path and bounds: it finds the struts.</summary>
+        public static void ProbeRing()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            var sb = new StringBuilder();
+            GameObject ring = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(t => t.gameObject).FirstOrDefault(g => g.name == "Round_Door_Ring");
+            if (ring == null) { Debug.Log("[Act1HoldFixes] probe ring: no ring"); return; }
+            Bounds near = ring.GetComponent<Renderer>().bounds;
+            near.Expand(new Vector3(1.2f, 0.4f, 0.6f));
+            sb.AppendLine($"ring {ring.GetComponent<Renderer>().bounds.min.ToString("F2")} {ring.GetComponent<Renderer>().bounds.max.ToString("F2")}");
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!near.Intersects(r.bounds)) continue;
+                string path = r.name;
+                for (Transform p = r.transform.parent; p != null; p = p.parent) path = p.name + "/" + path;
+                string mat = r.sharedMaterial != null ? r.sharedMaterial.name : "-";
+                sb.AppendLine($"{path}\t{(r.gameObject.activeInHierarchy ? "on" : "off")}\t{r.bounds.min.ToString("F2")}\t{r.bounds.max.ToString("F2")}\t{mat}");
+            }
+            File.WriteAllText(Path.Combine(StillsDir, "probe_ring.txt"), sb.ToString());
+            Debug.Log("[Act1HoldFixes] probe ring written");
+        }
+
         /// <summary>The shaders of the physics props (MovableProp, a lock target prop) and of the pickups in Act1: a count by shader, and examples.</summary>
         public static void ProbeShaders()
         {
@@ -588,6 +932,38 @@ namespace GlorifiedBody.Editor.Act1
                 cam.transform.position = new Vector3(c.x + 1.4f, 1.6f, c.z + (c.z < 35.5f ? 0.5f : -0.5f));
                 cam.transform.LookAt(c);
                 Shot("close_" + n);
+            }
+            // The beacons: close, on (the lockdown); the end wall calm (the lockdown off: the beacons dark, no red light).
+            foreach (string n in BeaconNames)
+            {
+                Transform b = Find(h5, n);
+                if (b == null) continue;
+                Vector3 c = Shown(b).center;
+                cam.fieldOfView = 40f;
+                cam.transform.position = c + new Vector3(1.3f, -0.35f, n.EndsWith("_S") ? 0.6f : -0.6f);
+                cam.transform.LookAt(c);
+                Shot("close_" + n + "_on");
+            }
+            Transform lockdown = h5.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Gate_Lockdown");
+            if (lockdown != null && door != null)
+            {
+                lockdown.gameObject.SetActive(false);
+                Vector3 c = door.position + Vector3.up * 1.4f;
+                cam.fieldOfView = 60f;
+                cam.transform.position = c + new Vector3(3.2f, 0.3f, 0f);
+                cam.transform.LookAt(c);
+                Shot("end_wall_calm");
+                foreach (string n in BeaconNames)
+                {
+                    Transform b = Find(h5, n);
+                    if (b == null) continue;
+                    Vector3 bc = Shown(b).center;
+                    cam.fieldOfView = 40f;
+                    cam.transform.position = bc + new Vector3(1.3f, -0.35f, n.EndsWith("_S") ? 0.6f : -0.6f);
+                    cam.transform.LookAt(bc);
+                    Shot("close_" + n + "_off");
+                }
+                lockdown.gameObject.SetActive(true);
             }
             Transform gap = Find(h5, "Sign_Gap");
             if (gap != null)

@@ -14197,6 +14197,109 @@
    ],
    "note": "sweep 2026-11-20 item 12: the gas grenade in flight (EnemyGrenade.LaunchGas), an M18 can of 15 cm",
    "double_sided": false
+  },
+  {
+   "thing": "warning_beacon",
+   "code": "P112a",
+   "group": "warning_beacon",
+   "source": "P112a/P112a_133ca98cfdff458b92516c4239b06939.glb",
+   "fbx": "warning_beacon/SM_Shared_warning_beacon.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 4.683462,
+   "tris_source": 3184,
+   "tris": 3184,
+   "budget": 8000,
+   "size_m": [
+    0.164,
+    0.164,
+    0.2
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_warning_beacon_lambert1",
+     "stem": "warning_beacon_lambert1",
+     "maps": {
+      "BaseColor": "T_Shared_warning_beacon_lambert1_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_warning_beacon_lambert1_MetallicSmoothness.png",
+      "Normal": "T_Shared_warning_beacon_lambert1_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.257,
+     "smoothness_mean": 0.713,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_warning_beacon_bulb",
+     "stem": "warning_beacon_bulb",
+     "maps": {
+      "BaseColor": "T_Shared_warning_beacon_bulb_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_warning_beacon_bulb_MetallicSmoothness.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.991
+    },
+    {
+     "name": "M_Shared_warning_beacon_phong_glass",
+     "stem": "warning_beacon_phong_glass",
+     "maps": {
+      "BaseColor": "T_Shared_warning_beacon_phong_glass_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_warning_beacon_phong_glass_MetallicSmoothness.png",
+      "Normal": "T_Shared_warning_beacon_phong_glass_Normal.png"
+     },
+     "warnings": [
+      "transmission: a see-through material at alpha 0.35"
+     ],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 0.35,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.893,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 14 (2026-12-04, Bruno: a final object for the red lockdown bar of the airlock H5): the rotating beacon, its amber dome painted red",
+   "double_sided": false
   }
  ]
 }

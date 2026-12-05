@@ -55,3 +55,32 @@ level. `Patch` applied it to the saved `Act1.unity` and `Act1_Ward.unity` with n
 `EditMode/Act1SignTests` measures the floor sign from the glass floor.
 
 Stills: `~/MEGA/glorified/renders/game/act1_slice/hold_fixes_2026-12-04/` (`probe_*` before, `after_*` after).
+
+## The round door: the beacons, the struts, the seam
+
+Bruno asked: "is there a final object for the placeholder red alarm + vertical struts?", then "Both". In the stills he saw two more
+faults: "the edge of the wall has this black material and that's what we're seeing", and "why is there a seam on this part of the
+tube?".
+
+- Two stock beacons replace the red bar of the greybox (`Lockdown_Lamp`). The beacon is T51 round 14, P112a ("Flashing Light «MAYAK
+  C12-55M»" by epavlenko, CC BY 4.0), with its dome painted red. They stand on steel brackets on the side walls (south and north),
+  40 cm from the west corners, 2.30 m up. In the lockdown (`hold_lockdown`) the gate lights a red lamp in each dome and turns a red
+  spot light round it (`Spinner`, 240 degrees a second). With no lockdown the beacons stay, dark. On the west wall, the north beacon
+  made the tube warning smaller (0.61 m), and the test stopped it. Bruno: "move them to the side walls". The tube warning is 0.75 m
+  again.
+- The struts. The west wall had a square gap (z 34.30 to 36.70), narrower than the opening of the ring (z 34.14 to 36.86). The dark end
+  faces of the two wall boxes and the white glass posts on them stood in the circle. Now one wall piece with a round hole
+  (`Wall_W_Round`) fills the square of the ring. The hole has a radius of 1.40 m: the ring hides its edge. The old wall boxes keep
+  their colliders, with their renderers off. The lintel, the face over the gap and the two posts are off.
+- The casings of the door (left, right, head) are gone. The glass leaf is a disc of radius 1.44 m (`H5_Door_Leaf_Round`). Its edge is
+  in the wall, behind the ring.
+- The open leaf. The square leaf slid 2.5 m. The disc then left a crescent in the hole, and it stood out of the wall past the cell (you
+  saw it through the north glass). Now it slides 2.96 m, 11 cm past the hole, into a steel pocket outside the cell (`Door_HT_Pocket`).
+- The seam on the ring. `Act1Details.TorusMesh` makes two copies of the first column of vertices (angle 0 and 360). `RecalculateNormals`
+  gave each copy the normal of its one side only, so the light broke across the tube at the south side. Now each normal points from
+  the centre line of the tube to its vertex (`TorusNormals`). The patch fixed all the saved torus meshes of Act1: the door ring, the
+  ring on the far side, the collar on the landing and the rib rings of the tube.
+
+Tests: `TheRoundDoor_HasNoCasings_ARoundLeaf_AndTwoStockBeacons_ThatTurnInTheLockdown` checks the casings, the leaf, the round hole,
+that nothing of the wall is in the opening, the seam, the open leaf in its pocket, the beacons in the frame, and the lamps and the turn
+of the beams in the lockdown. Stills: `v3_*` sheets in the same folder.

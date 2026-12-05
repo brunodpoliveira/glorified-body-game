@@ -2112,6 +2112,46 @@
    "mount": "source",
    "budget": 2000,
    "note": "sweep 2026-11-20 item 12: the gas grenade in flight (EnemyGrenade.LaunchGas), an M18 can of 15 cm"
+  },
+  {
+   "thing": "warning_beacon",
+   "code": "P112a",
+   "src": "P112a_133ca98cfdff458b92516c4239b06939.glb",
+   "keep": [
+    "flasher_"
+   ],
+   "scale": [
+    "z",
+    0.2
+   ],
+   "note": "T51 round 14 (2026-12-04, Bruno: a final object for the red lockdown bar of the airlock H5): the rotating beacon, its amber dome painted red. The dome and the bulb have no light of their own: the lockdown gate of H5 lights the lamp and turns its light (Act1HoldFixes)",
+   "paint": [
+    {
+     "stem": "warning_beacon_phong_glass",
+     "recolour": [
+      {
+       "hue": [
+        0,
+        60
+       ],
+       "sat_min": 0.3,
+       "to": [
+        200,
+        22,
+        14
+       ]
+      }
+     ]
+    },
+    {
+     "stem": "warning_beacon_phong_glass",
+     "emission_image": "black_8.png"
+    },
+    {
+     "stem": "warning_beacon_bulb",
+     "emission_image": "black_8.png"
+    }
+   ]
   }
  ]
 }

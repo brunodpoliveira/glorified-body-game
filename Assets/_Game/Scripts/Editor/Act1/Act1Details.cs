@@ -153,7 +153,7 @@ namespace GlorifiedBody.Editor.Act1
         {
             string path = $"{MeshFolder}/SM_Act1_torus_{Mathf.RoundToInt(minor * 1000)}{(n == 40 && m == 8 ? "" : $"_{n}x{m}")}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh != null) return mesh;
+            if (mesh != null) { TorusNormals(mesh); return mesh; }
             mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path) };
             var v = new List<Vector3>(); var t = new List<int>();
             for (int i = 0; i <= n; i++)
@@ -170,9 +170,44 @@ namespace GlorifiedBody.Editor.Act1
                     t.AddRange(new[] { k, k2, k + 1, k + 1, k2, k2 + 1 });
                 }
             mesh.SetVertices(v); mesh.SetTriangles(t, 0);
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            mesh.RecalculateBounds();
+            TorusNormals(mesh);
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
+        }
+
+        /// <summary>
+        /// The normals of a torus from TorusMesh, from its shape. The first and the last column of vertices (angle 0 and 360) are two
+        /// copies, and RecalculateNormals gave each copy the normal of its one side only: the light broke in a seam across the tube
+        /// (Bruno, 2026-12-04: "why is there a seam on this part of the tube?", the round door ring of H5). Each normal points from
+        /// the centre line of the tube to the vertex, so the two copies get the same normal.
+        /// </summary>
+        public static void TorusNormals(Mesh mesh)
+        {
+            Vector3[] v = mesh.vertices;
+            var n = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector3 c = new Vector3(v[i].x, v[i].y, 0f).normalized; // the centre line of the tube, at radius 1
+                n[i] = (v[i] - c).normalized;
+            }
+            mesh.normals = n;
+            if (AssetDatabase.Contains(mesh)) EditorUtility.SetDirty(mesh);
+        }
+
+        /// <summary>The saved torus meshes of Act1 (SM_Act1_torus_*): their normals from their shape (TorusNormals). It returns their count.</summary>
+        public static int SmoothToruses()
+        {
+            int count = 0;
+            foreach (string guid in AssetDatabase.FindAssets("SM_Act1_torus_ t:Mesh", new[] { MeshFolder }))
+            {
+                Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(AssetDatabase.GUIDToAssetPath(guid));
+                if (mesh == null || !mesh.name.StartsWith("SM_Act1_torus_")) continue;
+                TorusNormals(mesh);
+                count++;
+            }
+            AssetDatabase.SaveAssets();
+            return count;
         }
 
         /// <summary>

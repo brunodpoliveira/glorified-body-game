@@ -1174,3 +1174,9 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   took the key). Every card reader is the stock `door_keypad` with an LED (`<reader>_Model`, `<reader>_Led`; the box keeps its collider);
   `LockedDoor` colours any reader, red then green. Every pickup material is URP Unlit, as the crates (`Act1Logs.PickupMaterial`,
   `Act1HoldFixes.UnlitPickups`); screens and text stay. Tests: `Act1HoldFixesTests`, `EditMode/Act1SignTests`.
+  The round door (same note, Bruno: "final object for the placeholder red alarm + vertical struts", "the edge of the wall has this
+  black material", "why is there a seam on this part of the tube?"): two stock `warning_beacon` (P112a) on brackets on the side walls
+  ("move them to the side walls") replace `Lockdown_Lamp`; `Gate_Lockdown/Beacon_*_On` lights a lamp and turns a red spot (`Spinner`). `Wall_W_Round` (a round hole, radius
+  1.40) fills the ring's square; the old `Wall_W_*` boxes keep their colliders with renderers off, and the lintel and edge posts are
+  off. The leaf is a disc (`H5_Door_Leaf_Round`, no casings); it slides 2.96 m into `Door_HT_Pocket` outside the cell.
+  `Act1Details.TorusNormals` gives every torus mesh its normals from its shape: the copied first column made a seam.
