@@ -272,9 +272,10 @@ namespace GlorifiedBody.Player
             }
 
             UpdateSendOffer();
-            UpdateCarryKey();
+            bool carryPress = GameInput.GetActionDown(InputManager.GameAction.Carry, KeyCode.R);
+            if (UpdateCarryKey(carryPress)) carryPress = false; // the press that lifts it does not drop it in the same frame
             UpdateShield(dt);
-            UpdateHeld();
+            UpdateHeld(carryPress);
 
             // The bar filled during a held charge (a hit): the short starts now, not at the release (Bruno,
             // 2026-10-25: "shock should trigger the moment player presses attack"). The charge is lost.
@@ -580,57 +581,46 @@ namespace GlorifiedBody.Player
         private const float CarryCostPerMetre = 3f;    // degrees of her facing a metre is worth, PROPOSED
         private bool carrying;
 
-        /// <summary>She carries a prop with the carry key held (Bruno, 2026-11-06: hold to select and lift, the mouse moves it, release to drop; its own key since 2026-12-04).</summary>
+        /// <summary>She carries a prop: a press of the carry key lifts it, the next press drops it (Bruno, 2026-12-05: a toggle, as the lift of mk_orzabal; its own key since 2026-12-04).</summary>
         public bool Carrying => carrying && HeldLift != null;
-
-        private bool carryAfterEnd; // the carry key is still down after a carry ended or was refused: it starts no new carry until it rises
-        private bool carryRefused;  // this press of the carry key already said why it lifts nothing
 
         /// <summary>
         /// The carry key (2026-12-04, Bruno: "split the inputs"; before, the held defend key carried a prop when one was in front of
-        /// her, else it made the floor shield, and the player could not tell which). With mk_orzabal selected and nothing in the air,
-        /// the held key lifts a prop (TryCarry). The mouse moves it, the wheel raises it, the release drops it (UpdateHeld). While the
-        /// key is held and no prop is in reach, it tries again each frame, so a prop that comes in reach rises. The refusal shows once.
+        /// her, else it made the floor shield, and the player could not tell which). A toggle since 2026-12-05 (Bruno: "holding R to
+        /// carry should be toggle (not hold), like orzabal powers are rn"): with mk_orzabal selected and nothing in the air, a press
+        /// lifts a prop (TryCarry). The mouse moves it, the wheel raises it, the next press drops it (UpdateHeld). A press with no
+        /// prop in reach says so. True: this press started a carry.
         /// </summary>
-        private void UpdateCarryKey()
+        private bool UpdateCarryKey(bool press)
         {
-            if (!GameInput.GetAction(InputManager.GameAction.Carry, KeyCode.R))
-            {
-                carryAfterEnd = false;
-                carryRefused = false;
-                return;
-            }
-            if (carryAfterEnd || carrying || riding != null || Selected.kind != PowerKind.Telekinesis || activeLift != null || IsCharging
-                || (shortController != null && shortController.IsActive) || stats.Health.IsDead) return;
-            if (TryCarry(Selected, quiet: carryRefused)) return;
-            carryRefused = true;
+            if (!press || carrying || riding != null || Selected.kind != PowerKind.Telekinesis || activeLift != null || IsCharging
+                || (shortController != null && shortController.IsActive) || stats.Health.IsDead) return false;
+            return TryCarry(Selected) && carrying;
         }
 
         /// <summary>
-        /// The carry key held with mk_orzabal lifts a prop, for the cost of any lift (Bruno, 2026-11-07: "lift should cost the same
+        /// The carry key with mk_orzabal lifts a prop, for the cost of any lift (Bruno, 2026-11-07: "lift should cost the same
         /// no matter what is being lifted"). The prop is the prop she has locked, else the nearest one in front of her (an enemy
-        /// locked does not stop it). A throw from the carry costs by its charge. False: nothing in reach, or too heavy (quiet: no
-        /// notice, for the frames after the first of a press).
+        /// locked does not stop it). A throw from the carry costs by its charge. False: nothing in reach, or too heavy.
         /// </summary>
-        private bool TryCarry(PowerDefinition power, bool quiet)
+        private bool TryCarry(PowerDefinition power)
         {
             LockOnTargetable locked = lockOn.CurrentTarget;
             LockOnTargetable prop = locked != null && locked.IsProp ? locked : PropInFront(power.range);
             if (prop == null || !prop.IsAlive || Vector3.Distance(transform.position, prop.GetLockPoint()) > power.range)
             {
-                if (!quiet) Result("carry_none", 0f);
+                Result("carry_none", 0f);
                 return false;
             }
             if (prop.IsHeavy)
             {
-                if (!quiet) Result("too_heavy", 0f);
+                Result("too_heavy", 0f);
                 return false;
             }
             EndShieldCharge();
             if (!stats.TrySpendMk(power.kind, LiftCost))
             {
                 Result("no_nalcon", 0f);
-                carryAfterEnd = true; // the key must rise first
                 return true;
             }
             EnsurePropBody(prop.gameObject);
@@ -638,7 +628,6 @@ namespace GlorifiedBody.Player
             if (activeLift == null)
             {
                 Result("lift_refused", 0f); // a TelekinesisLift.Refusals check kept it down: the HUD says why
-                carryAfterEnd = true;
                 return true;
             }
             activeLift.StaysWhenSheTurns = true;
@@ -689,7 +678,7 @@ namespace GlorifiedBody.Player
         }
 
         /// <summary>The mouse and the wheel move what she holds, seen from the fixed camera: the mouse left and right, up is away, the wheel is the height.</summary>
-        private void UpdateHeld()
+        private void UpdateHeld(bool carryPress)
         {
             TelekinesisLift lift = HeldLift;
             if (liftTurnUntil >= 0f)
@@ -711,7 +700,7 @@ namespace GlorifiedBody.Player
             if (carrying)
             {
                 if (lift == null) EndCarry();
-                else if (!mine || !GameInput.GetAction(InputManager.GameAction.Carry, KeyCode.R))
+                else if (!mine || carryPress)
                 {
                     lift.Release(gameObject);
                     EndCarry();
@@ -735,7 +724,6 @@ namespace GlorifiedBody.Player
         private void EndCarry()
         {
             carrying = false;
-            carryAfterEnd = true; // the key of this carry starts no new carry: it must rise first
             if (tank != null) tank.LockMovement(false);
         }
 

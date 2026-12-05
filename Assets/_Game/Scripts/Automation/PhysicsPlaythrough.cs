@@ -136,7 +136,7 @@ namespace GlorifiedBody.Automation
             // The carry takes the locked prop. After the drop the lock can move to the box under it (2026-11-24, record run: she
             // lifted B from under A and the steer, aimed by A, threw B into the corner). Lock A again.
             lucy.GetComponent<LockOnController>().SetTarget(box.GetComponent<LockOnTargetable>());
-            pad.SetHeld(InputManager.GameAction.Carry, true);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return Until(() => powers.Carrying, 2f);
             Record("lift", powers.Carrying);
             yield return BotClock.Wait(0.5f);
@@ -163,7 +163,7 @@ namespace GlorifiedBody.Automation
             }
             pad.Look = Vector2.zero;
             Record("over_the_plate", shotInAir, $"box at {box.transform.position}");
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return Until(() => plate.Pressed, 4f);
             yield return BotClock.Wait(1f);
             Record("gate_open", plate.Pressed && !gate.activeInHierarchy, $"box at {box.transform.position}");

@@ -101,7 +101,7 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 powers.Select(PowerKind.Telekinesis);
                 lucy.GetComponent<PsychicStats>().ResetShort();
-                pad.SetHeld(InputManager.GameAction.Carry, true);
+                pad.Tap(InputManager.GameAction.Carry);
                 yield return WaitUntil(() => powers.Carrying, 2f);
                 Debug.Log($"[ColdTrapPlayerTests] the lift: result '{powers.LastResult}', the copy {Vector3.Distance(lucy.transform.position, trap.copy.position):0.0} m away");
                 Assert.IsTrue(powers.Carrying, "the carry key lifts the copy");
@@ -111,7 +111,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 Debug.Log($"[ColdTrapPlayerTests] the trap: sprung {trap.Sprung}, blowing {trap.Blowing}, the copy at {trap.copy.position.ToString("F2")}");
                 Assert.IsTrue(trap.Sprung, "the lift springs the trap");
                 Assert.IsTrue(trap.Blowing && trap.blast.activeSelf, "the blast blows in the doorway");
-                pad.SetHeld(InputManager.GameAction.Carry, false);
+                if (powers.Carrying) pad.Tap(InputManager.GameAction.Carry); // the press drops it, if the blast did not
                 yield return WaitUntil(() => !powers.Carrying, 2f);
             }
             finally

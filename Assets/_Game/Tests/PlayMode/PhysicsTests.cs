@@ -85,9 +85,9 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             Face(box);
             yield return null;
-            pad.SetHeld(InputManager.GameAction.Carry, true);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return WaitUntil(() => powers.Carrying, 2f);
-            Assert.IsTrue(powers.Carrying, "the held key lifts " + box.name);
+            Assert.IsTrue(powers.Carrying, "the press lifts " + box.name);
             Assert.AreEqual(box, powers.HeldLift.gameObject, "the one in front of her");
             yield return new WaitForSeconds(PsychicPowers.CarryRise + 0.1f);
         }
@@ -146,7 +146,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(0.3f);
             Assert.Greater(boxA.transform.position.y, height + 0.3f, "the wheel raises it");
 
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return new WaitForSeconds(1.5f);
             Assert.IsFalse(powers.Carrying);
             Assert.AreEqual(floorY, boxA.transform.position.y, 0.05f, "it falls to the floor");
@@ -163,7 +163,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(3f);
             pad.Look = Vector2.zero;
             Assert.Greater(boxA.transform.position.x, -PhysicsWest, "the west wall stops it");
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return null;
         }
 
@@ -190,7 +190,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Less(Vector3.ProjectOnPlane(boxA.transform.position - over, Vector3.up).magnitude, 0.3f, "over the plate");
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(plate.Pressed, "in the air it presses nothing");
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return WaitUntil(() => plate.Pressed, 3f);
             Assert.IsTrue(plate.Pressed, $"the box lies on the plate: it lies at {boxA.transform.position}, the plate at {over}");
             Assert.IsTrue(StoryFlags.Has(flag));
@@ -206,7 +206,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(plate.Pressed, "she lifted it");
             yield return null;
             Assert.IsTrue(gate.activeInHierarchy, "the gate shuts");
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
         }
 
         [UnityTest]
@@ -217,7 +217,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return Raise(0.5f);
             yield return new WaitForSeconds(0.3f);
             yield return Steer(boxA, onto, 3f);
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return new WaitForSeconds(1.5f);
             float edge = boxB.GetComponent<Collider>().bounds.size.y;
             Debug.Log($"[PhysicsTests] stack: A at {boxA.transform.position}, B at {boxB.transform.position}");
@@ -283,7 +283,6 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(2f);
             Assert.IsTrue(boxA == null, "a thrown prop breaks");
             Assert.IsFalse(tank.MovementLocked, "her feet are free");
-            pad.SetHeld(InputManager.GameAction.Carry, false);
         }
 
         [UnityTest]
@@ -295,7 +294,6 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(powers.Carrying);
             Assert.IsNotNull(boxA);
             Assert.IsFalse(tank.MovementLocked);
-            pad.SetHeld(InputManager.GameAction.Carry, false);
         }
 
         /// <summary>The lift by a press: she locks the box and it rises at once. Her feet stay free, and she holds it with no key down.</summary>
@@ -404,9 +402,9 @@ namespace GlorifiedBody.Tests.PlayMode
 
             yield return Lift(boxA); // the carry key
             Assert.AreEqual(0f, powers.ShieldCharge, 0.001f, "the carry key fills no circle");
-            pad.SetHeld(InputManager.GameAction.Carry, false);
+            pad.Tap(InputManager.GameAction.Carry);
             yield return WaitUntil(() => !powers.Carrying, 2f);
-            Assert.IsFalse(powers.Carrying, "the release drops it");
+            Assert.IsFalse(powers.Carrying, "the next press drops it");
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)

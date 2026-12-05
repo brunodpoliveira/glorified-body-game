@@ -113,7 +113,7 @@ namespace GlorifiedBody.Automation
                     yield return WalkThroughTheFireDoor(c);
                     yield return WalkTo(c, box.transform.position + Vector3.back * 2.2f + Vector3.right * 0.2f, run: false, radius: 0.5f);
                     yield return TurnTo(c, box.transform.position, 6f);
-                    c.Pad.SetHeld(InputManager.GameAction.Carry, true);
+                    c.Pad.Tap(InputManager.GameAction.Carry);
                     float t0 = BotClock.Now;
                     while ((c.Powers == null || !c.Powers.Carrying) && BotClock.Now - t0 < 2f) yield return null;
                     yield return BotClock.Wait(0.5f);
@@ -133,7 +133,7 @@ namespace GlorifiedBody.Automation
                         yield return null;
                     }
                     c.Pad.Look = Vector2.zero;
-                    c.Pad.SetHeld(InputManager.GameAction.Carry, false);
+                    c.Pad.Tap(InputManager.GameAction.Carry);
                     yield return BotClock.Wait(1.5f);
                     break;
                 }

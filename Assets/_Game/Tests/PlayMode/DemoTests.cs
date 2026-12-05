@@ -1172,7 +1172,7 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 powers.Select(PowerKind.Telekinesis);
                 lucy.GetComponent<PsychicStats>().ResetShort(); // the Hold's beat fills SHORT to 90: a full bar makes the press a short
-                pad.SetHeld(InputManager.GameAction.Carry, true);
+                pad.Tap(InputManager.GameAction.Carry);
                 yield return WaitUntil(() => powers.Carrying, 2f);
                 LockOnController locks = lucy.GetComponent<LockOnController>();
                 Debug.Log($"[DemoTests] the carry: result '{powers.LastResult}', locked '{(locks != null && locks.CurrentTarget != null ? locks.CurrentTarget.name : "none")}', power {powers.Selected.kind}, MK {lucy.GetComponent<PsychicStats>().Mk(PowerKind.Telekinesis):0}, the copy {Vector3.Distance(lucy.transform.position, puritas.transform.position):0.0} m away, she at {lucy.transform.position}, facing {lucy.transform.eulerAngles.y:0}");
@@ -1182,7 +1182,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 pad.Look = new Vector2(1f, 0f);
                 yield return new WaitForSeconds(0.8f);
                 pad.Look = Vector2.zero;
-                pad.SetHeld(InputManager.GameAction.Carry, false);
+                pad.Tap(InputManager.GameAction.Carry);
                 yield return WaitUntil(() => !powers.Carrying, 2f);
                 yield return new WaitForSeconds(1.5f);
                 Vector3 moved = puritas.transform.position - start;
@@ -2137,7 +2137,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 powers.Select(PowerKind.Telekinesis);
                 tank.Teleport(Plan(16.6f, 7.5f), 90f);
                 yield return null;
-                pad.SetHeld(InputManager.GameAction.Carry, true);
+                pad.Tap(InputManager.GameAction.Carry);
                 yield return WaitUntil(() => powers.Carrying, 2f);
                 Assert.IsTrue(powers.Carrying, "she lifts the crate");
                 Assert.AreSame(crate, powers.HeldLift.gameObject);
@@ -2155,7 +2155,7 @@ namespace GlorifiedBody.Tests.PlayMode
                     yield return null;
                 }
                 pad.Look = Vector2.zero;
-                pad.SetHeld(InputManager.GameAction.Carry, false);
+                pad.Tap(InputManager.GameAction.Carry);
                 yield return new WaitForSeconds(2f);
                 float floorY = room.transform.position.y;
                 float top = crate.GetComponent<Collider>().bounds.max.y;
