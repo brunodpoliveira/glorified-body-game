@@ -975,7 +975,10 @@ namespace GlorifiedBody.Editor.Act1
             }
             Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(end - 0.05f, y1, z0 + ledge - 0.08f));
             Balustrade(new Vector3(end - 0.05f, y1, z0 + ledge - 0.08f), new Vector3(end - 0.05f, y1, z0 + 0.05f)); // the return at the end
-            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(x0 + ledge - 0.08f, y1, z1 - 0.05f));
+            // Round 570: the west run stops at the landing of the stair (Act1DiningShutters) and turns to the wall there.
+            float landing = Act1DiningShutters.LandingZ0 - 0.05f;
+            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, z0 + ledge - 0.08f), new Vector3(x0 + ledge - 0.08f, y1, landing));
+            Balustrade(new Vector3(x0 + ledge - 0.08f, y1, landing), new Vector3(x0 + 0.05f, y1, landing));
             mezz.Put(shell, "G18_mezzanine", black);
             rail.Put(shell, "G18_rail", Chrome, false);
             balls.Put(shell, "G18_balls", lacquer, false);

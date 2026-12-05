@@ -288,6 +288,8 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[FrameMove] {Act1Cameras.Moves.Count} camera moves by the frame passes");
             DemoRoom.FrameRule.Clear();
             // T59 (rounds 344 to 348): the plate of each sign's group or its own texture, the lit words, the 14 px rule from the final cameras.
+            // Round 570: the lock of the Dining Hall G18 (the shutters, the stair, the breaker, the panel), before its signs are dressed.
+            if (art) Act1DiningShutters.World(world);
             if (art) Act1Signs.Finish(world, Act1Art.ReportTag);
             // 2026-11-30, after the signs are dressed: the paper notes become logs, the signs with reading text are read in place, the SHORT capsules.
             if (art) Act1PlayFixes.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value));

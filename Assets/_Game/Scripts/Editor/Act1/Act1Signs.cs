@@ -111,6 +111,8 @@ namespace GlorifiedBody.Editor.Act1
             Code("Sign_Fuse_Lock", null, "BACK", Plate.Safety, fix: true), // T59 phase 4, fault 3: its own size (it grew 1.5 times over the door frame)
             Code("Sign_Fuse_Box", null, "BACK", Plate.Safety, fix: true),
             Code("Sign_Breaker", null, "BACK", Plate.Safety, fix: true),
+            Code("Sign_Breaker_DB_G18", "G18", "BACK", Plate.Safety, fix: true), // round 570: the label of the breaker of the fire shutters, on its board
+            Code("Sign_Shutter_Panel", "G18", "BACK", Plate.Safety, fix: true),  // round 570: the printed label of the dead shutter panel by the bar
             Own("Sign_Riser", null, "BACK", "G16_riser", Surface.Safety, 3.4f, 0.8f),
             Code("Sign_Lockout", null, "BACK", Plate.Safety, fix: true),
             Code("Sign_Halon_Abort", null, "BACK", Plate.Safety, fix: true),
@@ -350,6 +352,35 @@ namespace GlorifiedBody.Editor.Act1
                 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
                 UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
                 Debug.Log($"[Act1Signs] {path}: {string.Join("; ", lines)}");
+            }
+        }
+
+        /// <summary>
+        /// New signs on a saved scene (a patch, round 570): each gets the plate of its row, its face meshes in their own folder (the build's
+        /// Signs folder belongs to Finish, which deletes it).
+        /// </summary>
+        public static void DressNew(IEnumerable<SignWords> signs, string folder)
+        {
+            EnsureTextures();
+            string keep = meshFolder;
+            meshFolder = folder;
+            meshes.Clear();
+            Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            try
+            {
+                foreach (SignWords info in signs)
+                {
+                    Room room = info.GetComponentInParent<Room>(true);
+                    Row row = RowFor(info.name, room != null ? room.id : "");
+                    Dress(info, row, row.Size != Vector2.zero ? row.Size : PlateSize(info.transform));
+                    EditorUtility.SetDirty(info);
+                }
+            }
+            finally
+            {
+                meshFolder = keep;
+                meshes.Clear();
             }
         }
 
