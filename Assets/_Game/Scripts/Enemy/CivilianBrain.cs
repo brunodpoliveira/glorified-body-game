@@ -437,6 +437,7 @@ namespace GlorifiedBody.Enemy
                 body.MoveTo(Spot, MoveSpeed.Sprint);
                 timer = fleeSeconds + 4f;
                 if (escapeLines.Length > 0) Bark.SayForced(gameObject, escapeLines[0], 2.2f);
+                else BarkBook.Say(gameObject, BarkSituation.Retreats); // a run with no lines of its own (the gallery H7, round 569): the stock fear bark
                 panicLine = BarkSituation.Retreats;
                 RunTelemetry.Event("civilian_flee", $"{name} to the fixed spot {Spot.x:0.0},{Spot.z:0.0}");
                 return;
