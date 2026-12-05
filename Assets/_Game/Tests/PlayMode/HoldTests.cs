@@ -186,28 +186,30 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TheBooth_TwoBlastsBreakTheGlass()
+        public IEnumerator TheBooth_TwoBlastsCrackTheGlass_AndItHolds()
         {
+            // 2026-12-05, Bruno: "remove the glass break solution". The Theater teaches mk_erebus: nothing breaks the booth door.
             yield return Freed();
             GameObject lucy = Her();
             lucy.GetComponent<TankController>().Teleport(new Vector3(11f, 0f, 44f), 0f);
             yield return WaitUntil(() => RoomTracker.CurrentId == "H4", 3f);
             GlassDoor door = UnityEngine.Object.FindFirstObjectByType<GlassDoor>();
-            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
-            powers.Select(PowerKind.Blast);
+            GlorifiedBody.Destruction.GlassPane pane = door.leaf.GetComponent<GlorifiedBody.Destruction.GlassPane>();
             LockOnTargetable target = door.GetComponent<LockOnTargetable>();
-            powers.FireAt(powers.Selected, 1f, target);
-            yield return null;
-            Assert.AreEqual(1, door.Blasts);
-            Assert.IsFalse(door.IsBroken, "the first blast cracks it");
-            GlorifiedBody.Destruction.GlassPane pane = door.GetComponent<GlorifiedBody.Destruction.GlassPane>();
-            Assert.IsTrue(pane != null && pane.Cracks >= 1, "the crack shows at the hit (the window helper, rounds 489 to 492)");
-            powers.FireAt(powers.Selected, 0.4f, target);
-            yield return null;
-            Debug.Log($"[HoldTests] the glass: {door.Blasts} blasts, broken {door.IsBroken}, alarm {StoryFlags.Has(DemoFlags.Alarm)}");
-            Assert.IsTrue(door.IsBroken, "the second breaks it (a part charge too)");
-            Assert.IsTrue(StoryFlags.Has(DemoFlags.GlassBroken));
-            Assert.IsFalse(door.GetComponent<Collider>().enabled, "the way is open");
+            Assert.IsTrue(pane != null && pane.IsInvincible, "the booth door is Invincible glass, as the rest of the Hold");
+            Assert.IsTrue(target == null || !target.enabled, "no lock on a door that never breaks");
+            // Three full blasts aimed at the glass (the hit the blast gives a pane it meets: GlassPane.Hit, direct).
+            Vector3 face = door.leaf.position, toBooth = door.leaf.forward;
+            for (int i = 0; i < 3; i++)
+            {
+                pane.Hit(face + Vector3.right * (0.3f * i - 0.3f), toBooth, 500f, DamageType.PsychicBlast, true);
+                yield return null;
+            }
+            Debug.Log($"[HoldTests] the glass: {pane.Blasts} blasts, {pane.Cracks} cracks, broken {door.IsBroken}, alarm {StoryFlags.Has(DemoFlags.Alarm)}");
+            Assert.GreaterOrEqual(pane.Cracks, 1, "the crack shows at the hit (the window helper, rounds 489 to 492)");
+            Assert.IsFalse(door.IsBroken || pane.IsBroken, "three full blasts: it holds");
+            Assert.IsFalse(StoryFlags.Has(DemoFlags.GlassBroken));
+            Assert.IsTrue(door.GetComponent<Collider>().enabled, "the way stays shut");
             Assert.IsFalse(StoryFlags.Has(DemoFlags.Alarm), "no fire alarm");
         }
 
@@ -231,6 +233,13 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(alarm.Ringing, "a full circle on the drapes starts the alarm");
             Assert.IsTrue(door.IsOpen && !door.IsBroken, "the lock releases: the door opens whole");
             Assert.IsTrue(alarm.lamps.activeSelf && alarm.flames.activeSelf, "the red lamps, the drapes burn");
+            // The fire burns on the table (2026-12-05: "the flamable bed"). Before, it burned 4.5 m away, where the gurney stands.
+            Transform fire = alarm.flames.transform.Find("Fire");
+            Bounds cloth = GameObject.Find("Drapes").GetComponent<Collider>().bounds;
+            Vector3 off = Vector3.ProjectOnPlane((fire != null ? fire.position : alarm.flames.transform.position) - cloth.center, Vector3.up);
+            Debug.Log($"[HoldTests] the drape fire: {(fire != null ? fire.position : Vector3.zero)}, the drapes at {cloth.center}, {off.magnitude:0.00} m apart");
+            Assert.IsNotNull(fire, "the fire effect of the drapes");
+            Assert.Less(off.magnitude, 0.3f, "the fire stands over the drapes of the table");
             Assert.AreEqual("THEATER CONTROL. AUTHORIZED STAFF ONLY. DOOR RELEASES ON FIRE ALARM.", door.lockedText, "the sign of DEMO_PLAN §7 (rounds 138 and 142)");
             Assert.AreEqual(2, alarm.paLines.Length, "call F of T5_pa.md");
             yield return WaitUntil(() => alarm.PaSaid >= 1 && GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "PA"), 4f);
@@ -290,7 +299,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TheTheater_LocksBehindHer_NothingBreaksTheDoor_TheBoothButtonOpensIt()
+        public IEnumerator TheTheater_LocksBehindHer_NothingBreaksTheDoorOrTheBoothGlass_TheBoothButtonOpensIt()
         {
             yield return LockedInTheTheater();
             FireDoor door = TheaterDoor();
@@ -302,24 +311,24 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.AreEqual(FireDoor.State.Jammed, door.Current, "her powers do not break it either");
             Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<DoorLever>(FindObjectsSortMode.None).Count(l => l.name.Contains("H3b_H4") || l.name.Contains("H4_H3b")), "no lever");
-            // Two blasts break the booth's glass; the button in the booth opens the theater's door.
+            // Nothing breaks the booth's glass either (2026-12-05, Bruno: "remove the glass break solution"). The button in the booth
+            // still opens the theater's door: the test puts her in the booth (in play the alarm opens both doors first).
             GameObject lucy = Her();
-            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
             GlassDoor glass = UnityEngine.Object.FindFirstObjectByType<GlassDoor>();
-            powers.Select(PowerKind.Blast);
-            powers.FireAt(powers.Selected, 1f, glass.GetComponent<LockOnTargetable>());
-            string first = powers.LastResult;
-            yield return new WaitForSeconds(0.3f); // HitEventBus drops the same hit within one frame: a player never fires two blasts that close
-            powers.FireAt(powers.Selected, 1f, glass.GetComponent<LockOnTargetable>());
-            yield return null;
-            Debug.Log($"[HoldTests] the blasts on the glass: {first}, {powers.LastResult}, blasts {glass.Blasts}, broken {glass.IsBroken}");
-            Assert.IsTrue(glass.IsBroken, "two blasts break the glass");
+            GlorifiedBody.Destruction.GlassPane pane = glass.leaf.GetComponent<GlorifiedBody.Destruction.GlassPane>();
+            for (int i = 0; i < 2; i++)
+            {
+                pane.Hit(glass.leaf.position + Vector3.right * (0.3f * i), glass.leaf.forward, 500f, DamageType.PsychicBlast, true);
+                yield return null;
+            }
+            Debug.Log($"[HoldTests] the blasts on the glass: {pane.Cracks} cracks, broken {glass.IsBroken}");
+            Assert.IsFalse(glass.IsBroken, "two blasts do not break the glass");
             lucy.GetComponent<TankController>().Teleport(new Vector3(4.9f, 0f, 48.1f), -30f);
             yield return null;
             FlagSwitch button = GameObject.Find("Theater_Release").GetComponent<FlagSwitch>();
             button.Confirm(lucy.GetComponent<Interactor>());
             yield return WaitUntil(() => door.Current == FireDoor.State.Open, 3f);
-            Debug.Log($"[HoldTests] the theater: locked, the glass broken, the button raised {StoryFlags.Has(DemoFlags.TheaterRelease)}, the door {door.Current}");
+            Debug.Log($"[HoldTests] the theater: locked, the glass whole, the button raised {StoryFlags.Has(DemoFlags.TheaterRelease)}, the door {door.Current}");
             Assert.AreEqual(FireDoor.State.Open, door.Current, "the button in the booth opens the theater's door");
         }
 
@@ -342,8 +351,9 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TheGurney_ThrownAtTheGlass_BreaksIt_AndStaysWhole()
+        public IEnumerator TheGurney_ThrownAtTheGlass_DoesNotBreakIt_AndStaysWhole()
         {
+            // 2026-12-05, Bruno: "remove the glass break solution". Before, the thrown gurney broke the booth door.
             yield return LockedInTheTheater();
             GameObject lucy = Her();
             PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
@@ -369,11 +379,11 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(0.5f);
             Vector3 leaf = glass.leaf.position;
             Assert.IsTrue(powers.HeldLift.Launch(leaf, null), "she throws it at the glass");
-            yield return WaitUntil(() => glass.IsBroken, 4f);
-            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForSeconds(3f);
             Debug.Log($"[HoldTests] the thrown gurney: glass broken {glass.IsBroken}, the gurney at {gurney.transform.position}, active {gurney.activeInHierarchy}");
-            Assert.IsTrue(glass.IsBroken, "the gurney breaks the glass door");
-            Assert.IsTrue(StoryFlags.Has(DemoFlags.GlassBroken));
+            Assert.IsFalse(glass.IsBroken, "the gurney does not break the glass door");
+            Assert.IsFalse(StoryFlags.Has(DemoFlags.GlassBroken));
+            Assert.IsFalse(glass.IsOpen, "and it stays shut");
             Assert.IsTrue(gurney != null && gurney.activeInHierarchy && gurney.GetComponentsInChildren<Renderer>().Length >= 8, "the gurney stays whole");
             Assert.IsNotNull(gurney.GetComponent<Rideable>(), "and she can still ride it");
         }
@@ -798,7 +808,8 @@ namespace GlorifiedBody.Tests.PlayMode
         private static IEnumerator LoadWorld(bool invulnerable)
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            // 240 s: the first, cold load of Act1 in a batch run can pass 30 s (2026-12-05: the scene loaded after the old 30 s cap).
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 240f);
             yield return null;
             Assert.AreEqual(World, SceneManager.GetActiveScene().name);
             if (invulnerable) Her().GetComponentInChildren<Health>().SetInvulnerable(true);

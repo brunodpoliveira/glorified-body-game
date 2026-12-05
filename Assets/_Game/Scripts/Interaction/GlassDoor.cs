@@ -9,17 +9,18 @@ using GlorifiedBody.Saving;
 namespace GlorifiedBody.Interaction
 {
     /// <summary>
-    /// The locked glass door of the booth in H4 (round 118, CANON: "either set her on fire to activate the fire alarm and
-    /// open the door, or use warspite to break it down"; DEMO_PLAN §10.6: the first blast cracks it, the second breaks
-    /// it). A lock target that does not lift (heavy, not a prop, as the box wall of G17). Its electric lock releases on
-    /// the fire alarm (openFlag, §3.5 item 3): the leaf slides into the wall. The flags keep both outcomes in the saves.
-    /// The Interact key on the shut door shows its sign. The glass is a destructible GlassPane (rounds 491 and 492: every pane is
-    /// built on the window helper): the pane shows a crack at each hit and breaks on the second direct blast; this door follows
-    /// its break.
+    /// The locked glass door of the booth in H4. Its electric lock releases on the fire alarm (openFlag, §3.5 item 3): the leaf
+    /// slides into the wall. The Interact key on the shut door shows its sign.
+    /// Nothing breaks it (2026-12-05, Bruno: "remove the glass break solution"; "every room teaches one power: warspite, erebus,
+    /// then orzabal. as it is the theater control room can be passed without using erebus power"). The Theater teaches mk_erebus:
+    /// fire on the nurse, or on the drapes of the surgery table, rings the alarm. Before, two blasts of mk_warspite or the gurney
+    /// thrown with mk_orzabal broke the glass. Awake makes the pane Invincible (it cracks at a hit and holds, as the other glass of
+    /// the Hold) and takes the door off the lock, so a scene built before this change needs no rebuild. A save with the old
+    /// broken flag still loads the door broken.
     /// </summary>
     public sealed class GlassDoor : Interactable
     {
-        public const int BlastsToBreak = 2;
+        public const int BlastsToBreak = 2; // the old rule, for the old destructible pane of a saved scene (GlassPanes.BoothDoor)
 
         public Transform leaf;
         public Vector3 openOffset = new Vector3(-1.2f, 0f, 0f);
@@ -28,13 +29,12 @@ namespace GlorifiedBody.Interaction
         public GameObject shards;
         public string lockedText = "LOCKED FROM INSIDE. IN A FIRE ALARM THIS DOOR RELEASES.";
 
-        public int Blasts => pane != null ? pane.Blasts : blasts;
+        public int Blasts => pane != null ? pane.Blasts : 0;
         public bool IsOpen { get; private set; }
         public bool IsBroken { get; private set; }
 
         private Vector3 shut;
         private GlassPane pane;
-        private int blasts;
 
         public override bool Available => base.Available && !IsOpen && !IsBroken;
         public override string Hint => "try the door";
@@ -46,13 +46,14 @@ namespace GlorifiedBody.Interaction
         {
             if (leaf != null) shut = leaf.position;
             pane = leaf != null ? leaf.GetComponent<GlassPane>() : GetComponent<GlassPane>();
+            if (pane != null && !pane.IsInvincible) pane.Configure(GlassPane.Kind.Invincible, pane.MaxHealth, 0, pane.MaxCracks, GlassPane.DefaultCrackSize, null);
+            foreach (LockOnTargetable target in GetComponents<LockOnTargetable>()) target.enabled = false; // no lock on a door that never breaks
             if (shards != null) shards.SetActive(false);
         }
 
         protected override void OnEnable()
         {
             base.OnEnable();
-            HitEventBus.OnHit += OnHit;
             StoryFlags.OnChanged += OnFlag;
             if (pane != null) pane.Broken += OnPaneBroken;
         }
@@ -60,7 +61,6 @@ namespace GlorifiedBody.Interaction
         protected override void OnDisable()
         {
             base.OnDisable();
-            HitEventBus.OnHit -= OnHit;
             StoryFlags.OnChanged -= OnFlag;
             if (pane != null) pane.Broken -= OnPaneBroken;
         }
@@ -78,41 +78,6 @@ namespace GlorifiedBody.Interaction
 
         private void OnPaneBroken(GlassPane broken) => Shatter(quiet: false);
 
-        private void OnHit(HitInfo hit)
-        {
-            if (hit == null || IsOpen || IsBroken || hit.Victim == null) return;
-            if (hit.Victim != gameObject && (leaf == null || hit.Victim != leaf.gameObject)) return;
-            if (hit.DamageType != DamageType.PsychicBlast) return;
-            // The pane counts the blasts, cracks at the hit and breaks on the second (OnPaneBroken). A door with no pane: the count here.
-            if (pane != null) { RunTelemetry.Event("glass_blast", $"{name}:{pane.Blasts}"); return; }
-            blasts++;
-            RunTelemetry.Event("glass_blast", $"{name}:{blasts}");
-            if (blasts >= BlastsToBreak) Shatter(quiet: false);
-            else Sfx.Play(Sfx.GlassCrack, transform.position + Vector3.up * 1.2f, 0.9f); // the crack
-        }
-
-        // A thing thrown at it breaks it at once (Bruno, 2026-11-15: "the gurney can be used to smash the door"): any thing she
-        // throws with mk_orzabal that flies within ThrowReach of the leaf. Checked ten times a second.
-        public const float ThrowReach = 0.8f;
-        private float nextThrowCheck;
-
-        private void Update()
-        {
-            if (IsOpen || IsBroken || Time.time < nextThrowCheck) return;
-            nextThrowCheck = Time.time + 0.1f;
-            Vector3 middle = leaf != null ? leaf.position : transform.position;
-            foreach (TelekinesisLift lift in FindObjectsByType<TelekinesisLift>(FindObjectsSortMode.None))
-            {
-                if (lift == null || !lift.Launched) continue;
-                Collider c = lift.GetComponentInChildren<Collider>();
-                Vector3 near = c != null ? c.ClosestPoint(middle) : lift.transform.position;
-                if (Vector3.Distance(near, middle) > ThrowReach + 0.6f) continue; // the leaf is about 1 m wide: its middle to an edge
-                RunTelemetry.Event("glass_thrown", $"{name}:{lift.name}");
-                Shatter(quiet: false);
-                return;
-            }
-        }
-
         /// <summary>The fire alarm releases the lock: the leaf slides into the wall.</summary>
         public void Open(bool quiet)
         {
@@ -124,7 +89,7 @@ namespace GlorifiedBody.Interaction
             RunTelemetry.Event("glass_open", name);
         }
 
-        /// <summary>The second blast (or a throw): the glass falls out of the frame. The pane's break plays the glass break.</summary>
+        /// <summary>The glass falls out of the frame: only a save with the old broken flag (before 2026-12-05) loads it so.</summary>
         public void Shatter(bool quiet)
         {
             if (IsBroken) return;

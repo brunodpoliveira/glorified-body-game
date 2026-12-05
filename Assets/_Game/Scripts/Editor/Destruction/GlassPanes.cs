@@ -30,7 +30,6 @@ namespace GlorifiedBody.Editor.Destruction
         public const string CrackMaterialPath = "Assets/_Game/Resources/" + GlassPane.CrackMaterialResource + ".mat";
         public const string OuterWindowRow = "Outer_Window", OuterWindowCrackedRow = "Outer_Window_Cracked";
         public const float DefaultHealth = 60f;
-        public const float BoothDoorHealth = 400f; // the booth door breaks on the second blast (GlassDoor.BlastsToBreak), not on a few shots
         public const float MinColliderDepth = 0.04f; // m: a flat glass face gets a thin box to take the hits
         // Round 549 (the walk bot: no NavMesh in the main entrance G13b): one glass mesh can hold the panes of several walls (the G13b
         // clerestory, both long walls). Its bounds box filled the room from 0.8 m up: no walk, no NavMesh. A glass deeper than this gets
@@ -294,7 +293,7 @@ namespace GlorifiedBody.Editor.Destruction
 
         /// <summary>
         /// Puts the helper on the glass of the saved act 1 scenes (Act1 and Act1_Ward), with no rebuild: the W9 yard window
-        /// (Invincible) and the H4 booth door (Destructible, its crack bar goes). The builders (DemoNight.Yard, DemoHold) make the
+        /// (Invincible) and the H4 booth door (Invincible since 2026-12-05, its crack bar goes). The builders (DemoNight.Yard, DemoHold) make the
         /// same on the next BuildAll. Batch: tools/unity.sh exec GlorifiedBody.Editor.Destruction.GlassPanes.PatchScenes
         /// </summary>
         public static void PatchScenes()
@@ -363,11 +362,16 @@ namespace GlorifiedBody.Editor.Destruction
             return n;
         }
 
-        /// <summary>The H4 booth door (GlassDoor): a destructible pane, the first blast cracks it, the second breaks it; the old crack bar goes.</summary>
+        /// <summary>
+        /// The H4 booth door (GlassDoor): Invincible, as the other glass of the Hold, and no lock target (2026-12-05, Bruno: "remove the
+        /// glass break solution": the Theater teaches mk_erebus). Before, it was destructible and broke on the second blast. The old
+        /// crack bar goes.
+        /// </summary>
         public static GlassPane BoothDoor(GlassDoor door)
         {
             GameObject leaf = door.leaf != null ? door.leaf.gameObject : door.gameObject;
-            GlassPane pane = Fit(leaf, GlassPane.Kind.Destructible, BoothDoorHealth, GlassDoor.BlastsToBreak, lockable: false);
+            GlassPane pane = Fit(leaf, GlassPane.Kind.Invincible, lockable: false, comment: false);
+            MenuLoopSetup.RemoveComponent<LockOnTargetable>(door.gameObject);
             Transform parent = door.transform.parent;
             Transform bar = parent != null ? parent.Find(door.name + "_Crack") : null;
             if (bar != null) Object.DestroyImmediate(bar.gameObject);

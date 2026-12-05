@@ -197,7 +197,7 @@ namespace GlorifiedBody.Tests.PlayMode
         // ── the level ─────────────────────────────────────────────────
 
         [UnityTest]
-        public IEnumerator TheLevel_TheYardWindowCracksAndHolds_TheDiningHallWindowCracks_TheBoothDoorCracksThenBreaks()
+        public IEnumerator TheLevel_TheYardWindowCracksAndHolds_TheDiningHallWindowCracks_TheBoothDoorCracksAndHolds()
         {
             yield return Load(World);
             yield return WaitUntil(() => RoomTracker.Current != null, 5f);
@@ -256,26 +256,28 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.AreEqual(1, dining.Cracks, "a shot from the hall cracks it");
             }
 
-            // The H4 booth door: destructible, the first blast cracks it, the second breaks it (GlassDoor follows).
+            // The H4 booth door: Invincible since 2026-12-05 (Bruno: "remove the glass break solution"), it cracks and holds.
             GlassDoor booth = UnityEngine.Object.FindFirstObjectByType<GlassDoor>();
             GlassPane door = booth.leaf.GetComponent<GlassPane>();
             Assert.IsNotNull(door, "the booth door is a GlassPane");
-            Assert.AreEqual(GlassPane.Kind.Destructible, door.PaneKind);
+            Assert.AreEqual(GlassPane.Kind.Invincible, door.PaneKind);
             Assert.IsNull(GameObject.Find("Booth_Door_Crack"), "the placeholder bar is gone");
             Vector3 front = booth.leaf.position - booth.leaf.forward * 3f;
             lucy.GetComponent<TankController>().Teleport(Floor(front), Quaternion.LookRotation(booth.leaf.forward).eulerAngles.y);
             yield return new WaitForSeconds(0.3f);
-            powers.FireAt(powers.Selected, 1f, booth.GetComponent<LockOnTargetable>());
+            // The door is no lock target now: the blasts hit the glass as a blast hits a pane it meets (GlassPane.Hit, direct).
+            Assert.IsTrue(booth.GetComponent<LockOnTargetable>() == null || !booth.GetComponent<LockOnTargetable>().enabled, "no lock on the booth door");
+            door.Hit(booth.leaf.position, booth.leaf.forward, 500f, DamageType.PsychicBlast, true);
             yield return new WaitForSeconds(0.3f);
             int boothFirst = door.Cracks;
             bool boothBrokenFirst = booth.IsBroken;
-            powers.FireAt(powers.Selected, 1f, booth.GetComponent<LockOnTargetable>());
+            door.Hit(booth.leaf.position + Vector3.right * 0.3f, booth.leaf.forward, 500f, DamageType.PsychicBlast, true);
             yield return null;
             Debug.Log($"[GlassPaneTests] H4 booth door: after the first blast {boothFirst} crack(s), broken {boothBrokenFirst}; after the second: blasts {booth.Blasts}, broken {booth.IsBroken}, flag {StoryFlags.Has(booth.brokenFlag)}");
             Assert.AreEqual(1, boothFirst, "the first blast cracks it at the hit");
             Assert.IsFalse(boothBrokenFirst, "and it holds");
-            Assert.IsTrue(booth.IsBroken && door.IsBroken, "the second blast breaks it");
-            Assert.IsTrue(StoryFlags.Has(booth.brokenFlag), "the flag of the broken glass");
+            Assert.IsFalse(booth.IsBroken || door.IsBroken, "the second blast does not break it");
+            Assert.IsFalse(StoryFlags.Has(booth.brokenFlag), "no flag of a broken glass");
             UnityEngine.Object.Destroy(shooter);
         }
 

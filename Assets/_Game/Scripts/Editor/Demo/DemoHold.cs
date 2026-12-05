@@ -312,10 +312,11 @@ namespace GlorifiedBody.Editor.Demo
 
         /// <summary>
         /// The Theatre (beat 4, §10.6): the surgery table under the arms of the Font, the drapes, the booth with its glass
-        /// front. The nurse is locked in the booth. Two solutions: a full circle of mk_erebus on her (the glass front lets
-        /// the powers through, as the speaking grille) or on the drapes starts the fire alarm and the door releases
-        /// (FireAlarm, GlassDoor.openFlag); or two blasts of mk_warspite break the glass door. In the booth: the console
-        /// of the tape L36 (it unlocks the feed) and the second wind pill.
+        /// front. The nurse is locked in the booth. The room teaches mk_erebus (2026-12-05, Bruno: "every room teaches one power:
+        /// warspite, erebus, then orzabal"): a full circle of mk_erebus on her (the glass front lets the powers through, as the
+        /// speaking grille) or on the drapes of the table starts the fire alarm and the door releases (FireAlarm,
+        /// GlassDoor.openFlag). Nothing breaks the glass door (2026-12-05: the two blasts of mk_warspite and the thrown gurney are
+        /// gone). In the booth: the console of the tape L36 (it unlocks the feed) and the second wind pill.
         /// </summary>
         private static void H4(DemoRoom r)
         {
@@ -343,7 +344,6 @@ namespace GlorifiedBody.Editor.Demo
             door.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             door.isStatic = false;
             DemoRoom.Carve(door);
-            Target(door);
             GlassDoor gd = MenuLoopSetup.EnsureComponent<GlassDoor>(door);
             gd.leaf = door.transform;
             gd.openOffset = new Vector3(doorW + 0.05f, 0f, 0f);
@@ -352,7 +352,7 @@ namespace GlorifiedBody.Editor.Demo
             gd.lockedText = BoothSign; // DEMO_PLAN §7
             r.Sign("Sign_Booth_Door", BoothSign, new Vector3(doorX, 2.45f, front - 0.06f), Vector3.back, new Vector2(1.0f, 0.22f), 16);
             gd.range = 1.4f;
-            // The glass is a destructible pane (rounds 491 and 492): the T73 A crack at each hit (round 490), the break on the second blast.
+            // The glass is on the window helper (rounds 491 and 492): the T73 A crack at each hit (round 490). It never breaks (2026-12-05).
             GlorifiedBody.Editor.Destruction.GlassPanes.BoothDoor(gd);
             GameObject shards = MenuLoopSetup.EnsureChild(r.Props, "Booth_Door_Shards");
             for (int i = 0; i < 6; i++)
@@ -405,15 +405,15 @@ namespace GlorifiedBody.Editor.Demo
             alarm.lamps = lamps;
             GameObject flames = MenuLoopSetup.EnsureChild(r.Props, "Drape_Flames");
             for (int i = 0; i < 4; i++)
-                Visual(r, flames, "Flame_" + i, new Vector3(6.8f + i * 0.45f, 1.3f, 44.8f), new Vector3(0.3f, 0.7f, 0.05f), i % 2 == 0 ? new Color(1f, 0.45f, 0.08f) : new Color(1f, 0.8f, 0.2f), "flame_" + (i % 2));
+                Visual(r, flames, "Flame_" + i, new Vector3(12.0f - 0.675f + i * 0.45f, 1.3f, 44.6f), new Vector3(0.3f, 0.7f, 0.05f), i % 2 == 0 ? new Color(1f, 0.45f, 0.08f) : new Color(1f, 0.8f, 0.2f), "flame_" + (i % 2)); // over the drapes of the table (2026-12-05: they stood at the gurney's place)
             flames.isStatic = false;
             alarm.flames = flames;
             EditorUtility.SetDirty(alarm);
 
             // The rework of 2026-11-15 (Bruno: "every power has its chance to shine"): the gurney stands in the theater; the door
             // shuts behind her and nothing breaks it; the nurse in the booth holds the way out. Fire on her (or on the drapes) rings
-            // the alarm and opens both doors; or the glass door breaks (two blasts of mk_warspite, or the gurney thrown at it with
-            // mk_orzabal), and the button in the booth opens the theater's door. Then the gurney goes with her to the gap.
+            // the alarm and opens both doors (2026-12-05: the one way, so the room teaches mk_erebus; the glass no longer breaks).
+            // Then the gurney goes with her to the gap.
             Gurney(r, new Vector3(7.5f, 0f, 44.8f), 180f); // in the west half, where the table stood (2026-11-16)
             r.Switch("Theater_Release", new Vector3(TheaterX0 + 0.45f, 1.2f, TheaterZ1 - 0.18f), TheaterRelease, "Release the theater door?", "release the door", "").range = 1.2f; // not through the glass
             r.Beat("H4_Lock", "demo_h4_locked", new Vector3(9.5f, 1f, 43.9f), new Vector3(10.6f, 2f, 1.6f), ScriptStep.Raise(TheaterLocked));
@@ -426,8 +426,8 @@ namespace GlorifiedBody.Editor.Demo
 
         /// <summary>
         /// The steel transfer gurney (round 118, CANON: the one thing in the Hold that cannot break). Bruno, 2026-11-15: it stands
-        /// in the theater, she can throw it at the booth's glass door with mk_orzabal (a lock target, a prop that never breaks),
-        /// and she rides it out to the gap (Rideable).
+        /// in the theater (a lock target, a prop that never breaks), and she rides it out to the gap (Rideable). It no longer breaks
+        /// the booth's glass door (2026-12-05).
         /// </summary>
         public const string SoftlockCutscenePath = ScriptTestSetup.CutscenesFolder + "/cutscene_02c_the_softlock.asset";
         public const string SoftlockLines = "cutscenes/02c_the_softlock.md";

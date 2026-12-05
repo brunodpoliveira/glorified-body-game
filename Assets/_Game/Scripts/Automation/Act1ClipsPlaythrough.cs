@@ -24,12 +24,12 @@ namespace GlorifiedBody.Automation
 {
     /// <summary>
     /// The devlog 7 clips in the real level, Act1.unity (2026-11-30, Bruno: "All five clips"). The bot name lists the parts in order:
-    /// act1clips_map, act1clips_restraint_fire, act1clips_blast_ride, act1clips_gurney. Each part films one clip (tools/unity.sh record):
+    /// act1clips_map, act1clips_restraint_fire, act1clips_drapes_ride. Each part films one clip (tools/unity.sh record):
     ///   map       map_corner_walk: she walks the north corridor W2 with the corner map on.
     ///   restraint hold_restraint_presses: the twelve presses that free her in H1.
     ///   fire      hold_theater_exit_fire: locked in the Theater, fire on the nurse in the booth; the alarm releases the doors.
-    ///   blast     hold_theater_exit_blast: locked in the Theater, two blasts break the booth's glass.
-    ///   gurney    hold_theater_exit_gurney: locked in the Theater, she throws the gurney at the glass.
+    ///   drapes    hold_theater_exit_drapes: locked in the Theater, fire on the drapes of the surgery table; the alarm releases the doors.
+    ///             (2026-12-05, Bruno: "remove the glass break solution": the blast and the thrown gurney no longer break the glass.)
     ///   ride      hold_gap_ride: in the airlock she lifts the gurney, lowers it over the 12 m gap, steps on, and floats across.
     /// The bot drives the keys where the game reads them (Interact, Charge, the walk and turn keys) and calls the held thing's
     /// SteerBy as the mouse and the wheel do. Bot-only: no game code changes. Saves go to a temp folder.
@@ -155,8 +155,7 @@ namespace GlorifiedBody.Automation
                     case "map": yield return MapWalk(); break;
                     case "restraint": yield return Restraint(); break;
                     case "fire": yield return TheaterExit("fire"); break;
-                    case "blast": yield return TheaterExit("blast"); break;
-                    case "gurney": yield return TheaterExit("gurney"); break;
+                    case "drapes": yield return TheaterExit("drapes"); break;
                     case "ride": yield return GapRide(); break;
                     case "dining": yield return DiningWalk(); break;
                     case "death": yield return SoldierDeath(); break;
@@ -245,7 +244,7 @@ namespace GlorifiedBody.Automation
                 $"{frame.Presses} presses ({byKey} by the key, {byCall} by a call), broken {frame.Broken}, room {RoomTracker.CurrentId}");
         }
 
-        /// <summary>One of the three ways out of the locked Theater, filmed by the fixed camera that sees her and the booth.</summary>
+        /// <summary>One of the two ways out of the locked Theater (fire on the nurse, fire on the drapes), filmed by the fixed camera that sees her and the booth.</summary>
         private IEnumerator TheaterExit(string way)
         {
             yield return Freed();
@@ -259,12 +258,9 @@ namespace GlorifiedBody.Automation
                 yield break;
             }
             // Into the Theater past the lock line: the door shuts and jams behind her (HoldTests.LockedInTheTheater).
-            Vector3 stand = way == "gurney" ? new Vector3(14.4f, 0f, 43.6f) : new Vector3(11f, 0f, 43.9f);
-            float yaw = way == "gurney" ? 270f : 0f;
             tank.Teleport(new Vector3(11f, 0f, 43.9f), 0f);
             float t0 = BotClock.Now;
             while (theaterDoor.Current != FireDoor.State.Jammed && BotClock.Now - t0 < 5f) yield return null;
-            if (way == "gurney") tank.Teleport(stand, yaw);
             yield return BotClock.Wait(1.5f);
             bool locked = theaterDoor.Current == FireDoor.State.Jammed;
             LockOnTargetable nurse = nurseGo.GetComponentInChildren<LockOnTargetable>();
@@ -272,54 +268,20 @@ namespace GlorifiedBody.Automation
             Vector3 booth = glass.leaf != null ? glass.leaf.position : glass.transform.position;
             // Her point counts three times: the camera must show who fires (the first fire take showed the nurse alone).
             var points = new List<Vector3> { her, her + Vector3.up * 0.4f, her - Vector3.up * 0.6f, booth + Vector3.up * 0.2f, nurseGo.transform.position + Vector3.up * 1.2f };
-            if (way == "gurney") points.Add(gurney.transform.position + Vector3.up * 0.6f);
+            GameObject drapesGo = GameObject.Find("Drapes");
+            if (way == "drapes" && drapesGo != null) points.Add(drapesGo.transform.position + Vector3.up * 0.6f);
             Film("hold_theater_exit_" + way, points);
             yield return BotClock.Wait(1.5f);
             string detail;
             bool ok;
-            if (way == "fire")
-            {
-                FireAlarm alarm = FindFirstObjectByType<FireAlarm>();
-                yield return ChargeAt(PowerKind.Fire, nurse, () => StoryFlags.Has("hold_h4_alarm") || (alarm != null && alarm.Ringing), 5f);
-                float ta = BotClock.Now;
-                while (theaterDoor.Current != FireDoor.State.Open && BotClock.Now - ta < 4f) yield return null;
-                yield return BotClock.Wait(3.5f);
-                ok = StoryFlags.Has("hold_h4_alarm") && glass.IsOpen && theaterDoor.Current == FireDoor.State.Open;
-                detail = $"alarm {StoryFlags.Has("hold_h4_alarm")}, booth open {glass.IsOpen}, theater door {theaterDoor.Current}, {powers.LastResult}";
-            }
-            else if (way == "blast")
-            {
-                // The glass is a prop: the lock drops it and a blast never aims at a prop (PsychicPowers.Release). The player locks the
-                // nurse behind it, and the blast meets the glass on its way. If the glass does not count it, the bot fires at the
-                // glass as HoldTests does (FireAt).
-                LockOnTargetable target = glass.GetComponent<LockOnTargetable>();
-                yield return ChargeAt(PowerKind.Blast, nurse, () => glass.Blasts >= 1 || glass.IsBroken, 4f, target);
-                int first = glass.Blasts;
-                yield return BotClock.Wait(1.2f);
-                yield return ChargeAt(PowerKind.Blast, nurse, () => glass.IsBroken, 4f, target);
-                yield return BotClock.Wait(3f);
-                ok = glass.IsBroken;
-                detail = $"blasts {first} then {glass.Blasts}, broken {glass.IsBroken}, {powers.LastResult}";
-            }
-            else
-            {
-                powers.Select(PowerKind.Telekinesis);
-                stats.FillMk(PowerKind.Telekinesis);
-                stats.AddShort(-PsychicStats.MaxShort);
-                lockOn.SetTarget(gurney.GetComponent<LockOnTargetable>());
-                yield return BotClock.Wait(0.4f);
-                pad.Tap(InputManager.GameAction.Charge);
-                float tl = BotClock.Now;
-                while (powers.HeldLift == null && BotClock.Now - tl < 2f) yield return null;
-                bool lifted = powers.HeldLift != null;
-                yield return BotClock.Wait(1.5f);
-                bool thrown = lifted && powers.HeldLift != null && powers.HeldLift.Launch(glass.leaf.position, null);
-                float tb = BotClock.Now;
-                while (!glass.IsBroken && BotClock.Now - tb < 4f) yield return null;
-                yield return BotClock.Wait(3f);
-                ok = lifted && thrown && glass.IsBroken;
-                detail = $"lifted {lifted}, thrown {thrown}, broken {glass.IsBroken}, gurney at {gurney.transform.position}";
-            }
+            FireAlarm alarm = FindFirstObjectByType<FireAlarm>();
+            LockOnTargetable aim = way == "drapes" && drapesGo != null ? drapesGo.GetComponent<LockOnTargetable>() : nurse;
+            yield return ChargeAt(PowerKind.Fire, aim, () => StoryFlags.Has("hold_h4_alarm") || (alarm != null && alarm.Ringing), 5f);
+            float ta = BotClock.Now;
+            while (theaterDoor.Current != FireDoor.State.Open && BotClock.Now - ta < 4f) yield return null;
+            yield return BotClock.Wait(3.5f);
+            ok = StoryFlags.Has("hold_h4_alarm") && glass.IsOpen && theaterDoor.Current == FireDoor.State.Open;
+            detail = $"alarm {StoryFlags.Has("hold_h4_alarm")}, booth open {glass.IsOpen}, theater door {theaterDoor.Current}, {powers.LastResult}";
             yield return EndFilm();
             Record("theater_" + way, locked && ok, $"locked {locked}; {detail}");
         }
