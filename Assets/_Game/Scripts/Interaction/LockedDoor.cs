@@ -39,6 +39,9 @@ namespace GlorifiedBody.Interaction
         [TextArea] public string rotatedLine = "";
         [Tooltip("Raised when she says it: one time in the game, at any door that shares the flag.")]
         public string rotatedLineFlag = "";
+        [Tooltip("The focus goes to the highest priority in reach (Interactable.Priority). 2: a card reader on the wall beats the gurney " +
+                 "and the signs near the door (Bruno, 2026-12-04: the airlock's reader).")]
+        public int priority = 1;
 
         public const string RotatedText = "CODE ROTATED. SEE SECURITY.";
         public static readonly Color ReaderRed = new Color(0.9f, 0.1f, 0.1f), ReaderGreen = new Color(0.15f, 0.85f, 0.25f);
@@ -56,6 +59,8 @@ namespace GlorifiedBody.Interaction
         private MaterialPropertyBlock block;
 
         public override bool Available => base.Available && !IsOpen;
+
+        public override int Priority => priority;
 
         public override string Hint => "open the door";
 
@@ -125,8 +130,8 @@ namespace GlorifiedBody.Interaction
 
         private void Update()
         {
-            // The reader of a coded door: red until the card works here, then green.
-            if (reader == null || string.IsNullOrEmpty(enrolledFlag)) return;
+            // The reader beside the door: red until the card works here (a coded door: until a terminal enrols it), then green.
+            if (reader == null) return;
             bool green = ReaderGreenNow;
             if (shownGreen == green) return;
             shownGreen = green;

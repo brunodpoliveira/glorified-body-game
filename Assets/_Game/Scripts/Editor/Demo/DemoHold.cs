@@ -664,6 +664,13 @@ namespace GlorifiedBody.Editor.Demo
                  new Vector3(TubeX1 + 0.17f, 2.3f, TubeZ1 + 0.62f), Vector3.right, new Vector2(1.0f, 0.42f), 30); // T59 phase 4, fault 1: over Sign_Sealed, clear of the tube collar
             GameObject reader = r.Box(r.Props, "Card_Reader_Airlock", new Vector3(TubeX1 + 0.17f, 1.2f, TubeZ0 - 0.75f), new Vector3(0.04f, 0.18f, 0.12f), DemoRoom.Colour("reader", Color.white));
             reader.isStatic = false;
+            // Bruno, 2026-12-04: "have card reader accept card" (she had to stand in the doorway to get the prompt): the key reaches the
+            // door at its reader, and the reader beats the gurney by the door. Its colour: red until the card opens the door, then green.
+            airlockLock.point = reader.transform;
+            airlockLock.range = GlorifiedBody.Editor.Act1.Act1HoldFixes.ReaderRange;
+            airlockLock.priority = GlorifiedBody.Editor.Act1.Act1HoldFixes.ReaderPriority;
+            airlockLock.reader = reader.GetComponent<Renderer>();
+            EditorUtility.SetDirty(airlockLock);
             r.Scan("Scan_C11", reader.transform.position + Vector3.right * 0.05f, "c11_card_reader",
                 DemoPlan.ScanCard("C11", "PLACEHOLDER (C11): a gloved hand in a light blue cuff clips a white card to a lanyard. Behind it, out of focus, the glass of the box and the steel of a treatment bench."),
                 CardScanned);

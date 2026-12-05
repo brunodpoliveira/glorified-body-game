@@ -52,7 +52,7 @@ namespace GlorifiedBody.Editor.Act1
         private static Transform Props(Room r) => r != null ? r.transform.Find("[Props]") : null;
 
         /// <summary>Takes the renderers out of every camera's baked sight lists (CameraSight): a moved or new thing must never be hidden by an old bake.</summary>
-        private static void Unhide(IEnumerable<Renderer> renderers)
+        internal static void Unhide(IEnumerable<Renderer> renderers)
         {
             var set = new HashSet<Renderer>(renderers.Where(r => r != null));
             foreach (CameraSight sight in Object.FindObjectsByType<CameraSight>(FindObjectsInactive.Include, FindObjectsSortMode.None))

@@ -178,11 +178,11 @@ namespace GlorifiedBody.Editor.Props
             EditorUtility.SetDirty(m);
         }
 
-        /// <summary>The coloured half of a drug capsule: the item's own colour, with a faint glow of it so the pickup is not lost (PROPOSED).</summary>
+        /// <summary>The coloured half of a drug capsule: the item's own colour, no glow (Bruno, 2026-12-04: "no illumination like the physics objects").</summary>
         public static Material CapsuleMaterial(string itemId, Color colour)
         {
             Material m = Lit($"{Folder}/pill_capsule/M_Shared_pill_capsule_{itemId}.mat", colour, 0f, 0.82f);
-            Glow(m, colour * 0.35f);
+            Glow(m, Color.black);
             return m;
         }
 

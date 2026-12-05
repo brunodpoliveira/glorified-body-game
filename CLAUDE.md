@@ -1163,3 +1163,14 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   turns the body in free locomotion (300 deg/s, 2,400 deg/s2; the vendor Lerp is off, `GB_TURN_GUARD=0` restores it); the brain moves
   on after the gun's follow-through (`GunRaised`); `EnemyGun.AimAlign` yaws to her bearing from the root (45 degrees in all a frame)
   and pitches about the barrel's side. Guard: `SoldierSpinTests`. OPEN: the pivot on planted feet (aim 240 deg/s, walk start 300).
+- 2026-12-04, THE AIRLOCK SIGNS, THE CARD READERS, UNLIT PICKUPS (`devlog-notes/2026-12-04_hold_signs_readers_pickups.md`, Bruno: "the
+  placards near the hold are behind/below the glass", "make the signs bigger", "the 100ft drop placard is also behind the glass", "have card
+  reader accept card", "card readers final object", "the interactable objects should have no lighting, just like the physics objects"):
+  `Editor/Act1/Act1HoldFixes.cs` (`World` in the build after `Act1PlayFixes.World`; `Patch` for the saved scenes). SECURITY CARD REQUIRED and
+  SEALED ride the H5 glass door (`Door_HT/Leaf/Leaf_Signs/Gate_Door_Shut`, SEALED under `Gate_Lockdown_Door`), inside the ring's opening;
+  `Gate_Door_Shut` hides them when `hold_airlock_open` is up (the open leaf leaves them in the air). The tube warning is on the north glass
+  panel. All are whole in `Cam_H5_00`. The floor sign `Sign_Gap` lies 2 mm on `Glass_Floor`, and the `Floor_Frame_` bars
+  stop at its edges. The airlock door's reach is its reader (`LockedDoor.point`, range 1.4, the new `LockedDoor.priority` 2: the gurney
+  took the key). Every card reader is the stock `door_keypad` with an LED (`<reader>_Model`, `<reader>_Led`; the box keeps its collider);
+  `LockedDoor` colours any reader, red then green. Every pickup material is URP Unlit, as the crates (`Act1Logs.PickupMaterial`,
+  `Act1HoldFixes.UnlitPickups`); screens and text stay. Tests: `Act1HoldFixesTests`, `EditMode/Act1SignTests`.

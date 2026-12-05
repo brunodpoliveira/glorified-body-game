@@ -362,7 +362,7 @@ namespace GlorifiedBody.Tests.PlayMode
         public static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 240f); // the loading screen's preloads take 30 s, and up to 140 s on a busy PC (2026-12-04)
             yield return null;
             Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the level is in the build (Act1World.BuildAll)");
             Her().GetComponentInChildren<Health>().SetInvulnerable(true);

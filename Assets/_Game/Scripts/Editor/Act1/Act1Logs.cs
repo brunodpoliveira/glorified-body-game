@@ -18,13 +18,14 @@ namespace GlorifiedBody.Editor.Act1
     /// clipboard, a pinned page, a recorder, a reservation book, an email on a monitor. Each drug is a two-part capsule in its colour. The
     /// pickup object, its ItemPickup and its reach stay: its coloured box goes, its trigger keeps the size, and a child "Look" holds the
     /// model, on the surface under it or on the wall behind it (a ray against the meshes that show, not the colliders). A page shows the
-    /// words of the log. So a pickup is not lost in the room light, its materials glow a little of their own colour (PROPOSED; before: unlit,
-    /// Bruno, 2026-10-22). Call Build after the art, the words and the trap (Act1Art, Act1Words, Act1Trap), with the rooms at any place.
+    /// words of the log. A pickup is unlit, as the throwable crates (Bruno, 2026-12-04: "the interactable objects should have no lighting,
+    /// just like the physics objects; that way they're always visible and clearly demarcated no matter what happens"; the rule of 2026-10-22
+    /// again, after round 399 gave them a faint glow on lit materials). Call Build after the art, the words and the trap (Act1Art,
+    /// Act1Words, Act1Trap), with the rooms at any place.
     /// </summary>
     public static class Act1Logs
     {
-        private const string PickupFolder = Act1Art.LitFolder + "/Pickups";
-        private const float Glow = 0.16f;
+        internal const string PickupFolder = Act1Art.LitFolder + "/Pickups";
 
         private enum On { Auto, Flat, Wall, Keep }
 
@@ -226,7 +227,7 @@ namespace GlorifiedBody.Editor.Act1
             if (!found) { lost.Add($"{r.Id} {p.name}"); point = foot; normal = Vector3.up; }
             GameObject look = Add(p.transform, "pill_capsule");
             if (look == null) return false;
-            Material shell = BuiltProps.CapsuleMaterial(p.item.itemId, p.item.colour);
+            Material shell = PickupMaterial(BuiltProps.CapsuleMaterial(p.item.itemId, p.item.colour)); // unlit (2026-12-04)
             foreach (MeshRenderer m in look.GetComponentsInChildren<MeshRenderer>())
                 m.sharedMaterials = m.sharedMaterials.Select(x => x != null && x.name.Contains("shell_a") ? shell : x).ToArray();
             look.transform.SetPositionAndRotation(point, Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, Turn(p.name) * 6f, 0f));
@@ -424,7 +425,7 @@ namespace GlorifiedBody.Editor.Act1
             return go;
         }
 
-        /// <summary>The materials of a pickup's model glow a little of their own colour (PROPOSED): copies, the prop's own materials stay.</summary>
+        /// <summary>The materials of a pickup's model, as unlit copies (Bruno, 2026-12-04): the prop's own materials stay.</summary>
         private static GameObject Glowing(GameObject go)
         {
             if (go == null) return null;
@@ -433,18 +434,41 @@ namespace GlorifiedBody.Editor.Act1
             return go;
         }
 
-        private static Material PickupMaterial(Material source)
+        /// <summary>
+        /// The unlit copy of a pickup's material (Bruno, 2026-12-04): its texture and its colour at full value, no light or shadow on it,
+        /// as the crates (GB_Prop_Crate). A material already unlit, and a screen, stay. A copy made before (a lit "_pickup") turns unlit in place.
+        /// </summary>
+        internal static Material PickupMaterial(Material source)
         {
-            if (source == null || !source.HasProperty("_EmissionColor") || source.IsKeywordEnabled("_EMISSION")) return source;
-            string path = $"{PickupFolder}/{source.name}_pickup.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m == null) { m = new Material(source); AssetDatabase.CreateAsset(m, path); }
-            else { m.shader = source.shader; m.CopyPropertiesFromMaterial(source); }
-            m.name = source.name + "_pickup";
-            Texture map = source.GetTexture("_BaseMap");
-            m.SetTexture("_EmissionMap", map);
-            Color c = source.GetColor("_BaseColor");
-            BuiltProps.Glow(m, new Color(c.r, c.g, c.b) * Glow + (map == null ? new Color(0.02f, 0.02f, 0.022f) : Color.black)); // a dark thing gets a floor
+            if (source == null || source.shader == null || !source.HasProperty("_BaseColor")) return source;
+            if (source.shader.name == ItemAssets.UnlitShaderName || source.name.ToLowerInvariant().Contains("screen")) return source;
+            bool copy = source.name.EndsWith("_pickup") && AssetDatabase.GetAssetPath(source).StartsWith(PickupFolder);
+            Material m = copy ? source : null;
+            if (m == null)
+            {
+                string path = $"{PickupFolder}/{source.name}_pickup.mat";
+                m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(source); AssetDatabase.CreateAsset(m, path); }
+                else { m.shader = source.shader; m.CopyPropertiesFromMaterial(source); }
+                m.name = source.name + "_pickup";
+            }
+            Texture map = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+            Vector2 tiling = m.HasProperty("_BaseMap") ? m.GetTextureScale("_BaseMap") : Vector2.one, offset = m.HasProperty("_BaseMap") ? m.GetTextureOffset("_BaseMap") : Vector2.zero;
+            Color colour = m.GetColor("_BaseColor");
+            bool clip = m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f;
+            float cutoff = m.HasProperty("_Cutoff") ? m.GetFloat("_Cutoff") : 0.5f;
+            m.shader = Shader.Find(ItemAssets.UnlitShaderName);
+            m.SetTexture("_BaseMap", map);
+            m.SetTextureScale("_BaseMap", tiling);
+            m.SetTextureOffset("_BaseMap", offset);
+            m.SetColor("_BaseColor", new Color(colour.r, colour.g, colour.b, 1f));
+            m.SetFloat("_Surface", 0f);
+            m.SetFloat("_AlphaClip", clip ? 1f : 0f);
+            m.SetFloat("_Cutoff", cutoff);
+            if (clip) m.EnableKeyword("_ALPHATEST_ON"); else m.DisableKeyword("_ALPHATEST_ON");
+            m.DisableKeyword("_EMISSION");
+            m.renderQueue = clip ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest : (int)UnityEngine.Rendering.RenderQueue.Geometry;
+            EditorUtility.SetDirty(m);
             return m;
         }
 
