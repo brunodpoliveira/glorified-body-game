@@ -603,6 +603,22 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             Debug.Log($"[HoldTests] EXTEND at {extend.transform.position} in {buttonRoom.id}: reached from {stood} {reached}");
             Assert.AreSame(extend, lucy.GetComponent<Interactor>().FindFocus(), "EXTEND in reach on the landing");
+            if (Round569Stills.On)
+            {
+                // Round 573: the tube control P113b, its EXTEND button on the ledge (GB_R569_STILLS=1).
+                yield return new WaitForSeconds(0.3f);
+                Round569Stills.Game("h6_1_tube_control_game");
+                Round569Stills.From(extend.transform.position + new Vector3(1.6f, 0.9f, -2.3f), extend.transform.position + new Vector3(-0.2f, 0.1f, 0.4f), "h6_1_tube_control");
+                // Round 574: the guard's desk on the east wall, in the game camera of the south half of the landing (Zone_H6_exit_H7).
+                var walker = lucy.GetComponent<TankController>();
+                walker.Teleport(new Vector3(-10.9f, 0f, 30.4f), 70f);
+                yield return new WaitForSeconds(0.6f);
+                Round569Stills.Game("h6_2_guard_desk_game");
+                Vector3 back = extend.transform.position - stood; back.y = 0f;
+                walker.Teleport(stood, Quaternion.LookRotation(back).eulerAngles.y);
+                yield return new WaitForSeconds(0.6f);
+                Assert.AreSame(extend, lucy.GetComponent<Interactor>().FindFocus(), "EXTEND still in reach");
+            }
             extend.Confirm(lucy.GetComponent<Interactor>());
             yield return null;
             Assert.IsTrue(StoryFlags.Has(DemoFlags.TubeOut));

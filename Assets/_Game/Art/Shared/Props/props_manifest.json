@@ -14300,6 +14300,213 @@
    ],
    "note": "T51 round 14 (2026-12-04, Bruno: a final object for the red lockdown bar of the airlock H5): the rotating beacon, its amber dome painted red",
    "double_sided": false
+  },
+  {
+   "thing": "standing_console",
+   "code": "P113b",
+   "group": "standing_console",
+   "source": "P113b/P113b_2250dde29597458a809ca96757afdc8c.glb",
+   "fbx": "standing_console/SM_Shared_standing_console.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.450044,
+   "tris_source": 5576,
+   "tris": 5576,
+   "budget": 8000,
+   "size_m": [
+    1.03,
+    1.5,
+    1.85
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_standing_console",
+     "stem": "standing_console",
+     "maps": {
+      "BaseColor": "T_Shared_standing_console_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_standing_console_MetallicSmoothness.png",
+      "Normal": "T_Shared_standing_console_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.289,
+     "smoothness_mean": 0.595,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 15 (RULINGS round 572, Bruno: \"P113b\"): the standing console of the gallery H7 and the induction suite W8, in place of P108b in H7 (round 569: \"more angular, more modern or vintage; they have to imply the person uses them standing up\"). A 1970s cabinet, the keyboard ledge at 1.0 m. The screen is plain dark glass and nothing glows (round 452)",
+   "double_sided": false
+  },
+  {
+   "thing": "induction_chair",
+   "code": "P114c",
+   "group": "induction_chair",
+   "source": "P114c/P114c_f92ebb77ec8249f8bb53cb9f256f55cc.glb",
+   "fbx": "induction_chair/SM_Shared_induction_chair.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 1.0,
+   "tris_source": 9230,
+   "tris": 9230,
+   "budget": 10000,
+   "size_m": [
+    0.893,
+    1.822,
+    1.344
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_induction_chair_material_002",
+     "stem": "induction_chair_material_002",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.5,
+     "smoothness": 0.0
+    },
+    {
+     "name": "M_Shared_induction_chair_material_001",
+     "stem": "induction_chair_material_001",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.14147700369358063,
+      0.13866299390792847,
+      0.13855500519275665,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.5420169830322266,
+     "smoothness": 0.5252099931240082
+    },
+    {
+     "name": "M_Shared_induction_chair_material_003",
+     "stem": "induction_chair_material_003",
+     "maps": {},
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.04937779903411865,
+      0.04937779903411865,
+      0.04937779903411865,
+      1.0
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 0.0,
+     "smoothness": 0.5
+    }
+   ],
+   "note": "T51 round 15 (RULINGS round 572, Bruno: \"p114c with the grebles of p114e\"): the high tech chair of the induction suite W8, the foot rest to the front. The straps are added in the room (Act1InductionRoom)",
+   "double_sided": false
+  },
+  {
+   "thing": "induction_gantry",
+   "code": "P114e",
+   "group": "induction_gantry",
+   "source": "P114e/P114e_e3a4512227d34b098e2ef0d11c8a80fd.glb",
+   "fbx": "induction_gantry/SM_Shared_induction_gantry.fbx",
+   "mount": "floor",
+   "turn": 0,
+   "scale": 0.153379,
+   "tris_source": 36270,
+   "tris": 9800,
+   "budget": 10000,
+   "size_m": [
+    2.271,
+    2.25,
+    2.9
+   ],
+   "materials": [
+    {
+     "name": "M_Shared_induction_gantry_material",
+     "stem": "induction_gantry_material",
+     "maps": {
+      "BaseColor": "T_Shared_induction_gantry_material_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_induction_gantry_material_MetallicSmoothness.png",
+      "Normal": "T_Shared_induction_gantry_material_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "opaque",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.276,
+     "smoothness_mean": 0.28,
+     "bump_scale": 1.0
+    },
+    {
+     "name": "M_Shared_induction_gantry_lamp",
+     "stem": "induction_gantry_lamp",
+     "maps": {
+      "BaseColor": "T_Shared_induction_gantry_lamp_BaseColor.png",
+      "MetallicSmoothness": "T_Shared_induction_gantry_lamp_MetallicSmoothness.png",
+      "Normal": "T_Shared_induction_gantry_lamp_Normal.png"
+     },
+     "warnings": [],
+     "tiling": [
+      1.0,
+      1.0
+     ],
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alpha_mode": "transparent",
+     "alpha": 1.0,
+     "metallic": 1.0,
+     "smoothness": 1.0,
+     "metal_mean": 0.0,
+     "smoothness_mean": 0.258,
+     "bump_scale": 1.0
+    }
+   ],
+   "note": "T51 round 15 (RULINGS round 572, Bruno: \"p114c with the grebles of p114e\"): the gantry of lamps, monitors and cables of P114e round the W8 chair, without its table (45,868 triangles: the gantry parts only, decimated to the large-prop budget). The lamps and the monitors do not glow (round 452)",
+   "double_sided": false
   }
  ]
 }

@@ -2152,6 +2152,66 @@
      "emission_image": "black_8.png"
     }
    ]
+  },
+  {
+   "thing": "standing_console",
+   "code": "P113b",
+   "src": "P113b_2250dde29597458a809ca96757afdc8c.glb",
+   "turn": 0,
+   "scale": [
+    "z",
+    1.85
+   ],
+   "mount": "floor",
+   "budget": 8000,
+   "note": "T51 round 15 (RULINGS round 572, Bruno: \"P113b\"): the standing console of the gallery H7 and the induction suite W8, in place of P108b in H7 (round 569: \"more angular, more modern or vintage; they have to imply the person uses them standing up\"). A 1970s cabinet, the keyboard ledge at 1.0 m. The screen is plain dark glass and nothing glows (round 452)",
+   "paint": [
+    {
+     "stem": "standing_console",
+     "base_image": "standing_console_base.png"
+    },
+    {
+     "stem": "standing_console",
+     "emission_image": "black_8.png"
+    }
+   ]
+  },
+  {
+   "thing": "induction_chair",
+   "code": "P114c",
+   "src": "P114c_f92ebb77ec8249f8bb53cb9f256f55cc.glb",
+   "turn": 0,
+   "scale": 1,
+   "mount": "floor",
+   "budget": 10000,
+   "note": "T51 round 15 (RULINGS round 572, Bruno: \"p114c with the grebles of p114e\"): the high tech chair of the induction suite W8, the foot rest to the front. The straps are added in the room (Act1InductionRoom)"
+  },
+  {
+   "thing": "induction_gantry",
+   "code": "P114e",
+   "src": "P114e_e3a4512227d34b098e2ef0d11c8a80fd.glb",
+   "keep": [
+    "_LAmp_",
+    "_I_"
+   ],
+   "turn": 0,
+   "scale": [
+    "z",
+    2.9
+   ],
+   "mount": "floor",
+   "budget": 10000,
+   "note": "T51 round 15 (RULINGS round 572, Bruno: \"p114c with the grebles of p114e\"): the gantry of lamps, monitors and cables of P114e round the W8 chair, without its table (45,868 triangles: the gantry parts only, decimated to the large-prop budget). The lamps and the monitors do not glow (round 452)",
+   "paint": [
+    {
+     "stem": "induction_gantry_lamp",
+     "emission_image": "black_8.png"
+    },
+    {
+     "stem": "induction_gantry_material",
+     "emission_image": "black_8.png"
+    }
+   ]
   }
  ]
 }

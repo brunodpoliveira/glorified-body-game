@@ -65,14 +65,26 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(FireDoor.State.Open, door.Current, "the door stands open before the flight");
 
             // She comes in from the landing H6 (the west end of the north wall).
+            Vector3 eye = new Vector3(-3.5f, 2.5f, 28.6f), door23 = new Vector3(3.2f, 0.9f, 23.4f);
             var tank = Her().GetComponent<TankController>();
             tank.Teleport(new Vector3(-10f, 0f, 27.6f), 90f);
             yield return HoldSoftlockTests.WaitUntil(() => RoomTracker.CurrentId == "H7", 5f);
+            yield return new WaitForSeconds(0.25f); // the room's draw and the cut of the camera follow her a few frames later
+            Round569Stills.From(eye, new Vector3(1f, 0.9f, 26.5f), "h7_1_before"); // the room is drawn once she is in it
+            Round569Stills.Game("h7_1_before_game");
+            // Round 572: a close look at the consoles P113b of the row, from the floor in front of its two middle cabinets.
+            Transform[] row = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name.StartsWith("Console_Row_Model")).OrderBy(t => t.position.x).ToArray();
+            if (row.Length >= 2)
+            {
+                Vector3 mid = (row[row.Length / 2 - 1].position + row[row.Length / 2].position) * 0.5f;
+                Round569Stills.From(mid + new Vector3(0.9f, 1.65f, -2.7f), mid + new Vector3(0f, 1.0f, 0f), "h7_0_consoles_close", 55f);
+            }
             float t0 = Time.time;
             yield return HoldSoftlockTests.WaitUntil(() => flight.Current != RoomFlight.Phase.Waiting, 3f);
             Assert.AreEqual(runners.Length, flight.Ran, "every scientist runs");
             float[] outAt = new float[runners.Length];
             float nearest = 99f;
+            bool shot = false;
             while (flight.Current != RoomFlight.Phase.Done && Time.time - t0 < 40f)
             {
                 for (int i = 0; i < runners.Length; i++)
@@ -80,6 +92,12 @@ namespace GlorifiedBody.Tests.PlayMode
                     if (!runners[i].gameObject.activeSelf) continue;
                     nearest = Mathf.Min(nearest, Vector3.Distance(runners[i].transform.position, Her().transform.position));
                     if (outAt[i] == 0f && RoomOf(runners[i].transform.position) == "H8") outAt[i] = Time.time - t0;
+                }
+                if (!shot && Time.time - t0 > 1.1f)
+                {
+                    shot = true;
+                    Round569Stills.From(eye, door23, "h7_2_flight");
+                    Round569Stills.Game("h7_2_flight_game");
                 }
                 yield return null;
             }
@@ -92,6 +110,9 @@ namespace GlorifiedBody.Tests.PlayMode
                 Debug.Log($"[GalleryFlightTests] {b.name}: active {b.gameObject.activeSelf}, at {b.transform.position.x:0.00},{b.transform.position.z:0.00} ({RoomOf(b.transform.position)}), {b.Current}, " +
                           (ag != null ? $"agent on {ag.isOnNavMesh}, path {ag.pathStatus}, dest {ag.destination.x:0.0},{ag.destination.z:0.0}, vel {ag.velocity.magnitude:0.0}" : "no agent"));
             }
+            if (door.Current == FireDoor.State.Open)
+                foreach (Collider c in Physics.OverlapBox(door.transform.position + Vector3.up * 1.1f, new Vector3(door.width * 0.5f, 1f, 0.3f), Quaternion.LookRotation(door.outward, Vector3.up), LayerMask.GetMask("Player", "Enemy", "BodyPart"), QueryTriggerInteraction.Ignore))
+                    Debug.Log($"[GalleryFlightTests] in the doorway: {c.name} ({LayerMask.LayerToName(c.gameObject.layer)}) of {(c.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null ? c.GetComponentInParent<UnityEngine.AI.NavMeshAgent>().name : c.transform.parent != null ? c.transform.parent.name : "-")} at {c.transform.position}");
             Assert.AreEqual(RoomFlight.Phase.Done, flight.Current, "the flight ends (the door shut, they are gone)");
             Assert.IsTrue(outAt.All(x => x > 0f && x < 14f), "each one is through the door in time");
             Assert.AreEqual(runners.Length, flight.Gone, "all of them went on from H8");
@@ -105,6 +126,8 @@ namespace GlorifiedBody.Tests.PlayMode
             int inH7 = fighters.Count(s => s != null && s.isActiveAndEnabled && RoomOf(s.transform.position) == "H7" && !s.GetComponent<Health>().IsDead);
             int alerted = fighters.Count(s => s != null && s.Alerted);
             Debug.Log($"[GalleryFlightTests] the fight: {inH7} of 4 in H7, {alerted} alerted");
+            Round569Stills.From(eye, door23, "h7_3_shut_fight");
+            Round569Stills.Game("h7_3_shut_fight_game");
             Assert.AreEqual(4, inH7, "the armed ones stay in H7");
             Assert.Greater(alerted, 0, "the fight goes on");
 

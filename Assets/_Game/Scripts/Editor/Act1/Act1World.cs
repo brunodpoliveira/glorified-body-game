@@ -295,6 +295,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1PlayFixes.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value));
             // 2026-12-04: the airlock's signs on its glass, its reader takes the card, the stock keypad on every reader, no glow on the pickups.
             if (art) Act1HoldFixes.World(world);
+            // Rounds 569 and 572: the standing consoles P113b under the window of the gallery H7, in place of the desks P108b.
+            if (art) Act1GalleryConsoles.World(world);
             // Round 569: the unarmed scientists of the gallery H7 run to H8 ahead of her, and the door shuts behind them.
             if (art) Act1GalleryFlight.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule

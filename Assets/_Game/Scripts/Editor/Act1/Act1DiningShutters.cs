@@ -268,6 +268,8 @@ namespace GlorifiedBody.Editor.Act1
             // The strip under the ledge beside the stair: closed at its south end by a low black panel (no dead end to stand in).
             Prim(stair.transform, "Strip_Panel", W((WestFace + StairX0) * 0.5f, 0.5f, FootZ + 0.05f), new Vector3(StairX0 - WestFace, 1f, 0.1f), lacquer, collider: true);
             Prim(stair.transform, "Strip_Panel_Cap", W((WestFace + StairX0) * 0.5f, 1.015f, FootZ + 0.05f), new Vector3(StairX0 - WestFace + 0.02f, 0.03f, 0.12f), brass);
+            // Behind the panel the strip is solid to 1 m (a collider only): no floor to stand on that no camera sees (the coverage rule).
+            Box(stair.transform, "Strip_Fill", W((WestFace + StairX0) * 0.5f, 0.5f, (FootZ + 0.1f + NorthFace) * 0.5f), new Vector3(StairX0 - WestFace, 1f, NorthFace - FootZ - 0.1f));
 
             // No figure paths under or up the stair: the floor under it is cut (the NavMesh has no stair).
             MenuLoopSetup.EnsureComponent<Unity.AI.Navigation.NavMeshModifier>(stair).ignoreFromBuild = true;

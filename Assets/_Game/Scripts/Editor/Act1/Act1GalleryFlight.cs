@@ -30,13 +30,13 @@ namespace GlorifiedBody.Editor.Act1
         public const string StartFlag = "hold_h7_flight", ShutFlag = "hold_h7_flight_shut", GoneFlag = "hold_h7_fled";
         public const string DoorName = "FireDoor_H7_H8";
 
-        /// <summary>The four at the west end of the console row (clear of the guard station: a run from x 2.6 caught on it), facing the window (world metres; floor 2 of Act1 is the greybox frame), the cower pose (CivilianBrain variant).</summary>
+        /// <summary>The four at the west end of the console row (clear of the guard station: a run from x 2.6 caught on it), in front of the standing consoles (Act1GalleryConsoles: their fronts at z 27.33), facing the window (world metres; floor 2 of Act1 is the greybox frame), the cower pose (CivilianBrain variant).</summary>
         public static readonly (string name, Vector3 at, float yaw, int variant)[] Runners =
         {
             ("Scientist_Flee_1", new Vector3(-2.4f, 0f, 27.5f), 0f, 0),
             ("Scientist_Flee_2", new Vector3(-1.3f, 0f, 27.4f), 0f, 2),
-            ("Scientist_Flee_3", new Vector3(-0.2f, 0f, 27.25f), 0f, 3),
-            ("Scientist_Flee_4", new Vector3(1.2f, 0f, 27.25f), 0f, 0),
+            ("Scientist_Flee_3", new Vector3(-0.2f, 0f, 26.95f), 0f, 3),
+            ("Scientist_Flee_4", new Vector3(1.2f, 0f, 26.95f), 0f, 0),
         };
 
         /// <summary>Where each one runs in H8: clear of the cot, the sink, the save machine and the doorway.</summary>
