@@ -13,6 +13,9 @@ namespace GlorifiedBody.Editor.Automation
     ///   -gbRunDir DIR -gbScene Main_Menu -gbLevel Gameplay -gbBot structural -gbTimeout 900
     /// Batch mode must run WITHOUT -quit, so the editor keeps ticking in Play mode. The runner calls
     /// EditorApplication.Exit(0 pass / 1 fail / 2 timeout) when the bot is done.
+    /// The exit waits for the end of Play mode (2026-12-06): an Exit in the same frame as isPlaying = false quit the editor while
+    /// the play scene still ran, and some storeshots runs then turned one CPU core at 100 % after "[Gore] Disabled" until the
+    /// batch timeout. The test runner leaves Play mode before it quits, and it never did that.
     /// </summary>
     [InitializeOnLoad]
     public static class PlaythroughRunner
@@ -20,10 +23,17 @@ namespace GlorifiedBody.Editor.Automation
         private const string KeyActive = "GlorifiedBody.Runner.Active";
         private const string KeyExit = "GlorifiedBody.Runner.ExitWhenDone";
         private const string KeyStart = "GlorifiedBody.Runner.Start";
+        private const string KeyPendingExit = "GlorifiedBody.Runner.PendingExit"; // the exit code, kept until Play mode ends
 
         static PlaythroughRunner()
         {
             if (SessionState.GetBool(KeyActive, false)) EditorApplication.update += Poll;
+            if (SessionState.GetInt(KeyPendingExit, -1) >= 0)
+            {
+                EditorApplication.playModeStateChanged -= ExitWhenStopped;
+                EditorApplication.playModeStateChanged += ExitWhenStopped;
+                if (!EditorApplication.isPlayingOrWillChangePlaymode) EditorApplication.delayCall += ExitNow;
+            }
         }
 
         public static void Run()
@@ -102,8 +112,33 @@ namespace GlorifiedBody.Editor.Automation
                 SessionState.EraseString(k);
             }
             Debug.Log($"[PlaythroughRunner] done: {label}");
-            if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
-            if (exit) EditorApplication.Exit(code);
+            if (!EditorApplication.isPlaying)
+            {
+                if (exit) EditorApplication.Exit(code);
+                return;
+            }
+            if (exit)
+            {
+                SessionState.SetInt(KeyPendingExit, code);
+                EditorApplication.playModeStateChanged -= ExitWhenStopped;
+                EditorApplication.playModeStateChanged += ExitWhenStopped;
+            }
+            EditorApplication.isPlaying = false;
+        }
+
+        private static void ExitWhenStopped(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredEditMode) ExitNow();
+        }
+
+        private static void ExitNow()
+        {
+            EditorApplication.playModeStateChanged -= ExitWhenStopped;
+            int code = SessionState.GetInt(KeyPendingExit, -1);
+            if (code < 0) return;
+            SessionState.EraseInt(KeyPendingExit);
+            Debug.Log($"[PlaythroughRunner] Play mode ended: exit {code}");
+            EditorApplication.Exit(code);
         }
     }
 }
