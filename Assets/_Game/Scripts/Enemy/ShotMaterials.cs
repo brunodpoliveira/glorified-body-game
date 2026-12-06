@@ -18,6 +18,23 @@ namespace GlorifiedBody.Enemy
         {
             shader = null;
             byColour.Clear();
+            streak = null;
+        }
+
+        private static Material streak;
+
+        /// <summary>The additive streak of a bullet (Bruno, 2026-12-06, on the store shots: the tracers "look bad", the bullets must
+        /// read as fire). A copy of the fx glow (URP Particles/Unlit, additive, in the build) with no texture: the trail's own colours
+        /// give the heat and fade it out. Null without the glow material: the caller keeps the plain unlit colour.</summary>
+        public static Material Streak()
+        {
+            if (streak != null) return streak;
+            var fx = Resources.Load<GlorifiedBody.Destruction.DestructionFxSettings>("Destruction/destruction_fx");
+            if (fx == null || fx.glow == null) return null;
+            streak = new Material(fx.glow) { name = "Shot_Streak" };
+            if (streak.HasProperty("_BaseMap")) streak.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            if (streak.HasProperty("_BaseColor")) streak.SetColor("_BaseColor", new Color(1.6f, 1.6f, 1.6f, 1f)); // over the bloom threshold
+            return streak;
         }
 
         /// <summary>The shared unlit material of this colour (null without the shader).</summary>

@@ -123,7 +123,9 @@ namespace GlorifiedBody.Player
 
         private void Update()
         {
-            if (Time.deltaTime <= 0f) return;
+            // At time scale 0 (the pause, the photo mode) the lock holds, but the marker still takes ShowMarker: the photo mode
+            // hides it for a clean frame (2026-12-06: the red sphere floated in the store frames).
+            if (Time.deltaTime <= 0f) { UpdateMarker(); return; }
 
             // Drop a dead, gone, or far target.
             if (CurrentTarget != null)

@@ -30,8 +30,10 @@ namespace GlorifiedBody.Automation
     /// Act 1, with the game's own powers, figures and props, each moment plays, then the photo mode (PhotoMode) stops the time and saves:
     /// 1. lift: G3, the donor wall. A rifle soldier stands two metres off the tree; she lifts him with mk_orzabal, and he hangs in front
     ///    of the cherry tree of hands.
-    /// 2. spray: G18, the Dining Hall. The six of the hall team are alerted and fire on her; she dodges to the side, and the props on the
-    ///    line of fire break; the time stops in the middle of the dodge, with the shots and the debris in the air.
+    /// 2. spray: G18, the Dining Hall, on the most open floor 6 to 10 m from the hall team. The team fires on her, and the props near
+    ///    the line of fire break. Two moments, each frozen just after a shot leaves a gun: she runs across the line of fire
+    ///    (spray_run), then she stands and holds the Blast charge in her power pose (spray_cast). The dodge clip read as a fall (Bruno,
+    ///    2026-12-06), and the game has no roll. Two more frames: over her shoulder, and her front three-quarters.
     /// 3. parry: H7, the control room (GB_SHOT_LASER_ROOM). A Guard with the laser rifle (soldier_laser) fires; her timed defend press is
     ///    the parry, and the stream bends on her dome.
     /// Each moment gives two free frames (a side view and a low three-quarter view, found by PhotoMode.SetCamera at the first clear spot)
@@ -98,7 +100,7 @@ namespace GlorifiedBody.Automation
         /// </summary>
         private IEnumerator RamGate(string step)
         {
-            const long MinFreeMb = 3000;
+            const long MinFreeMb = 1000; // a 3840 x 2160 capture needs about 100 MB; the 7680 render that froze the PC is gone
             float t0 = Time.realtimeSinceStartup;
             long free = FreeMb();
             while (free >= 0 && free < MinFreeMb && Time.realtimeSinceStartup - t0 < 30f)
@@ -241,15 +243,14 @@ namespace GlorifiedBody.Automation
             Destroy(soldier);
         }
 
-        // ── 2. The dodge in the spray of the Dining Hall ──────────────
+        // ── 2. The spray of the Dining Hall: the run and the cast ─────
 
         private IEnumerator Spray()
         {
             Room g18 = Room.Of(Environment.GetEnvironmentVariable("GB_SHOT_SPRAY_ROOM") ?? "G18");
             if (g18 == null) { Record("spray_room", false, "no G18"); yield break; }
-            // DiningHallTests.InTheHall: her spot on the open floor between the column rows, facing east.
-            Vector3 herAt = OnNav(g18.transform.position + new Vector3(36.3f, 0f, 3f));
-            tank.Teleport(herAt, 90f);
+            // First to the spot of DiningHallTests.InTheHall, so the hall and its team wake.
+            tank.Teleport(OnNav(g18.transform.position + new Vector3(36.3f, 0f, 3f)), 90f);
             float w0 = Time.realtimeSinceStartup;
             SoldierBrain[] team = new SoldierBrain[0];
             while (Time.realtimeSinceStartup - w0 < 8f)
@@ -260,31 +261,205 @@ namespace GlorifiedBody.Automation
                 yield return null;
             }
             if (team.Length == 0) { Record("spray_team", false, "no hall team"); yield break; }
-            team[0].Alert("store shot", callOthers: true);
-            // Wait for the fire: three or more shots in the air.
+
+            // Bruno, 2026-12-06, on the first spray shots: "her pose reads as a fall" and "the place is wrong" (by the dark wall, props
+            // in front of the lens). Now: the most open floor of the hall 6 to 10 m from the team, with a clear line of fire.
+            Vector3 shooters = Centroid(team.Select(s => s.transform.position));
+            if (OpenSpot(g18, team, 6f, 10f, out Vector3 herAt, out string spotHow))
+            {
+                tank.Teleport(herAt, Yaw(shooters - herAt));
+                yield return null;
+            }
+            Record("spray_place", true, spotHow);
+
+            // Bruno, 2026-12-06: "the dinner scene needs to have one person firing at a time, it gets too chaotic too fast". One
+            // soldier with a clear line fires at her; the others stand where they are with their guns down.
+            SoldierBrain shooter = OneShooter(team, lucy.transform.position + Vector3.up * 1.2f);
+            if (shooter == null) { Record("spray_shooter", false, "no soldier with a clear line to her"); yield break; }
+            // Every soldier in the hall, the armour too (2026-12-06: it walked up beside her), holds; only his gun fires.
+            SoldierBrain[] inHall = FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None).Where(s => s.gameObject.activeInHierarchy && (team.Contains(s) || g18.Contains(s.transform.position, 1f))).ToArray();
+            foreach (SoldierBrain s in inHall) Hold(s, s == shooter);
+            DummyShooter shooterGun = shooter.GetComponent<DummyShooter>();
+            Record("spray_shooter", true, $"{shooter.name} ({shooterGun.WeaponKind}) {Flat(shooter.transform.position - lucy.transform.position).magnitude:0.0} m from her, {inHall.Length - 1} others hold fire");
+            team = new[] { shooter };
             w0 = Time.realtimeSinceStartup;
             int inAir = 0;
-            while (Time.realtimeSinceStartup - w0 < 25f)
+            while (Time.realtimeSinceStartup - w0 < 15f)
             {
                 inAir = Projectiles().Count;
-                if (inAir >= 3) break;
+                if (inAir >= 1) break; // one pistol: one shot in the air at a time
                 yield return null;
             }
             Record("spray_fire", inAir >= 1, $"{team.Length} soldiers, {inAir} shots in the air after {Time.realtimeSinceStartup - w0:0.0} s");
             if (inAir == 0) yield break;
 
-            // She turns to the shooters, and dodges to her left; the props on the line of fire break at the start of the dodge.
-            Vector3 shooters = Centroid(team.Where(s => s != null && s.gameObject.activeInHierarchy).Select(s => s.transform.position));
+            // 1. The run: she runs across the line of fire, the shots pass her.
+            shooters = Centroid(team.Where(s => s != null && s.gameObject.activeInHierarchy).Select(s => s.transform.position));
+            Vector3 toShooters = Flat(shooters - lucy.transform.position).normalized;
+            Vector3 runWay = Vector3.Cross(Vector3.up, toShooters);
+            if (FreeFloor(lucy.transform.position, -runWay) > FreeFloor(lucy.transform.position, runWay)) runWay = -runWay; // the side with more floor
+            tank.Teleport(lucy.transform.position - runWay * 1.2f, Yaw(runWay));
+            yield return null;
+            int broken = 0; // no props break in the run: their dust filled the hall (Bruno: "too chaotic")
+            yield return Telegraph(shooterGun, 0.45f); // she starts to run just before his shot
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            pad.SetHeld(InputManager.GameAction.Run, true);
+            yield return Volley(team, 1.2f);
+            Record("spray_run", tank.IsRunning, $"running {tank.IsRunning}, {telegraph}, {volley}, {broken} props broken");
+            Vector3 herChest = Chest(lucy);
+            yield return Shoot("spray_run", g18, herChest, herChest + Flat(shooters - herChest).normalized * 4.5f, () => ActionPoses(g18, shooters));
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            pad.SetHeld(InputManager.GameAction.Run, false);
+
+            // 2. The cast: she stands in the spray and holds the Blast charge (her power pose), the props break round her.
+            float c0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - c0 < 0.4f) yield return null;
+            shooters = Centroid(team.Where(s => s != null && s.gameObject.activeInHierarchy).Select(s => s.transform.position));
             tank.Teleport(lucy.transform.position, Yaw(shooters - lucy.transform.position));
             yield return null;
-            int broken = BreakNear(lucy.transform.position, shooters, 5f, 4);
-            bool dodged = tank.TryDodge(TankController.DodgeDirection.Left);
-            float d0 = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - d0 < 0.16f) yield return null; // the dodge lasts 0.35 s: the middle of it
-            Record("spray_dodge", dodged && tank.IsDodging, $"dodging {tank.IsDodging}, {Projectiles().Count} shots in the air, {broken} props broken");
-            // The frame holds her and the first metres of the line of fire, not the far end of the hall.
-            Vector3 herChest = Chest(lucy);
-            yield return Shoot("spray", g18, herChest, herChest + Flat(shooters - herChest).normalized * 4.5f, null);
+            broken = BreakNear(lucy.transform.position, shooters, 6f, 2); // two: the dust of four hid her
+            powers.Select(PowerKind.Blast);
+            yield return Telegraph(shooterGun, 0.7f); // a full charge fires by itself at about 0.9 s: the charge starts just before his shot
+            pad.SetHeld(InputManager.GameAction.Charge, true);
+            c0 = Time.realtimeSinceStartup;
+            PowerArm arm = lucy.GetComponent<PowerArm>();
+            while ((arm == null || arm.Weight < 0.99f) && Time.realtimeSinceStartup - c0 < 0.6f) yield return null;
+            yield return Volley(team, 0.8f - (Time.realtimeSinceStartup - c0));
+            Record("spray_cast", arm != null && arm.Weight > 0.9f, $"the arm weight {(arm != null ? arm.Weight : 0f):0.00}, {telegraph}, {volley}, {broken} props broken");
+            herChest = Chest(lucy);
+            yield return Shoot("spray_cast", g18, herChest, herChest + Flat(shooters - herChest).normalized * 4.5f, () => ActionPoses(g18, shooters));
+            pad.SetHeld(InputManager.GameAction.Charge, false);
+        }
+
+        private string volley = "", telegraph = "";
+
+        /// <summary>Waits until his gun is in its telegraph with at most `before` seconds to the shot (up to 10 s).</summary>
+        private IEnumerator Telegraph(DummyShooter gun, float before)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (gun != null && !gun.IsDead && !(gun.Current == DummyShooter.State.Telegraph && gun.SecondsToFire <= before) && Time.realtimeSinceStartup - t0 < 10f) yield return null;
+            telegraph = gun != null && gun.Current == DummyShooter.State.Telegraph
+                ? $"his telegraph {gun.SecondsToFire:0.00} s to the shot after {Time.realtimeSinceStartup - t0:0.0} s"
+                : $"no telegraph in {Time.realtimeSinceStartup - t0:0.0} s";
+        }
+
+        /// <summary>The one soldier who fires: a clear line from his chest to hers, a rifle (its burst puts three shots in the air)
+        /// before a pistol before the rest, then the one nearest to 8 m.</summary>
+        private static SoldierBrain OneShooter(SoldierBrain[] team, Vector3 herChest)
+        {
+            int mask = EnvMask();
+            SoldierBrain best = null;
+            float bestScore = float.MinValue;
+            foreach (SoldierBrain s in team)
+            {
+                if (s == null || !s.gameObject.activeInHierarchy) continue;
+                DummyShooter gun = s.GetComponent<DummyShooter>();
+                if (gun == null || gun.IsDead) continue;
+                Vector3 chest = s.transform.position + Vector3.up * 1.3f;
+                if (Physics.Linecast(herChest, Vector3.MoveTowards(chest, herChest, 0.4f), mask, QueryTriggerInteraction.Ignore)) continue;
+                float kind = gun.WeaponKind == DummyShooter.Weapon.Rifle ? 20f : gun.WeaponKind == DummyShooter.Weapon.Pistol ? 10f : 0f;
+                float score = kind - Mathf.Abs(Flat(chest - herChest).magnitude - 8f);
+                if (score > bestScore) { bestScore = score; best = s; }
+            }
+            return best;
+        }
+
+        /// <summary>His brain off and his body held where he stands (as in the parry); only the one shooter's gun fires.</summary>
+        private static void Hold(SoldierBrain s, bool fire)
+        {
+            if (s == null) return;
+            s.enabled = false;
+            s.Body?.Suspend(true);
+            NavMeshAgent nav = s.GetComponent<NavMeshAgent>();
+            if (nav != null && nav.isOnNavMesh) nav.isStopped = true;
+            DummyShooter gun = s.GetComponent<DummyShooter>();
+            if (gun != null) gun.HoldFire = !fire;
+        }
+
+        /// <summary>Waits for the moment of a volley: a shot that just left a muzzle (within 1.5 m of a soldier's chest, so his flame
+        /// shows), the shots within 11 m of her in the log. The hall team fires through its own brain (soldier_shoot), not through
+        /// EnemyGun, so the bullets are the sign. Gives up after the limit and takes the frame as it is.</summary>
+        private IEnumerator Volley(SoldierBrain[] team, float limit)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            int leaving = 0, near = 0;
+            while (Time.realtimeSinceStartup - t0 < limit)
+            {
+                List<EnemyProjectile> shots = Projectiles();
+                Vector3 her = lucy.transform.position;
+                near = shots.Count(p => Vector3.Distance(p.transform.position, her) < 11f); // one shooter 6 to 10 m away: his shots in the air
+                leaving = shots.Count(p => team.Any(t => t != null && Vector3.Distance(p.transform.position, t.transform.position + Vector3.up * 1.3f) < 1.5f));
+                if (leaving >= 1) break; // one shooter: his shot just out of the muzzle
+                yield return null;
+            }
+            volley = $"{leaving} shots leaving a muzzle, {near} shots within 11 m";
+        }
+
+        /// <summary>The free floor from her chest along a way, up to 8 m.</summary>
+        private static float FreeFloor(Vector3 her, Vector3 way) =>
+            Physics.SphereCast(her + Vector3.up * 1.0f, 0.3f, way, out RaycastHit hit, 8f, EnvMask(), QueryTriggerInteraction.Ignore) ? hit.distance : 8f;
+
+        /// <summary>Two own frames of an action: over her shoulder to the shooters, and her front three-quarters with the shots
+        /// coming in past the lens.</summary>
+        private (Vector3 at, Vector3 look, float fov, string tag)[] ActionPoses(Room room, Vector3 shooters)
+        {
+            var poses = new List<(Vector3, Vector3, float, string)>();
+            Vector3 her = lucy.transform.position;
+            float floor = room.BaseY;
+            Vector3 to = Flat(shooters - her).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, to);
+            Vector3 chest = Chest(lucy);
+            foreach (float s in new[] { 1f, -1f })
+            {
+                Vector3 back = her - to * 2.0f + side * (1.0f * s);
+                back.y = floor + 1.55f;
+                if (!room.Contains(back, -0.4f) || Physics.CheckSphere(back, 0.4f, EnvMask(), QueryTriggerInteraction.Ignore)) continue;
+                poses.Add((back, Vector3.Lerp(chest, new Vector3(shooters.x, floor + 1.2f, shooters.z), 0.35f), 55f, "shoulder"));
+                break;
+            }
+            foreach (float s in new[] { 1f, -1f })
+            {
+                Vector3 front = her + to * 2.2f + side * (2.0f * s);
+                front.y = floor + 1.0f;
+                if (!room.Contains(front, -0.4f) || Physics.CheckSphere(front, 0.4f, EnvMask(), QueryTriggerInteraction.Ignore)) continue;
+                poses.Add((front, chest + to * 0.6f, 58f, "front"));
+                break;
+            }
+            return poses.ToArray();
+        }
+
+        /// <summary>The most open floor of the room minDist to maxDist from the middle of the team, with a clear line from her chest to
+        /// the chests of two or more of them (they stand behind the tables: the middle of the team is often behind cover).</summary>
+        private static bool OpenSpot(Room room, SoldierBrain[] team, float minDist, float maxDist, out Vector3 spot, out string how)
+        {
+            spot = Vector3.zero;
+            Vector3 shooters = Centroid(team.Select(t => t.transform.position));
+            int mask = EnvMask();
+            float bestScore = float.MinValue, bestClear = 0f;
+            int tried = 0;
+            for (float x = room.rect.x + 1f; x <= room.rect.z - 1f; x += 0.5f)
+                for (float z = room.rect.y + 1f; z <= room.rect.w - 1f; z += 0.5f)
+                {
+                    Vector3 p = room.transform.position + new Vector3(x, 0f, z);
+                    if (!NavMesh.SamplePosition(p, out NavMeshHit hit, 0.3f, NavMesh.AllAreas)) continue;
+                    if (Mathf.Abs(hit.position.y - room.BaseY) > 0.3f) continue;
+                    float d = Flat(shooters - hit.position).magnitude;
+                    if (d < minDist || d > maxDist) continue;
+                    tried++;
+                    float clear = 0f;
+                    foreach (float r in new[] { 2.6f, 2.2f, 1.8f, 1.4f })
+                        if (!Physics.CheckCapsule(hit.position + Vector3.up * (r + 0.1f), hit.position + Vector3.up * Mathf.Max(r + 0.1f, 1.8f), r, mask, QueryTriggerInteraction.Ignore)) { clear = r; break; } // the lower sphere clear of the floor
+                    if (clear <= 0f) continue;
+                    Vector3 chest = hit.position + Vector3.up * 1.2f;
+                    int seen = team.Count(t => t != null && !Physics.Linecast(chest, Vector3.MoveTowards(t.transform.position + Vector3.up * 1.3f, chest, 0.4f), mask, QueryTriggerInteraction.Ignore));
+                    if (seen < 2) continue;
+                    float score = clear * 10f - Mathf.Abs(d - 8f);
+                    if (score > bestScore) { bestScore = score; bestClear = clear; spot = hit.position; }
+                }
+            how = bestScore > float.MinValue
+                ? $"the open spot {spot.ToString("F2")}: {bestClear:0.0} m clear, {Flat(shooters - spot).magnitude:0.0} m from the team ({tried} spots tried)"
+                : $"no open spot {minDist:0}-{maxDist:0} m from the team with a clear line ({tried} spots tried): the old spot";
+            return bestScore > float.MinValue;
         }
 
         // ── 3. The parry of the laser stream ──────────────────────────
@@ -293,7 +468,7 @@ namespace GlorifiedBody.Automation
         {
             Room room = Room.Of(Environment.GetEnvironmentVariable("GB_SHOT_LASER_ROOM") ?? "H7");
             if (room == null) { Record("parry_room", false, "no room"); yield break; }
-            if (!Pair(room, 5f, 8f, out Vector3 herAt, out Vector3 himAt, out string how)) { Record("parry_place", false, how); yield break; }
+            if (!Pair(room, 5f, 8f, out Vector3 herAt, out Vector3 himAt, out string how, 1.4f) && !Pair(room, 5f, 8f, out herAt, out himAt, out how)) { Record("parry_place", false, how); yield break; }
             tank.Teleport(herAt, Yaw(himAt - herAt));
             yield return null;
             QuietTheRoom(room, "Shot_Laser");
@@ -327,7 +502,7 @@ namespace GlorifiedBody.Automation
             bool parried = dome.Up && dome.Parried;
             Record("parry_bend", parried, $"the gun {gun.Current}, the dome up {dome.Up}, parried {dome.Parried}, the last result {powers.LastResult}");
             if (!parried) { Destroy(soldier); yield break; }
-            yield return Shoot("parry", room, Chest(lucy), Chest(soldier), null);
+            yield return Shoot("parry", room, Chest(lucy), Chest(soldier), () => ActionPoses(room, soldier.transform.position));
             Destroy(soldier);
         }
 
@@ -339,9 +514,20 @@ namespace GlorifiedBody.Automation
         /// </summary>
         private IEnumerator Shoot(string name, Room room, Vector3 a, Vector3 b, Func<(Vector3 at, Vector3 look, float fov, string tag)[]> own)
         {
+            PowerArm arm = lucy.GetComponent<PowerArm>();
+            float weight0 = arm != null ? arm.Weight : 0f;
+            Vector3 hand0 = arm != null ? arm.AimHand : Vector3.zero;
+            bool deflecting = powers != null && powers.Deflecting;
             if (!PhotoMode.Enter()) { Record(name + "_photo", false, "the photo mode did not start"); yield break; }
             yield return null; // the marker, the culls and the canvases take the new state
             yield return null;
+            // Her power pose (PowerArm) stays in the frozen frame: Bruno, 2026-12-06, "she's just standing there".
+            if (arm != null && weight0 > 0.5f)
+            {
+                float moved = Vector3.Distance(arm.AimHand, hand0);
+                Record(name + "_pose", moved < 0.05f, $"the arm weight {weight0:0.00} in play, {arm.Weight:0.00} frozen, the hand moved {moved:0.000} m, deflecting {deflecting}");
+            }
+            else Note(name + "_pose", $"no power pose at the freeze (the arm weight {weight0:0.00}, deflecting {deflecting})");
             var poses = new List<(Vector3 at, Vector3 look, float fov, string tag)>();
             if (own != null) poses.AddRange(own());
             if (Frame(a, b, room, 1, new[] { 0.35f }, new[] { 1.25f, 1.6f, 0.95f }, 0.45f, out var side, out string sideHow)) poses.Add((side.at, side.look, side.fov, "side"));
@@ -365,6 +551,17 @@ namespace GlorifiedBody.Automation
             string game = Path.Combine(folder, $"{name}_game.png");
             string camName = FixedCameraDirector.Instance != null ? FixedCameraDirector.Instance.CurrentName : "-";
             if (ramOk) Record($"{name}_game", PhotoMode.Capture(game), "the game camera " + camName);
+            // The in-game frame: the game camera with the HUD over it, as the player sees it (Bruno, 2026-12-06: "in-game screenshots
+            // (with the ui, with the camera angle)"). The HUD is drawn after the post, as in a clip.
+            PhotoMode.ShowHud(true);
+            yield return null;
+            yield return RamGate(name + "_ingame");
+            if (ramOk)
+            {
+                bool still = FrameRecorder.Ensure().Still(Camera.main, Path.Combine(folder, $"{name}_ingame.png"), PhotoMode.ShotWidth, PhotoMode.ShotHeight);
+                Record($"{name}_ingame", still, "the game camera " + camName + " with the HUD");
+            }
+            PhotoMode.ShowHud(false);
             PhotoMode.Exit();
             yield return null;
             Record(name + "_restored", Time.timeScale > 0f && !PhotoMode.Active && FixedCameraDirector.Instance != null && FixedCameraDirector.Instance.enabled,
@@ -435,7 +632,7 @@ namespace GlorifiedBody.Automation
         }
 
         /// <summary>Two floor spots in the room, minDist to maxDist apart, with a clear line between the chests: the longest pair.</summary>
-        private static bool Pair(Room room, float minDist, float maxDist, out Vector3 her, out Vector3 him, out string how)
+        private static bool Pair(Room room, float minDist, float maxDist, out Vector3 her, out Vector3 him, out string how, float herClear = 0f)
         {
             her = him = Vector3.zero;
             var spots = new List<Vector3>();
@@ -455,6 +652,8 @@ namespace GlorifiedBody.Automation
                 {
                     float d = Vector3.Distance(p, q);
                     if (d < minDist || d > maxDist || d <= best) continue;
+                    // Open floor round her, so the free camera has room beside her (2026-12-06: no low frame by the console row).
+                    if (herClear > 0f && Physics.CheckCapsule(p + Vector3.up * (herClear + 0.1f), p + Vector3.up * Mathf.Max(herClear + 0.1f, 1.6f), herClear, mask, QueryTriggerInteraction.Ignore)) continue;
                     if (Physics.SphereCast(p + Vector3.up * 1.2f, 0.25f, (q - p).normalized, out _, d, mask, QueryTriggerInteraction.Ignore)) continue;
                     best = d; her = p; him = q;
                 }

@@ -50,6 +50,23 @@ namespace GlorifiedBody.Enemy
             attacker = catcher;
             var renderer = GetComponent<Renderer>();
             if (renderer != null) renderer.sharedMaterial = ShotMaterials.Get(new Color(0.3f, 0.7f, 1f)); // round 523: shared, no new material
+            if (trail != null && trail.sharedMaterial == ShotMaterials.Streak()) trail.colorGradient = Heat(new Color(0.3f, 0.7f, 1f), ref returnedHeat);
+        }
+
+        // ── The look of the shot (Bruno, 2026-12-06: the tracers "look bad"; the bullets read as fire) ──
+        private static Gradient tracerHeat, returnedHeat;
+        private static Color tracerHeatOf;
+
+        /// <summary>A streak of heat from the tracer colour: near white at the bullet, the colour, then a dark red tail that fades
+        /// out (cached: one gradient for each colour in use).</summary>
+        private static Gradient Heat(Color c, ref Gradient cache)
+        {
+            if (cache != null) return cache;
+            cache = new Gradient();
+            cache.SetKeys(
+                new[] { new GradientColorKey(Color.Lerp(c, Color.white, 0.6f), 0f), new GradientColorKey(new Color(c.r, c.g * 0.65f, c.b * 0.35f), 0.3f), new GradientColorKey(new Color(c.r * 0.85f, c.g * 0.2f, c.b * 0.05f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.3f), new GradientAlphaKey(0f, 1f) });
+            return cache;
         }
 
         // ── The pool (round 529) ─────────────────────────────────────
@@ -68,6 +85,7 @@ namespace GlorifiedBody.Enemy
             free.Clear();
             holder = null;
             Made = 0;
+            tracerHeat = returnedHeat = null;
         }
 
         private static Transform Holder()
@@ -90,14 +108,14 @@ namespace GlorifiedBody.Enemy
             }
             var obj = new GameObject("EnemyProjectile");
             obj.transform.SetParent(Holder(), false);
-            obj.transform.localScale = Vector3.one * 0.08f;
+            obj.transform.localScale = new Vector3(0.035f, 0.035f, 0.16f); // a hot slug along its flight, not a ball (2026-12-06)
             obj.AddComponent<MeshFilter>().sharedMesh = sphere;
             var renderer = obj.AddComponent<MeshRenderer>(); // no collider: the ray must never see the bullet itself
             // The streak behind the bullet (Bruno, 2026-10-23: "bullets").
             var trail = obj.AddComponent<TrailRenderer>();
             trail.time = 0.12f;
-            trail.startWidth = 0.05f;
-            trail.endWidth = 0f;
+            trail.widthMultiplier = 0.06f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.55f), new Keyframe(1f, 0f)); // thick at the bullet, a thin tail
             trail.minVertexDistance = 0.05f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var projectile = obj.AddComponent<EnemyProjectile>();
@@ -140,11 +158,22 @@ namespace GlorifiedBody.Enemy
             obj.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction.normalized, Vector3.up));
             ShotEffects fx = ShotEffects.Load();
             Color tracer = fx != null ? fx.tracerColour : new Color(1f, 0.85f, 0.45f);
-            projectile.body.sharedMaterial = ShotMaterials.Get(tracer); // round 523: shared, no new material
+            // The core near white and over the bloom threshold, the streak additive and fading (2026-12-06). Round 523: shared materials.
+            projectile.body.sharedMaterial = ShotMaterials.Get(Color.Lerp(tracer, Color.white, 0.6f) * 1.5f);
             TrailRenderer trail = projectile.trail;
-            trail.sharedMaterial = ShotMaterials.Get(tracer);
-            trail.startColor = tracer;
-            trail.endColor = new Color(tracer.r, tracer.g, tracer.b, 0f);
+            Material streak = ShotMaterials.Streak();
+            if (streak != null)
+            {
+                if (tracerHeat == null || tracerHeatOf != tracer) { tracerHeat = null; tracerHeatOf = tracer; }
+                trail.sharedMaterial = streak;
+                trail.colorGradient = Heat(tracer, ref tracerHeat);
+            }
+            else
+            {
+                trail.sharedMaterial = ShotMaterials.Get(tracer);
+                trail.startColor = tracer;
+                trail.endColor = new Color(tracer.r, tracer.g, tracer.b, 0f);
+            }
             obj.transform.SetParent(null, true); // out of the inactive holder: it flies
             trail.Clear();
             projectile.life = 3f;

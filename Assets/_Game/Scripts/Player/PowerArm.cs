@@ -253,8 +253,9 @@ namespace GlorifiedBody.Player
         private void LateUpdate()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-            Weight = Mathf.MoveTowards(Weight, Active && (health == null || !health.IsDead) ? 1f : 0f, dt * EasePerSecond);
+            // At time scale 0 (the photo mode, the pause) the Animator still writes its own pose each frame: the weight holds and
+            // the pose goes on, so a frozen frame keeps her arm up (Bruno, 2026-12-06: "she's just standing there").
+            if (dt > 0f) Weight = Mathf.MoveTowards(Weight, Active && (health == null || !health.IsDead) ? 1f : 0f, dt * EasePerSecond);
             if (Weight <= 0.001f || !Bind() || !animator.enabled) return;
 
             AimPoint = Target();

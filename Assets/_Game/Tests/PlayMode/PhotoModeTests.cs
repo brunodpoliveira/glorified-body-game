@@ -9,6 +9,9 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using GlorifiedBody.Cameras;
+using GlorifiedBody.Combat;
+using GlorifiedBody.Enemy;
+using GlorifiedBody.Player;
 using GlorifiedBody.Rendering;
 using GlorifiedBody.Systems;
 
@@ -138,6 +141,56 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Less(box.transform.position.y, box0.y - 0.05f, "the box falls again");
             UnityEngine.Object.Destroy(box);
             Debug.Log($"[PhotoModeTests] the camera before {cam0.ToString("F2")} lens {fov0:0.0}, after {cam.transform.position.ToString("F2")} lens {cam.fieldOfView:0.0}");
+        }
+
+        /// <summary>Bruno, 2026-12-06, on the lift store shots: "she's not doing her power pose, she's just standing there". The
+        /// frozen frame keeps her power pose: the arm up to the floater stays where it was in play.</summary>
+        [UnityTest]
+        public IEnumerator ThePhotoMode_KeepsHerPowerPose()
+        {
+            foreach (DummyShooter shooter in UnityEngine.Object.FindObjectsByType<DummyShooter>(FindObjectsSortMode.None)) shooter.enabled = false;
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            PowerArm arm = lucy.GetComponent<PowerArm>();
+            Assert.IsNotNull(arm, "PsychicPowers adds the PowerArm");
+            lucy.GetComponent<PsychicStats>().RefillAll();
+            LockOnTargetable dummy = GameObject.Find("Dummy_B").GetComponent<LockOnTargetable>();
+            powers.Select(PowerKind.Telekinesis);
+            PowerDefinition tk = powers.Selected;
+            powers.FireAt(tk, 1f, dummy);
+            yield return new WaitForSeconds(tk.liftSeconds + 0.8f);
+            Assert.IsNotNull(powers.HeldLift, "she holds the dummy in the air");
+            Assert.AreEqual(1f, arm.Weight, 0.01f, "in play the arm is up");
+            Vector3 hand0 = arm.AimHand;
+            float over0 = arm.AimHand.y - arm.AimShoulder.y;
+            LockOnController lockOn = lucy.GetComponentInChildren<LockOnController>();
+            bool marker0 = lockOn != null && lockOn.MarkerVisible;
+
+            Assert.IsTrue(PhotoMode.Enter(), "the photo mode starts");
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 0.3f) yield return null;
+            // The lock marker (a red sphere over everything) goes with the HUD at time scale 0 too (2026-12-06: it floated in the
+            // store frames), and comes back for an in-game frame with the HUD (PhotoMode.ShowHud).
+            Debug.Log($"[PhotoModeTests] the lock marker: in play {marker0}, frozen {(lockOn != null && lockOn.MarkerVisible)}");
+            if (marker0)
+            {
+                Assert.IsFalse(lockOn.MarkerVisible, "the frozen frame hides the lock marker");
+                PhotoMode.ShowHud(true);
+                yield return null;
+                Assert.IsTrue(lockOn.MarkerVisible, "the in-game frame shows the lock marker");
+                PhotoMode.ShowHud(false);
+                yield return null;
+                Assert.IsFalse(lockOn.MarkerVisible, "and hides it again");
+            }
+            float moved = Vector3.Distance(arm.AimHand, hand0);
+            float over = arm.AimHand.y - arm.AimShoulder.y;
+            Debug.Log($"[PhotoModeTests] the power pose: in play the hand {over0:0.00} m over the shoulder, frozen {over:0.00} m, moved {moved:0.000} m, weight {arm.Weight:0.00}");
+            Assert.Less(moved, 0.05f, "the frozen frame keeps the hand where it was in play");
+            Assert.AreEqual(1f, arm.Weight, 0.01f, "the pose keeps its weight");
+            PhotoMode.Exit();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsNotNull(powers.HeldLift, "after the photo mode she still holds it");
+            Assert.Less(Vector3.Distance(arm.AimHand, hand0), 0.15f, "and the arm is still up");
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds)

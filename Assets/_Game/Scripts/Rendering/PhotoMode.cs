@@ -266,6 +266,16 @@ namespace GlorifiedBody.Rendering
             Debug.Log("[PhotoMode] off: the time, the game camera and the settings are back.");
         }
 
+        /// <summary>The HUD and the lock marker show again while the photo mode holds the time (an in-game frame with the HUD), or
+        /// hide again. The stop shows them in any case.</summary>
+        public static void ShowHud(bool show)
+        {
+            if (!Active) return;
+            foreach (Canvas c in hiddenCanvases) if (c != null) c.enabled = show;
+            if (saved.lockOn != null) saved.lockOn.ShowMarker = show && saved.marker;
+            Canvas.ForceUpdateCanvases();
+        }
+
         private static ScreenSpaceAmbientOcclusion Occlusion(UniversalRenderPipelineAsset asset)
         {
             if (asset == null || asset.rendererDataList.Length == 0 || asset.rendererDataList[0] == null) return null;

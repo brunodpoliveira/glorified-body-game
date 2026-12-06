@@ -200,21 +200,34 @@ namespace GlorifiedBody.Automation
         private static Color32[] Read(RenderTexture rt)
         {
             RenderTexture.active = rt;
-            var tex = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
-            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
             Color32[] px = tex.GetPixels32();
             DestroyImmediate(tex);
             return px;
         }
 
-        private void SaveWithHud(Camera cam, List<Canvas> canvases, string file)
+        /// <summary>One still of the camera with the player HUD over it, drawn after the post as in a clip, at any size (the in-game
+        /// store shots, RULINGS round 580: "in-game screenshots (with the ui, with the camera angle)"). False with no HUD on.</summary>
+        public bool Still(Camera cam, string file, int width, int height)
+        {
+            if (hud == null) hud = FindFirstObjectByType<PlayerHud>();
+            if (cam == null || hud == null || hud.Canvas == null || !hud.Canvas.gameObject.activeInHierarchy || !hud.Canvas.enabled) return false;
+            if (hud.Canvas.renderMode != RenderMode.ScreenSpaceOverlay) return false;
+            SaveWithHud(cam, new List<Canvas> { hud.Canvas }, file, width, height);
+            return true;
+        }
+
+        private void SaveWithHud(Camera cam, List<Canvas> canvases, string file) => SaveWithHud(cam, canvases, file, Width, Height);
+
+        private void SaveWithHud(Camera cam, List<Canvas> canvases, string file, int width, int height)
         {
             var urp = UnityEngine.Rendering.Universal.UniversalRenderPipeline.asset;
             int samples = cam.allowMSAA && urp != null ? Mathf.Max(1, urp.msaaSampleCount) : 1;
-            RenderTexture scene = RenderTexture.GetTemporary(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, samples);
-            RenderTexture onBlack = RenderTexture.GetTemporary(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
-            RenderTexture onWhite = RenderTexture.GetTemporary(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
-            RenderTexture output = RenderTexture.GetTemporary(Width, Height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+            RenderTexture scene = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, samples);
+            RenderTexture onBlack = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+            RenderTexture onWhite = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+            RenderTexture output = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
             RenderTexture prevActive = RenderTexture.active;
             try
             {
@@ -256,7 +269,7 @@ namespace GlorifiedBody.Automation
                         if (s.go != null) s.go.layer = s.layer;
                 }
 
-                var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+                var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
                 Material composite = CompositeMaterial();
                 if (composite != null)
                 {
@@ -264,7 +277,7 @@ namespace GlorifiedBody.Automation
                     composite.SetTexture("_HudWhite", onWhite);
                     Graphics.Blit(scene, output, composite);
                     RenderTexture.active = output;
-                    tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+                    tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 }
                 else
                 {
