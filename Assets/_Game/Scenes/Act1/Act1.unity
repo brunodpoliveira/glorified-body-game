@@ -366718,7 +366718,8 @@ Transform:
   m_LocalPosition: {x: 12, y: 0.92, z: 44.6}
   m_LocalScale: {x: 2.1, y: 0.12, z: 0.95}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1965777020}
   m_Father: {fileID: 1353363870}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &441253243
@@ -1344517,8 +1344518,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.9504318, y: 1.6352063, z: 0.8381176}
-  m_Center: {x: 0, y: 0.3176032, z: 0}
+  m_Size: {x: 0.9504318, y: 1.0058823, z: 0.83812714}
+  m_Center: {x: 0, y: 0.0029411735, z: 0}
 --- !u!33 &1628096593
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -1612014,6 +1612015,59 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1965549384}
   m_Mesh: {fileID: -541250579858496125, guid: b66467270cd0d4588b2553f31fd8d461, type: 2}
+--- !u!1 &1965777019
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1965777020}
+  - component: {fileID: 1965777021}
+  m_Layer: 0
+  m_Name: Table_Back_Rest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1965777020
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1965777019}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 441253242}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1965777021
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1965777019}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.1710651, y: 4.457712, z: 0.7057913}
+  m_Center: {x: -0.3637677, y: 1.6871896, z: 0}
 --- !u!1 &1965954655
 GameObject:
   m_ObjectHideFlags: 0

@@ -265,6 +265,117 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TheBooth_TheSwitchReachesTheDrapes_FromEverySpotRoundTheTable_AndFireOnTheLockRingsTheAlarm()
+        {
+            // Bruno, 2026-12-06 (Cam_H4_01, mk_erebus, at the west side of the table): "I can't switch targets to the bed to set it on
+            // fire". The HUD said LOCK none. This test uses the real lock: the switch key (LockOnController.SwitchTarget) at each spot.
+            yield return Freed();
+            GameObject lucy = Her();
+            TankController tank = lucy.GetComponent<TankController>();
+            LockOnController lockOn = lucy.GetComponent<LockOnController>();
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            tank.Teleport(new Vector3(11f, 0f, 44f), 0f);
+            yield return WaitUntil(() => RoomTracker.CurrentId == "H4", 3f);
+            powers.Select(PowerKind.Fire);
+            yield return null;
+            LockOnTargetable drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            Bounds cloth = drapes.GetComponent<Collider>().bounds;
+            Vector3 aim = drapes.GetLockPoint();
+
+            // No collider of another thing holds the lock point (the stock table's box was 1.38 m high round the cloth).
+            string[] inside = Physics.OverlapSphere(aim, 0.01f, ~0, QueryTriggerInteraction.Ignore)
+                .Where(c => !(c.transform == drapes.transform || c.transform.IsChildOf(drapes.transform))).Select(c => PathOf(c.transform)).ToArray();
+            Transform tableModel = GameObject.Find("Surgery_Table_Model")?.transform;
+            Debug.Log($"[HoldTests] the drapes: lock point {aim}, cloth {cloth.min} to {cloth.max}; other colliders round the lock point: {(inside.Length == 0 ? "none" : string.Join(", ", inside))}; the table model {(tableModel != null ? tableModel.position + " yaw " + tableModel.eulerAngles.y.ToString("0") : "none")}");
+            Assert.IsEmpty(inside, "no other collider holds the lock point of the drapes");
+
+            // The spots: a ring round the table at 0.7 m and 1.6 m from the cloth, Bruno's spot at the west side, and two spots between
+            // the table and the booth glass on the west side. Then a 1 m grid over the floor of the theater.
+            var ring = new System.Collections.Generic.List<(string name, Vector3 p)>();
+            foreach (float d in new[] { 0.7f, 1.6f })
+            {
+                float x0 = cloth.min.x - d, x1 = cloth.max.x + d, z0 = cloth.min.z - d, z1 = cloth.max.z + d, k = d * 0.75f;
+                ring.Add(($"W{d}", new Vector3(x0, 0f, cloth.center.z))); ring.Add(($"E{d}", new Vector3(x1, 0f, cloth.center.z)));
+                ring.Add(($"S{d}", new Vector3(cloth.center.x, 0f, z0))); ring.Add(($"N{d}", new Vector3(cloth.center.x, 0f, z1)));
+                ring.Add(($"SW{d}", new Vector3(cloth.min.x - k, 0f, cloth.min.z - k))); ring.Add(($"NW{d}", new Vector3(cloth.min.x - k, 0f, cloth.max.z + k)));
+                ring.Add(($"SE{d}", new Vector3(cloth.max.x + k, 0f, cloth.min.z - k))); ring.Add(($"NE{d}", new Vector3(cloth.max.x + k, 0f, cloth.max.z + k)));
+            }
+            ring.Add(("Bruno_W", new Vector3(cloth.min.x - 0.5f, 0f, cloth.center.z + 0.2f)));
+            ring.Add(("W_glass_a", new Vector3(cloth.min.x - 0.3f, 0f, cloth.max.z + 1.1f)));
+            ring.Add(("W_glass_b", new Vector3(cloth.min.x + 0.4f, 0f, cloth.max.z + 1.4f)));
+            var grid = new System.Collections.Generic.List<(string name, Vector3 p)>();
+            for (float x = 4.6f; x < 14.5f; x += 1f)
+                for (float z = 42.6f; z < 46.8f; z += 1f) grid.Add(($"g{x:0.0},{z:0.0}", new Vector3(x, 0f, z)));
+
+            int ringTried = 0, ringFound = 0, gridTried = 0, gridFound = 0;
+            var ringMissed = new System.Collections.Generic.List<string>();
+            var tableHides = new System.Collections.Generic.List<string>();
+            var gridMissed = new System.Collections.Generic.List<string>();
+            foreach ((string name, Vector3 p) in ring.Concat(grid))
+            {
+                bool isRing = !name.StartsWith("g");
+                // A spot she can stand on: her capsule clear of every solid thing (else it is no spot of the room).
+                if (Physics.CheckCapsule(p + Vector3.up * 0.4f, p + Vector3.up * 1.4f, 0.3f, 1, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 to = Flat(aim - p);
+                tank.Teleport(p, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+                yield return null;
+                if (RoomTracker.CurrentId != "H4") continue;
+                Vector3 feet = lucy.transform.position, chest = feet + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+                string feetHit = FirstHit(feet, aim), chestHit = FirstHit(chest, aim);
+                // The switch key, pressed until the cycle comes round: the targets it offers here.
+                lockOn.SetTarget(null);
+                var offered = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < 8 && lockOn.SwitchTarget(); i++)
+                {
+                    if (offered.Contains(lockOn.TargetName)) break;
+                    offered.Add(lockOn.TargetName);
+                }
+                bool found = offered.Contains(drapes.name);
+                string row = $"{name} ({feet.x:0.00}, {feet.z:0.00}): {(found ? "drapes" : "NO DRAPES")}, offered [{string.Join(", ", offered)}], line from the feet {feetHit}, from the chest {chestHit}";
+                Debug.Log("[HoldTests] the switch at " + row);
+                if (isRing) { ringTried++; if (found) ringFound++; else ringMissed.Add(row); }
+                else
+                {
+                    gridTried++;
+                    if (found) gridFound++;
+                    else if (feetHit.StartsWith("Surgery_Table") || chestHit.StartsWith("Surgery_Table")) tableHides.Add(row);
+                    else gridMissed.Add(row);
+                }
+            }
+            Debug.Log($"[HoldTests] the switch reaches the drapes: ring {ringFound}/{ringTried}, grid {gridFound}/{gridTried} (the table hides them at {tableHides.Count}, something else at {gridMissed.Count}: {string.Join(" | ", gridMissed)})");
+            Assert.GreaterOrEqual(ringTried, 16, "most spots of the ring are clear floor in H4");
+            Assert.IsEmpty(ringMissed, "the switch offers the drapes from every spot round the table");
+            Assert.IsEmpty(tableHides, "the table never hides its own drapes from a spot of the room");
+            Assert.GreaterOrEqual(gridFound, gridTried * 0.8f, "the drapes come up from most of the theater floor");
+
+            // Bruno's spot: the switch locks the drapes, the lock holds (the line from her chest, LockOnController.InSight), and a full
+            // circle of mk_erebus on the lock rings the alarm (the release path of the attack key, PsychicPowers.Release).
+            tank.Teleport(ring.First(s => s.name == "Bruno_W").p, 90f);
+            yield return null;
+            lockOn.SetTarget(null);
+            for (int i = 0; i < 8 && lockOn.CurrentTarget != drapes; i++) if (!lockOn.SwitchTarget()) break;
+            Assert.AreSame(drapes, lockOn.CurrentTarget, "the switch locks the drapes at Bruno's spot");
+            yield return new WaitForSeconds(LockOnController.LostSightSeconds + 0.5f);
+            Assert.AreSame(drapes, lockOn.CurrentTarget, "the lock holds: she sees the drapes");
+            FireAlarm alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
+            Assert.IsFalse(alarm.Ringing);
+            PsychicStats stats = lucy.GetComponent<PsychicStats>();
+            stats.FillMk(PowerKind.Fire);
+            bool fired = powers.Release(1f);
+            yield return null;
+            Debug.Log($"[HoldTests] fire on the lock: fired {fired}, result {powers.LastResult}, the alarm {alarm.Ringing}, cause '{alarm.LastCause}'");
+            Assert.IsTrue(fired, "the full circle fires on the drapes: " + powers.LastResult);
+            Assert.IsTrue(alarm.Ringing, "fire on the locked drapes rings the alarm");
+            Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<GlassDoor>().IsOpen, "the alarm opens the booth");
+        }
+
+        /// <summary>The first solid thing on the line (the Default layer, as the lock), as "name@(point)", or "clear".</summary>
+        private static string FirstHit(Vector3 from, Vector3 to) =>
+            Physics.Linecast(from, to, out RaycastHit hit, 1, QueryTriggerInteraction.Ignore) ? $"{hit.collider.name}@{hit.point.y:0.00}" : "clear";
+
+        private static string PathOf(Transform t) => t.parent == null ? t.name : PathOf(t.parent) + "/" + t.name;
+
+        [UnityTest]
         public IEnumerator StevensNote_IsInHerInventory_WhenTheFrameLetsGo_AndOpensNoMap()
         {
             // Bruno, 2026-11-15: "the note starts in the inventory ... to signal that this game has inventory. like he instructs,

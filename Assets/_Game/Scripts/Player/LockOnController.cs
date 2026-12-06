@@ -100,10 +100,14 @@ namespace GlorifiedBody.Player
 
         public bool SwitchTarget(int direction = +1)
         {
-            LockOnTargetable next = TargetRegistry.Cycle(CurrentTarget, direction, null, transform.position, transform,
+            // The line of the switch starts at her chest, as the line of the hold (InSight) and of the auto-lock (2026-12-06, Bruno: "I
+            // can't switch targets to the bed to set it on fire"). From her feet the line met the side of the surgery table before the
+            // drapes on it, so the switch never offered them, and the same for any target over a low thing (a desk, a crate, a bed).
+            Vector3 eye = transform.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+            LockOnTargetable next = TargetRegistry.Cycle(CurrentTarget, direction, null, eye, transform,
                 lockRange, 360f, SightMask, NeedsSight, IncludeProps);
             if (next != null && IsHeld(next)) // the thing in her hold is no aim: one step further
-                next = TargetRegistry.Cycle(next, direction, null, transform.position, transform, lockRange, 360f, SightMask, NeedsSight, IncludeProps);
+                next = TargetRegistry.Cycle(next, direction, null, eye, transform, lockRange, 360f, SightMask, NeedsSight, IncludeProps);
             if (next == null || next == CurrentTarget || IsHeld(next)) return false;
             SetTarget(next);
             return true;

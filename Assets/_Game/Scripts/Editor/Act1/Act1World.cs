@@ -244,6 +244,7 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Rooms399.Upper(rooms); // round 399: the landing H6
                 if (rooms.TryGetValue("W3", out DemoRoom w3)) Act1WardDoor.Build(w3.Root); // 2026-11-27: the double door of W3 and the ward beyond
                 Act1InductionRoom.World(world); // rounds 569 to 572: the chair P114c and its program, the door to W9 and its keypad, the computer room W8b
+                Debug.Log("[Act1World] the H4 table: " + Act1TheaterFixes.FitTable()); // 2026-12-06: the table's box under the drapes, the back rest its own box (the switch reaches the drapes)
                 Act1NavProps.OutOfTheBake(world); // 2026-11-26: a prop that breaks carves its hole, and the hole goes with the prop
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
