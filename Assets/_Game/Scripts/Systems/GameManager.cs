@@ -51,6 +51,7 @@ namespace GlorifiedBody.Systems
         public bool AllowsAction(InputManager.GameAction action)
         {
             if (currentState == GameState.Paused) return false;
+            if (GlorifiedBody.Rendering.PhotoMode.Active) return false; // the photo mode (round 578): the world is frozen, the keys fly the camera
             // The death screen: only the skip key (Bruno, 2026-11-16: "e does not skip the scene").
             if (currentState == GameState.GameOver) return action == InputManager.GameAction.Interact;
             // The skip key; with the skip menu open (2026-11-02) also forward and back, which choose RESUME or SKIP.
@@ -191,6 +192,8 @@ namespace GlorifiedBody.Systems
             if (currentState != GameState.Playing) return;
             // The practice beach (round 533) has no pause: its level loads under it, and a menu load would wait behind it.
             if (GlorifiedBody.UI.LoadingScreen.Practicing) return;
+            // The photo mode holds the time at 0: a pause now would keep that 0 and resume into a frozen game. P stops the photo mode first.
+            if (GlorifiedBody.Rendering.PhotoMode.Active) return;
 
             storedTimeScale = Time.timeScale;
 
