@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b009882ac86ab7df88ae9f6a98ca8d5, type: 3}
+  m_Name: cutscene_08b_the_showcase
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Story.CutsceneAsset
+  cutsceneId: 08b_the_showcase
+  shots:
+  - still: {fileID: 0}
+    video: {fileID: 32900000, guid: 668b77e0c1dbd40d4a3deb72748c182e, type: 3}
+    sound: {fileID: 0}
+    seconds: 1
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.04, y: 0.02, z: 1.08}
+    speaker: 
+    lineId: 
+    text: 
+  music: {fileID: 0}
+  doneFlag: 
