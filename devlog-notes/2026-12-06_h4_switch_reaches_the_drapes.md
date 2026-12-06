@@ -43,3 +43,16 @@ targets to the bed to set it on fire". The HUD showed LOCK none. Round 568 makes
 - W16/Cryo_Hybrid at (1.41, 2.12, -23.48) inside `Cryo_Machine/Solid/Solid_Drum` and `Solid_Hatch`.
 Not fixed here. Act1_Ward: none.
 
+
+## The two other buried lock points (Bruno: "Yes, fix both")
+
+The test BuriedLockTests (Act1, the real switch from her chest) found that both already work in play, so the game does not change:
+
+- G11 Chair_B: in the saved scene its box overlaps the table's box. It is a movable prop with a body, and at the load the physics
+  pushes it 0.43 m south, out of the table. In play its lock point is clear, and the switch (mk_orzabal) offers it at 10 of 10
+  spots with no table between her and the chair (the 11th spot is across the table's corner, and the table hides the chair).
+- W16 Cryo_Hybrid: asleep in the hatch bay its lock point is inside the machine, and the switch offers it at 0 of 12 spots round
+  the machine. This is correct: the bay is the one the player never sees (CANON, round 297). Awake, it leaps to the floor, and the
+  switch offers it at 15 of 15 spots.
+- The audit is a test now: EveryLockPoint_IsClearOfOtherThings_ButASleeperInItsPlace checks the 143 lock targets of Act1 at the
+  load (the asleep hybrid left out) and fails on a buried lock point. 0 buried.
