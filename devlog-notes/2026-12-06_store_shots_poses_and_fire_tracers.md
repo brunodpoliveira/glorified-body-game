@@ -74,5 +74,5 @@ visible in play and hidden in the frozen frame, and PhotoMode.ShowHud shows it a
 
 ## Open
 
-- Bruno decides if the game's own G18 fight also keeps one gun on her at a time (RULINGS round 580, OPEN).
+- The game's own G18 fight does not change: a difficulty module sets the guns on her (RULINGS round 581).
 - The new bullet look is in the game, not only in the store frames. Bruno judges it in play.
