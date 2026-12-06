@@ -56,3 +56,16 @@ The test BuriedLockTests (Act1, the real switch from her chest) found that both 
   switch offers it at 15 of 15 spots.
 - The audit is a test now: EveryLockPoint_IsClearOfOtherThings_ButASleeperInItsPlace checks the 143 lock targets of Act1 at the
   load (the asleep hybrid left out) and fails on a buried lock point. 0 buried.
+
+## The G11 chair and the lane to G15 (Bruno: "Yes, check it")
+
+- Before: the physics push at the load put Chair_B at x 14.83 to 15.47, z -51.79 to -51.25. The G15 doorway is x 13.70 to 15.30, so
+  0.47 m of the chair stood in the doorway's width, 1.2 m in front of it: the gap to the lane was 0.00 m. The NavMesh paths to G15
+  were still complete (from the east of the table 5.15 m, from the north 8.44 m, from before the door 2.76 m).
+- The fix: the move of round 295 was a fixed 0.55 m east and 0.5 m north, right for the greybox table (1.6 m long), but the true-size
+  table is 3.68 m long. Act1Lower.ChairAtTableEnd puts the chair at the east end of the table, 5 cm clear of its box, its middle on
+  the table's long axis, facing it (the build, and PatchChair for the saved Act1: moved 1.18 m; Act1_Ward has no G11). No push now:
+  in play the chair stands where the scene puts it.
+- After: the chair at x 15.91 to 16.54, z -50.87 to -50.33; no overlap with the table; the gap to the lane 0.88 m; the NavMesh paths
+  complete (5.34, 9.12, 2.75 m); her walks into G15 from before the door (0.8 s) and from the east of the table along the strip
+  south of it (1.7 s). The switch offers the chair at 16 of 16 spots round it.

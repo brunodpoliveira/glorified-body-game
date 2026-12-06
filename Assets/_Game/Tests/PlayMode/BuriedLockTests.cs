@@ -27,9 +27,10 @@ namespace GlorifiedBody.Tests.PlayMode
     /// need a clear line to the lock point, or a first hit on the target itself. A lock point inside another thing's collider is
     /// offered from few spots or none.
     ///   1. Every lock target of Act1 at the load, but a sleeper of W16 asleep (the bay the player never sees, CANON round 297).
-    ///   2. G11: the stacking chair Chair_B at the east end of the break room table, with mk_orzabal. In the saved scene its box
-    ///      overlaps the table's box (the audit of 2026-12-06); it is a body (a movable prop), and at the load the physics pushes it
-    ///      out of the table, 0.43 m south. The test checks the lock where the chair stands in play.
+    ///   2. G11: the stacking chair Chair_B at the east end of the break room table, with mk_orzabal. Until 2026-12-06 its box was
+    ///      0.43 m inside the table's box in the saved scene; it is a body (a movable prop), so at the load the physics pushed it south,
+    ///      and 0.47 m of it stood in the lane of the G15 doorway. Act1Lower.ChairAtTableEnd puts it clear of the table. The lane test:
+    ///      no overlap, a gap to the lane, the NavMesh paths to G15, and her walks through the doorway.
     ///   3. W16: the cryo hybrid. Asleep in the hatch bay it is no target; awake on the floor the switch reaches it.
     /// Each test prints its numbers ("[BuriedLockTests]"). Batch: tools/unity.sh test playmode BuriedLockTests.
     /// </summary>
@@ -64,6 +65,7 @@ namespace GlorifiedBody.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            HoldSoftlockTests.Pad.Stop();
             if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
             yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
             SaveSystem.Folder = null;
@@ -163,6 +165,77 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[BuriedLockTests] W16 awake: the switch offers the hybrid at {found}/{tried} spots; missed with the machine not between: {openMissed.Count}");
             Assert.GreaterOrEqual(rows.Count(r => r.StartsWith("open")), 8, "spots round the hybrid");
             Assert.IsEmpty(openMissed, "the switch offers the hybrid from every spot where the machine is not between them");
+        }
+
+        [UnityTest]
+        public IEnumerator G11_TheChairStandsClearOfTheTableAndTheLane_SheAndTheNavMeshPassToG15()
+        {
+            // Round 295: Act1Lower moved Chair_B out of the lane to the door of G15. 2026-12-06 (Bruno: "Yes, check it"): in the saved
+            // scene its box overlapped the table, and the physics pushed it 0.43 m south at the load, back toward the lane.
+            GameObject lucy = Her();
+            Room g11 = Room.Of("G11");
+            LockOnTargetable chair = g11.GetComponentsInChildren<LockOnTargetable>(true).First(x => x.name == "Chair_B");
+            Collider table = g11.GetComponentsInChildren<Collider>(true).First(x => x.name == "Table" && !x.isTrigger);
+            Room.Exit exit = g11.exits.First(e => e.to == "G15");
+            Vector3 mouth = g11.transform.position + exit.mouth, inward = -exit.outward, side = Vector3.Cross(Vector3.up, inward);
+            Kill(lucy, mouth, 25f);
+            yield return new WaitForSeconds(0.5f); // the carve of the chair (a moving prop carves its own hole)
+            Bounds c = chair.GetComponent<Collider>().bounds, t = table.bounds;
+            var plan = new List<string>();
+            foreach (Collider k in g11.GetComponentsInChildren<Collider>(true).Where(x => !x.isTrigger && x.enabled && x.bounds.size.y > 0.2f && x.bounds.min.y < g11.BaseY + 1f && x.bounds.size.x < 6f && x.bounds.size.z < 6f))
+                plan.Add($"{k.name} x {k.bounds.min.x:0.00}..{k.bounds.max.x:0.00} z {k.bounds.min.z:0.00}..{k.bounds.max.z:0.00}");
+            Debug.Log($"[BuriedLockTests] G11 plan: rect {(g11.transform.position + new Vector3(g11.rect.x, 0f, g11.rect.y)).ToString("F2")} to {(g11.transform.position + new Vector3(g11.rect.z, 0f, g11.rect.w)).ToString("F2")}; the G15 doorway at {mouth.ToString("F2")}, {exit.width:0.00} m wide, inward {inward.ToString("F2")}; {string.Join("; ", plan)}");
+            // The lane: the doorway's width, from the doorway 1.5 m into the room. The gap: the plan distance from the chair's box to it.
+            float half = exit.width * 0.5f, gap = float.MaxValue;
+            for (int i = 0; i <= 30; i++)
+                for (int j = 0; j <= 10; j++)
+                {
+                    Vector3 q = mouth + inward * (1.5f * i / 30f) + side * (-half + exit.width * j / 10f);
+                    Vector3 near = c.ClosestPoint(new Vector3(q.x, c.center.y, q.z));
+                    gap = Mathf.Min(gap, Flat(near - q).magnitude);
+                }
+            float overlap = Mathf.Max(0f, Mathf.Min(c.max.x, t.max.x) - Mathf.Max(c.min.x, t.min.x)) * Mathf.Max(0f, Mathf.Min(c.max.z, t.max.z) - Mathf.Max(c.min.z, t.min.z));
+            // The NavMesh: paths from three places of G11 to a point 1.5 m into G15.
+            Vector3 into = mouth + exit.outward * 1.5f;
+            var paths = new List<string>();
+            bool allWays = true;
+            foreach ((string name, Vector3 from) in new[] { ("east of the table", new Vector3(t.max.x + 0.9f, g11.BaseY, t.center.z)), ("north of the table", new Vector3(t.center.x, g11.BaseY, t.max.z + 0.9f)), ("before the door", mouth + inward * 1.8f) })
+            {
+                var path = new NavMeshPath();
+                bool a = NavMesh.SamplePosition(from, out NavMeshHit ha, 1.5f, NavMesh.AllAreas), b = NavMesh.SamplePosition(into, out NavMeshHit hb, 1.5f, NavMesh.AllAreas);
+                if (a && b) NavMesh.CalculatePath(ha.position, hb.position, NavMesh.AllAreas, path);
+                float length = 0f;
+                for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                paths.Add($"{name} {(a && b ? path.status.ToString() : "no NavMesh")} {length:0.00} m");
+                allWays &= a && b && path.status == NavMeshPathStatus.PathComplete;
+            }
+            // Her walks (the tank, the forward key): from 1.2 m before the doorway straight in, and from the floor east of the table along
+            // the strip south of it (where the chair stood after the push) into the doorway.
+            var walks = new List<string>();
+            bool allIn = true;
+            foreach ((string name, Vector3 from) in new[] { ("before the door", mouth + inward * 1.2f), ("from the east", new Vector3(t.max.x + 0.9f, g11.BaseY, mouth.z + 0.9f)) })
+            {
+                Vector3 start = new Vector3(from.x, g11.BaseY, from.z);
+                lucy.GetComponent<TankController>().Teleport(start, Quaternion.LookRotation(Flat(mouth + exit.outward * 0.6f - start)).eulerAngles.y);
+                yield return null;
+                yield return null;
+                string startRoom = RoomTracker.CurrentId;
+                HoldSoftlockTests.Pad.Start();
+                HoldSoftlockTests.Pad.pad.SetHeld(InputManager.GameAction.Forward, true);
+                float t0 = Time.time;
+                while (Time.time - t0 < 5f && RoomTracker.CurrentId != "G15") yield return null;
+                HoldSoftlockTests.Pad.pad.SetHeld(InputManager.GameAction.Forward, false);
+                yield return null;
+                HoldSoftlockTests.Pad.Stop();
+                bool inG15 = RoomTracker.CurrentId == "G15";
+                allIn &= inG15 && startRoom == "G11";
+                walks.Add($"{name} from ({start.x:0.00}, {start.z:0.00}) in {startRoom}: {(inG15 ? "in G15" : "NOT IN G15, at " + lucy.transform.position.ToString("F2"))} after {Time.time - t0:0.0} s");
+            }
+            Debug.Log($"[BuriedLockTests] G11 lane: the chair box x {c.min.x:0.00}..{c.max.x:0.00} z {c.min.z:0.00}..{c.max.z:0.00}, its overlap with the table {overlap:0.000} m2, the gap to the lane {gap:0.00} m; NavMesh to G15: {string.Join(", ", paths)}; her walks: {string.Join("; ", walks)}");
+            Assert.Less(overlap, 0.001f, "the chair stands clear of the table");
+            Assert.Greater(gap, 0.3f, "the chair stands clear of the lane to the G15 door");
+            Assert.IsTrue(allWays, "the NavMesh path to G15 is complete");
+            Assert.IsTrue(allIn, "she walks through the doorway into G15 from both places");
         }
 
         // ── Helpers ──

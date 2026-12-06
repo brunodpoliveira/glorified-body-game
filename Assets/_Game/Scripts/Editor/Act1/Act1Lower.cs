@@ -132,18 +132,14 @@ namespace GlorifiedBody.Editor.Act1
                 if (leaf != null) { MenuLoopSetup.EnsureComponent<Unity.AI.Navigation.NavMeshModifier>(leaf.gameObject).ignoreFromBuild = true; n++; }
             }
             // G11: the stacking chair on the south side of the table stood in the lane to the door of G15 at its true size (the walk of
-            // round 295 found no way through): it goes to the east end of the table, facing it.
+            // round 295 found no way through): it goes to the east end of the table, facing it (ChairAtTableEnd).
             if (rooms.TryGetValue("G11", out DemoRoom g11))
             {
-                Vector3 move = new Vector3(0.55f, 0f, 0.5f);
-                foreach (string name in new[] { "Chair_B", "Chair_B_Model" })
-                {
-                    Transform c = g11.Props.transform.Find(name);
-                    if (c == null) continue;
-                    c.position += move;
-                    if (name.EndsWith("_Model")) c.rotation = Quaternion.Euler(0f, -90f, 0f);
-                    n++;
-                }
+                Transform model = g11.Props.transform.Find("Chair_B_Model");
+                if (model != null) model.rotation = Quaternion.Euler(0f, -90f, 0f);
+                string moved = ChairAtTableEnd(g11.Props.transform);
+                Debug.Log("[Act1Lower] G11: " + moved);
+                n++;
                 Act1Art.Changes.Add("G11\tChair_B\tmoved to the east end of the table: it blocked the lane to the door of G15 (round 295 walk)");
                 n += BreakRoomSink(g11, specs["G11"]);
             }
@@ -151,6 +147,61 @@ namespace GlorifiedBody.Editor.Act1
             foreach (string id in new[] { "G6", "G15" })
                 if (rooms.TryGetValue(id, out DemoRoom t)) n += PlainMirror(t);
             Debug.Log($"[Act1Lower] the rooms below the stair: {n} details ({rooms.Count} rooms)");
+        }
+
+        /// <summary>The gap between the chair Chair_B and the east end of the G11 table (metres).</summary>
+        public const float ChairGap = 0.05f;
+
+        /// <summary>
+        /// The stacking chair Chair_B of G11 at the east end of the table, its middle on the table's long axis, ChairGap clear of the
+        /// table's box (2026-12-06, Bruno: "Yes, check it"). The fixed move of round 295 (0.55, 0.5 m) was right for the greybox table
+        /// (1.6 m long); the true-size table is 3.68 m long, so the chair stood 0.43 m inside the table's box. The chair is a body (a
+        /// movable prop, Act1Finish.Movable): at the load the physics pushed it 0.43 m south, and 0.47 m of it stood in the lane of the
+        /// G15 doorway. Works on the greybox box and its model (the build) and on the movable root (the saved scene). Run again, it moves
+        /// nothing.
+        /// </summary>
+        public static string ChairAtTableEnd(Transform props)
+        {
+            Transform table = props.Find("Table"), chair = props.Find("Chair_B");
+            Collider tableBox = table != null ? table.GetComponentsInChildren<Collider>(true).FirstOrDefault(k => !k.isTrigger) : null; // the box, or the box of its Intact part
+            if (tableBox == null || chair == null) return "no table or no chair here";
+            Transform model = props.Find("Chair_B_Model");
+            if (model == null) model = chair.Find("Chair_B_Model");
+            Renderer[] shown = (model != null ? model : chair).GetComponentsInChildren<Renderer>(true).Where(r => r.enabled).ToArray();
+            if (shown.Length == 0) return "the chair shows nothing";
+            Physics.SyncTransforms();
+            Bounds t = tableBox.bounds, c = shown[0].bounds;
+            foreach (Renderer r in shown) c.Encapsulate(r.bounds);
+            Vector3 delta = new Vector3(t.max.x + ChairGap + c.extents.x - c.center.x, 0f, t.center.z - c.center.z);
+            if (delta.sqrMagnitude > 1e-6f)
+            {
+                Undo.RecordObject(chair, "chair at the table end");
+                chair.position += delta;
+                EditorUtility.SetDirty(chair);
+                if (model != null && !model.IsChildOf(chair))
+                {
+                    Undo.RecordObject(model, "chair at the table end");
+                    model.position += delta;
+                    EditorUtility.SetDirty(model);
+                }
+            }
+            return $"Chair_B moved {delta.magnitude:0.00} m to x {c.min.x + delta.x:0.00}..{c.max.x + delta.x:0.00}, z {c.min.z + delta.z:0.00}..{c.max.z + delta.z:0.00} (the table x {t.min.x:0.00}..{t.max.x:0.00}, z {t.min.z:0.00}..{t.max.z:0.00})";
+        }
+
+        /// <summary>ChairAtTableEnd in the saved Act1 and Act1_Ward scenes. Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Lower.PatchChair</summary>
+        public static void PatchChair()
+        {
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
+            {
+                UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                GlorifiedBody.Rooms.Room g11 = Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == "G11");
+                Transform props = g11 != null ? g11.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "[Props]") : null;
+                string done = props != null ? ChairAtTableEnd(props) : "no G11 here";
+                Debug.Log($"[Act1Lower] {scene.name}: {done}");
+                if (props == null) continue;
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            }
         }
 
         /// <summary>
