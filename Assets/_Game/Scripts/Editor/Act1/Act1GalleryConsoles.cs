@@ -297,6 +297,7 @@ namespace GlorifiedBody.Editor.Act1
         {
             ("Cam_H6_exit0", new Vector3(-11.10f, 2.60f, 33.40f), 35f, 144f, 62f),
             ("Cam_W14_00", new Vector3(-11.75f, 3.70f, 10.03f), 60f, 0f, 92f),
+            ("Cam_H7_add0", new Vector3(-9.80f, 2.75f, 23.70f), 32f, 347f, 54f), // round 575: the new bays filled 21 % of its old frame; 8 degrees to the north, a 54 degree lens (12 %)
         };
 
         public static string Coverage(IEnumerable<GlorifiedBody.Cameras.FixedCamera> cameras)
@@ -320,6 +321,7 @@ namespace GlorifiedBody.Editor.Act1
         public static void World(GameObject world)
         {
             Debug.Log("[Act1GalleryConsoles] " + Apply(world.GetComponentsInChildren<Room>(true).FirstOrDefault(r => r.id == "H7")));
+            Debug.Log("[Act1GalleryConsoles] " + Act1ControlRoomDressing.Dress(world.GetComponentsInChildren<Room>(true).FirstOrDefault(r => r.id == "H7")));
             Debug.Log("[Act1GalleryConsoles] " + Tube(world.GetComponentsInChildren<Room>(true).FirstOrDefault(r => r.id == "H6")));
             Debug.Log("[Act1GalleryConsoles] " + Coverage(world.GetComponentsInChildren<GlorifiedBody.Cameras.FixedCamera>(true)));
         }
@@ -332,6 +334,7 @@ namespace GlorifiedBody.Editor.Act1
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 Room h7 = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == "H7");
                 Debug.Log($"[Act1GalleryConsoles] {scene.name}: {Apply(h7)}");
+                Debug.Log($"[Act1GalleryConsoles] {scene.name}: {Act1ControlRoomDressing.Dress(h7)}"); // round 575
                 Debug.Log($"[Act1GalleryConsoles] {scene.name}: {Tube(Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == "H6"))}");
                 Debug.Log($"[Act1GalleryConsoles] {scene.name}: {Coverage(Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))}");
                 // The runners of the flight stand in front of the new consoles (Act1GalleryFlight.Runners).
