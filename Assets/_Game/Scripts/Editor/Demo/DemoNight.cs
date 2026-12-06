@@ -108,7 +108,11 @@ namespace GlorifiedBody.Editor.Demo
             EditorUtility.SetDirty(scan);
         }
 
-        /// <summary>Cutscene 07c, first pass: text cards (the present on black, the memory warm), the lines as subtitles, the cork and the cheer.</summary>
+        /// <summary>
+        /// Cutscene 07c: the seven stills of the T61 cut 3 (round 361, cs07c_s1..7.jpg), the Seedance clip of the cork in S5
+        /// (cs07c_cork_clip.webm), the lines of game/cutscenes/07c_the_party.md (CANON, round 138) as subtitles, the cork and the cheer.
+        /// The voiced cut (T61_07c_party_cut3.mp4) is not used: a video shot carries one subtitle only.
+        /// </summary>
         public static CutsceneAsset Party()
         {
             System.IO.Directory.CreateDirectory(ScriptTestSetup.CutscenesFolder);
@@ -123,10 +127,13 @@ namespace GlorifiedBody.Editor.Demo
             asset.music = null;
             Texture2D S(int n) => DemoV2.Still("cs07c_s" + n);
             AudioClip cork = DemoV2.Sound("cs07c_cork"), cheer = DemoV2.Sound("cs07c_cheer");
+            var corkClip = AssetDatabase.LoadAssetAtPath<UnityEngine.Video.VideoClip>(DemoScripts.FmvFolder + "/cs07c_cork_clip.webm");
             int id = 0;
+            Vector3 still0 = new Vector3(0f, 0f, 1f), push = new Vector3(0.02f, 0.01f, 1.04f);
             CutsceneAsset.Shot Shot(Texture2D still, float seconds, string speaker = "", string text = "", AudioClip sound = null) => new CutsceneAsset.Shot
             {
-                still = still, seconds = seconds, sound = sound, panFrom = new Vector3(0f, 0f, 1f), panTo = new Vector3(0f, 0f, 1f),
+                still = still, seconds = string.IsNullOrEmpty(text) ? seconds : Mathf.Max(seconds, Mathf.Clamp(0.8f + text.Length * 0.05f, 1.4f, 6f)),
+                sound = sound, panFrom = still0, panTo = push,
                 speaker = speaker, lineId = string.IsNullOrEmpty(text) ? "" : $"cs07c_{id++:00}", text = text,
             };
             asset.shots = new[]
@@ -135,12 +142,19 @@ namespace GlorifiedBody.Editor.Demo
                 Shot(S(2), 3.2f, "THE ROOM", "On a cold winter's night that was so deep."),             // S2: the memory
                 Shot(S(3), 3f, "THE ROOM", "Noel, Noel, Noel, Noel."),
                 Shot(S(4), 3f, "THE ROOM", "Born is the King of Israel."),
-                Shot(S(5), 2f, "SCIENTIST", "Okay, okay. Cups up."),
-                Shot(S(5), 1.3f, "", "", cork),                                                          // the cork; the room cheers once
-                Shot(S(5), 5f, "SCIENTIST", "Merry Christmas, everybody! I wish you all happiness, good health, and lots of money in the bank account!"),
-                Shot(S(6), 2.2f, "THE ROOM", "Merry Christmas!", cheer),
-                Shot(S(6), 2f, "A NURSE", "Happy birthday, Gene!"),
+                Shot(S(4), 2.4f, "A GUARD", "Whoever that was on the end, that was not a note."),
+                Shot(S(4), 3.5f, "ROSA", "Okay, okay, cups up, people, cups up, he's been holding that bottle since the pizza got here."),
+                Shot(S(5), 2.4f, "SCIENTIST", "Hang on, hang on, nobody drink yet, I got it, I got it, I—"),
+                Shot(S(5), 1.4f, "A NURSE", "Shh, shh, he's doing it."),
+                // S5: the cork (the Seedance clip, the still when the clip is not in), then the toast over the foam.
+                corkClip != null
+                    ? new CutsceneAsset.Shot { video = corkClip, still = S(5), seconds = 1f, sound = cork, speaker = "SCIENTIST", lineId = $"cs07c_{id++:00}",
+                        text = "Merry Christmas, everybody! I wish you all happiness, good health, and lots of money in the bank account!" }
+                    : Shot(S(5), 5f, "SCIENTIST", "Merry Christmas, everybody! I wish you all happiness, good health, and lots of money in the bank account!", cork),
+                Shot(S(6), 2.2f, "THE ROOM", "Yeah! Hey!", cheer),
+                Shot(S(6), 2.2f, "ROSA", "And happy birthday, Gene, come on, somebody say it—"),
                 Shot(S(6), 1.6f, "GENE", "It's in July."),
+                Shot(S(6), 1.4f, "THE ROOM", "Happy birthday, Ge—"),
                 Shot(S(7), 2.4f),                                                                       // S7: the cheer stops, the lights blink
             };
             EditorUtility.SetDirty(asset);
