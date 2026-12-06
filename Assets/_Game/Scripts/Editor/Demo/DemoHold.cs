@@ -191,7 +191,7 @@ namespace GlorifiedBody.Editor.Demo
         private static void H2(DemoRoom r)
         {
             r.Prop("Treatment_Bed", new Vector3(20.3f, 0f, 37.1f), new Vector3(2f, 0.6f, 1f), 0.55f);
-            r.Prop("Sleeper_Under_Sheet", new Vector3(20.3f, 0.6f, 37.1f), new Vector3(1.7f, 0.22f, 0.6f), 0.75f);
+            // The sleeper under a sheet on this bed is cut (RULINGS round 582, Bruno: "Keep lift, cut others"; Act1Cuts takes it out of the saved scenes).
             r.Prop("Dressing_Cart", new Vector3(21.2f, 0f, 37.6f), new Vector3(0.5f, 0.9f, 0.4f), 0.45f);
             // H1 is the quiet room (CANON, round 118): the screen stands on the line from the H1 doorway to the scientist (z 35.8 to 36.3 at x 21.9).
             // The box is the true size of the screen and clear of the north wall: a 2.1 m box set the 1.27 m model back on that wall, off the line
