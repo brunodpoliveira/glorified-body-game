@@ -1248,6 +1248,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(360000)] // the news (about 105 s) and the choice (about 27 s) come first: the default 180 s cut the test at 180.1 s (2026-12-06)
         public IEnumerator R1_BranchB_SheLeaves_HeCalls_TheFlagGoesUp_AndMkEdgarStillUnlocks()
         {
             yield return ToTheChoice();
