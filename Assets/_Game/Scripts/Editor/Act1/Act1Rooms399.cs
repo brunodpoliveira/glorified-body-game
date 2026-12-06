@@ -356,24 +356,9 @@ namespace GlorifiedBody.Editor.Act1
             sh.isStatic = false;
             Washer(r, "Lamp_G4_shaft", c + Vector3.up * (h - 0.02f), c, new Color(1f, 0.96f, 0.86f), 15f, 46f, 9f);
             Fill(r, "Fill_G4_altar", c + Vector3.up * 2.2f, new Color(1f, 0.94f, 0.82f), 1.2f, 5.5f);
-            // The pews, of dark walnut: a seat, a back, two ends.
-            var wood = new Mesh399(1.2f);
+            // The pews: the stock chapel pew at each Pew_i (Act1PlacedArt, 2026-12-06). The boxes keep their colliders, out of sight.
             foreach (Transform pew in r.Props.transform.Cast<Transform>().Where(t => t.name.StartsWith("Pew_")).ToList())
-            {
-                Vector3 foot = new Vector3(pew.position.x, 0f, pew.position.z);
-                Quaternion q = Quaternion.Euler(0f, pew.eulerAngles.y, 0f);
-                wood.Box(foot + q * new Vector3(0f, 0.44f, 0.02f), new Vector3(1.4f, 0.05f, 0.42f), q);
-                wood.Box(foot + q * new Vector3(0f, 0.7f, -0.2f), new Vector3(1.4f, 0.46f, 0.05f), q * Quaternion.Euler(-8f, 0f, 0f));
-                wood.Box(foot + q * new Vector3(0f, 0.24f, -0.12f), new Vector3(1.3f, 0.3f, 0.04f), q);
-                foreach (float x in new[] { -0.72f, 0.72f })
-                {
-                    wood.Box(foot + q * new Vector3(x, 0.3f, 0f), new Vector3(0.06f, 0.6f, 0.46f), q);
-                    wood.Box(foot + q * new Vector3(x, 0.74f, -0.16f), new Vector3(0.06f, 0.36f, 0.14f), q);
-                    wood.Box(foot + q * new Vector3(x, 0.62f, 0.02f), new Vector3(0.08f, 0.04f, 0.44f), q);
-                }
                 foreach (Renderer x in pew.GetComponentsInChildren<Renderer>(true)) x.enabled = false;
-            }
-            wood.Put(r.Props, "G4_pews", Act1Art.Surface("wood_veneer", "G4", new Color(0.46f, 0.34f, 0.26f), null, "pew"));
             Candles(r, "Chapel_Candles");
             Act1Art.Changes.Add("G4\tthe chapel\t8 x 8 m -> 11 x 11 m, 6 m high, ring 5.2 m; the altar block alone is tall (the old collider was a 4.4 m cube), walkable steps, seven pews, the brass screen, the light well and its shaft, three more cameras (round 399)");
         }
