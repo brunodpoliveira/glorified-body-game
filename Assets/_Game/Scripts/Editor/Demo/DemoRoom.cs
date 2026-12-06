@@ -458,8 +458,8 @@ namespace GlorifiedBody.Editor.Demo
         /// <summary>A room under this width (its narrow side) is small (SmallRoomLimit): the stair S1, the corridors W2 and W5, HT.</summary>
         public const float SmallRoomWidth = 3.05f;
 
-        /// <summary>The small rooms by name: G6, the toilets (8 x 4 m, but the stalls leave a 2 m aisle).</summary>
-        public static readonly HashSet<string> SmallRooms = new HashSet<string> { "G6" };
+        /// <summary>The small rooms by name: G6, the toilets (8 x 4 m, but the stalls leave a 2 m aisle); W8b, the computer room (4 x 4 m, round 569).</summary>
+        public static readonly HashSet<string> SmallRooms = new HashSet<string> { "G6", "W8b" };
 
         /// <summary>
         /// The foreground shots (rounds 147 and 148, Bruno: "some rooms with this type of foreground would also be nice"; DemoForeground):

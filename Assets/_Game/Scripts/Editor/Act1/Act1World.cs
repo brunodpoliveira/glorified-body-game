@@ -243,6 +243,7 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Finish.World(rooms.Concat(lower).ToDictionary(p => p.Key, p => p.Value)); // rounds 399 and 400: the movable props, the sprinklers, the alarms, the hand truck
                 Act1Rooms399.Upper(rooms); // round 399: the landing H6
                 if (rooms.TryGetValue("W3", out DemoRoom w3)) Act1WardDoor.Build(w3.Root); // 2026-11-27: the double door of W3 and the ward beyond
+                Act1InductionRoom.World(world); // rounds 569 to 572: the chair P114c and its program, the door to W9 and its keypad, the computer room W8b
                 Act1NavProps.OutOfTheBake(world); // 2026-11-26: a prop that breaks carves its hole, and the hole goes with the prop
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
                 Physics.SyncTransforms();
@@ -629,6 +630,7 @@ namespace GlorifiedBody.Editor.Act1
                     rows.Add($"    {{\"id\": \"{s.Id}\", \"title\": \"{s.Title.Replace("\"", "'")}\", \"map_floor\": \"{s.Floor}\", \"x0\": {F(s.X0)}, \"z0\": {F(s.Z0)}, \"x1\": {F(s.X1)}, \"z1\": {F(s.Z1)}, " +
                              $"\"width\": {F(s.Width)}, \"depth\": {F(s.Depth)}, \"height\": {F(s.Height)}, \"greybox\": [{F(s.X0)}, {F(s.Z0)}, {F(s.X1)}, {F(s.Z1)}], \"doors\": [{doors}]}}");
                 }
+            Act1InductionRoom.Layout(rows, F); // round 569: the computer room W8b and its doorway in W8
             Room stair = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == DemoWorld.Stair);
             if (stair != null)
                 rows.Add($"    {{\"id\": \"S1\", \"title\": \"STAIRS\", \"x0\": {F(stair.rect.x)}, \"z0\": {F(stair.rect.y)}, \"x1\": {F(stair.rect.z)}, \"z1\": {F(stair.rect.w)}, " +

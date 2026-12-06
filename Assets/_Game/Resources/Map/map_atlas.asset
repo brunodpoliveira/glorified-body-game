@@ -492,6 +492,10 @@ MonoBehaviour:
       path: '[World]/[G5]/[Props]/Capsule_G5'
       position: {x: 29.8, y: -34.2}
       label: WARSPITE CAPSULE
+    - kind: 1
+      path: '[World]/[G5]/[Props]/Capsule_Short_G5'
+      position: {x: 30.9, y: -42.600002}
+      label: SHORT CAPSULE
   - scene: G6
     world: Act1
     floor: demo_1
@@ -564,7 +568,11 @@ MonoBehaviour:
     - path: G8/G11
       position: {x: 18.5, y: -50}
       targetScene: G11
-    marks: []
+    marks:
+    - kind: 2
+      path: '[World]/[G8]/[Props]/Note_G8_IT'
+      position: {x: 21, y: -49.7275}
+      label: IT NOTE
   - scene: G9
     world: Act1
     floor: demo_1
@@ -633,6 +641,10 @@ MonoBehaviour:
       path: '[World]/[U1]/[Props]/L23_Growth_Study'
       position: {x: 33, y: -63.21542}
       label: THE GROWTH STUDY
+    - kind: 1
+      path: '[World]/[U1]/[Props]/Capsule_Short_U1'
+      position: {x: 36.5, y: -61.6}
+      label: SHORT CAPSULE
     - kind: 3
       path: '[World]/[U1]/[Props]/Save_U1'
       position: {x: 27.5, y: -54}
@@ -896,6 +908,10 @@ MonoBehaviour:
       path: '[World]/[G16]/[Props]/Fuse'
       position: {x: 36.11, y: -22}
       label: A FUSE
+    - kind: 2
+      path: '[World]/[G16]/[Props]/Note_G16_Riser'
+      position: {x: 28.6725, y: -24.005001}
+      label: RISER NOTE
   - scene: X1
     world: Act1
     floor: demo_road
@@ -1124,6 +1140,10 @@ MonoBehaviour:
       path: '[World]/[G19]/[Props]/L34_Key_Log'
       position: {x: 53.05, y: -42.817997}
       label: THE KEY LOG
+    - kind: 1
+      path: '[World]/[G19]/[Props]/Capsule_Short_G19'
+      position: {x: 54.2, y: -33.3}
+      label: SHORT CAPSULE
   - scene: G17b
     world: Act1
     floor: demo_1
@@ -1865,6 +1885,10 @@ MonoBehaviour:
       path: '[World]/[W9]/[Props]/L24_Station_Email'
       position: {x: 11.3, y: -6.12}
       label: A THREAD OF THREE EMAILS
+    - kind: 1
+      path: '[World]/[W9]/[Props]/Capsule_Short_W9'
+      position: {x: 9.8, y: -6.5}
+      label: SHORT CAPSULE
   - scene: W10
     world: Act1
     floor: demo_2
@@ -1936,6 +1960,10 @@ MonoBehaviour:
       path: '[World]/[W11]/[Props]/L20_Recorder'
       position: {x: 11.4, y: -10.65}
       label: A RECORDER
+    - kind: 1
+      path: '[World]/[W11]/[Props]/Capsule_Short_W11'
+      position: {x: 10.799999, y: -10.669285}
+      label: SHORT CAPSULE
   - scene: W12
     world: Act1
     floor: demo_2
@@ -2059,6 +2087,14 @@ MonoBehaviour:
       path: '[World]/[W15]/[Props]/L21_Notice'
       position: {x: 30.2, y: 13.818}
       label: A FACILITIES NOTICE
+    - kind: 2
+      path: '[World]/[W15]/[Props]/Note_W15_Handbook'
+      position: {x: 24.1725, y: 11.4}
+      label: STAFF HANDBOOK PAGE
+    - kind: 2
+      path: '[World]/[W15]/[Props]/Note_W15_Pizza'
+      position: {x: 33.3, y: 13.0175}
+      label: PIZZA BOX NOTES
   - scene: W16
     world: Act1
     floor: demo_2
@@ -2161,3 +2197,25 @@ MonoBehaviour:
       height: 8.044723
     exits: []
     marks: []
+  - scene: W8b
+    world: Act1
+    floor: demo_2
+    title: COMPUTER ROOM
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 13.15
+      y: 5.1499996
+      width: 3.7000008
+      height: 3.7000008
+    - serializedVersion: 2
+      x: 13
+      y: 5
+      width: 4
+      height: 4
+    exits: []
+    marks:
+    - kind: 1
+      path: '[World]/[W8b]/[Story]/Program_Disc'
+      position: {x: 16.2, y: 8.48}
+      label: THE PROGRAM DISC

@@ -71,7 +71,7 @@ namespace GlorifiedBody.Editor
             { "H1", "THE CELL" }, { "H2", "TREATMENT" }, { "H2b", "STORES" }, { "H3", "GUARD POST" }, { "H3b", "SCRUB ROOM" }, { "H4", "THE THEATER" }, { "H5", "AIRLOCK" },
             { "HT", "THE TUBE" }, { "H6", "LANDING" }, { "H7", "THE GALLERY" }, { "H8", "SAVE ROOM" }, { "H9", "COLTON'S OFFICE" },
             { "W2", "NORTH CORRIDOR" }, { "W3", "PATIENTS" }, { "W4", "SHOWERS" }, { "W5", "SOUTH CORRIDOR" },
-            { "W6", "LOCKERS" }, { "W7", "THERAPY GYM" }, { "W8", "INDUCTION" }, { "W9", "NURSES' STATION" }, { "W10", "RESEARCH" },
+            { "W6", "LOCKERS" }, { "W7", "THERAPY GYM" }, { "W8", "INDUCTION" }, { "W8b", "COMPUTER ROOM" }, { "W9", "NURSES' STATION" }, { "W10", "RESEARCH" },
             { "W11", "MAPPING LAB" }, { "W12", "STAIRWELL" }, { Demo.DemoWorld.Stair, "STAIRS" },
             { "G1", "LANDING" }, { "G2", "CONCOURSE" }, { "G3", "DONOR WALL" }, { "G4", "CHAPEL" }, { "G5", "THE FOYER" },
             { "G6", "BATHROOMS" }, { "G7", "FAMILY ROOMS" }, { "G8", "OFFICES" }, { "G9", "SECURITY" }, { "U1", "SECTOR C" },

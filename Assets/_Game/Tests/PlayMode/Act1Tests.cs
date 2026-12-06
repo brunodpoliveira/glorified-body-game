@@ -33,7 +33,7 @@ namespace GlorifiedBody.Tests.PlayMode
     {
         private const string World = "Act1";
         private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9",
-            "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
+            "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W8b", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
             // Round 295 (CANON: "act1 dot unity to point towards the whole level"): floor 1, sector C, the brain, the car park, the coda.
             "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16",
             "G17", "G17b", "G18", "G19", "U1", "B1", "B2", "X1", "R1", "R2", "R3",
@@ -170,6 +170,7 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (LockedDoor d in UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None)) d.Open(true);
             foreach (GlassDoor d in UnityEngine.Object.FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) d.Open(true);
             StoryFlags.Raise("sector_c_released"); // the sheeted door G5 to U1 (DemoPublic.Released, round 295)
+            StoryFlags.Raise("w8_w9_released"); // the keypad door W8 to W9 (Act1InductionRoom, round 569)
             for (int i = 0; i < 10; i++) yield return null; // the carving follows the leaves
             var failures = new List<string>();
             float total = 0f;

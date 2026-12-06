@@ -612,7 +612,7 @@ namespace GlorifiedBody.Automation
             int beats = 0, figures = 0, doors = 0;
             foreach (GlorifiedBody.Story.ScriptedSequence seq in FindObjectsByType<GlorifiedBody.Story.ScriptedSequence>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (!string.IsNullOrEmpty(seq.doneFlag) && !StoryFlags.Has(seq.doneFlag)) { StoryFlags.Raise(seq.doneFlag); beats++; }
-            foreach (string flag in new[] { "hold_tube_out", "hold_airlock_open", "hold_h2_runner_out", "hold_h3_open", "hold_h4_release", "g18_breaker_on" }) StoryFlags.Raise(flag); // g18_breaker_on: the shutters of the Dining Hall stay up (round 570)
+            foreach (string flag in new[] { "hold_tube_out", "hold_airlock_open", "hold_h2_runner_out", "hold_h3_open", "hold_h4_release", "g18_breaker_on", "w8_disc_in", "w8_w9_released" }) StoryFlags.Raise(flag); // g18_breaker_on: the shutters of the Dining Hall stay up (round 570); the chair of W8 runs and its door to W9 is open (round 569)
             foreach (NavMeshAgent agent in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 if (agent.transform != lucy && !agent.transform.IsChildOf(lucy)) { agent.gameObject.SetActive(false); figures++; }
             foreach (FireDoor d in FindObjectsByType<FireDoor>(FindObjectsSortMode.None)) { d.Open("bot", true); doors++; }

@@ -10,6 +10,8 @@ namespace GlorifiedBody.Interaction
     /// the rotation, the Interact key opens the keypad (KeypadUI): one digit for each digit of the code (Bruno, 2026-11-08: 8675309). The right code raises enrolledFlag and the
     /// card door's reader turns green (LockedDoor). A wrong code costs nothing: CODE NOT RECOGNISED, try again at once
     /// (CANON round 40: no guard, no alarm, no lock). The words of the screens are PROPOSED.
+    /// A door keypad (the W8 to W9 door, round 570: the code is in the scan movie of the chair) needs no card: cardItemId empty. Its own
+    /// words: enterText, rightText, wrongText, and hint.
     /// </summary>
     public sealed class CodeTerminal : Interactable
     {
@@ -17,6 +19,14 @@ namespace GlorifiedBody.Interaction
         public string code = "8675309";
         public string rotatedFlag = "";
         public string enrolledFlag = "";
+        [Tooltip("A door keypad: the screen before a code (empty: ENTER SITE CODE.).")]
+        public string enterText = "";
+        [Tooltip("A door keypad: the screen after the right code (empty: CARD ENROLLED.).")]
+        public string rightText = "";
+        [Tooltip("A door keypad: the screen after a wrong code (empty: CODE NOT RECOGNISED. CARD NOT ENROLLED.).")]
+        public string wrongText = "";
+        [Tooltip("The hint of the key (empty: use the terminal).")]
+        public string hint = "";
 
         public const string PresentText = "PRESENT CARD. ENTER SITE CODE.";
         public const string ValidText = "CARD VALID. NO ACTION REQUIRED.";
@@ -26,15 +36,18 @@ namespace GlorifiedBody.Interaction
         /// <summary>The codes entered here, right or wrong (the tests).</summary>
         public int Tries { get; private set; }
 
-        public bool HasCard(Interactor who) => who != null && who.Inventory != null && who.Inventory.Has(cardItemId);
+        public bool HasCard(Interactor who) => string.IsNullOrEmpty(cardItemId) || (who != null && who.Inventory != null && who.Inventory.Has(cardItemId));
+        public string EnterText => string.IsNullOrEmpty(enterText) ? "ENTER SITE CODE." : enterText;
+        public string RightText => string.IsNullOrEmpty(rightText) ? EnrolledText : rightText;
+        public string WrongCodeText => string.IsNullOrEmpty(wrongText) ? WrongText : wrongText;
         public bool Rotated => string.IsNullOrEmpty(rotatedFlag) || StoryFlags.Has(rotatedFlag);
         public bool Enrolled => !string.IsNullOrEmpty(enrolledFlag) && StoryFlags.Has(enrolledFlag);
 
-        public override string Hint => "use the terminal";
+        public override string Hint => string.IsNullOrEmpty(hint) ? "use the terminal" : hint;
 
         public override InteractKind KindFor(Interactor who) => HasCard(who) && Rotated && !Enrolled ? InteractKind.Act : InteractKind.Message;
 
-        public override string TextFor(Interactor who) => !HasCard(who) ? PresentText : Enrolled ? EnrolledText : !Rotated ? ValidText : "ENTER SITE CODE.";
+        public override string TextFor(Interactor who) => !HasCard(who) ? PresentText : Enrolled ? RightText : !Rotated ? ValidText : EnterText;
 
         public override string Confirm(Interactor who)
         {

@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b009882ac86ab7df88ae9f6a98ca8d5, type: 3}
+  m_Name: cutscene_cs04b
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Story.CutsceneAsset
+  cutsceneId: cs04b
+  shots:
+  - still: {fileID: 2800000, guid: d8cb586a003a0c7338a7d0cf724ebb7a, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 4
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: 8ba1851c0960802aab07062e85a0f7d6, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 4
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: 59053fc6d17ed2e8283b92f65b9519af, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3.5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: a89c01c0a12d4ede78bd17fcd6f6d5fb, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3.5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: 59dbb853c3dc43efe9e9adfbf48a8abe, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 4
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: ab7c7a38fd7a2abdb9ef5e0b892d1ae1, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 4
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: 1ec5683a11b84dd6695be52f75c8b72e, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 4
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: da5ab837ec42ecab484cb3db0cefc138, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 4.5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: 3c5849dabec27b66d9fdfc50a5bc1416, type: 3}
+    video: {fileID: 32900000, guid: a0c3927e2898aaa25af6ba9e3dbf3f7b, type: 3}
+    sound: {fileID: 0}
+    seconds: 5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: 985415c20ab3bbe169583f98392d111f, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: NURSE
+    lineId: cs04b_nurse
+    text: You're doing so well. I'm right here.
+  - still: {fileID: 2800000, guid: 53cbac7575beb6099b517a5845acd5af, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 6
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  - still: {fileID: 2800000, guid: e3ae478f4379a8731a2493a8856322e9, type: 3}
+    video: {fileID: 0}
+    sound: {fileID: 0}
+    seconds: 3.5
+    panFrom: {x: 0, y: 0, z: 1}
+    panTo: {x: 0.02, y: 0.01, z: 1.04}
+    speaker: 
+    lineId: 
+    text: 
+  music: {fileID: 0}
+  doneFlag: 

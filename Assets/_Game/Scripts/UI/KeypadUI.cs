@@ -50,7 +50,7 @@ namespace GlorifiedBody.UI
             Terminal = terminal;
             digits = new int[Mathf.Max(1, terminal.code.Length)];
             Cursor = 0;
-            Message = "ENTER SITE CODE.";
+            Message = terminal.EnterText;
             closeAt = -1f;
             closeRequested = false;
             open = true;
@@ -83,7 +83,7 @@ namespace GlorifiedBody.UI
         {
             if (Terminal == null) return false;
             bool right = Terminal.TryCode(Digits);
-            Message = right ? CodeTerminal.EnrolledText : CodeTerminal.WrongText;
+            Message = right ? Terminal.RightText : Terminal.WrongCodeText;
             if (right) closeAt = Time.realtimeSinceStartup + CloseAfterSeconds;
             Draw();
             return right;
