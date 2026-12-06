@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Story.CutsceneAsset
   cutsceneId: cs04b
   shots:
-  - still: {fileID: 2800000, guid: d8cb586a003a0c7338a7d0cf724ebb7a, type: 3}
+  - still: {fileID: 2800000, guid: 9f8e681588a1e9cec83d86d36d7e741d, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 4
@@ -23,16 +23,16 @@ MonoBehaviour:
     speaker: 
     lineId: 
     text: 
-  - still: {fileID: 2800000, guid: 8ba1851c0960802aab07062e85a0f7d6, type: 3}
+  - still: {fileID: 2800000, guid: b699a5fd0021d47d2a159be9c89b8a01, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
-    seconds: 4
+    seconds: 4.775
     panFrom: {x: 0, y: 0, z: 1}
     panTo: {x: 0.02, y: 0.01, z: 1.04}
-    speaker: 
-    lineId: 
-    text: 
-  - still: {fileID: 2800000, guid: 59053fc6d17ed2e8283b92f65b9519af, type: 3}
+    speaker: TECHNICIAN
+    lineId: cs04b_tech1
+    text: That's not too snug on you there, is it, you'd tell me if it was?
+  - still: {fileID: 2800000, guid: 33be23b17472054aea44230fd37e305a, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 3.5
@@ -41,7 +41,7 @@ MonoBehaviour:
     speaker: 
     lineId: 
     text: 
-  - still: {fileID: 2800000, guid: a89c01c0a12d4ede78bd17fcd6f6d5fb, type: 3}
+  - still: {fileID: 2800000, guid: ddbe4e929bb9bac06bfb8de6f978854d, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 3.5
@@ -50,7 +50,7 @@ MonoBehaviour:
     speaker: 
     lineId: 
     text: 
-  - still: {fileID: 2800000, guid: 59dbb853c3dc43efe9e9adfbf48a8abe, type: 3}
+  - still: {fileID: 2800000, guid: ac42ceadd7a1aca8d972241259836313, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 4
@@ -59,7 +59,7 @@ MonoBehaviour:
     speaker: 
     lineId: 
     text: 
-  - still: {fileID: 2800000, guid: ab7c7a38fd7a2abdb9ef5e0b892d1ae1, type: 3}
+  - still: {fileID: 2800000, guid: d00874a8aca74805887ccc06459aeb0e, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 4
@@ -68,34 +68,35 @@ MonoBehaviour:
     speaker: 
     lineId: 
     text: 
-  - still: {fileID: 2800000, guid: 1ec5683a11b84dd6695be52f75c8b72e, type: 3}
+  - still: {fileID: 2800000, guid: 6aa1f465f886e652dad1e9323c4ef763, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
-    seconds: 4
+    seconds: 6.315
     panFrom: {x: 0, y: 0, z: 1}
     panTo: {x: 0.02, y: 0.01, z: 1.04}
-    speaker: 
-    lineId: 
-    text: 
-  - still: {fileID: 2800000, guid: da5ab837ec42ecab484cb3db0cefc138, type: 3}
+    speaker: PROGRAM
+    lineId: cs04b_program1
+    text: You can let the hand get heavy now, heavier and heavier, and there is nothing
+      it has to hold.
+  - still: {fileID: 2800000, guid: 0825bc8160b67be4886651d95d0d5845, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 4.5
     panFrom: {x: 0, y: 0, z: 1}
     panTo: {x: 0.02, y: 0.01, z: 1.04}
-    speaker: 
-    lineId: 
-    text: 
-  - still: {fileID: 2800000, guid: 3c5849dabec27b66d9fdfc50a5bc1416, type: 3}
-    video: {fileID: 32900000, guid: a0c3927e2898aaa25af6ba9e3dbf3f7b, type: 3}
+    speaker: PROGRAM
+    lineId: cs04b_program2
+    text: Just let it go, and let it lie wherever it wants to lie.
+  - still: {fileID: 2800000, guid: 797d89619116283e78c7395d81d1aefa, type: 3}
+    video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 5
     panFrom: {x: 0, y: 0, z: 1}
     panTo: {x: 0.02, y: 0.01, z: 1.04}
-    speaker: 
-    lineId: 
-    text: 
-  - still: {fileID: 2800000, guid: 985415c20ab3bbe169583f98392d111f, type: 3}
+    speaker: PROGRAM
+    lineId: cs04b_program3
+    text: That's good, and there is nothing at all you have to do.
+  - still: {fileID: 2800000, guid: 72c10e7b90a16bba08a4b30d68e7cae3, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 5
@@ -104,16 +105,16 @@ MonoBehaviour:
     speaker: NURSE
     lineId: cs04b_nurse
     text: You're doing so well. I'm right here.
-  - still: {fileID: 2800000, guid: 53cbac7575beb6099b517a5845acd5af, type: 3}
+  - still: {fileID: 2800000, guid: 05c5a19882977629eaa460896ef4305c, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 6
     panFrom: {x: 0, y: 0, z: 1}
     panTo: {x: 0.02, y: 0.01, z: 1.04}
-    speaker: 
-    lineId: 
-    text: 
-  - still: {fileID: 2800000, guid: e3ae478f4379a8731a2493a8856322e9, type: 3}
+    speaker: TECHNICIAN
+    lineId: cs04b_tech2
+    text: That one went well, you can chart it as a clean session.
+  - still: {fileID: 2800000, guid: ac370ae9f07f7a73fac9a5d9ddc89f24, type: 3}
     video: {fileID: 0}
     sound: {fileID: 0}
     seconds: 3.5

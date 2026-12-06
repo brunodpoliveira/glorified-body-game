@@ -571,9 +571,12 @@ namespace GlorifiedBody.Editor.Demo
             return asset;
         }
 
+        /// <summary>A still of a cutscene: Assets/_Game/Cutscenes/&lt;name&gt;.jpg (a picked still, 1920 x 1080, cut to 16:9 at the centre),
+        /// else &lt;name&gt;.png (a placeholder card).</summary>
         internal static Texture2D Still(string name)
         {
-            string path = DemoScripts.FmvFolder + "/" + name + ".png";
+            string jpg = DemoScripts.FmvFolder + "/" + name + ".jpg";
+            string path = System.IO.File.Exists(jpg) ? jpg : DemoScripts.FmvFolder + "/" + name + ".png";
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (tex == null)
             {

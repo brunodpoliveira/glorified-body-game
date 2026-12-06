@@ -320,9 +320,8 @@ namespace GlorifiedBody.Editor.Act1
 
         public static string CutscenePath => ScriptTestSetup.CutscenesFolder + "/cutscene_" + CutsceneId + ".asset";
 
-        /// <summary>Cutscene 04b, first pass (the writer's file: "the scan as black with text cards, the nurse's line as a subtitle"): the
-        /// twelve cards of game/cutscenes/04b_the_induction.md, S9 the placeholder clip of the scans, the nurse's CANON line in S10, S11 the
-        /// code. The cards: Assets/_Game/Cutscenes/cs04b_s1..12.png.</summary>
+        /// <summary>Cutscene 04b: the twelve picked stills of game/cutscenes/04b_the_induction.md (round 577, T74), the lines of
+        /// round 577 and the nurse's line of round 138 as subtitles (no voice yet). The stills: Assets/_Game/Cutscenes/cs04b_s1..12.jpg.</summary>
         public static CutsceneAsset Cutscene()
         {
             Directory.CreateDirectory(ScriptTestSetup.CutscenesFolder);
@@ -335,19 +334,27 @@ namespace GlorifiedBody.Editor.Act1
             asset.cutsceneId = CutsceneId;
             asset.music = null;
             asset.doneFlag = "";
+            // The stills: the picks of round 577 (T74), cs04b_s1..12.jpg. S9 is a still until the animated cut of the hand is made (T74: not made).
             Texture2D S(int k) => DemoV2.Still("cs04b_s" + k);
-            var video = AssetDatabase.LoadAssetAtPath<UnityEngine.Video.VideoClip>("Assets/_Game/Scan/scan_placeholder_video.webm");
-            CutsceneAsset.Shot Shot(Texture2D still, float seconds, string speaker = "", string text = "", UnityEngine.Video.VideoClip clip = null) => new CutsceneAsset.Shot
+            // A shot lasts its seconds, or the reading time of its line when longer (the pace of DemoScripts.Fmv).
+            CutsceneAsset.Shot Shot(Texture2D still, float seconds, string speaker = "", string lineId = "", string text = "") => new CutsceneAsset.Shot
             {
-                still = still, video = clip, seconds = seconds, panFrom = new Vector3(0f, 0f, 1f), panTo = new Vector3(0.02f, 0.01f, 1.04f),
-                speaker = speaker, lineId = string.IsNullOrEmpty(text) ? "" : "cs04b_nurse", text = text,
+                still = still, seconds = string.IsNullOrEmpty(text) ? seconds : Mathf.Max(seconds, Mathf.Clamp(1.2f + text.Length * 0.055f, 2f, 6.5f)),
+                panFrom = new Vector3(0f, 0f, 1f), panTo = new Vector3(0.02f, 0.01f, 1.04f),
+                speaker = speaker, lineId = lineId, text = text,
             };
+            // The lines: B1, B2 and B3 of round 577 (CANON, no word changed), the nurse of round 138.
             asset.shots = new[]
             {
-                Shot(S(1), 4f), Shot(S(2), 4f), Shot(S(3), 3.5f), Shot(S(4), 3.5f), Shot(S(5), 4f), Shot(S(6), 4f),
-                Shot(S(7), 4f), Shot(S(8), 4.5f), Shot(S(9), 5f, clip: video),
-                Shot(S(10), 5f, "NURSE", "You're doing so well. I'm right here."),
-                Shot(S(11), 6f), Shot(S(12), 3.5f),
+                Shot(S(1), 4f),
+                Shot(S(2), 4f, "TECHNICIAN", "cs04b_tech1", "That's not too snug on you there, is it, you'd tell me if it was?"),
+                Shot(S(3), 3.5f), Shot(S(4), 3.5f), Shot(S(5), 4f), Shot(S(6), 4f),
+                Shot(S(7), 4f, "PROGRAM", "cs04b_program1", "You can let the hand get heavy now, heavier and heavier, and there is nothing it has to hold."),
+                Shot(S(8), 4.5f, "PROGRAM", "cs04b_program2", "Just let it go, and let it lie wherever it wants to lie."),
+                Shot(S(9), 5f, "PROGRAM", "cs04b_program3", "That's good, and there is nothing at all you have to do."),
+                Shot(S(10), 5f, "NURSE", "cs04b_nurse", "You're doing so well. I'm right here."),
+                Shot(S(11), 6f, "TECHNICIAN", "cs04b_tech2", "That one went well, you can chart it as a clean session."),
+                Shot(S(12), 3.5f),
             };
             EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssets();
