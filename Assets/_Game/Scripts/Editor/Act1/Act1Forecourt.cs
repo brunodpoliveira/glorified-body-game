@@ -221,6 +221,7 @@ namespace GlorifiedBody.Editor.Act1
             Log.Add(Freezer(fc));
             Log.Add(PoleSign(fc));
             Log.Add(Exterior(fc));
+            Log.Add(Cars(fc));
             Log.Add(GarageBack(fc));
             Log.Add(Snow(fc));
 
@@ -296,7 +297,6 @@ namespace GlorifiedBody.Editor.Act1
         private static Material SoffitMat => Act1Art.Surface("white_panel", Id);
         private static Material Asphalt => Act1Art.Surface("asphalt", Id, new Color(0.55f, 0.55f, 0.57f), 0.45f, "wet");
         private static Material Frost => Act1Art.Surface("snow_frost");
-        private static Material SnowBase => Act1Art.LitColour("yard_snow", new Color(0.74f, 0.76f, 0.8f), 0.12f);
         private static Material NightMat => ItemAssets.UnlitMaterial("yard_night", new Color(0.012f, 0.016f, 0.028f));
         private static Material Shared(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{SharedSurfaces.Folder}/M_Shared_{name}.mat");
 
@@ -699,7 +699,7 @@ namespace GlorifiedBody.Editor.Act1
 
             // The ground and the road.
             float lx = (LandX0 + LandX1) * 0.5f, lz = (LandZ0 + LandZ1) * 0.5f;
-            Box(land, "Snow_Ground", P(lx, -0.04f, lz), new Vector3(LandX1 - LandX0, 0.02f, LandZ1 - LandZ0), SnowBase, shadows: false);
+            Box(land, "Snow_Ground", P(lx, -0.04f, lz), new Vector3(LandX1 - LandX0, 0.02f, LandZ1 - LandZ0), SnowMat("snow_ground", (LandX1 - LandX0) / 6f, (LandZ1 - LandZ0) / 6f), shadows: false);
             float rz = (RoadZ0 + RoadZ1) * 0.5f;
             Box(land, "Road", P(lx, -0.025f, rz), new Vector3(LandX1 - LandX0, 0.02f, RoadZ1 - RoadZ0), Asphalt, shadows: false);
             Material paint = Act1Art.LitColour("r1b_road_paint", new Color(0.82f, 0.82f, 0.78f), 0.35f);
@@ -712,7 +712,7 @@ namespace GlorifiedBody.Editor.Act1
             Box(land, "Road_Edge_NE", P((72.5f + LandX1) * 0.5f, -0.013f, RoadZ1 - 0.25f), new Vector3(LandX1 - 72.5f, 0.004f, 0.12f), paint, shadows: false);
             // The ploughed snow on the verges, and the snow trodden flat by the road.
             Quad(land, "Frost_Verge_S", P(lx, -0.012f, RoadZ0 - 2.4f), Vector3.up, LandX1 - LandX0, 4.8f, Frost);
-            Material bank = Act1Art.LitColour("r1b_snow_bank", new Color(0.8f, 0.82f, 0.86f), 0.15f);
+            Material bank = SnowMat("snow_bank", 1f, 2f);
             int banks = 0;
             void Banks(float x0, float x1, float z, string side)
             {
@@ -762,40 +762,22 @@ namespace GlorifiedBody.Editor.Act1
             }
             notes.Add($"{lamps} street lamps on the south verge (two light the road by the station)");
 
-            // The pines: a belt south of the road and groups west and east, dark under the snow, the nearest lit by the lamps.
-            Mesh cone = PineTier();
-            Material needles = Act1Art.LitColour("r1b_pine", new Color(0.07f, 0.1f, 0.08f), 0.1f);
-            Material snowCap = Act1Art.LitColour("r1b_pine_snow", new Color(0.78f, 0.8f, 0.85f), 0.12f);
-            Material bark = Act1Art.LitColour("r1b_bark", new Color(0.12f, 0.09f, 0.07f), 0.1f);
+            // The pines: a belt south of the road and groups west and east. Each is a card of a snow-laden spruce (three pictures, T_r629
+            // takes pines_b), three planes 60 degrees apart, cut out on the alpha and seen from both sides.
+            Material[] cards = { PineCard("A"), PineCard("B"), PineCard("C") };
             int trees = 0;
             void Pine(float x, float z, float h)
             {
                 Transform t = new GameObject($"Pine_{trees:00}").transform;
                 t.SetParent(land, false);
                 t.position = P(x, 0f, z);
-                t.rotation = Quaternion.Euler(0f, R(0f, 360f), 0f);
-                GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.DestroyImmediate(trunk.GetComponent<Collider>());
-                trunk.name = "Trunk";
-                trunk.transform.SetParent(t, false);
-                trunk.transform.localPosition = new Vector3(0f, h * 0.12f, 0f);
-                trunk.transform.localScale = new Vector3(h * 0.035f, h * 0.12f, h * 0.035f);
-                trunk.GetComponent<Renderer>().sharedMaterial = bark;
-                int tiers = h > 8f ? 4 : 3;
-                for (int i = 0; i < tiers; i++)
+                int k = rnd.Next(3);
+                Texture tex = cards[k].GetTexture("_BaseMap");
+                float w = h * (tex != null ? tex.width / (float)tex.height : 0.6f), turn = R(0f, 60f);
+                for (int i = 0; i < 3; i++)
                 {
-                    float f = i / (float)tiers, rad = h * 0.24f * (1f - f * 0.62f), th = h * (0.42f - f * 0.06f), y0 = h * (0.14f + f * 0.62f * (3f / tiers));
-                    foreach ((string n, Material m, float k, float dy) in new[] { ("Tier", needles, 1f, 0f), ("Snow", snowCap, 0.82f, th * 0.24f) })
-                    {
-                        var g = new GameObject($"{n}_{i}");
-                        g.transform.SetParent(t, false);
-                        g.transform.localPosition = new Vector3(0f, y0 + dy, 0f);
-                        g.transform.localScale = new Vector3(rad * k, th * (n == "Snow" ? 0.72f : 1f), rad * k);
-                        g.AddComponent<MeshFilter>().sharedMesh = cone;
-                        MeshRenderer r = g.AddComponent<MeshRenderer>();
-                        r.sharedMaterial = m;
-                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    }
+                    Vector3 face = Quaternion.Euler(0f, turn + i * 60f, 0f) * Vector3.forward;
+                    Quad(t, $"Card_{i}", P(x, h * 0.5f - 0.05f, z), face, w, h, cards[k]);
                 }
                 trees++;
             }
@@ -807,45 +789,133 @@ namespace GlorifiedBody.Editor.Act1
                 Pine(R(42f, 50f), z, R(6f, 9.5f));
             for (float x = 88f; x < LandX1 - 3f; x += R(3f, 5f))
                 Pine(x, R(28f, 32f), R(7f, 11f));
-            notes.Add($"{trees} pines: a belt south of the road, a group west, a group north-east");
+            notes.Add($"{trees} pines (cards of three spruces): a belt south of the road, a group west, a group north-east");
 
-            // The night behind the trees on four sides.
-            const float sky = 22f;
-            Box(land, "Night_S", P(lx, sky * 0.5f - 0.5f, LandZ0), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
-            Box(land, "Night_N", P(lx, sky * 0.5f - 0.5f, LandZ1), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
-            Box(land, "Night_W", P(LandX0, sky * 0.5f - 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
-            Box(land, "Night_E", P(LandX1, sky * 0.5f - 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
-            notes.Add($"the night on four sides, x {LandX0:0} to {LandX1:0}, z {LandZ0:0} to {LandZ1:0}");
+            // The night behind the trees on four sides: the backdrop picture (T_r629 takes backdrop: the snow plain, a pine forest, low hills,
+            // the glow of a far town), unlit, mirrored at each repeat. A picture tile is 3.1 times as wide as it is tall.
+            float pw = (LandX1 - LandX0) * 0.5f, ph = pw / 3.1f, sw = LandZ1 - LandZ0, sh = sw / 3.1f;
+            Quad(land, "Backdrop_S", P(lx, ph * 0.5f - 1.2f, LandZ0), Vector3.forward, LandX1 - LandX0, ph, Backdrop(2f));
+            Quad(land, "Backdrop_N", P(lx, ph * 0.5f - 1.2f, LandZ1), Vector3.back, LandX1 - LandX0, ph, Backdrop(2f));
+            Quad(land, "Backdrop_W", P(LandX0, sh * 0.5f - 1.2f, lz), Vector3.right, sw, sh, Backdrop(1f));
+            Quad(land, "Backdrop_E", P(LandX1, sh * 0.5f - 1.2f, lz), Vector3.left, sw, sh, Backdrop(1f));
+            // Over the pictures the plain night, for a frame that looks high.
+            const float sky = 30f;
+            Box(land, "Night_S", P(lx, ph - 1.2f + sky * 0.5f, LandZ0 - 0.1f), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
+            Box(land, "Night_N", P(lx, ph - 1.2f + sky * 0.5f, LandZ1 + 0.1f), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
+            Box(land, "Night_W", P(LandX0 - 0.1f, sh - 1.2f + sky * 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
+            Box(land, "Night_E", P(LandX1 + 0.1f, sh - 1.2f + sky * 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
+            notes.Add($"the backdrop picture on four sides, x {LandX0:0} to {LandX1:0}, z {LandZ0:0} to {LandZ1:0}");
             return string.Join("; ", notes);
         }
 
-        /// <summary>One tier of a pine: a cone of radius 1 and height 1 on its base, 10 sides, smooth (saved once in the R1b art folder).</summary>
-        private static Mesh PineTier()
+        // The pictures of the land (T_r629, Nano Banana Pro): the snow tile and its normal map, three spruce cards, the backdrop.
+        private const string LandArt = "Assets/_Game/Art/Rooms/R1b/Textures";
+
+        private static Texture2D LandTexture(string name, bool normal = false, bool cutout = false, bool mirror = false)
         {
-            const string path = "Assets/_Game/Art/Rooms/R1b/SM_R1b_pine_tier.asset";
-            Mesh have = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (have != null) return have;
-            const int sides = 10;
-            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var tri = new List<int>();
-            for (int i = 0; i < sides; i++)
+            string path = $"{LandArt}/{name}.png";
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) { Log.Add("NO TEXTURE " + path); return null; }
+            TextureImporterType type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            TextureWrapMode wrap = cutout ? TextureWrapMode.Clamp : mirror ? TextureWrapMode.Mirror : TextureWrapMode.Repeat;
+            if (ti.textureType != type || ti.alphaIsTransparency != cutout || ti.wrapMode != wrap || ti.maxTextureSize != 2048)
             {
-                float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides, am = (a0 + a1) * 0.5f;
-                int b = v.Count;
-                v.Add(new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0))); nrm.Add(new Vector3(Mathf.Cos(a0), 1f, Mathf.Sin(a0)).normalized);
-                v.Add(new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1))); nrm.Add(new Vector3(Mathf.Cos(a1), 1f, Mathf.Sin(a1)).normalized);
-                v.Add(Vector3.up); nrm.Add(new Vector3(Mathf.Cos(am), 1f, Mathf.Sin(am)).normalized);
-                tri.Add(b); tri.Add(b + 2); tri.Add(b + 1);
-                int c = v.Count; // the base, facing down
-                v.Add(Vector3.zero); nrm.Add(Vector3.down);
-                v.Add(new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0))); nrm.Add(Vector3.down);
-                v.Add(new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1))); nrm.Add(Vector3.down);
-                tri.Add(c); tri.Add(c + 1); tri.Add(c + 2);
+                ti.textureType = type;
+                ti.alphaIsTransparency = cutout;
+                ti.alphaSource = cutout ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                ti.wrapMode = wrap;
+                ti.maxTextureSize = 2048;
+                ti.mipmapEnabled = true;
+                ti.SaveAndReimport();
             }
-            var mesh = new Mesh { name = "SM_R1b_pine_tier" };
-            mesh.SetVertices(v); mesh.SetNormals(nrm); mesh.SetTriangles(tri, 0);
-            mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, path);
-            return mesh;
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Material LandMaterial(string name, string shader)
+        {
+            string path = $"Assets/_Game/Art/Rooms/R1b/M_R1b_{name}.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); }
+            else if (m.shader.name != shader) m.shader = Shader.Find(shader);
+            return m;
+        }
+
+        /// <summary>The snow of the ground and the banks: the T_r629 tile with its normal map, a cool white, a little shine.</summary>
+        private static Material SnowMat(string name, float tileU, float tileV)
+        {
+            Material m = LandMaterial(name, "Universal Render Pipeline/Lit");
+            m.SetTexture("_BaseMap", LandTexture("T_R1b_snow_BaseColor"));
+            m.SetTextureScale("_BaseMap", new Vector2(tileU, tileV));
+            m.SetColor("_BaseColor", new Color(0.86f, 0.88f, 0.92f));
+            m.SetTexture("_BumpMap", LandTexture("T_R1b_snow_Normal", normal: true));
+            m.SetFloat("_BumpScale", 0.8f);
+            m.EnableKeyword("_NORMALMAP");
+            m.SetFloat("_Smoothness", 0.22f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A spruce card: the picture cut out on its alpha, both sides, lit by the lamps.</summary>
+        private static Material PineCard(string k)
+        {
+            Material m = LandMaterial("pine_" + k, "Universal Render Pipeline/Lit");
+            m.SetTexture("_BaseMap", LandTexture("T_R1b_pine_" + k, cutout: true));
+            m.SetColor("_BaseColor", new Color(0.92f, 0.94f, 0.98f));
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.45f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Cull", 0f);
+            m.SetFloat("_Smoothness", 0.05f);
+            m.SetFloat("_SpecularHighlights", 0f);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.doubleSidedGI = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The backdrop picture, unlit, repeated (mirrored) along a wall.</summary>
+        private static Material Backdrop(float repeat)
+        {
+            Material m = LandMaterial(repeat > 1.5f ? "backdrop_long" : "backdrop", "Universal Render Pipeline/Unlit");
+            m.SetTexture("_BaseMap", LandTexture("T_R1b_backdrop", mirror: true));
+            m.SetTextureScale("_BaseMap", new Vector2(repeat, 1f));
+            m.SetColor("_BaseColor", new Color(0.9f, 0.9f, 0.92f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// Parked cars, the stock picks of the car park X1 (P74a and the other T51 cars, Bruno 2026-12-07: "add some cars (selected
+        /// already)"): one on the west drive, one on the east drive at the shutter of the service bay, one by the west wall of the shop.
+        /// They stand off the forecourt (she cannot reach them), so they have no collider and do not change her floor or her cameras.
+        /// </summary>
+        private static string Cars(Room fc)
+        {
+            Transform props = fc.transform.Find("[Props]");
+            Transform cars = MenuLoopSetup.EnsureChild(props.gameObject, "Cars").transform;
+            foreach (Transform old in cars.Cast<Transform>().ToList()) Object.DestroyImmediate(old.gameObject);
+            var said = new List<string>();
+            foreach ((string thing, string name, float x, float z, float yaw) in new[]
+            {
+                ("car_sedan", "Car_Drive_W", 57.75f, 15.2f, 0f),     // leaves by the west drive
+                ("car_wagon", "Car_Drive_E", 70.25f, 15.4f, 180f),   // waits at the shutter of the service bay
+                ("car_compact", "Car_Shop_W", 57.6f, 23.2f, 0f),     // the attendant's car, by the west wall of the shop
+            })
+            {
+                GameObject m = Stock(cars, thing, name, W(fc, x, 0f, z), yaw, solid: false);
+                if (m == null) { said.Add("NO " + thing); continue; }
+                Bounds b = Act1Audit.Bounds(m);
+                if (b.size.x > b.size.z) // its long side along the drive (north to south)
+                {
+                    Object.DestroyImmediate(m);
+                    m = Stock(cars, thing, name, W(fc, x, 0f, z), yaw + 90f, solid: false);
+                }
+                foreach (Collider c in m.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                said.Add($"{thing} {name}: {Size(m)}");
+            }
+            return "the parked cars: " + string.Join(", ", said);
         }
 
         /// <summary>
@@ -1280,7 +1350,7 @@ namespace GlorifiedBody.Editor.Act1
 
         /// <summary>
         /// Each camera of R1, R1b and R2 with the cull of the game (only the rooms in its sees list are drawn), Lucy hidden, and three views
-        /// from outside the forecourt for the sheet (all the coda rooms drawn). Returns the number of stills.
+        /// from outside the forecourt for the sheet (R1 and R1b drawn, as the forecourt cameras draw them). Returns the number of stills.
         /// </summary>
         public static int Stills(string folder)
         {
@@ -1310,7 +1380,7 @@ namespace GlorifiedBody.Editor.Act1
                 Room fcRoom = all.FirstOrDefault(r => r.id == Id);
                 if (fcRoom != null)
                 {
-                    Only(new[] { "R1", Id, "R2", "R3" });
+                    Only(new[] { "R1", Id }); // as the forecourt cameras: the night walls of R3 and the shell of R2 are not in their view
                     Vector3 o = fcRoom.transform.position;
                     foreach ((string name, Vector3 at, Vector3 look) in new[]
                     {

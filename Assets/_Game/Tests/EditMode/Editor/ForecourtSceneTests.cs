@@ -43,6 +43,15 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.Greater(land.Cast<Transform>().Count(t => t.name.StartsWith("Pine_")), 40, "the pines");
             Assert.AreEqual(4, land.Cast<Transform>().Count(t => t.name.StartsWith("Lamp_Pole_")), "the street lamps");
             Assert.IsEmpty(land.GetComponentsInChildren<Collider>(true), "no collider out there: she stays on the forecourt");
+            // The lifelike land (Bruno, 2026-12-07: "the background and the trees and new snow texture ... and add some cars"): the snow has its
+            // picture, the pines are cards of the spruce pictures, the backdrop picture stands on four sides, three stock cars are parked.
+            Assert.IsNotNull(land.Find("Snow_Ground").GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap"), "the snow picture on the ground");
+            Assert.IsTrue(land.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Card_")).All(r => r.sharedMaterial.GetTexture("_BaseMap") != null), "the pine cards");
+            foreach (string side in new[] { "S", "N", "W", "E" })
+                Assert.IsNotNull(land.Find("Backdrop_" + side)?.GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap"), "the backdrop " + side);
+            Transform cars = props.Find("Cars");
+            Assert.AreEqual(3, cars?.childCount ?? 0, "three parked cars");
+            Assert.IsEmpty(cars.GetComponentsInChildren<Collider>(true), "the cars stand off the forecourt, no collider");
             Transform back = props.Find("Garage_Back");
             Assert.IsNotNull(back?.Find("Shutter"), "the back of R2: the shutter over the east drive");
             Assert.IsNotNull(back.Find("Door_Leaf"), "and the staff door");
