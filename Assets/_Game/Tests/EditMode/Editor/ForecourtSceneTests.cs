@@ -49,6 +49,12 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.IsTrue(land.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Card_")).All(r => r.sharedMaterial.GetTexture("_BaseMap") != null), "the pine cards");
             foreach (string side in new[] { "S", "N", "W", "E" })
                 Assert.IsNotNull(land.Find("Backdrop_" + side)?.GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap"), "the backdrop " + side);
+            // The grounds meet in soft edges (Bruno, 2026-12-07: "the transition ... too jarring"): ragged snow strips on the asphalt, slush over the joints.
+            Assert.GreaterOrEqual(land.Cast<Transform>().Count(t => t.name.StartsWith("Snow_Edge_")), 6, "the snow edges on the road and the drives");
+            Assert.AreEqual(3, fc.transform.Find("[Room]/[Surfaces]").Cast<Transform>().Count(t => t.name.StartsWith("Slush_")), "the slush over the joints");
+            // The homage to Paris, Texas: the dusk picture, green tubes under the canopy, the colour back in a local grade.
+            StringAssert.Contains("dusk", land.Find("Backdrop_N").GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap").name);
+            Assert.IsNotNull(fc.transform.Find("Grade_Dusk")?.GetComponent<UnityEngine.Rendering.Volume>()?.sharedProfile, "the dusk grade");
             Transform cars = props.Find("Cars");
             Assert.AreEqual(3, cars?.childCount ?? 0, "three parked cars");
             Assert.IsEmpty(cars.GetComponentsInChildren<Collider>(true), "the cars stand off the forecourt, no collider");

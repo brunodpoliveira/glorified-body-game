@@ -224,6 +224,7 @@ namespace GlorifiedBody.Editor.Act1
             Log.Add(Cars(fc));
             Log.Add(GarageBack(fc));
             Log.Add(Snow(fc));
+            Log.Add(Dusk(fc));
 
             // The doorway in both rooms' exits, and the sight through the glass.
             Vector3 mouth = W(fc, DoorX, 0f, Rect.w);
@@ -295,8 +296,27 @@ namespace GlorifiedBody.Editor.Act1
         private static Material CreamSteel => Act1Art.Surface("painted_steel", Id, Cream, null, "cream");
         private static Material GreenSteel => Act1Art.Surface("painted_steel", Id, Green, null, "green");
         private static Material SoffitMat => Act1Art.Surface("white_panel", Id);
+        private static readonly Color CanopyGreen = new Color(0.62f, 1f, 0.76f);
+
+        private static Material GreenTube(Material src)
+        {
+            if (src.name.StartsWith("M_R1b_tube")) return src;
+            string path = $"Assets/_Game/Art/Rooms/R1b/M_R1b_tube_{src.name}.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
+            else m.CopyPropertiesFromMaterial(src);
+            Color e = src.GetColor("_EmissionColor");
+            float k = Mathf.Max(e.r, e.g, e.b);
+            m.SetColor("_EmissionColor", CanopyGreen * k);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         private static Material Asphalt => Act1Art.Surface("asphalt", Id, new Color(0.55f, 0.55f, 0.57f), 0.45f, "wet");
         private static Material Frost => Act1Art.Surface("snow_frost");
+        /// <summary>The frost on the asphalt and the concrete of R1b: the shared frost at 60 %, in 4.5 m repeats, so its pattern does not repeat in the frame.</summary>
+        private static Material SoftFrost => Act1Art.Surface("snow_frost", Id, new Color(1f, 1f, 1f, 0.6f), null, "soft");
+        private const float FrostTile = 4.5f;
         private static Material NightMat => ItemAssets.UnlitMaterial("yard_night", new Color(0.012f, 0.016f, 0.028f));
         private static Material Shared(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{SharedSurfaces.Folder}/M_Shared_{name}.mat");
 
@@ -413,16 +433,27 @@ namespace GlorifiedBody.Editor.Act1
             GameObject floor = Box(shell, "Floor", P(cx, -0.05f, cz), new Vector3(w, 0.1f, d), Wet, collider: true, shadows: false);
             floor.isStatic = true; // the NavMesh reads colliders; static for the batching only
             GameObjectUtility.SetStaticEditorFlags(floor, StaticEditorFlags.BatchingStatic);
+            // The look of the floor is a face with its texture in world metres (Bruno, 2026-12-07: "the transition between one texture and the
+            // next ... too jarring"): a box maps its texture once over each side, so its slabs had another size than the drives and the road.
+            floor.GetComponent<Renderer>().enabled = false;
+            GroundFace(fc, surf, "Floor_Face", Rect.x, Rect.y, Rect.z, Rect.w, 0f, Wet, Act1Art.Tiles["panel_concrete"]);
             // The snow ground and the road: Exterior. The forecourt is open to
             // the road for its full width (Bruno, 2026-12-07: "how will the cars get in there?"): no kerb, no rail. The cars come in from the
             // road, pass the pumps and leave by the drives on the west and the east, in front of the shop.
-            Box(surf, "Drive_W", P(57.75f, -0.022f, 15.3f), new Vector3(4.5f, 0.02f, 8.6f), Asphalt, shadows: false);
-            Box(surf, "Drive_E", P(70.25f, -0.022f, 14.45f), new Vector3(4.5f, 0.02f, 6.9f), Asphalt, shadows: false);
-            Quad(surf, "Frost_Drive_W", P(57.75f, -0.01f, 15.3f), Vector3.up, 4.5f, 8.6f, Frost);
-            Quad(surf, "Frost_Drive_E", P(70.25f, -0.01f, 14.45f), Vector3.up, 4.5f, 6.9f, Frost);
+            // The drives and the road share one asphalt and one frost, both in world metres: the drive runs into the road with no line.
+            float ta = Act1Art.Tiles["asphalt"], tf = FrostTile;
+            GroundFace(fc, surf, "Drive_W", DriveW.x, DriveW.y, DriveW.z, DriveW.w, -0.012f, Asphalt, ta);
+            GroundFace(fc, surf, "Drive_E", DriveE.x, DriveE.y, DriveE.z, DriveE.w, -0.012f, Asphalt, ta);
+            GroundFace(fc, surf, "Frost_Drive_W", DriveW.x, DriveW.y, DriveW.z, DriveW.w, -0.0095f, SoftFrost, tf);
+            GroundFace(fc, surf, "Frost_Drive_E", DriveE.x, DriveE.y, DriveE.z, DriveE.w, -0.0095f, SoftFrost, tf);
             // The snow layer on the forecourt itself: the strips the canopy does not cover (round 213: a layer with alpha).
-            Quad(surf, "Frost_S", P(cx, 0.004f, (Rect.y + CanopyZ0) * 0.5f), Vector3.up, w, CanopyZ0 - Rect.y, Frost);
-            Quad(surf, "Frost_N", P(cx, 0.004f, (CanopyZ1 + Rect.w) * 0.5f), Vector3.up, w, Rect.w - CanopyZ1, Frost);
+            GroundFace(fc, surf, "Frost_S", Rect.x, Rect.y, Rect.z, CanopyZ0, 0.004f, SoftFrost, tf);
+            GroundFace(fc, surf, "Frost_N", Rect.x, CanopyZ1, Rect.z, Rect.w, 0.004f, SoftFrost, tf);
+            // Slush over the joints of the concrete and the asphalt (the drives on the west and the east, the road on the south).
+            Material slush = EdgeMat("edge_slush", "T_R1b_edge_slush");
+            EdgeStrip(fc, surf, "Slush_W", Rect.x, (DriveW.y + DriveW.w) * 0.5f, DriveW.w - DriveW.y, 0.9f, 90f, 0.006f, slush);
+            EdgeStrip(fc, surf, "Slush_E", Rect.z, (DriveE.y + DriveE.w) * 0.5f, DriveE.w - DriveE.y, 0.9f, 90f, 0.006f, slush);
+            EdgeStrip(fc, surf, "Slush_S", cx, Rect.y, Rect.z - Rect.x, 0.9f, 0f, 0.006f, slush);
             // The edge of the play: a collider 2 m tall with no look on each open side keeps her on the forecourt (as the other rooms
             // under the open sky). Nothing stands there that a car must go round.
             var sides = new (string n, Vector3 c, Vector3 s)[]
@@ -433,7 +464,7 @@ namespace GlorifiedBody.Editor.Act1
             };
             foreach ((string n, Vector3 c, Vector3 s) in sides)
                 Solid(shell, "Bound_" + n, new Vector3(c.x, y + 1f, c.z), new Vector3(Mathf.Max(s.x, 0.25f) + 0.25f, 2f, Mathf.Max(s.z, 0.25f)));
-            return $"the ground: the floor {w:0} x {d:0} m (wet panel_concrete), snow_frost at its edges, open to the road on S, drives on W and E (no kerb, no rail)";
+            return $"the ground: the floor {w:0} x {d:0} m (wet panel_concrete), snow_frost at its edges, open to the road on S, drives on W and E (no kerb, no rail); all in world metres, slush over the joints";
         }
 
         // ── 2. The shop front ───────────────────────────────────────
@@ -579,7 +610,8 @@ namespace GlorifiedBody.Editor.Act1
                     cols++;
                 }
             }
-            // The lamps in the soffit: copies of a lamp of the build (a BreakableLight: the short breaks them too), cool white.
+            // The lamps in the soffit: copies of a lamp of the build (a BreakableLight: the short breaks them too). Their light is the green of
+            // the fluorescent tubes at the station of Paris, Texas (Bruno, 2026-12-07: "lighting need to be redone to better homage paris texas").
             Transform src = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Lamp_G13_0_0");
             int lamps = 0;
             foreach (float lx in new[] { 61.4f, 64f, 66.6f })
@@ -592,7 +624,7 @@ namespace GlorifiedBody.Editor.Act1
                     go.transform.SetParent(lights, false);
                     go.transform.position = at + Vector3.down * 0.15f;
                     Light l = go.AddComponent<Light>();
-                    l.type = LightType.Point; l.color = new Color(0.94f, 0.97f, 1f); l.intensity = 8f; l.range = 9f;
+                    l.type = LightType.Point; l.color = CanopyGreen; l.intensity = 8f; l.range = 9f;
                     l.lightmapBakeType = LightmapBakeType.Realtime;
                     l.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
                 }
@@ -611,9 +643,17 @@ namespace GlorifiedBody.Editor.Act1
                     foreach (Light li in c.GetComponentsInChildren<Light>(true))
                     {
                         li.lightmapBakeType = LightmapBakeType.Realtime;
-                        li.color = new Color(0.94f, 0.97f, 1f);
+                        li.color = CanopyGreen;
                         li.intensity *= 1.4f;
                         li.range = Mathf.Max(li.range, 8f);
+                    }
+                    // The tubes glow green too: an R1b copy of each glowing material of the lamp (the G13 lamp keeps its own).
+                    foreach (Renderer rr in c.GetComponentsInChildren<Renderer>(true))
+                    {
+                        Material[] ms = rr.sharedMaterials;
+                        for (int i = 0; i < ms.Length; i++)
+                            if (ms[i] != null && ms[i].IsKeywordEnabled("_EMISSION")) ms[i] = GreenTube(ms[i]);
+                        rr.sharedMaterials = ms;
                     }
                 }
                 lamps++;
@@ -681,6 +721,7 @@ namespace GlorifiedBody.Editor.Act1
         // goes on both ways under its street lamps, and the night stands behind the trees. All of it is on the R1b root with no collider,
         // so the room cull shows it only with the forecourt (the car park X1 and the loading dock G21 share this ground in plan).
         private const float LandX0 = 14f, LandX1 = 126f, LandZ0 = -20f, LandZ1 = 34f, RoadZ0 = 6.6f, RoadZ1 = 11f;
+        private static readonly Vector4 DriveW = new Vector4(55.5f, 11f, 60f, 19.6f), DriveE = new Vector4(68f, 11f, 72.5f, 17.9f); // x0, z0, x1, z1
 
         private static string Exterior(Room fc)
         {
@@ -701,7 +742,8 @@ namespace GlorifiedBody.Editor.Act1
             float lx = (LandX0 + LandX1) * 0.5f, lz = (LandZ0 + LandZ1) * 0.5f;
             Box(land, "Snow_Ground", P(lx, -0.04f, lz), new Vector3(LandX1 - LandX0, 0.02f, LandZ1 - LandZ0), SnowMat("snow_ground", (LandX1 - LandX0) / 6f, (LandZ1 - LandZ0) / 6f), shadows: false);
             float rz = (RoadZ0 + RoadZ1) * 0.5f;
-            Box(land, "Road", P(lx, -0.025f, rz), new Vector3(LandX1 - LandX0, 0.02f, RoadZ1 - RoadZ0), Asphalt, shadows: false);
+            GroundFace(fc, land, "Road", LandX0, RoadZ0, LandX1, RoadZ1, -0.016f, Asphalt, Act1Art.Tiles["asphalt"]);
+            GroundFace(fc, land, "Frost_Road", LandX0, RoadZ0, LandX1, RoadZ1, -0.0135f, SoftFrost, FrostTile);
             Material paint = Act1Art.LitColour("r1b_road_paint", new Color(0.82f, 0.82f, 0.78f), 0.35f);
             int dashes = 0;
             for (float x = LandX0 + 1f; x < LandX1 - 2f; x += 6f, dashes++)
@@ -711,7 +753,26 @@ namespace GlorifiedBody.Editor.Act1
             Box(land, "Road_Edge_NW", P((LandX0 + 55.5f) * 0.5f, -0.013f, RoadZ1 - 0.25f), new Vector3(55.5f - LandX0, 0.004f, 0.12f), paint, shadows: false);
             Box(land, "Road_Edge_NE", P((72.5f + LandX1) * 0.5f, -0.013f, RoadZ1 - 0.25f), new Vector3(LandX1 - 72.5f, 0.004f, 0.12f), paint, shadows: false);
             // The ploughed snow on the verges, and the snow trodden flat by the road.
-            Quad(land, "Frost_Verge_S", P(lx, -0.012f, RoadZ0 - 2.4f), Vector3.up, LandX1 - LandX0, 4.8f, Frost);
+            GroundFace(fc, land, "Frost_Verge_S", LandX0, RoadZ0 - 4.8f, LandX1, RoadZ0, -0.026f, SoftFrost, FrostTile);
+            // The snow runs out onto the asphalt in a ragged edge (Bruno, 2026-12-07: "the transition between one texture and the next ... too
+            // jarring"): strips of snow that fade into the road and into the drives where the snow ground meets them.
+            Material edge = EdgeMat("edge_snow", "T_R1b_edge_snow", 0.25f, "T_R1b_edge_snow_Normal");
+            const float ew = 1.5f;
+            int edges = 0;
+            void Edge(string n, float x, float z, float len, float yaw) { EdgeStrip(fc, land, "Snow_Edge_" + n, x, z, len, ew, yaw, -0.009f, edge); edges++; }
+            Edge("Road_S", lx, RoadZ0 + ew * 0.5f, LandX1 - LandX0, 0f);
+            Edge("Road_NW", (LandX0 + DriveW.x) * 0.5f, RoadZ1 - ew * 0.5f, DriveW.x - LandX0, 180f);
+            Edge("Road_NE", (DriveE.z + LandX1) * 0.5f, RoadZ1 - ew * 0.5f, LandX1 - DriveE.z, 180f);
+            Edge("Drive_W", DriveW.x + ew * 0.5f, (DriveW.y + DriveW.w) * 0.5f + 0.4f, DriveW.w - DriveW.y + 0.8f, 90f);
+            Edge("Drive_W_N", (DriveW.x + DriveW.z) * 0.5f, DriveW.w - ew * 0.5f, DriveW.z - DriveW.x, 180f);
+            Edge("Drive_E", DriveE.z - ew * 0.5f, (DriveE.y + DriveE.w) * 0.5f, DriveE.w - DriveE.y, 270f);
+            // A drift of snow over each corner where two strips end, so no straight end shows.
+            Material blob = EdgeMat("edge_blob", "T_R1b_edge_blob", 1f);
+            foreach ((string n, float x, float z) in new[] { ("SW", DriveW.x, DriveW.y), ("NW", DriveW.x, DriveW.w), ("N", DriveW.z, DriveW.w), ("SE", DriveE.z, DriveE.y), ("NE", DriveE.z, DriveE.w) })
+            {
+                Face(land, "Snow_Drift_" + n, W(fc, x, -0.007f, z), Quaternion.Euler(0f, (x * 37f + z * 53f) % 360f, 0f) * Quaternion.Euler(90f, 0f, 0f), 3.2f, 3.2f, blob, 3.2f, Vector2.zero);
+                edges++;
+            }
             Material bank = SnowMat("snow_bank", 1f, 2f);
             int banks = 0;
             void Banks(float x0, float x1, float z, string side)
@@ -734,7 +795,7 @@ namespace GlorifiedBody.Editor.Act1
             Banks(LandX0, LandX1, RoadZ0 - 0.7f, "S");
             Banks(LandX0, 54.8f, RoadZ1 + 0.7f, "NW");
             Banks(73.2f, LandX1, RoadZ1 + 0.7f, "NE");
-            notes.Add($"the snow ground {LandX1 - LandX0:0} x {LandZ1 - LandZ0:0} m, the road {LandX1 - LandX0:0} m with its lines, {banks} snow banks on the verges");
+            notes.Add($"the snow ground {LandX1 - LandX0:0} x {LandZ1 - LandZ0:0} m, the road {LandX1 - LandX0:0} m with its lines (asphalt and frost in world metres), {edges} ragged snow edges, {banks} snow banks on the verges");
 
             // The street lamps on the south verge: steel poles with an arm over the road and a sodium head. The two by the station light.
             Material steel = Act1Art.LitColour("yard_pole", new Color(0.22f, 0.23f, 0.25f), 0.4f, 0.6f);
@@ -754,7 +815,7 @@ namespace GlorifiedBody.Editor.Act1
                     go.transform.position = P(x, poleH - 0.4f, pz + arm - 0.1f);
                     go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                     Light l = go.AddComponent<Light>();
-                    l.type = LightType.Spot; l.color = new Color(1f, 0.76f, 0.48f); l.intensity = 14f; l.range = 14f; l.spotAngle = 120f;
+                    l.type = LightType.Spot; l.color = new Color(1f, 0.6f, 0.28f); l.intensity = 14f; l.range = 14f; l.spotAngle = 120f;
                     l.shadows = LightShadows.None;
                     l.lightmapBakeType = LightmapBakeType.Realtime;
                 }
@@ -791,20 +852,25 @@ namespace GlorifiedBody.Editor.Act1
                 Pine(x, R(28f, 32f), R(7f, 11f));
             notes.Add($"{trees} pines (cards of three spruces): a belt south of the road, a group west, a group north-east");
 
-            // The night behind the trees on four sides: the backdrop picture (T_r629 takes backdrop: the snow plain, a pine forest, low hills,
-            // the glow of a far town), unlit, mirrored at each repeat. A picture tile is 3.1 times as wide as it is tall.
-            float pw = (LandX1 - LandX0) * 0.5f, ph = pw / 3.1f, sw = LandZ1 - LandZ0, sh = sw / 3.1f;
-            Quad(land, "Backdrop_S", P(lx, ph * 0.5f - 1.2f, LandZ0), Vector3.forward, LandX1 - LandX0, ph, Backdrop(2f));
-            Quad(land, "Backdrop_N", P(lx, ph * 0.5f - 1.2f, LandZ1), Vector3.back, LandX1 - LandX0, ph, Backdrop(2f));
-            Quad(land, "Backdrop_W", P(LandX0, sh * 0.5f - 1.2f, lz), Vector3.right, sw, sh, Backdrop(1f));
-            Quad(land, "Backdrop_E", P(LandX1, sh * 0.5f - 1.2f, lz), Vector3.left, sw, sh, Backdrop(1f));
-            // Over the pictures the plain night, for a frame that looks high.
+            // Behind the trees on four sides: the dusk picture (Bruno, 2026-12-07: "distant background ... redo to better homage paris texas"):
+            // the snow plain, a far town and an overpass under their sodium lights, radio masts, a crimson horizon under a violet sky. Unlit,
+            // mirrored at each repeat. The picture is 3 times as wide as it is tall, its horizon 4 m over its foot: the eye line of the cameras.
+            const float aspect = 1584f / 528f, foot = -0.5f;
+            float pw = (LandX1 - LandX0) * 0.5f, ph = pw / aspect, sw = LandZ1 - LandZ0, sh = sw / aspect;
+            Quad(land, "Backdrop_S", P(lx, foot + ph * 0.5f, LandZ0), Vector3.forward, LandX1 - LandX0, ph, Backdrop(2f));
+            Quad(land, "Backdrop_N", P(lx, foot + ph * 0.5f, LandZ1), Vector3.back, LandX1 - LandX0, ph, Backdrop(2f));
+            Quad(land, "Backdrop_W", P(LandX0, foot + sh * 0.5f, lz), Vector3.right, sw, sh, Backdrop(1f));
+            Quad(land, "Backdrop_E", P(LandX1, foot + sh * 0.5f, lz), Vector3.left, sw, sh, Backdrop(1f));
+            // Over the pictures the violet of their top edge, for a frame that looks high.
             const float sky = 30f;
-            Box(land, "Night_S", P(lx, ph - 1.2f + sky * 0.5f, LandZ0 - 0.1f), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
-            Box(land, "Night_N", P(lx, ph - 1.2f + sky * 0.5f, LandZ1 + 0.1f), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
-            Box(land, "Night_W", P(LandX0 - 0.1f, sh - 1.2f + sky * 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
-            Box(land, "Night_E", P(LandX1 + 0.1f, sh - 1.2f + sky * 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
-            notes.Add($"the backdrop picture on four sides, x {LandX0:0} to {LandX1:0}, z {LandZ0:0} to {LandZ1:0}");
+            Material dusk = LandMaterial("dusk_sky", "Universal Render Pipeline/Unlit");
+            dusk.SetColor("_BaseColor", new Color(41f, 31f, 46f) / 255f);
+            EditorUtility.SetDirty(dusk);
+            Box(land, "Night_S", P(lx, foot + ph + sky * 0.5f, LandZ0 - 0.1f), new Vector3(LandX1 - LandX0, sky, 0.1f), dusk, shadows: false);
+            Box(land, "Night_N", P(lx, foot + ph + sky * 0.5f, LandZ1 + 0.1f), new Vector3(LandX1 - LandX0, sky, 0.1f), dusk, shadows: false);
+            Box(land, "Night_W", P(LandX0 - 0.1f, foot + sh + sky * 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), dusk, shadows: false);
+            Box(land, "Night_E", P(LandX1 + 0.1f, foot + sh + sky * 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), dusk, shadows: false);
+            notes.Add($"the dusk picture on four sides, x {LandX0:0} to {LandX1:0}, z {LandZ0:0} to {LandZ1:0}");
             return string.Join("; ", notes);
         }
 
@@ -851,8 +917,117 @@ namespace GlorifiedBody.Editor.Act1
             m.SetFloat("_BumpScale", 0.8f);
             m.EnableKeyword("_NORMALMAP");
             m.SetFloat("_Smoothness", 0.22f);
+            SnowGlow(m);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>The snow gives back the crimson and violet of the dusk sky (the homage to Paris, Texas): a faint emission on its own picture.</summary>
+        private static void SnowGlow(Material m)
+        {
+            m.SetTexture("_EmissionMap", LandTexture("T_R1b_snow_BaseColor"));
+            m.SetColor("_EmissionColor", new Color(0.3f, 0.17f, 0.21f));
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        }
+
+        /// <summary>A strip that blends one ground into the next: a picture with its alpha (snow on the asphalt, or slush over a joint), on top.</summary>
+        private static Material EdgeMat(string name, string texture, float repeatU = 0.25f, string normal = null)
+        {
+            Material m = LandMaterial(name, "Universal Render Pipeline/Lit");
+            Texture2D t = LandTexture(texture, cutout: true);
+            if (t != null && t.wrapModeU != TextureWrapMode.Repeat)
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t));
+                ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            m.SetTexture("_BaseMap", t);
+            m.SetTextureScale("_BaseMap", new Vector2(repeatU, 1f)); // a strip picture is 4 times as long as the strip is wide
+            Texture2D n = normal != null ? LandTexture(normal, normal: true) : null;
+            m.SetTexture("_BumpMap", n);
+            m.SetFloat("_BumpScale", 0.8f);
+            if (n != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
+            m.SetColor("_BaseColor", new Color(0.86f, 0.88f, 0.92f));
+            m.SetFloat("_Smoothness", 0.22f);
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 1; // over the frost layers
+            SnowGlow(m);
+            m.SetTexture("_EmissionMap", t); // the glow on the strip's own picture, in its own place
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// The grade of the forecourt cameras (the homage to Paris, Texas, Bruno 2026-12-07): a local volume round their places gives back the colour
+        /// that the milky grade of the game takes away (round 411: saturation -45), so the green of the tubes and the crimson of the sky are full.
+        /// The shop cameras stand outside the box and keep the grade of the game. The numbers are PROPOSED.
+        /// </summary>
+        private static string Dusk(Room fc)
+        {
+            const string path = "Assets/_Game/Rendering/Grade/GB_R1b_Dusk.asset";
+            var p = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(path);
+            if (p == null) { p = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>(); AssetDatabase.CreateAsset(p, path); }
+            foreach (UnityEngine.Rendering.VolumeComponent c in p.components.ToList()) { p.Remove(c.GetType()); Object.DestroyImmediate(c, true); }
+            var ca = p.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+            ca.saturation.overrideState = true; ca.saturation.value = 0f;
+            ca.contrast.overrideState = true; ca.contrast.value = 4f;
+            var split = p.Add<UnityEngine.Rendering.Universal.SplitToning>(true);
+            split.shadows.overrideState = true; split.shadows.value = new Color(0.44f, 0.53f, 0.52f);
+            split.highlights.overrideState = true; split.highlights.value = new Color(0.5f, 0.5f, 0.5f);
+            split.balance.overrideState = true; split.balance.value = 0f;
+            foreach (UnityEngine.Rendering.VolumeComponent c in p.components) if (!AssetDatabase.IsSubAsset(c)) AssetDatabase.AddObjectToAsset(c, p);
+            EditorUtility.SetDirty(p);
+            var go = new GameObject("Grade_Dusk");
+            go.transform.SetParent(fc.transform, false);
+            go.transform.position = W(fc, (Rect.x + Rect.z) * 0.5f, 3f, (Rect.y - 1f + Rect.w - 0.3f) * 0.5f);
+            go.layer = LayerMask.NameToLayer("Ignore Raycast");
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(Rect.z - Rect.x + 2f, 6f, Rect.w - 0.3f - (Rect.y - 1f));
+            var v = go.AddComponent<UnityEngine.Rendering.Volume>();
+            v.isGlobal = false;
+            v.priority = 2f;
+            v.blendDistance = 0.5f;
+            v.sharedProfile = p;
+            return $"the dusk grade round the forecourt cameras: saturation 0, contrast 4, teal shadows ({box.size.x:0.0} x {box.size.z:0.0} m)";
+        }
+
+        /// <summary>A flat face on the ground, its texture in world metres from the plan origin: two faces with one material meet with no seam.</summary>
+        private static GameObject GroundFace(Room fc, Transform parent, string name, float x0, float z0, float x1, float z1, float h, Material m, float tile)
+        {
+            GameObject go = Face(parent, name, W(fc, (x0 + x1) * 0.5f, h, (z0 + z1) * 0.5f), Quaternion.Euler(90f, 0f, 0f), x1 - x0, z1 - z0, m, tile, new Vector2(x0, z0));
+            return go;
+        }
+
+        /// <summary>
+        /// A blend strip on the ground: <paramref name="length"/> along its centre line, <paramref name="width"/> across. The alpha of its picture
+        /// falls from the snow side to the other, in the direction <paramref name="yaw"/> (0 north, 90 east).
+        /// </summary>
+        private static GameObject EdgeStrip(Room fc, Transform parent, string name, float cx, float cz, float length, float width, float yaw, float h, Material m)
+            => Face(parent, name, W(fc, cx, h, cz), Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(90f, 0f, 0f), length, width, m, width, new Vector2(cx * 0.37f + cz * 0.61f, 0f));
+
+        private static GameObject Face(Transform parent, string name, Vector3 centre, Quaternion rotation, float w, float h, Material m, float tile, Vector2 uvOrigin)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(centre, rotation);
+            go.AddComponent<MeshFilter>();
+            MeshRenderer r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var face = go.AddComponent<GlorifiedBody.Rendering.RoomFace>();
+            face.width = w; face.height = h; face.tileMetres = tile; face.colliderDepth = 0f; face.uvOffset = uvOrigin;
+            face.Build();
+            return go;
         }
 
         /// <summary>A spruce card: the picture cut out on its alpha, both sides, lit by the lamps.</summary>
@@ -875,13 +1050,13 @@ namespace GlorifiedBody.Editor.Act1
             return m;
         }
 
-        /// <summary>The backdrop picture, unlit, repeated (mirrored) along a wall.</summary>
+        /// <summary>The dusk picture, unlit, repeated (mirrored) along a wall.</summary>
         private static Material Backdrop(float repeat)
         {
             Material m = LandMaterial(repeat > 1.5f ? "backdrop_long" : "backdrop", "Universal Render Pipeline/Unlit");
-            m.SetTexture("_BaseMap", LandTexture("T_R1b_backdrop", mirror: true));
+            m.SetTexture("_BaseMap", LandTexture("T_R1b_dusk", mirror: true));
             m.SetTextureScale("_BaseMap", new Vector2(repeat, 1f));
-            m.SetColor("_BaseColor", new Color(0.9f, 0.9f, 0.92f));
+            m.SetColor("_BaseColor", Color.white);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -1387,6 +1562,7 @@ namespace GlorifiedBody.Editor.Act1
                         ("View_concept", new Vector3(57.5f, 3.6f, 9.0f), new Vector3(65.5f, 2.0f, 17.5f)),
                         ("View_road", new Vector3(71.5f, 2.2f, 8.6f), new Vector3(63.5f, 2.2f, 17f)),
                         ("View_door", new Vector3(64.6f, 1.6f, 13.2f), new Vector3(63.5f, 1.4f, 20f)),
+                        ("View_top", new Vector3(65.5f, 26f, 11.5f), new Vector3(65.5f, 0f, 13.5f)), // the ground from above: the joints and the edges
                     })
                     {
                         Vector3 p = o + at;
