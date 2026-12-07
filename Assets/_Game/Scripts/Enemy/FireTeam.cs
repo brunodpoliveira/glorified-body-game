@@ -442,7 +442,10 @@ namespace GlorifiedBody.Enemy
             string lines = Alive == 1 ? BarkSituation.TeamOneLeft : Alive == 2 ? BarkSituation.TeamTwoLeft : BarkSituation.TeamManDown;
             if (Alive == 2)
                 foreach (SoldierBrain b in Members) b.BoundNow(); // the last two fall back at once
-            Say(elements[elements[0].Count > 0 ? 0 : 1], lines);
+            // Round 603: a squad with casualty calls calls its dead by call sign (CasualtyCalls), not with these rows.
+            bool called = false;
+            foreach (SoldierBrain b in Members) { called = CasualtyCalls.Covers(b); break; }
+            if (!called) Say(elements[elements[0].Count > 0 ? 0 : 1], lines);
             nextCall = Time.time + CallGap;
             replyAt = -1f;
             RunTelemetry.Event("team_lost", $"{Alive} left");

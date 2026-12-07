@@ -29,6 +29,7 @@ namespace GlorifiedBody.Editor
             if (!same) File.WriteAllText(ResourceFile, text);
             AssetDatabase.ImportAsset(ResourceFile);
             Debug.Log($"[BulletinSetup] {WriterFile} {(same ? "(no change)" : "copied")} to {ResourceFile}");
+            CasualtyCallsSetup.Build(); // the G18 casualty calls (round 603), another writer's lines file
         }
     }
 }

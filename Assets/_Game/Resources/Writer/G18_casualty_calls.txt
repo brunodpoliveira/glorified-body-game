@@ -1,0 +1,45 @@
+# G18: the casualty calls of the Dining Hall squad
+
+Status: CANON (round 606, 2026-12-07): Bruno picked one take for each call (A2, B2, C3, D1, E2, F2). The brief:
+`dialogue/briefs/G18_casualty_calls.md`. The takes: `dialogue/takes/g18_the_casualty_calls_of_the_dining_hall_squad/`
+(`202612070429_take_1.md` and `202612070429_take_2.md`). Bruno gave the sense of the lines (round 603), not the words.
+
+## Direction
+
+- The squad of six in G18 (rounds 62 and 125). When a soldier dies, a living soldier calls it on the radio by call
+  sign, in the order of the deaths: the first death is Alpha, the sixth is Foxtrot.
+- Call 3 asks for backup. The power armour steps out of the lodge door 1.5 s after the call starts (rounds 124 and
+  125: at three left).
+- Call 4 is the double call. Soldier 1 calls it, soldier 2 calls it again right after him, and soldier 1 scolds him
+  (Bruno, round 603). It plays on the fourth death every time.
+- Call 6 comes from the operator of the power armour, through the speaker in its chest. When the armour is dead,
+  nobody makes call 6.
+- A radio call over gunfire through a gas mask. The squad is steady at Alpha and comes apart by Echo.
+- First pass: subtitles. The voices come last (round 592).
+
+The game reads the section below (`Enemy.CasualtyCalls`): one heading `### N. id` for the Nth death, then the lines
+`SPEAKER: line  (direction)`. SOLDIER is one living soldier, SOLDIER 1 and SOLDIER 2 are two of them, ARMOUR is the
+operator. An id with "backup" in it calls the armour. After a change, run
+`tools/unity.sh exec GlorifiedBody.Editor.CasualtyCallsSetup.Build` in the game repo.
+
+## The calls
+
+### 1. alpha_down
+SOLDIER: Control, Alpha down. Contact still active, we're holding.  (steady, by the book)
+
+### 2. bravo_down
+SOLDIER: Control, Bravo down, Bravo down, we need a call here.  (quick; "here" comes out too loud)
+
+### 3. charlie_down_backup
+SOLDIER: Control, Charlie down, send backup, we need the big guy out here.  (one breath, the mask flattening the ask)
+
+### 4. delta_down_double
+SOLDIER 1: Delta down.  (drill; rushed)
+SOLDIER 2: Delta down.  (half a second late; over the top of him)
+SOLDIER 1: I just said that, Larry.  (snapped; scared, not angry)
+
+### 5. echo_down
+SOLDIER: Control, Echo's down, that's one up, you copy?  (the last word comes out before he can stop it)
+
+### 6. foxtrot_down
+ARMOUR: Control, Foxtrot down. Squad is down. Engaging contact.  (flat through the speaker, no breath in it)

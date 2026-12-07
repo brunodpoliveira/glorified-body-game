@@ -825,7 +825,9 @@ namespace GlorifiedBody.Enemy
             body?.Flinch(transform.position + transform.forward, false);
             // The writer's lines (barks.csv, round 135: one "shock"): a plain death is "partner down" when his voice has the
             // rows (the guard, the soldier), else "shock"; a gruesome one is always "shock".
-            if (gruesome || !BarkBook.Say(gameObject, BarkSituation.PartnerDown)) BarkBook.Say(gameObject, BarkSituation.Shock);
+            // Round 603: a man of a squad with casualty calls says no "partner down": the casualty call follows (CasualtyCalls).
+            if (CasualtyCalls.Covers(this)) { if (gruesome) BarkBook.Say(gameObject, BarkSituation.Shock); }
+            else if (gruesome || !BarkBook.Say(gameObject, BarkSituation.PartnerDown)) BarkBook.Say(gameObject, BarkSituation.Shock);
             RunTelemetry.Event("soldier_shocked", $"{name}:{seconds:0.0}s{(gruesome ? ":gruesome" : "")}");
         }
 

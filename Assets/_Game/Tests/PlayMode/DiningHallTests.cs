@@ -61,7 +61,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(1f);
             Assert.IsFalse(arrival.Arrived, "four stand: no armour yet");
             six[2].GetComponent<Health>().TakeDamage(9999f);
-            yield return WaitUntil(() => Armour() != null, 5f);
+            // Round 603: the calls of the two first deaths play before the backup call that brings it (about 9 s).
+            yield return WaitUntil(() => Armour() != null, 16f);
             SoldierBrain armour = Armour();
             Assert.IsNotNull(armour, "the power armour comes in");
             Assert.AreEqual(3, arrival.StandingAtCall, "at three left (round 122)");
@@ -78,10 +79,12 @@ namespace GlorifiedBody.Tests.PlayMode
             Vector3 door = new Vector3(50f, 0f, 12.9f); // the lodge door (DemoDining.LodgeDoor; the hall is 24 x 13 m since 2026-11-15)
             float fromDoor = Vector3.Distance(Flat(armour.transform.position), Flat(Room.Of("G18").transform.position + door));
             Assert.Less(fromDoor, 2.5f, "it steps out of the lodge door");
-            bool called = six.Skip(3).Any(s => Bark.CountOf(s.gameObject) > 0 && s.GetComponent<Bark>().Shown.StartsWith("We're at half"));
+            CasualtyCalls calls = arrival.Calls;
+            Assert.IsNotNull(calls, "the squad calls its dead (round 603)");
+            bool called = calls.BackupSaidAt >= 0f && calls.Log.Any(c => c.call == 3 && six.Skip(3).Any(s => s.name == c.speaker));
             yield return WaitUntil(() => Bark.CountOf(armour.gameObject) > 0, 3f);
             Debug.Log($"[DiningHallTests] the armour: called at {arrival.StandingAtCall} standing, {fromDoor:0.0} m from the lodge door, the call heard {called}, its line '{armour.GetComponent<Bark>().Shown}'");
-            Assert.IsTrue(called, "a soldier calls for it (barks.csv, armour_call)");
+            Assert.IsTrue(called, "a living soldier calls for it: the backup call (round 603)");
             // A row of his own personality (barks.csv, BarkBook, 2026-11-13).
             BarkVoice voice = BarkVoice.Of(armour.gameObject);
             CollectionAssert.Contains(BarkBook.RowsFor(voice.Enemy, voice.Personality, BarkSituation.ArmourEnter).Select(r => r.line).ToList(),
@@ -90,6 +93,66 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(armour.Alerted, "it hunts her");
         }
 
+        /// <summary>
+        /// Round 603: the six die one by one. Each death gets its call by call sign (Alpha to Foxtrot) from a man still alive,
+        /// in order. The third is the backup call, and the armour comes out after it. The fourth is the double call: soldier 1,
+        /// soldier 2, then soldier 1 scolds Larry. The armour's operator calls the sixth.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator OneByOne_TheSquadCallsItsDeadByCallSign_TheBackupCallBringsTheArmour_DeltaGetsTheDoubleCall()
+        {
+            yield return InTheHall();
+            SoldierBrain[] six = Six();
+            string[] names = six.Select(s => s.name).ToArray();
+            HeavyArrival arrival = UnityEngine.Object.FindFirstObjectByType<HeavyArrival>();
+            CasualtyCalls calls = arrival.Calls;
+            Assert.IsNotNull(calls, "the squad has casualty calls (Resources/Writer/G18_casualty_calls.txt)");
+            Assert.AreEqual(new[] { 1, 2, 3, 4, 5, 6 }, calls.Calls.Select(c => c.number).ToArray(), "six calls, one for each death");
+            Assert.AreEqual(3, calls.Calls.Single(c => c.backup).number, "the third call asks for backup");
+            string[] signs = { "alpha", "bravo", "charlie", "delta", "echo", "foxtrot" };
+            six[0].Alert("test", callOthers: true);
+            float armourAt = -1f;
+            for (int i = 0; i < 6; i++)
+            {
+                int n = i + 1;
+                Assert.IsFalse(calls.BackupSaidAt >= 0f && i < 3, "no backup call before the third death");
+                if (i < 3) Assert.IsNull(Armour(), $"no armour before the third call (death {n})");
+                six[i].GetComponent<Health>().TakeDamage(9999f);
+                if (i == 2)
+                {
+                    yield return WaitUntil(() => calls.BackupSaidAt >= 0f, 8f);
+                    Assert.IsFalse(StoryFlags.Has(ArmourFlag), "the armour waits BackupDelay after the backup call starts");
+                    yield return WaitUntil(() => Armour() != null, 8f);
+                    armourAt = Time.time;
+                    Assert.IsNotNull(Armour(), "the armour comes in after the backup call");
+                }
+                yield return WaitUntil(() => calls.CallsDone >= n, 15f);
+                Assert.AreEqual(n, calls.CallsDone, $"call {n} played");
+                var said = calls.Log.Where(c => c.call == n).ToList();
+                Assert.IsNotEmpty(said, $"call {n} has lines");
+                StringAssert.Contains(signs[i], said[0].line.ToLowerInvariant(), $"call {n} names {signs[i]}");
+                CollectionAssert.DoesNotContain(names.Take(n).ToArray(), said[0].speaker, $"a man still alive calls {signs[i]}");
+                Debug.Log($"[DiningHallTests] call {n}: " + string.Join(" / ", said.Select(c => $"{c.speaker} ({c.who}): {c.line}")));
+                if (i == 3)
+                {
+                    Assert.AreEqual(3, said.Count, "the double call: three lines");
+                    Assert.AreEqual(new[] { CasualtyCalls.Soldier1, CasualtyCalls.Soldier2, CasualtyCalls.Soldier1 }, said.Select(c => c.who).ToArray());
+                    Assert.AreEqual(said[0].speaker, said[2].speaker, "soldier 1 scolds");
+                    Assert.AreNotEqual(said[0].speaker, said[1].speaker, "soldier 2 is another man");
+                    StringAssert.Contains("delta", said[1].line.ToLowerInvariant(), "soldier 2 calls delta again");
+                    StringAssert.Contains("Larry", said[2].line, "the scold names Larry");
+                    Assert.Less(said[1].at - said[0].at, SubtitleSecondsOf(said[0].line), "soldier 2 calls right after him, before his line ends");
+                }
+                if (i == 5) Assert.AreEqual("Hall_Power_Armour", said[0].speaker, "the operator of the armour calls the last one");
+            }
+            Assert.AreEqual(Enumerable.Range(1, 6).ToArray(), calls.Log.Select(c => c.call).Distinct().ToArray(), "the calls in the order of the deaths");
+            Assert.GreaterOrEqual(armourAt - calls.BackupSaidAt, HeavyArrival.BackupDelay - 0.3f, "the armour comes after the backup call starts");
+            Assert.AreEqual(3, arrival.StandingAtCall, "at three left (round 125)");
+            Debug.Log($"[DiningHallTests] the backup call at {calls.BackupSaidAt:0.00} s, the armour at {armourAt:0.00} s");
+        }
+
+        private static float SubtitleSecondsOf(string line) => Mathf.Max(1.3f, GlorifiedBody.Subtitles.SubtitleService.ReadSeconds(line));
+
         [UnityTest]
         public IEnumerator TheShotgun_ShowsAShortWideCone_ThenFiresItsPellets()
         {
@@ -97,7 +160,7 @@ namespace GlorifiedBody.Tests.PlayMode
             SoldierBrain[] six = Six();
             SoldierBrain gunner = six.First(s => s.name == "Hall_Shotgun_A");
             foreach (SoldierBrain s in six.Where(s => s != gunner)) s.GetComponent<Health>().TakeDamage(9999f);
-            yield return WaitUntil(() => Armour() != null, 5f);
+            yield return WaitUntil(() => Armour() != null, 16f); // after the queued casualty calls and the backup call (round 603)
             Armour()?.GetComponent<Health>().TakeDamage(9999f); // the armour came at three: out of this test
             DummyShooter gun = gunner.GetComponent<DummyShooter>();
             Assert.AreEqual(DummyShooter.Weapon.Shotgun, gun.WeaponKind);
@@ -150,7 +213,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return InTheHall();
             SoldierBrain[] six = Six();
             foreach (SoldierBrain s in six) s.GetComponent<Health>().TakeDamage(9999f);
-            yield return WaitUntil(() => Armour() != null, 5f);
+            yield return WaitUntil(() => Armour() != null, 8f); // nobody is left to make the backup call: it comes at once (round 603)
             SoldierBrain armour = Armour();
             Assert.IsNotNull(armour);
             DummyShooter gun = armour.GetComponent<DummyShooter>();

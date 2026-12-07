@@ -14,6 +14,9 @@ namespace GlorifiedBody.Story
     /// three or fewer stand (dead or cowering do not stand), a living soldier calls for it (armour_call), the flag shows
     /// its group (it spawns at the lodge door), and its operator speaks as it steps out (armour_enter); then it hunts her.
     /// The flag is in the saves: a load does not bring it twice.
+    /// Round 603: the squad calls its casualties (CasualtyCalls, added here when the writer's file has calls). Then the call
+    /// marked "backup" ("charlie down, send backup") is the call for the armour: it comes BackupDelay after that call starts,
+    /// in place of callLine. The trigger stays at three standing: soldiers never run, so the third death is that moment.
     /// </summary>
     public sealed class HeavyArrival : MonoBehaviour
     {
@@ -24,13 +27,27 @@ namespace GlorifiedBody.Story
         public string callLine = "";
         public string enterLine = "";
 
+        /// <summary>s from the start of the call for the armour to its flag (the gate shows it at the lodge door).</summary>
+        public const float BackupDelay = 1.5f;
+        /// <summary>s at most that the arrival waits for the backup call (the calls of earlier deaths go first; nobody left to say it: it comes anyway).</summary>
+        public const float BackupWaitCap = 12f;
+
         public bool Arrived { get; private set; }
+        public GlorifiedBody.Enemy.CasualtyCalls Calls { get; private set; }
         public int StandingAtCall { get; private set; } = -1;
 
         // Round 483: the squad is read four times a second into lists it keeps (each frame it made two arrays and five LINQ queries).
         private readonly System.Collections.Generic.List<SoldierBrain> found = new System.Collections.Generic.List<SoldierBrain>();
         private readonly System.Collections.Generic.List<EnemySpawn> markers = new System.Collections.Generic.List<EnemySpawn>();
         private float nextCheck;
+
+        private void Awake()
+        {
+            if (squad == null || GlorifiedBody.Enemy.CasualtyCalls.Load().Count == 0) return;
+            Calls = gameObject.AddComponent<GlorifiedBody.Enemy.CasualtyCalls>();
+            Calls.squad = squad;
+            Calls.armourGroup = armourGroup != null ? armourGroup.transform : null;
+        }
 
         private bool InArmour(Transform t) => armourGroup != null && t.IsChildOf(armourGroup.transform);
 
@@ -63,9 +80,21 @@ namespace GlorifiedBody.Story
 
         private IEnumerator Arrive(SoldierBrain caller)
         {
-            if (caller != null && !string.IsNullOrEmpty(callLine)) Bark.SayForced(caller.gameObject, callLine, 2.6f);
-            RunTelemetry.Event("armour_call", $"{name}:{StandingAtCall}");
-            yield return new WaitForSeconds(1.5f);
+            if (Calls != null && Calls.HasBackupCall)
+            {
+                // Round 603: the squad's backup call (CasualtyCalls) is the call for it.
+                float until = Time.time + BackupWaitCap;
+                while (!Calls.BackupOver && Time.time < until) yield return null;
+                RunTelemetry.Event("armour_call", $"{name}:{StandingAtCall}:{(Calls.BackupSaidAt >= 0f ? "backup call" : "no caller")}");
+                float wait = Calls.BackupSaidAt >= 0f ? Calls.BackupSaidAt + BackupDelay - Time.time : 0f;
+                if (wait > 0f) yield return new WaitForSeconds(wait);
+            }
+            else
+            {
+                if (caller != null && !string.IsNullOrEmpty(callLine)) Bark.SayForced(caller.gameObject, callLine, 2.6f);
+                RunTelemetry.Event("armour_call", $"{name}:{StandingAtCall}");
+                yield return new WaitForSeconds(BackupDelay);
+            }
             StoryFlags.Raise(flag);
             // The set piece music: the armour section on its next bar line (2026-11-15, rounds 124 and 125).
             GlorifiedBody.Audio.MusicDirector.SetPieceCue(GlorifiedBody.Audio.SetPieceEvent.Armour);
