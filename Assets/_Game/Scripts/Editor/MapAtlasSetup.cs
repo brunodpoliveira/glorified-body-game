@@ -79,7 +79,7 @@ namespace GlorifiedBody.Editor
             { "W13", "SECURITY POST" }, { "W14", "DAY ROOM" }, { "W15", "BREAK ROOM" }, { "W16", "COLD ROOM" }, { "W17", "STORAGE" },
             { "G9b", "COMMS" }, { "G10", "CAFETERIA" }, { "G11", "BREAK ROOM" }, { "G12", "CONFERENCE" }, { "G13", "ADMISSIONS" }, { "G13b", "MAIN ENTRANCE" },
             { "G14", "BUILDERS' STORE" }, { "G15", "STAFF TOILETS" }, { "G16", "RISER ROOM" },
-            { "X1", "CAR PARK" }, { "R1", "THE SHOP" }, { "R2", "SERVICE BAY" }, { "R3", "TOLL YARD" },
+            { "X1", "CAR PARK" }, { "R1", "THE SHOP" }, { "R1b", "THE FORECOURT" }, { "R2", "SERVICE BAY" }, { "R3", "TOLL YARD" }, // R1b: 2026-12-07
             { "B1", "THE BRAIN" }, { "B2", "BUILDERS' DOOR" }, // 2026-11-09
             { "G18", "THE DINING HALL" }, { "G19", "THE KITCHEN" }, { "G17", "SERVER ROOM" }, { "G17b", "FACILITIES" }, // 2026-11-10
         };

@@ -1,0 +1,972 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using GlorifiedBody.Cameras;
+using GlorifiedBody.Editor.Demo;
+using GlorifiedBody.Rooms;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using Unity.AI.Navigation;
+
+namespace GlorifiedBody.Editor.Act1
+{
+    /// <summary>
+    /// The forecourt of the GALLOP service station (Bruno, 2026-12-07; RULINGS rounds 595 and 596 left it OPEN: it had no room). The look
+    /// is the T30 take B concept, reference/act1_raven/gallop_logo_colours.png (DEMO_PLAN §5.3, rounds 209 to 213), at night with snow.
+    /// R1b, THE FORECOURT, is a room of 8 x 9 m south of the shop R1, on the side of its exit to X1 (the car). She walks out of the shop
+    /// through a doorway in its south wall, which is now a glass shop front.
+    /// 1. The shop front: the old south wall of R1 hides (its colliders stay, cut round the doorway). A cream kerb, glass panes in green
+    ///    frames, a cream header with the GALLOP stripe band and the lit shop sign over the doorway.
+    /// 2. The forecourt: wet panel_concrete under a snow_frost layer at its edges, two pump islands, the canopy on four cream columns with
+    ///    green bases, the white_panel soffit with three lamps, the GALLOP fascia and stripe band on its four sides. Two pumps P73a, one
+    ///    on each island, both turned to the middle lane. The pump has no GALLOP decal: its paint carries the brand (CANON, round 269).
+    /// 3. The ice freezer P67b against the shop front, west of the doorway (CANON, round 596).
+    /// 4. Out there (no collider): the lit pole sign with the prices 2.49 and 1.79 at the road edge, the road along the open south side, the
+    ///    drives on the west and the east (the cars come in from the road and leave in front of the shop), the snow ground, falling snow, the
+    ///    night backdrop. No kerb and no rail: a collider 2 m tall with no look on each open side keeps her on the forecourt.
+    /// 5. Two fixed cameras with zones, from the search CamSearch (every floor point framed). The R1 cameras see R1b through the glass.
+    /// The places, the sizes and the third lamp are PROPOSED. The forecourt keeps the falling snow of R3 and its night.
+    /// Batch on the saved scene: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Forecourt.Patch [-gbSave 1]. A dry run renders the
+    /// cameras of R1, R1b and R2 to runs/stills/forecourt/. Then the sight bake: GB_SIGHT_ROOMS=R1,R1b,R2,R3 Act1CameraSight.Bake.
+    /// The build: Act1World runs World after Act1TollYard.World.
+    /// </summary>
+    public static class Act1Forecourt
+    {
+        public const string Id = "R1b", Title = "THE FORECOURT";
+        /// <summary>The plan of R1b (x0, z0, x1, z1) in the frame of the coda rooms (R1 is 60, 20, 68, 26 in the same frame).</summary>
+        public static readonly Vector4 Rect = new Vector4(60f, 11f, 68f, 20f);
+        public const float DoorX = 64.6f, DoorWidth = 1.5f, Height = 5f;
+        public const float Soffit = 4.0f, FasciaHeight = 0.8f;
+        public const string Front = "[ShopFront]", CutMark = "Cut_R1b_Door";
+        private const float LaneWest = 62f, LaneEast = 66f, IslandZ0 = 12.6f, IslandZ1 = 17.0f, IslandH = 0.15f;
+        private const float CanopyX0 = 60.3f, CanopyX1 = 67.7f, CanopyZ0 = 12.2f, CanopyZ1 = 17.4f;
+        private const float PoleX = 73.8f, PoleZ = 11.6f; // at the road edge, east of the east drive
+
+        private static readonly List<string> Log = new List<string>();
+
+        // ── The batch entries ───────────────────────────────────────
+
+        public static void Patch()
+        {
+            bool save = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbSave", "0") == "1";
+            Scene scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Log.Clear();
+            Debug.Log("[Act1Forecourt] " + Apply());
+            foreach (string line in Log) Debug.Log("[Act1Forecourt] " + line);
+            foreach (string line in Cameras()) Debug.Log("[Act1Forecourt] camera " + line);
+            GameObject navRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.GetComponent<NavMeshSurface>() != null);
+            if (navRoot != null)
+            {
+                Act1NavProps.OutOfTheBake(navRoot);
+                Physics.SyncTransforms();
+                RoomKit.BakeNavMesh(navRoot, Act1World.NavPath);
+                Debug.Log("[Act1Forecourt] the NavMesh again");
+            }
+            foreach (string line in Walk()) Debug.Log("[Act1Forecourt] walk " + line);
+            if (save)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                AssetDatabase.SaveAssets();
+                Debug.Log("[Act1Forecourt] saved " + Act1World.ScenePath);
+            }
+            else
+            {
+                Debug.Log($"[Act1Forecourt] a dry run: not saved (-gbSave 1 saves); {Stills("runs/stills/forecourt")} stills");
+            }
+        }
+
+        /// <summary>
+        /// The stills of the saved scene for the sheet: each camera of R1, R1b and R2 with the cull of the game (only the rooms the camera
+        /// sees), and three views from outside. Nothing is saved. Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Forecourt.Shots
+        /// </summary>
+        public static void Shots()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Debug.Log($"[Act1Forecourt] {Stills("runs/stills/forecourt_saved")} stills");
+        }
+
+        /// <summary>
+        /// A search for the fewest forecourt cameras that frame every floor point by the rule of the coverage pass (CameraCoverage.Sees:
+        /// her head and hip in frame, a clear line to her head). Poses on a grid of the room, greedy, with the frame rule (Fill) on each
+        /// pick. Three runs: any yaw, the cameras that look north (to the shop), the cameras that look south (to the road). It logs and
+        /// changes nothing. Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Forecourt.CamSearch
+        /// </summary>
+        public static void CamSearch()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Room fc = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == Id);
+            if (fc == null) { Debug.Log("[CamSearch] no R1b"); return; }
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
+            Physics.SyncTransforms();
+            try
+            {
+                Vector3 o = fc.transform.position;
+                BoxCollider floor = fc.transform.Find("[Room]/Floor").GetComponent<BoxCollider>();
+                Bounds fb = floor.bounds;
+                var pts = new List<Vector3>();
+                for (float x = fb.min.x + 0.45f; x <= fb.max.x - 0.45f; x += 0.5f)
+                    for (float z = fb.min.z + 0.45f; z <= fb.max.z - 0.45f; z += 0.5f)
+                    {
+                        var p = new Vector3(x, fb.max.y, z);
+                        if (Physics.CheckBox(p + Vector3.up * 0.9f, new Vector3(GlorifiedBody.Automation.CameraCoverage.PlayerRadius, 0.8f, GlorifiedBody.Automation.CameraCoverage.PlayerRadius), Quaternion.identity, solid, QueryTriggerInteraction.Ignore)) continue;
+                        pts.Add(p);
+                    }
+                var cands = new List<(Vector3 p, Quaternion q, float fov, System.Collections.BitArray seen, int n)>();
+                for (float x = Rect.x + 0.4f; x <= Rect.z - 0.39f; x += 0.6f)
+                    for (float z = Rect.y + 0.4f; z <= Rect.w - 0.39f; z += 0.6f)
+                    {
+                        bool under = x > CanopyX0 - 0.2f && x < CanopyX1 + 0.2f && z > CanopyZ0 - 0.2f && z < CanopyZ1 + 0.2f;
+                        foreach (float h in under ? new[] { 3.3f, 3.7f } : new[] { 3.3f, 3.9f })
+                        {
+                            Vector3 cp = o + new Vector3(x, h, z);
+                            if (DemoRoom.OverATallThing(cp, solid)) continue;
+                            for (float yaw = 0f; yaw < 360f; yaw += 15f)
+                                foreach (float pitch in new[] { 15f, 20f, 25f, 30f, 40f, 50f })
+                                    foreach (float fov in new[] { 62f, 72f, 84f })
+                                    {
+                                        Quaternion q = Quaternion.Euler(pitch, yaw, 0f);
+                                        if (!DemoRoom.ClearLens(cp, q, fov)) continue;
+                                        var bits = new System.Collections.BitArray(pts.Count);
+                                        int n = 0;
+                                        for (int i = 0; i < pts.Count; i++)
+                                            if (GlorifiedBody.Automation.CameraCoverage.Sees(cp, q, fov, pts[i], GlorifiedBody.Automation.CameraCoverage.GameRoomNear, solid)) { bits[i] = true; n++; }
+                                        if (n >= 8) cands.Add((cp, q, fov, bits, n));
+                                    }
+                        }
+                    }
+                Debug.Log($"[CamSearch] {pts.Count} floor points, {cands.Count} poses");
+                float limit = DemoRoom.LimitOf(Id, $"Cam_{Id}_00") - Act1Cameras.FrameMargin;
+                foreach ((string run, System.Func<float, bool> yawOk) in new (string, System.Func<float, bool>)[]
+                {
+                    ("any yaw", y => true),
+                    ("north (to the shop)", y => Mathf.Abs(Mathf.DeltaAngle(y, 0f)) <= 70f),
+                    ("south (to the road)", y => Mathf.Abs(Mathf.DeltaAngle(y, 180f)) <= 70f),
+                })
+                    Greedy(run, c => yawOk(c.q.eulerAngles.y));
+                foreach ((string run, System.Func<float, bool> yawOk) in new (string, System.Func<float, bool>)[]
+                {
+                    ("framed (pitch 30 or less, fov 72 or less), any yaw", y => true),
+                    ("framed, north (to the shop)", y => Mathf.Abs(Mathf.DeltaAngle(y, 0f)) <= 70f),
+                    ("framed, south (to the road)", y => Mathf.Abs(Mathf.DeltaAngle(y, 180f)) <= 70f),
+                })
+                    Greedy(run, c => yawOk(c.q.eulerAngles.y) && Mathf.DeltaAngle(0f, c.q.eulerAngles.x) <= 30.5f && c.fov <= 72.5f);
+                void Greedy(string run, System.Func<(Vector3 p, Quaternion q, float fov, System.Collections.BitArray seen, int n), bool> ok)
+                {
+                    var covered = new System.Collections.BitArray(pts.Count);
+                    var lines = new List<string>();
+                    for (int k = 0; k < 8; k++)
+                    {
+                        var order = cands.Where(ok).Select(c =>
+                        {
+                            int gain = 0;
+                            for (int i = 0; i < pts.Count; i++) if (c.seen[i] && !covered[i]) gain++;
+                            return (c, gain);
+                        }).Where(t => t.gain > 0).OrderByDescending(t => t.gain).ThenByDescending(t => t.c.n).Take(400).ToList();
+                        if (order.Count == 0) break;
+                        bool picked = false;
+                        foreach ((var c, int gain) in order)
+                        {
+                            float fill = DemoRoom.Fill(Id, c.p, c.q, c.fov, solid, limit + 0.01f);
+                            if (fill >= limit) continue;
+                            covered.Or(c.seen);
+                            Vector3 lp = c.p - o;
+                            lines.Add($"pick {k}: plan ({lp.x:0.0}, {lp.y:0.0}, {lp.z:0.0}) yaw {c.q.eulerAngles.y:0} pitch {c.q.eulerAngles.x:0} fov {c.fov:0}: +{gain} (sees {c.n}), fill {fill:P0}");
+                            picked = true;
+                            break;
+                        }
+                        if (!picked) { lines.Add($"pick {k}: no pose under the frame limit {limit:P0}"); break; }
+                        int have = 0;
+                        for (int i = 0; i < pts.Count; i++) if (covered[i]) have++;
+                        if (have == pts.Count) break;
+                    }
+                    var miss = new List<string>();
+                    for (int i = 0; i < pts.Count; i++) if (!covered[i]) { Vector3 lp = pts[i] - o; miss.Add($"({lp.x:0.0},{lp.z:0.0})"); }
+                    Debug.Log($"[CamSearch] {run}: {lines.Count} cameras, {pts.Count - miss.Count}/{pts.Count} points\n  " + string.Join("\n  ", lines)
+                        + (miss.Count > 0 ? "\n  missed: " + string.Join(" ", miss.Take(40)) : ""));
+                }
+            }
+            finally { GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); }
+        }
+
+        /// <summary>The build (Act1World, after Act1TollYard.World): the same patch on the built world.</summary>
+        public static void World(GameObject world)
+        {
+            Log.Clear();
+            Debug.Log("[Act1Forecourt] " + Apply());
+            foreach (string l in Log) Debug.Log("[Act1Forecourt] " + l);
+        }
+
+        // ── The patch ───────────────────────────────────────────────
+
+        /// <summary>The whole patch on the open scene. Again on a patched scene: R1b and the shop front are built again, the cut stays.</summary>
+        public static string Apply()
+        {
+            Room[] rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Room r1 = rooms.FirstOrDefault(r => r.id == "R1"), r2 = rooms.FirstOrDefault(r => r.id == "R2"), r3 = rooms.FirstOrDefault(r => r.id == "R3");
+            if (r1 == null || r2 == null) return "no R1 or R2 in this scene";
+            foreach (Room old in rooms.Where(r => r.id == Id).ToList()) Object.DestroyImmediate(old.gameObject);
+
+            Room fc = NewRoom(r1);
+            Log.Add(Ground(fc));
+            Log.Add(ShopFront(r1, fc));
+            Log.Add(Canopy(fc));
+            Log.Add(Pumps(fc));
+            Log.Add(Freezer(fc));
+            Log.Add(PoleSign(fc));
+            Log.Add(Night(fc));
+            Log.Add(GarageBack(fc));
+            Log.Add(Snow(fc));
+
+            // The doorway in both rooms' exits, and the sight through the glass.
+            Vector3 mouth = W(fc, DoorX, 0f, Rect.w);
+            AddExit(fc, r1.id, mouth, Vector3.forward, DoorWidth);
+            AddExit(r1, fc.id, mouth, Vector3.back, DoorWidth);
+            int seen = 0;
+            foreach (FixedCamera c in r1.GetComponentsInChildren<FixedCamera>(true))
+            {
+                if (c.sees == null || c.sees.Length == 0 || c.sees.Contains(Id)) continue;
+                c.sees = c.sees.Concat(new[] { Id }).OrderBy(x => x, System.StringComparer.Ordinal).ToArray();
+                EditorUtility.SetDirty(c);
+                seen++;
+            }
+            Log.Add($"{seen} R1 cameras see {Id} through the glass");
+            Log.Add(TwoCameras(fc));
+
+            // The toll yard keeps its night out of the forecourt (Act1TollYard reads the rooms that stand round it).
+            if (r3 != null) Log.Add("R3 again: " + Act1TollYard.Apply(r3));
+            return $"{Id} {fc.rect} at {fc.transform.position}";
+        }
+
+        // ── The room ────────────────────────────────────────────────
+
+        private static Vector3 W(Room r, float x, float y, float z) => r.transform.position + new Vector3(x, y, z);
+        private static Transform Group(Room r, string name) => r.transform.Find(name) ?? MenuLoopSetup.EnsureChild(r.gameObject, name).transform;
+
+        private static Room NewRoom(Room r1)
+        {
+            var root = new GameObject("[" + Id + "]");
+            root.transform.SetParent(r1.transform.parent, false);
+            root.transform.position = r1.transform.position;
+            Room room = root.AddComponent<Room>();
+            room.id = Id;
+            room.title = Title;
+            room.floor = r1.floor;
+            room.rect = Rect;
+            room.height = Height;
+            room.below = r1.below;
+            room.open = true;
+            room.neighbours = new string[0];
+            room.exits = new Room.Exit[0];
+            GameObject shell = MenuLoopSetup.EnsureChild(root, "[Room]");
+            MenuLoopSetup.EnsureChild(shell, "[Surfaces]");
+            foreach (string g in new[] { "[Props]", "[Figures]", "[Story]", "[Music]", "[Cameras]", "[Lights]" }) MenuLoopSetup.EnsureChild(root, g);
+            // The music of the shop (the coda piece, round 309).
+            GlorifiedBody.Audio.RoomMusic src = r1.GetComponentInChildren<GlorifiedBody.Audio.RoomMusic>(true);
+            GlorifiedBody.Audio.RoomMusic key = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.RoomMusic>(root.transform.Find("[Music]").gameObject);
+            key.Key = src != null ? src.Key : DemoCoda.CodaMusic;
+            EditorUtility.SetDirty(key);
+            EditorUtility.SetDirty(room);
+            return room;
+        }
+
+        private static void AddExit(Room room, string to, Vector3 mouthWorld, Vector3 outward, float width)
+        {
+            Vector3 mouth = room.transform.InverseTransformPoint(mouthWorld);
+            mouth.y = 0f;
+            room.exits = room.exits.Where(e => !(e.to == to && Vector3.Distance(e.mouth, mouth) < 0.5f)).Concat(new[] { new Room.Exit { mouth = mouth, outward = outward, width = width, to = to } }).ToArray();
+            if (!room.neighbours.Contains(to)) room.neighbours = room.neighbours.Concat(new[] { to }).ToArray();
+            EditorUtility.SetDirty(room);
+        }
+
+        // ── The materials ───────────────────────────────────────────
+
+        private static readonly Color Cream = new Color(0.93f, 0.9f, 0.8f), Green = new Color(0.11f, 0.31f, 0.2f);
+        private static Material Wet => Act1Art.Surface("panel_concrete", Id, new Color(0.82f, 0.82f, 0.83f), 0.62f, "wet");
+        private static Material IslandTop => Act1Art.Surface("panel_concrete", Id, new Color(0.95f, 0.94f, 0.9f), 0.3f, "island");
+        private static Material CreamPlaster => Act1Art.Surface("painted_plaster", Id, Cream, null, "cream");
+        private static Material CreamSteel => Act1Art.Surface("painted_steel", Id, Cream, null, "cream");
+        private static Material GreenSteel => Act1Art.Surface("painted_steel", Id, Green, null, "green");
+        private static Material SoffitMat => Act1Art.Surface("white_panel", Id);
+        private static Material Asphalt => Act1Art.Surface("asphalt", Id, new Color(0.55f, 0.55f, 0.57f), 0.45f, "wet");
+        private static Material Frost => Act1Art.Surface("snow_frost");
+        private static Material SnowBase => Act1Art.LitColour("yard_snow", new Color(0.74f, 0.76f, 0.8f), 0.12f);
+        private static Material NightMat => ItemAssets.UnlitMaterial("yard_night", new Color(0.012f, 0.016f, 0.028f));
+        private static Material Shared(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{SharedSurfaces.Folder}/M_Shared_{name}.mat");
+
+        /// <summary>
+        /// The fascia of the canopy: its own picture lit a little from inside (a backlit panel, as on the concept; the soffit lamps point
+        /// down and leave it black). Not a glow: about a fifth of the shop sign. PROPOSED.
+        /// </summary>
+        private static Material Fascia(string name)
+        {
+            Material shared = Shared(name);
+            if (shared == null) { Log.Add("NO M_Shared_" + name); return CreamSteel; }
+            string folder = $"{Act1Art.ArtFolder}/{Id}";
+            Directory.CreateDirectory(folder);
+            string path = $"{folder}/M_{Id}_{name}_backlit.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(shared); AssetDatabase.CreateAsset(m, path); }
+            else m.CopyPropertiesFromMaterial(shared);
+            Texture tex = shared.GetTexture("_BaseMap");
+            m.SetTexture("_EmissionMap", tex);
+            m.SetColor("_EmissionColor", Color.white * 0.28f);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // ── The shapes ──────────────────────────────────────────────
+
+        /// <summary>A box, its world centre and size; a collider only when asked. Not static: the lamps and the probes light it (as R3).</summary>
+        private static GameObject Box(Transform parent, string name, Vector3 centre, Vector3 size, Material m, bool collider = false, bool shadows = true)
+        {
+            GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            b.name = name;
+            if (!collider) Object.DestroyImmediate(b.GetComponent<Collider>());
+            b.transform.SetParent(parent, false);
+            b.transform.SetPositionAndRotation(centre, Quaternion.identity);
+            Vector3 ps = parent.lossyScale;
+            b.transform.localScale = new Vector3(size.x / ps.x, size.y / ps.y, size.z / ps.z);
+            Renderer r = b.GetComponent<Renderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            b.isStatic = false;
+            return b;
+        }
+
+        /// <summary>A collider with no look.</summary>
+        private static GameObject Solid(Transform parent, string name, Vector3 centre, Vector3 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(centre, Quaternion.identity);
+            BoxCollider c = go.AddComponent<BoxCollider>();
+            Vector3 ls = go.transform.lossyScale;
+            c.size = new Vector3(size.x / ls.x, size.y / ls.y, size.z / ls.z);
+            go.isStatic = true;
+            return go;
+        }
+
+        /// <summary>A flat picture (the built-in quad, UV 0 to 1): it shows to facing. No collider, no shadow.</summary>
+        private static GameObject Quad(Transform parent, string name, Vector3 centre, Vector3 facing, float w, float h, Material m)
+        {
+            GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = name;
+            Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.transform.SetParent(parent, false);
+            Quaternion rot = facing == Vector3.down ? Quaternion.LookRotation(Vector3.up, Vector3.forward)
+                : facing == Vector3.up ? Quaternion.LookRotation(Vector3.down, Vector3.forward) : Quaternion.LookRotation(-facing, Vector3.up);
+            q.transform.SetPositionAndRotation(centre, rot);
+            Vector3 ps = parent.lossyScale;
+            q.transform.localScale = new Vector3(w / ps.x, h / ps.y, 1f / ps.z);
+            Renderer r = q.GetComponent<Renderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.isStatic = false;
+            return q;
+        }
+
+        /// <summary>A stock model at its true size, its foot at the point, turned by yaw; a box collider and a NavMesh carve (out of the bake).</summary>
+        private static GameObject Stock(Transform parent, string thing, string name, Vector3 foot, float yaw, bool solid = true)
+        {
+            GameObject m = Act1Details.Stock(parent.gameObject, thing, name, foot, Quaternion.Euler(0f, yaw, 0f), 0f);
+            if (m == null) { Log.Add("NO STOCK " + thing); return null; }
+            foreach (Transform t in m.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+            if (!solid) return m;
+            Bounds b = Act1Audit.Bounds(m);
+            Vector3 local = Quaternion.Inverse(m.transform.rotation) * b.size;
+            Vector3 ls = m.transform.lossyScale;
+            Vector3 size = new Vector3(Mathf.Abs(local.x) / ls.x, Mathf.Abs(local.y) / ls.y, Mathf.Abs(local.z) / ls.z);
+            Vector3 centre = m.transform.InverseTransformPoint(b.center);
+            BoxCollider box = m.GetComponent<BoxCollider>() ?? m.AddComponent<BoxCollider>();
+            box.enabled = true;
+            box.center = centre;
+            box.size = size;
+            PropAssets.OutOfTheBake(m, centre, size);
+            return m;
+        }
+
+        private static string Size(GameObject m)
+        {
+            if (m == null) return "NOT MADE";
+            Vector3 s = Act1Audit.Bounds(m).size;
+            return $"{s.x:0.00} x {s.y:0.00} x {s.z:0.00} m";
+        }
+
+        // ── 1. The ground ───────────────────────────────────────────
+
+        private static string Ground(Room fc)
+        {
+            Transform shell = fc.transform.Find("[Room]"), surf = shell.Find("[Surfaces]");
+            float y = fc.transform.position.y;
+            Vector3 P(float x, float h, float z) => W(fc, x, h, z);
+            float cx = (Rect.x + Rect.z) * 0.5f, cz = (Rect.y + Rect.w) * 0.5f, w = Rect.z - Rect.x, d = Rect.w - Rect.y;
+            // The floor: a box with its collider (she and the figures stand on it), its top at the floor line.
+            GameObject floor = Box(shell, "Floor", P(cx, -0.05f, cz), new Vector3(w, 0.1f, d), Wet, collider: true, shadows: false);
+            floor.isStatic = true; // the NavMesh reads colliders; static for the batching only
+            GameObjectUtility.SetStaticEditorFlags(floor, StaticEditorFlags.BatchingStatic);
+            // The snow round it (under the floors of the other rooms), the road along the south side to the bridge. The forecourt is open to
+            // the road for its full width (Bruno, 2026-12-07: "how will the cars get in there?"): no kerb, no rail. The cars come in from the
+            // road, pass the pumps and leave by the drives on the west and the east, in front of the shop.
+            Box(surf, "Snow_Ground", P(70f, -0.04f, 10f), new Vector3(40f, 0.02f, 16f), SnowBase, shadows: false);
+            Box(surf, "Road", P(70f, -0.025f, 8.8f), new Vector3(40f, 0.02f, 4.4f), Asphalt, shadows: false);
+            Box(surf, "Drive_W", P(57.75f, -0.022f, 15.3f), new Vector3(4.5f, 0.02f, 8.6f), Asphalt, shadows: false);
+            Box(surf, "Drive_E", P(70.25f, -0.022f, 14.45f), new Vector3(4.5f, 0.02f, 6.9f), Asphalt, shadows: false);
+            Quad(surf, "Frost_Ground_S", P(70f, -0.012f, 4.2f), Vector3.up, 40f, 4.8f, Frost);
+            Quad(surf, "Frost_Drive_W", P(57.75f, -0.01f, 15.3f), Vector3.up, 4.5f, 8.6f, Frost);
+            Quad(surf, "Frost_Drive_E", P(70.25f, -0.01f, 14.45f), Vector3.up, 4.5f, 6.9f, Frost);
+            // The snow layer on the forecourt itself: the strips the canopy does not cover (round 213: a layer with alpha).
+            Quad(surf, "Frost_S", P(cx, 0.004f, (Rect.y + CanopyZ0) * 0.5f), Vector3.up, w, CanopyZ0 - Rect.y, Frost);
+            Quad(surf, "Frost_N", P(cx, 0.004f, (CanopyZ1 + Rect.w) * 0.5f), Vector3.up, w, Rect.w - CanopyZ1, Frost);
+            // The edge of the play: a collider 2 m tall with no look on each open side keeps her on the forecourt (as the other rooms
+            // under the open sky). Nothing stands there that a car must go round.
+            var sides = new (string n, Vector3 c, Vector3 s)[]
+            {
+                ("S", P(cx, 0f, Rect.y), new Vector3(w, 0f, 0.25f)),
+                ("W", P(Rect.x, 0f, cz), new Vector3(0.25f, 0f, d)),
+                ("E", P(Rect.z, 0f, cz), new Vector3(0.25f, 0f, d)),
+            };
+            foreach ((string n, Vector3 c, Vector3 s) in sides)
+                Solid(shell, "Bound_" + n, new Vector3(c.x, y + 1f, c.z), new Vector3(Mathf.Max(s.x, 0.25f) + 0.25f, 2f, Mathf.Max(s.z, 0.25f)));
+            return $"the ground: the floor {w:0} x {d:0} m (wet panel_concrete), snow_frost at its edges, open to the road on S, drives on W and E (no kerb, no rail)";
+        }
+
+        // ── 2. The shop front ───────────────────────────────────────
+
+        /// <summary>
+        /// The south wall of R1 becomes the glass shop front of the concept. Its renderers hide (both faces), its colliders stay and are cut
+        /// round the doorway (once: CutMark). The new front is in R1 ([ShopFront]), so the R1 cameras draw it with the shop.
+        /// </summary>
+        private static string ShopFront(Room r1, Room fc)
+        {
+            Transform shell = r1.transform.Find("[Room]");
+            Vector3 o = r1.transform.position;
+            float line = o.z + r1.rect.y, y = o.y, h = r1.height, wl = DemoRoom.Wall;
+            float x0 = o.x + r1.rect.x, x1 = o.x + r1.rect.z, d0 = o.x + DoorX - DoorWidth * 0.5f, d1 = o.x + DoorX + DoorWidth * 0.5f, head = DemoRoom.DoorHeight;
+            var lines = new List<string>();
+            Material inside = null;
+            Transform old = shell.Find(Front);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            // The old wall: every renderer on the line of the south wall, between the side walls.
+            int hidden = 0;
+            foreach (Renderer x in shell.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = x.name;
+                if (n == "Floor" || n == "Ceiling" || n.StartsWith("Face_Floor") || n.StartsWith("Face_Ceiling")) continue;
+                Bounds b = x.bounds;
+                if (b.size.z > 0.5f || Mathf.Abs(b.center.z - line) > 0.32f || b.max.x < x0 + 0.2f || b.min.x > x1 - 0.2f || b.max.y < y + 0.05f) continue;
+                if (n.StartsWith("Face_Wall") && inside == null && b.center.z > line) inside = x.sharedMaterial;
+                if (x.enabled) { x.enabled = false; hidden++; }
+            }
+            lines.Add($"{hidden} renderers of the south wall hidden");
+            // The colliders in the doorway: each cut in three (west, east, over the head), once.
+            if (shell.Find(CutMark) == null)
+            {
+                var vol = new Bounds();
+                vol.SetMinMax(new Vector3(d0, y + 0.05f, line - 0.45f), new Vector3(d1, y + head, line + 0.45f));
+                int cut = 0;
+                foreach (Collider c in shell.GetComponentsInChildren<Collider>(false).ToList())
+                {
+                    if (!c.enabled || c.isTrigger || !c.bounds.Intersects(vol)) continue;
+                    Bounds b = c.bounds;
+                    if (b.size.z > 0.6f) continue; // the side walls and the floor
+                    c.enabled = false;
+                    var parts = new GameObject($"{c.name}__R1b");
+                    parts.transform.SetParent(c.transform.parent, false);
+                    foreach ((string s, float a0, float a1, float v0, float v1) in new[] { ("a", b.min.x, d0, b.min.y, b.max.y), ("b", d1, b.max.x, b.min.y, b.max.y), ("h", Mathf.Max(b.min.x, d0), Mathf.Min(b.max.x, d1), y + head, b.max.y) })
+                    {
+                        if (a1 - a0 < 0.01f || v1 - v0 < 0.01f) continue;
+                        Solid(parts.transform, "Part_" + s, new Vector3((a0 + a1) * 0.5f, (v0 + v1) * 0.5f, b.center.z), new Vector3(a1 - a0, v1 - v0, b.size.z));
+                    }
+                    cut++;
+                }
+                var mark = new GameObject(CutMark);
+                mark.transform.SetParent(shell, false);
+                mark.transform.position = new Vector3(o.x + DoorX, y, line);
+                lines.Add($"{cut} colliders cut round the doorway, x {DoorX - DoorWidth * 0.5f:0.00} to {DoorX + DoorWidth * 0.5f:0.00}");
+            }
+            else lines.Add("the doorway: cut before");
+
+            // The new front.
+            Transform front = MenuLoopSetup.EnsureChild(shell.gameObject, Front).transform;
+            Material plaster = inside ?? CreamPlaster;
+            const float kerb = 0.35f, top = 3.4f, mull = 0.09f;
+            float xa = x0 + wl * 0.5f, xb = x1 - wl * 0.5f, oz = line - wl * 0.5f; // the inner faces of the side walls; the outer face
+            Box(front, "Front_Kerb_W", new Vector3((xa + d0) * 0.5f, y + kerb * 0.5f, line), new Vector3(d0 - xa, kerb, wl), plaster);
+            Box(front, "Front_Kerb_E", new Vector3((d1 + xb) * 0.5f, y + kerb * 0.5f, line), new Vector3(xb - d1, kerb, wl), plaster);
+            Box(front, "Front_Header", new Vector3((x0 + x1) * 0.5f, y + (head + top) * 0.5f, line), new Vector3(x1 - x0 + wl, top - head, wl), plaster);
+            // The frames: green steel, one at each edge of the doorway, the rest even across each side.
+            var xs = new List<float> { xa + mull * 0.5f, d0 - mull * 0.5f, d1 + mull * 0.5f, xb - mull * 0.5f };
+            foreach ((float a, float b) in new[] { (xa, d0), (d1, xb) })
+            {
+                int bays = Mathf.Max(1, Mathf.RoundToInt((b - a) / 1.4f));
+                for (int i = 1; i < bays; i++) xs.Add(a + (b - a) * i / bays);
+            }
+            xs.Sort();
+            for (int i = 0; i < xs.Count; i++)
+                Box(front, $"Front_Frame_{i}", new Vector3(xs[i], y + (kerb + head) * 0.5f, line), new Vector3(mull, head - kerb, wl * 0.6f), GreenSteel);
+            Box(front, "Front_Frame_Sill_W", new Vector3((xa + d0) * 0.5f, y + kerb + 0.03f, line), new Vector3(d0 - xa, 0.06f, wl * 0.6f), GreenSteel);
+            Box(front, "Front_Frame_Sill_E", new Vector3((d1 + xb) * 0.5f, y + kerb + 0.03f, line), new Vector3(xb - d1, 0.06f, wl * 0.6f), GreenSteel);
+            Box(front, "Front_Frame_Head", new Vector3((xa + xb) * 0.5f, y + head - 0.04f, line), new Vector3(xb - xa, 0.08f, wl * 0.6f), GreenSteel);
+            // The glass: one pane for each bay, no collider (the old wall colliders keep her in).
+            Material glass = Act1Art.GlassMaterial();
+            int panes = 0;
+            for (int i = 0; i + 1 < xs.Count; i++)
+            {
+                float a = xs[i] + mull * 0.5f, b = xs[i + 1] - mull * 0.5f, mid = (a + b) * 0.5f;
+                if (b - a < 0.1f || (mid > d0 && mid < d1)) continue;
+                GameObject pane = Box(front, $"Front_Glass_{panes++}", new Vector3(mid, y + (kerb + head) * 0.5f, line), new Vector3(b - a, head - kerb - 0.06f, 0.02f), glass, shadows: false);
+                pane.GetComponent<Renderer>().receiveShadows = false;
+            }
+            // The stripe band and the lit shop sign on the outer face of the header (round 212), over the doorway.
+            float bandH = top - head - 0.1f;
+            Quad(front, "Gallop_Stripe_Band", new Vector3((x0 + x1) * 0.5f, y + head + 0.05f + bandH * 0.5f, oz - 0.005f), Vector3.back, x1 - x0 + wl, bandH, Fascia("gallop_stripe"));
+            float signW = 3.2f, signH = 0.8f;
+            float sx = Mathf.Clamp(o.x + DoorX, x0 + signW * 0.5f + 0.2f, x1 - signW * 0.5f - 0.2f);
+            Box(front, "Gallop_Shop_Sign_Box", new Vector3(sx, y + head + 0.05f + bandH * 0.5f, oz - 0.06f), new Vector3(signW + 0.08f, signH + 0.08f, 0.1f), GreenSteel);
+            Quad(front, "Gallop_Shop_Sign", new Vector3(sx, y + head + 0.05f + bandH * 0.5f, oz - 0.115f), Vector3.back, signW, signH, Shared("gallop_shop_sign"));
+            lines.Add($"the glass front: {panes} panes, {xs.Count} frames, the stripe band, the lit shop sign {signW} x {signH} m");
+            return "the shop front: " + string.Join("; ", lines);
+        }
+
+        // ── 3. The canopy ───────────────────────────────────────────
+
+        private static string Canopy(Room fc)
+        {
+            Transform props = fc.transform.Find("[Props]"), lights = fc.transform.Find("[Lights]");
+            Vector3 P(float x, float h, float z) => W(fc, x, h, z);
+            float y = fc.transform.position.y;
+            Transform canopy = MenuLoopSetup.EnsureChild(props.gameObject, "Canopy").transform;
+            float cx = (CanopyX0 + CanopyX1) * 0.5f, cz = (CanopyZ0 + CanopyZ1) * 0.5f, w = CanopyX1 - CanopyX0, d = CanopyZ1 - CanopyZ0;
+            // The deck (cream), the soffit under it (white steel panels), the fascia on its four sides.
+            Box(canopy, "Canopy_Deck", P(cx, Soffit + FasciaHeight * 0.5f, cz), new Vector3(w, FasciaHeight, d), CreamSteel);
+            Quad(canopy, "Canopy_Soffit", P(cx, Soffit - 0.004f, cz), Vector3.down, w - 0.02f, d - 0.02f, SoffitMat);
+            Material fascia = Fascia("gallop_fascia"), stripe = Fascia("gallop_stripe");
+            float fy = Soffit + FasciaHeight * 0.5f, logoW = FasciaHeight * 4f; // the fascia picture is 4:1
+            int faces = 0;
+            foreach ((string n, Vector3 facing, float len, Vector3 mid, Vector3 along) in new[]
+            {
+                ("S", Vector3.back, w, P(cx, fy, CanopyZ0 - 0.006f), Vector3.right),
+                ("N", Vector3.forward, w, P(cx, fy, CanopyZ1 + 0.006f), Vector3.left),
+                ("W", Vector3.left, d, P(CanopyX0 - 0.006f, fy, cz), Vector3.back),
+                ("E", Vector3.right, d, P(CanopyX1 + 0.006f, fy, cz), Vector3.forward),
+            })
+            {
+                Quad(canopy, $"Fascia_{n}_Logo", mid, facing, logoW, FasciaHeight, fascia);
+                float rest = (len - logoW) * 0.5f;
+                if (rest > 0.02f)
+                {
+                    Quad(canopy, $"Fascia_{n}_Stripe_A", mid - along * (logoW + rest) * 0.5f, facing, rest, FasciaHeight, stripe);
+                    Quad(canopy, $"Fascia_{n}_Stripe_B", mid + along * (logoW + rest) * 0.5f, facing, rest, FasciaHeight, stripe);
+                }
+                faces++;
+            }
+            // The islands, the columns on their ends (a green base, then cream).
+            int cols = 0;
+            foreach (float lx in new[] { LaneWest, LaneEast })
+            {
+                Box(canopy, $"Island_{lx:0}", P(lx, IslandH * 0.5f, (IslandZ0 + IslandZ1) * 0.5f), new Vector3(1.2f, IslandH, IslandZ1 - IslandZ0), IslandTop, collider: true);
+                foreach (float z in new[] { IslandZ0 + 0.4f, IslandZ1 - 0.4f })
+                {
+                    Box(canopy, $"Column_{lx:0}_{z:0.0}_Base", P(lx, IslandH + 0.3f, z), new Vector3(0.42f, 0.6f, 0.42f), GreenSteel);
+                    Box(canopy, $"Column_{lx:0}_{z:0.0}", P(lx, (IslandH + 0.6f + Soffit) * 0.5f, z), new Vector3(0.36f, Soffit - IslandH - 0.6f, 0.36f), CreamPlaster);
+                    Solid(canopy, $"Column_{lx:0}_{z:0.0}_Solid", P(lx, Soffit * 0.5f, z), new Vector3(0.42f, Soffit, 0.42f));
+                    cols++;
+                }
+            }
+            // The lamps in the soffit: copies of a lamp of the build (a BreakableLight: the short breaks them too), cool white.
+            Transform src = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Lamp_G13_0_0");
+            int lamps = 0;
+            foreach (float lx in new[] { 61.4f, 64f, 66.6f })
+            {
+                Vector3 at = P(lx, Soffit, cz);
+                string name = $"Lamp_{Id}_{lamps}";
+                if (src == null)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(lights, false);
+                    go.transform.position = at + Vector3.down * 0.15f;
+                    Light l = go.AddComponent<Light>();
+                    l.type = LightType.Point; l.color = new Color(0.94f, 0.97f, 1f); l.intensity = 8f; l.range = 9f;
+                    l.lightmapBakeType = LightmapBakeType.Realtime;
+                    l.renderingLayerMask = (int)GlorifiedBody.Rendering.Darkness.LitLayer;
+                }
+                else
+                {
+                    GameObject c = Object.Instantiate(src.gameObject, lights);
+                    c.name = name;
+                    c.transform.position = at;
+                    // Its own id in the damage ledger (a copy keeps the id of its source).
+                    foreach (GlorifiedBody.Destruction.Breakable br in c.GetComponentsInChildren<GlorifiedBody.Destruction.Breakable>(true))
+                    {
+                        var so = new SerializedObject(br);
+                        SerializedProperty idp = so.FindProperty("id");
+                        if (idp != null) { idp.stringValue = br.gameObject == c ? name : name + "_" + br.name; so.ApplyModifiedPropertiesWithoutUndo(); }
+                    }
+                    foreach (Light li in c.GetComponentsInChildren<Light>(true))
+                    {
+                        li.lightmapBakeType = LightmapBakeType.Realtime;
+                        li.color = new Color(0.94f, 0.97f, 1f);
+                        li.intensity *= 1.4f;
+                        li.range = Mathf.Max(li.range, 8f);
+                    }
+                }
+                lamps++;
+            }
+            return $"the canopy {w:0.0} x {d:0.0} m, soffit {Soffit} m: {faces} fascia sides, 2 islands, {cols} columns, {lamps} lamps" + (src == null ? " (no Lamp_G13_0_0: plain lights)" : "");
+        }
+
+        // ── 4. The pumps, the freezer, the pole sign ────────────────
+
+        private static string Pumps(Room fc)
+        {
+            Transform props = fc.transform.Find("[Props]");
+            var said = new List<string>();
+            // Each pump on its island, its long side along the island, its front to the middle lane (P73a: its front is its +z).
+            foreach ((float lx, float yaw) in new[] { (LaneWest, 90f), (LaneEast, -90f) })
+            {
+                GameObject m = Stock(props, "fuel_pump", $"Fuel_Pump_{lx:0}", W(fc, lx, IslandH, (IslandZ0 + IslandZ1) * 0.5f), yaw);
+                if (m != null)
+                {
+                    Bounds b = Act1Audit.Bounds(m);
+                    if (b.size.x > b.size.z) // the long side across the island: turn it a quarter more
+                    {
+                        Object.DestroyImmediate(m);
+                        m = Stock(props, "fuel_pump", $"Fuel_Pump_{lx:0}", W(fc, lx, IslandH, (IslandZ0 + IslandZ1) * 0.5f), yaw + 90f);
+                    }
+                }
+                said.Add($"pump at x {lx:0}: {Size(m)}");
+            }
+            return "the pumps P73a (no decal, round 269): " + string.Join(", ", said);
+        }
+
+        private static string Freezer(Room fc)
+        {
+            Transform props = fc.transform.Find("[Props]");
+            float face = Rect.w - DemoRoom.Wall * 0.5f;
+            GameObject m = Stock(props, "ice_freezer", "Ice_Freezer", W(fc, 61.4f, 0f, face), 180f);
+            if (m == null) return "NO ice freezer";
+            Bounds b = Act1Audit.Bounds(m);
+            float want = fc.transform.position.z + face - 0.04f;
+            m.transform.position += new Vector3(0f, 0f, want - b.max.z);
+            return $"the ice freezer P67b against the shop front, west of the doorway, its front to the forecourt: {Size(m)}";
+        }
+
+        private static string PoleSign(Room fc)
+        {
+            Transform props = fc.transform.Find("[Props]");
+            Transform pole = MenuLoopSetup.EnsureChild(props.gameObject, "Pole_Sign").transform;
+            Vector3 P(float x, float h, float z) => W(fc, x, h, z);
+            const float signW = 1.6f, signH = 3.2f, bottom = 3.4f, deep = 0.34f; // the picture is 1:2
+            float top = bottom + signH;
+            Box(pole, "Pole_Plinth", P(PoleX, 0.2f, PoleZ), new Vector3(0.9f, 0.4f, signW + 0.6f), IslandTop);
+            foreach (float s in new[] { -1f, 1f })
+                Box(pole, $"Pole_Leg_{(s < 0 ? "S" : "N")}", P(PoleX, top * 0.5f + 0.1f, PoleZ + s * (signW * 0.5f + 0.12f)), new Vector3(0.22f, top + 0.2f, 0.22f), GreenSteel);
+            Box(pole, "Pole_Box", P(PoleX, bottom + signH * 0.5f, PoleZ), new Vector3(deep, signH + 0.1f, signW + 0.1f), GreenSteel);
+            Material lit = Shared("gallop_pole_sign");
+            Quad(pole, "Pole_Sign_W", P(PoleX - deep * 0.5f - 0.004f, bottom + signH * 0.5f, PoleZ), Vector3.left, signW, signH, lit);
+            Quad(pole, "Pole_Sign_E", P(PoleX + deep * 0.5f + 0.004f, bottom + signH * 0.5f, PoleZ), Vector3.right, signW, signH, lit);
+            return $"the pole sign {signW} x {signH} m (lit, prices 2.49 and 1.79) at x {PoleX}, z {PoleZ}, {top + 0.2f:0.0} m tall";
+        }
+
+        // ── 5. The night and the snow ───────────────────────────────
+
+        private static string Night(Room fc)
+        {
+            Transform surf = fc.transform.Find("[Room]/[Surfaces]");
+            Vector3 P(float x, float h, float z) => W(fc, x, h, z);
+            const float sky = 16f;
+            Box(surf, "Night_S", P(70f, sky * 0.5f - 0.5f, 2.2f), new Vector3(44f, sky, 0.1f), NightMat, shadows: false);
+            Box(surf, "Night_W", P(52f, sky * 0.5f - 0.5f, 12f), new Vector3(0.1f, sky, 20f), NightMat, shadows: false);
+            return "the night backdrop south (8.8 m out) and west (8 m out)";
+        }
+
+        /// <summary>The back of the service bay R2 seen from the forecourt: R2 stands 2 m south of the shop front, from x 68, and its walls
+        /// show only from inside. Two flat faces on the R1b root (drawn with the forecourt): the south face and the short west face.</summary>
+        private static string GarageBack(Room fc)
+        {
+            Transform surf = fc.transform.Find("[Room]/[Surfaces]");
+            Vector3 P(float x, float h, float z) => W(fc, x, h, z);
+            const float h = 3.7f;
+            Material m = Act1Art.Surface("painted_plaster", Id, new Color(0.74f, 0.74f, 0.72f), null, "garage_back");
+            Quad(surf, "Garage_Back_S", P(72f, h * 0.5f, 17.97f), Vector3.back, 8f, h, m).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            Quad(surf, "Garage_Back_W", P(67.97f, h * 0.5f, 19f), Vector3.left, 2f, h, m).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            Box(surf, "Garage_Back_Coping", P(72f, h + 0.08f, 17.97f), new Vector3(8.1f, 0.16f, 0.2f), GreenSteel);
+            return $"the back of R2: faces south (8 x {h} m) and west (2 m), a green coping";
+        }
+
+        private static string Snow(Room fc)
+        {
+            Transform surf = fc.transform.Find("[Room]/[Surfaces]");
+            GameObject fall = new GameObject("Snow_Fall");
+            fall.transform.SetParent(surf, false);
+            fall.transform.position = W(fc, 64f, 7f, 14f);
+            fall.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            ParticleSystem p = fall.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule m = p.main;
+            m.loop = true; m.playOnAwake = true; m.prewarm = true; m.maxParticles = 2000;
+            m.startLifetime = 9f; m.startSpeed = 0.9f; m.gravityModifier = 0.02f;
+            m.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.055f);
+            m.startColor = new Color(0.95f, 0.96f, 1f, 0.85f);
+            m.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem.EmissionModule e = p.emission;
+            e.rateOverTime = 200f;
+            ParticleSystem.ShapeModule s = p.shape;
+            s.shapeType = ParticleSystemShapeType.Box;
+            s.scale = new Vector3(16f, 14f, 0.1f);
+            ParticleSystem.VelocityOverLifetimeModule v = p.velocityOverLifetime;
+            v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-0.35f, -0.1f); v.y = new ParticleSystem.MinMaxCurve(0f, 0f); v.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+            ParticleSystemRenderer pr = fall.GetComponent<ParticleSystemRenderer>();
+            pr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(FxAssets.Folder + "/M_Fx_dot.mat");
+            pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            pr.receiveShadows = false;
+            return "the snow falls" + (pr.sharedMaterial == null ? " (NO M_Fx_dot)" : "");
+        }
+
+        // ── 6. The cameras ──────────────────────────────────────────
+
+        /// <summary>Two cameras, from the search CamSearch (2026-12-07): together they frame all 172 floor points by the rule of the coverage
+        /// pass, under the frame limit. The corner cameras of the first tries lost their lines to her head to the four columns, and the
+        /// pass added seven cameras. Cam_R1b_00 stands in front of the shop, west of the doorway, and looks over the pumps to the road
+        /// (154 points): its zone is the whole forecourt. Cam_R1b_01 stands at the north-east corner of the canopy and looks west across it
+        /// (139 points): its zone is the east lane. 90 degrees between them: no reverse cut.</summary>
+        private static string TwoCameras(Room fc)
+        {
+            GameObject cams = fc.transform.Find("[Cameras]").gameObject;
+            foreach (Transform old in cams.transform.Cast<Transform>().ToList()) Object.DestroyImmediate(old.gameObject);
+            Vector3 P(float x, float h, float z) => W(fc, x, h, z);
+            var specs = new (string n, Vector3 at, float yaw, float pitch, float fov, float x0, float z0, float x1, float z1, int priority)[]
+            {
+                ("00", P(62.2f, 3.9f, 19.2f), 150f, 40f, 84f, Rect.x, Rect.y, Rect.z, Rect.w, 1),
+                ("01", P(67.6f, 3.7f, 17.4f), 240f, 40f, 84f, LaneEast + 0.6f, Rect.y, Rect.z, Rect.w, 2),
+            };
+            FixedCamera like = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(c => c.name.StartsWith("Cam_R1_"));
+            Vector3 o = fc.transform.position;
+            int ignore = LayerMask.NameToLayer("Ignore Raycast");
+            var made = new List<FixedCamera>();
+            const float hgt = 2.5f;
+            foreach (var sp in specs)
+            {
+                Quaternion q = Quaternion.Euler(sp.pitch, sp.yaw, 0f);
+                FixedCamera c = MenuLoopSetup.EnsureFixedCamera(cams, $"Cam_{Id}_{sp.n}", sp.at, sp.at + q * Vector3.forward * 5f, sp.fov);
+                c.transform.rotation = q;
+                c.sees = new[] { "R1", Id }; // not R2: its walls show only from inside (the garage back in GarageBack)
+                if (like != null) c.shadowDistance = like.shadowDistance;
+                MenuLoopSetup.EnsureComponent<CameraSight>(c.gameObject);
+                EditorUtility.SetDirty(c);
+                MenuLoopSetup.EnsureCameraZone(cams, $"Zone_{Id}_{sp.n}", new Vector3(o.x + (sp.x0 + sp.x1) * 0.5f, o.y + hgt * 0.5f, o.z + (sp.z0 + sp.z1) * 0.5f),
+                    new Vector3(sp.x1 - sp.x0, hgt, sp.z1 - sp.z0), c, sp.priority);
+                made.Add(c);
+            }
+            foreach (CameraZone z in cams.GetComponentsInChildren<CameraZone>(true)) z.gameObject.layer = ignore;
+            return "two cameras: " + string.Join("; ", made.Select(DemoRoom.PoseText));
+        }
+
+        public static readonly string[] Touched = { "R1", Id, "R2" };
+
+        /// <summary>The frame passes on the new room (as Act1Round610): the reframe, the 180 rule, then the exits of R1, R1b and R2.</summary>
+        private static List<string> Cameras()
+        {
+            GameObject world = GameObject.Find("[World]");
+            Room[] all = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var owners = all.Where(r => Touched.Contains(r.id)).Select(r => (r.gameObject, r.id)).ToList();
+            var lines = new List<string>();
+            var added = Touched.Where(id => DemoRoom.FrameRule.Add(id)).ToList();
+            // The exits pass reads every exit of the world. What it changes in the other rooms (a zone of G4 in the dry run) is not this
+            // task: their cameras and zones as they were, then back after the passes.
+            var others = all.Where(r => !Touched.Contains(r.id)).ToList();
+            var camWas = others.SelectMany(r => r.GetComponentsInChildren<FixedCamera>(true))
+                .ToDictionary(c => c, c => (c.transform.position, c.transform.rotation, c.fieldOfView));
+            var zoneWas = others.SelectMany(r => r.GetComponentsInChildren<CameraZone>(true)).Select(z => (z, parent: z.transform.parent.gameObject, z.name,
+                z.GetComponent<BoxCollider>().bounds.center, z.GetComponent<BoxCollider>().bounds.size, z.fixedCamera, z.priority, z.gameObject.layer)).ToList();
+            GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
+            try
+            {
+                var fresh = owners.Where(o => o.id == Id).ToList();
+                lines.AddRange(Act1Cameras.Reframe(fresh, "forecourt").Select(l => "reframed " + l));
+                if (world != null) lines.AddRange(Act1Cameras.FixFlips(world, fresh, "forecourt", keepAll: true).Select(l => "180 rule " + l));
+                if (world != null) lines.AddRange(Act1Cameras.ExitsAndFrames(Wrap(all.Where(r => Touched.Contains(r.id))), world).Select(l => "exits " + l));
+            }
+            finally
+            {
+                GlorifiedBody.Automation.CameraCoverage.DropSightProxies();
+                foreach (string id in added) DemoRoom.FrameRule.Remove(id);
+            }
+            int back = 0;
+            foreach (Room r in others)
+            {
+                foreach (FixedCamera c in r.GetComponentsInChildren<FixedCamera>(true).Where(c => !camWas.ContainsKey(c)).ToList()) { Object.DestroyImmediate(c.gameObject); back++; }
+                foreach (CameraZone z in r.GetComponentsInChildren<CameraZone>(true).Where(z => !zoneWas.Any(w => w.z == z)).ToList()) { Object.DestroyImmediate(z.gameObject); back++; }
+            }
+            foreach (var kv in camWas)
+            {
+                if (kv.Key == null) continue;
+                Transform t = kv.Key.transform;
+                if (t.position == kv.Value.position && t.rotation == kv.Value.rotation && kv.Key.fieldOfView == kv.Value.fieldOfView) continue;
+                t.SetPositionAndRotation(kv.Value.position, kv.Value.rotation);
+                kv.Key.fieldOfView = kv.Value.fieldOfView;
+                EditorUtility.SetDirty(kv.Key);
+                back++;
+            }
+            foreach (var w in zoneWas)
+            {
+                if (w.z != null && w.z.fixedCamera == w.fixedCamera && w.z.priority == w.priority) continue;
+                if (w.z == null && w.parent == null) continue;
+                MenuLoopSetup.EnsureCameraZone(w.parent, w.name, w.center, w.size, w.fixedCamera, w.priority);
+                w.parent.transform.Find(w.name).gameObject.layer = w.layer;
+                back++;
+            }
+            if (back > 0) lines.Add($"{back} changes of the passes in other rooms put back (not this task)");
+            // The floor cameras of the coverage pass come with no sees list: the shop and the forecourt, as the two cameras.
+            Room court = all.FirstOrDefault(r => r.id == Id);
+            if (court != null)
+                foreach (FixedCamera c in court.GetComponentsInChildren<FixedCamera>(true))
+                {
+                    if (c.sees == null || c.sees.Length == 0) c.sees = new[] { "R1", Id };
+                    MenuLoopSetup.EnsureComponent<CameraSight>(c.gameObject);
+                    EditorUtility.SetDirty(c);
+                }
+            foreach (FixedCamera c in owners.SelectMany(o => o.Item1.GetComponentsInChildren<FixedCamera>(true)))
+                lines.Add($"{c.name} {DemoRoom.PoseText(c)} fill {DemoRoom.Fill(c.GetComponentInParent<Room>(true).id, c.transform.position, c.transform.rotation, c.fieldOfView, 1 << LayerMask.NameToLayer("Default")):P0} sees {string.Join(",", c.sees ?? new string[0])}");
+            return lines;
+        }
+
+        private static Dictionary<string, DemoRoom> Wrap(IEnumerable<Room> rooms)
+        {
+            var map = new Dictionary<string, DemoRoom>();
+            System.Reflection.ConstructorInfo ctor = typeof(DemoRoom).GetConstructor(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null,
+                new[] { typeof(RoomSpec), typeof(GameObject), typeof(GlorifiedBody.Characters.CharacterCatalog), typeof(WallLedger) }, null);
+            foreach (Room r in rooms)
+            {
+                var spec = new RoomSpec { Id = r.id, Title = r.title, Floor = r.floor, X0 = r.rect.x, Z0 = r.rect.y, X1 = r.rect.z, Z1 = r.rect.w, Height = r.height };
+                var room = (DemoRoom)ctor.Invoke(new object[] { spec, r.gameObject, null, null });
+                room.Cameras.AddRange(r.GetComponentsInChildren<FixedCamera>(true));
+                map[r.id] = room;
+            }
+            return map;
+        }
+
+        // ── The walk check (after the bake) ─────────────────────────
+
+        /// <summary>The routes on the new NavMesh, in the plan frame of the coda rooms: the forecourt, and the old ways of R1 to R3.</summary>
+        public static readonly (string name, string from, Vector3 a, string to, Vector3 b)[] Routes =
+        {
+            ("the shop to the forecourt", "R1", new Vector3(64f, 0f, 21.6f), Id, new Vector3(64f, 0f, 12f)),
+            ("the forecourt to the freezer and back in", Id, new Vector3(64f, 0f, 11.8f), "R1", new Vector3(63f, 0f, 23.4f)),
+            ("between the pumps (the middle lane)", Id, new Vector3(64f, 0f, 11.8f), Id, new Vector3(64f, 0f, 19.2f)),
+            ("the west lane", Id, new Vector3(60.8f, 0f, 11.8f), Id, new Vector3(60.8f, 0f, 18.6f)),
+            ("the forecourt to the back door of R1 (R2)", Id, new Vector3(64f, 0f, 12f), "R2", new Vector3(70f, 0f, 21f)),
+            // Not on to R3: the shutter of R2 (DemoCoda.Shutter, a FlagGate) carves the door until the story opens it.
+            ("the shop to the R2 shutter (the old way)", "R1", new Vector3(64f, 0f, 21.6f), "R2", new Vector3(74.8f, 0f, 20f)),
+        };
+
+        public static List<string> Walk()
+        {
+            var lines = new List<string>();
+            Room[] all = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach ((string name, string from, Vector3 a, string to, Vector3 b) in Routes)
+            {
+                Room ra = all.FirstOrDefault(r => r.id == from), rb = all.FirstOrDefault(r => r.id == to);
+                if (ra == null || rb == null) { lines.Add(name + ": no room"); continue; }
+                Vector3 wa = ra.transform.position + a, wb = rb.transform.position + b;
+                bool sa = NavMesh.SamplePosition(wa, out NavMeshHit ha, 1.0f, NavMesh.AllAreas), sb = NavMesh.SamplePosition(wb, out NavMeshHit hb, 1.0f, NavMesh.AllAreas);
+                var path = new NavMeshPath();
+                bool ok = sa && sb && NavMesh.CalculatePath(ha.position, hb.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
+                float len = 0f;
+                for (int i = 1; i < path.corners.Length; i++) len += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                lines.Add($"{name}: {(ok ? "OK" : "NO PATH")} {len:0.0} m (sample {sa}/{sb})");
+            }
+            // No way off the forecourt: a point past each open edge is off the mesh.
+            Room fc = all.FirstOrDefault(r => r.id == Id);
+            if (fc != null)
+                foreach ((string side, Vector3 p) in new[] { ("S", new Vector3(64f, 0f, 10.6f)), ("W", new Vector3(59.6f, 0f, 15f)), ("E", new Vector3(69.2f, 0f, 15f)) })
+                {
+                    bool on = NavMesh.SamplePosition(fc.transform.position + p, out NavMeshHit h, 0.4f, NavMesh.AllAreas);
+                    lines.Add($"past the {side} edge: " + (on ? "ON THE MESH at " + h.position : "off the mesh (good)"));
+                }
+            return lines;
+        }
+
+        // ── The map ─────────────────────────────────────────────────
+
+        /// <summary>The forecourt in act1_layout.json (Act1World.ExportLayout): its row on the map floor of the road, and its doorway in R1.</summary>
+        public static void Layout(List<string> rows, System.Func<float, string> F)
+        {
+            string Door(string side, string to) => $"{{\"side\": \"{side}\", \"at\": {F(DoorX)}, \"to\": \"{to}\", \"width\": {F(DoorWidth)}, \"fire\": false}}";
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (!rows[i].Contains("{\"id\": \"R1\",") || rows[i].Contains($"\"to\": \"{Id}\"")) continue;
+                int end = rows[i].LastIndexOf("]");
+                rows[i] = rows[i].Substring(0, end) + (rows[i][end - 1] == '[' ? "" : ", ") + Door("S", Id) + rows[i].Substring(end);
+            }
+            rows.RemoveAll(r => r.Contains($"{{\"id\": \"{Id}\","));
+            rows.Add($"    {{\"id\": \"{Id}\", \"title\": \"{Title}\", \"map_floor\": \"{DemoItems.FloorRoad}\", \"x0\": {F(Rect.x)}, \"z0\": {F(Rect.y)}, \"x1\": {F(Rect.z)}, \"z1\": {F(Rect.w)}, " +
+                     $"\"width\": {F(Rect.z - Rect.x)}, \"depth\": {F(Rect.w - Rect.y)}, \"height\": {F(Height)}, \"greybox\": [{F(Rect.x)}, {F(Rect.y)}, {F(Rect.z)}, {F(Rect.w)}], \"doors\": [{Door("N", "R1")}]}}");
+        }
+
+        // ── The stills ──────────────────────────────────────────────
+
+        /// <summary>
+        /// Each camera of R1, R1b and R2 with the cull of the game (only the rooms in its sees list are drawn), Lucy hidden, and three views
+        /// from outside the forecourt for the sheet (all the coda rooms drawn). Returns the number of stills.
+        /// </summary>
+        public static int Stills(string folder)
+        {
+            foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
+            string dir = Path.GetFullPath(folder);
+            Directory.CreateDirectory(dir);
+            var shot = typeof(Act1Stills).GetMethod("Shot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (shot == null) { Debug.LogError("[Act1Forecourt] no Act1Stills.Shot"); return 0; }
+            Room[] all = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var was = all.ToDictionary(r => r, r => r.gameObject.activeSelf);
+            void Only(IEnumerable<string> ids)
+            {
+                var set = new HashSet<string>(ids);
+                foreach (Room r in all) r.gameObject.SetActive(set.Contains(r.id));
+            }
+            int n = 0;
+            try
+            {
+                foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
+                {
+                    Room own = fc.GetComponentInParent<Room>(true);
+                    if (own == null || fc.followPlayerYaw || !Touched.Contains(own.id)) continue;
+                    Only((fc.sees != null && fc.sees.Length > 0 ? fc.sees : own.neighbours ?? new string[0]).Concat(new[] { own.id })); // as RoomTracker.Cull
+                    shot.Invoke(null, new object[] { Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 1280, 720, null });
+                    n++;
+                }
+                Room fcRoom = all.FirstOrDefault(r => r.id == Id);
+                if (fcRoom != null)
+                {
+                    Only(new[] { "R1", Id, "R2", "R3" });
+                    Vector3 o = fcRoom.transform.position;
+                    foreach ((string name, Vector3 at, Vector3 look) in new[]
+                    {
+                        ("View_concept", new Vector3(57.5f, 3.6f, 9.0f), new Vector3(65.5f, 2.0f, 17.5f)),
+                        ("View_road", new Vector3(71.5f, 2.2f, 8.6f), new Vector3(63.5f, 2.2f, 17f)),
+                        ("View_door", new Vector3(64.6f, 1.6f, 13.2f), new Vector3(63.5f, 1.4f, 20f)),
+                    })
+                    {
+                        Vector3 p = o + at;
+                        shot.Invoke(null, new object[] { Path.Combine(dir, name + ".png"), p, Quaternion.LookRotation(o + look - p), 60f, 1280, 720, null });
+                        n++;
+                    }
+                }
+            }
+            finally
+            {
+                foreach (KeyValuePair<Room, bool> kv in was) if (kv.Key != null) kv.Key.gameObject.SetActive(kv.Value);
+            }
+            return n;
+        }
+    }
+}
+#endif

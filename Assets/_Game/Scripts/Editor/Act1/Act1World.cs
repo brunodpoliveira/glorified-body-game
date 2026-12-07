@@ -305,6 +305,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1PlacedArt.World(world);
             // 2026-12-06: the toll yard R3 under the open sky (Bruno: "the barrier should be on the open skies, not in a closed-off room").
             if (art) Act1TollYard.World(world);
+            // 2026-12-07 (Bruno): the forecourt of the GALLOP station R1b, south of the shop, with its canopy, pumps, signs and freezer.
+            if (art) Act1Forecourt.World(world);
             // Rounds 583 to 586: the obligatory art puzzle: the U0 steel door, the reward drawer in the base of Modesty, the PA and the lamps.
             if (art) Act1ArtPuzzleLock.World(world);
             // Round 598: the G8 squad at her first visit, and L13 on the launcher case when the firemen come to G8.
@@ -654,6 +656,7 @@ namespace GlorifiedBody.Editor.Act1
                              $"\"width\": {F(s.Width)}, \"depth\": {F(s.Depth)}, \"height\": {F(s.Height)}, \"greybox\": [{F(s.X0)}, {F(s.Z0)}, {F(s.X1)}, {F(s.Z1)}], \"doors\": [{doors}]}}");
                 }
             Act1InductionRoom.Layout(rows, F); // round 569: the computer room W8b and its doorway in W8
+            Act1Forecourt.Layout(rows, F); // 2026-12-07: the forecourt R1b and its doorway in the shop R1
             Room stair = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == DemoWorld.Stair);
             if (stair != null)
                 rows.Add($"    {{\"id\": \"S1\", \"title\": \"STAIRS\", \"x0\": {F(stair.rect.x)}, \"z0\": {F(stair.rect.y)}, \"x1\": {F(stair.rect.z)}, \"z1\": {F(stair.rect.w)}, " +

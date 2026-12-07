@@ -36,7 +36,7 @@ namespace GlorifiedBody.Tests.PlayMode
             "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W8b", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
             // Round 295 (CANON: "act1 dot unity to point towards the whole level"): floor 1, sector C, the brain, the car park, the coda.
             "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16",
-            "G17", "G17b", "G18", "G19", "U1", "B1", "B2", "X1", "R1", "R2", "R3",
+            "G17", "G17b", "G18", "G19", "U1", "B1", "B2", "X1", "R1", "R1b", "R2", "R3", // R1b: the forecourt (2026-12-07)
             "G20", "W18", "G21", "U0" }; // the four pace rooms (round 510)
 
         [UnitySetUp]

@@ -431,6 +431,14 @@ MonoBehaviour:
       path: '[World]/[G4]/[Props]/L8_Prayer_Card'
       position: {x: 38.629524, y: -21.14389}
       label: A PRAYER CARD
+    - kind: 2
+      path: '[World]/[G4]/[Props]/L45_Book_Of_Intentions'
+      position: {x: 42.53857, y: -24.073954}
+      label: THE BOOK OF INTENTIONS
+    - kind: 2
+      path: '[World]/[G4]/[Props]/L46_Chapel_Notice'
+      position: {x: 39.206203, y: -23.760414}
+      label: THE CHAPEL NOTICE
   - scene: G5
     world: Act1
     floor: demo_1
@@ -2283,5 +2291,18 @@ MonoBehaviour:
       y: -31
       width: 4
       height: 6
+    exits: []
+    marks: []
+  - scene: R1b
+    world: Act1
+    floor: demo_road
+    title: THE FORECOURT
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 72.5
+      y: -20
+      width: 8
+      height: 9
     exits: []
     marks: []

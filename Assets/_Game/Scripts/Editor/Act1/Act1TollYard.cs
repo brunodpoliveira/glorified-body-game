@@ -102,8 +102,10 @@ namespace GlorifiedBody.Editor.Act1
             // show past the parapets (the first try, 2026-12-06: the car park X1 and the growth room showed). Each side stands 6 m out, or
             // nearer if another room is in the way.
             Material night = ItemAssets.UnlitMaterial("yard_night", new Color(0.012f, 0.016f, 0.028f));
-            Room[] others = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(x => x != r).ToArray();
-            if (others.Length == 0) others = r.transform.root.GetComponentsInChildren<Room>(true).Where(x => x != r).ToArray();
+            // The forecourt R1b is open ground under the same night: it does not push the backdrop in (Act1Forecourt, 2026-12-07).
+            Room[] others = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(x => x != r && x.id != Act1Forecourt.Id).ToArray();
+            if (others.Length == 0) others = r.transform.root.GetComponentsInChildren<Room>(true).Where(x => x != r && x.id != Act1Forecourt.Id).ToArray();
+            Room court = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(x => x.id == Act1Forecourt.Id);
             float bx0 = x0 - 12f, bx1 = x1 + Road;
             float Free(float from, float sign, bool alongX)
             {
@@ -123,7 +125,9 @@ namespace GlorifiedBody.Editor.Act1
             }
             float sz = Free(z0, -1f, true), nz = Free(z1, 1f, true), ex = x1 + Road;
             const float sky = 16f;
-            Box(yard, "Night_S", new Vector3((bx0 + bx1) * 0.5f, floor + sky * 0.5f - 0.5f, sz), new Vector3(bx1 - bx0, sky, 0.1f), night, false);
+            // The south backdrop starts east of the forecourt, so it does not cross it (the forecourt has its own night).
+            float sx0 = court != null ? Mathf.Max(bx0, court.transform.position.x + court.rect.z + 0.3f) : bx0;
+            Box(yard, "Night_S", new Vector3((sx0 + bx1) * 0.5f, floor + sky * 0.5f - 0.5f, sz), new Vector3(bx1 - sx0, sky, 0.1f), night, false);
             Box(yard, "Night_N", new Vector3((bx0 + bx1) * 0.5f, floor + sky * 0.5f - 0.5f, nz), new Vector3(bx1 - bx0, sky, 0.1f), night, false);
             Box(yard, "Night_E", new Vector3(ex, floor + sky * 0.5f - 0.5f, (sz + nz) * 0.5f), new Vector3(0.1f, sky, nz - sz), night, false);
             notes.Add($"the night backdrop at z {sz:0.0} and {nz:0.0}, x {ex:0.0}");
