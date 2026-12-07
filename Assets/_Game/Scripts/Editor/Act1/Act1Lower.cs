@@ -61,6 +61,13 @@ namespace GlorifiedBody.Editor.Act1
             return n;
         }
 
+        /// <summary>The renderers of the sheeted door of the foyer: the sheet of Gate_Sheeting (round 593: the plastic_sheeting texture).</summary>
+        public static IEnumerable<Renderer> G5Sheeting(GameObject story)
+        {
+            Transform gate = story != null ? story.transform.Find("Gate_Sheeting") : null;
+            return gate == null ? Enumerable.Empty<Renderer>() : gate.GetComponentsInChildren<Renderer>(true).Where(x => x.name.StartsWith("Sheeting"));
+        }
+
         public static void Build(Dictionary<string, DemoRoom> rooms, Dictionary<string, RoomSpec> specs)
         {
             int n = 0;
@@ -78,6 +85,9 @@ namespace GlorifiedBody.Editor.Act1
                 if (rooms.TryGetValue(id, out DemoRoom r))
                     foreach (Renderer x in r.Props.GetComponentsInChildren<Renderer>(true).Where(x => x.name.StartsWith("Sheeting")))
                     { x.sharedMaterial = sheet; n++; }
+            // Round 593: the sheeted door of sector C in the foyer (a flag gate under [Story], not [Props]) gets the same plastic.
+            if (rooms.TryGetValue("G5", out DemoRoom g5s))
+                foreach (Renderer x in G5Sheeting(g5s.Story)) { x.sharedMaterial = sheet; n++; }
             // Round 387 (PROPOSED, for Bruno's pick): the planter troughs of the concourse in terrazzo, low ferns on top (no collider: the solid
             // height stays 1.1 m).
             if (rooms.TryGetValue("G2", out DemoRoom g2t)) n += Troughs(g2t);

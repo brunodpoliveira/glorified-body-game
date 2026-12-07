@@ -66,6 +66,7 @@ namespace GlorifiedBody.Editor.Act1
             rooms.TryGetValue("W15", out DemoRoom w15);
             if (w15 != null) sinks += BreakRoomSink(w15);
             if (rooms.TryGetValue("W4", out DemoRoom w4)) { sheets += ShowerCurtain(w4); Shower(w4); }
+            if (rooms.TryGetValue("W3", out DemoRoom w3)) sheets += W3Curtain(w3.Props); // round 593
             foreach (string id in new[] { "U1", "G14", "U0" })
                 if (rooms.TryGetValue(id, out DemoRoom r)) sheets += Sheets(id, r);
             foreach (KeyValuePair<string, DemoRoom> p in rooms) DeskSolids(p.Key, p.Value);
@@ -313,9 +314,13 @@ namespace GlorifiedBody.Editor.Act1
             return n;
         }
 
-        private static HangingSheet Hang(DemoRoom r, string name, Vector3 top, Quaternion turn, float width, float height, Material material, bool split, int cols, int rows)
+        private static HangingSheet Hang(DemoRoom r, string name, Vector3 top, Quaternion turn, float width, float height, Material material, bool split, int cols, int rows) =>
+            Hang(r.Props, name, top, turn, width, height, material, split, cols, rows, rail: true);
+
+        /// <param name="rail">false: the cloth hangs from a rail of the room (the W3 rail of round 593), and no rail of its own is made.</param>
+        internal static HangingSheet Hang(GameObject props, string name, Vector3 top, Quaternion turn, float width, float height, Material material, bool split, int cols, int rows, bool rail)
         {
-            GameObject go = MenuLoopSetup.EnsureChild(r.Props, name);
+            GameObject go = MenuLoopSetup.EnsureChild(props, name);
             go.transform.SetPositionAndRotation(top, turn);
             MenuLoopSetup.EnsureComponent<MeshFilter>(go);
             MeshRenderer mr = MenuLoopSetup.EnsureComponent<MeshRenderer>(go);
@@ -327,17 +332,55 @@ namespace GlorifiedBody.Editor.Act1
             sheet.rows = rows;
             sheet.split = split;
             go.isStatic = false;
-            // The rail it hangs from.
-            GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            rail.name = name + "_Rail";
-            Object.DestroyImmediate(rail.GetComponent<Collider>());
-            rail.transform.SetParent(r.Props.transform, true);
-            rail.transform.SetPositionAndRotation(top + Vector3.up * 0.02f, turn * Quaternion.Euler(0f, 0f, 90f));
-            rail.transform.localScale = new Vector3(0.03f, width * 0.5f + 0.04f, 0.03f);
-            rail.GetComponent<Renderer>().sharedMaterial = Act1Art.LitColour("rail_steel", new Color(0.62f, 0.64f, 0.66f), 0.6f, 0.8f);
+            if (rail)
+            {
+                // The rail it hangs from.
+                GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                bar.name = name + "_Rail";
+                Object.DestroyImmediate(bar.GetComponent<Collider>());
+                bar.transform.SetParent(props.transform, true);
+                bar.transform.SetPositionAndRotation(top + Vector3.up * 0.02f, turn * Quaternion.Euler(0f, 0f, 90f));
+                bar.transform.localScale = new Vector3(0.03f, width * 0.5f + 0.04f, 0.03f);
+                bar.GetComponent<Renderer>().sharedMaterial = Act1Art.LitColour("rail_steel", new Color(0.62f, 0.64f, 0.66f), 0.6f, 0.8f);
+            }
             sheet.Build(); // the picture of the room in the editor (the stills, the frame rule); it builds again at Awake
             EditorUtility.SetDirty(sheet);
             return sheet;
+        }
+
+        /// <summary>The cloth of the W4 shower curtain (round 399), shared with the W3 curtain (round 593).</summary>
+        internal static Material CurtainCloth()
+        {
+            Material cloth = Act1Art.LitColour("curtain_cloth", new Color(0.78f, 0.83f, 0.86f), 0.12f);
+            cloth.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            EditorUtility.SetDirty(cloth);
+            return cloth;
+        }
+
+        public const string W3CurtainName = "Curtain_W3";
+
+        /// <summary>
+        /// Round 593 (Bruno: "Use your picks"; shapes_list row 10): the W4 curtain cloth hangs on the W3 rail. The rail (2.4 m along z, 2.2 m
+        /// up, by the head of the bed) keeps its box; the cloth is drawn back to its north end, 1 m wide and gathered, so the bed and the
+        /// patient stay in view. PROPOSED: drawn back, not drawn across. Returns 1 when it hangs.
+        /// </summary>
+        public static int W3Curtain(GameObject props)
+        {
+            Transform rail = props != null ? props.transform.Find("Curtain_Rail") : null;
+            Renderer box = rail != null ? rail.GetComponent<Renderer>() : null;
+            if (box == null) return 0;
+            Bounds b = box.bounds;
+            bool alongZ = b.size.z >= b.size.x;
+            float length = Mathf.Max(b.size.x, b.size.z), width = 1.0f;
+            Room room = props.GetComponentInParent<Room>(true);
+            float floor = room != null ? room.BaseY : props.transform.position.y;
+            // The north (or east) end of the rail, where the cloth is drawn back.
+            Vector3 end = alongZ ? new Vector3(b.center.x, b.min.y, b.max.z - width * 0.5f - 0.04f) : new Vector3(b.max.x - width * 0.5f - 0.04f, b.min.y, b.center.z);
+            HangingSheet s = Hang(props, W3CurtainName, end, alongZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity, width, b.min.y - floor - 0.22f, CurtainCloth(), split: false, 11, 15, rail: false);
+            s.gather = 1.5f;
+            EditorUtility.SetDirty(s);
+            Act1Art.Changes.Add($"W3\tCurtain_Rail\tthe W4 cloth hangs on it, drawn back to its end, {width:0.0} m of {length:0.0} m (round 593)");
+            return 1;
         }
 
         private static int ShowerCurtain(DemoRoom r)
@@ -348,9 +391,7 @@ namespace GlorifiedBody.Editor.Act1
             Object.DestroyImmediate(flat.gameObject);
             // The stall walls are 2 m high: the rail at their top, the hem 0.2 m over the floor (the flat box hung from 1.15 m to 2.95 m).
             float floor = r.Root.transform.position.y;
-            Material cloth = Act1Art.LitColour("curtain_cloth", new Color(0.78f, 0.83f, 0.86f), 0.12f);
-            cloth.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
-            EditorUtility.SetDirty(cloth);
+            Material cloth = CurtainCloth();
             HangingSheet s = Hang(r, "Curtain_Drawn", new Vector3(c.x, floor + 2f, c.z), Quaternion.identity, 1.4f, 1.78f, cloth, split: false, 15, 15);
             s.gather = 1.3f;
             Act1Art.Changes.Add("W4\tCurtain_Drawn\ta flat box at the ceiling -> a cloth on a rail at 2 m (round 399)");

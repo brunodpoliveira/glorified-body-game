@@ -873,6 +873,7 @@ namespace GlorifiedBody.Editor.Act1
         private static string ModelFor(string id, string name, Vector3 size)
         {
             if (name == "Bench" || name.StartsWith("Bench_")) return size.y > 0.7f ? "prep_table" : "waiting_seats";
+            if (id == "G10" && name == "Radio") return "broadcast_radio"; // round 593: the made broadcast radio, not the walkie-talkie
             if (id == "W15" && name.StartsWith("Chair_")) return "school_chair"; // the break room: stacking chairs at the table, not office chairs
             if (id == "W15" && name == "Table") return "staff_table"; // round 293: the staff table P102a (a spartan staff kitchen), not the tablecloth table
             if (name == "Shelf") return "steel_shelves";
