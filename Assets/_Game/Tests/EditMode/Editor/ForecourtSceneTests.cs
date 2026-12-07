@@ -32,6 +32,20 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.AreEqual(2, props.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Fuel_Pump_")), "two pumps P73a");
             Assert.IsNotNull(props.Find("Ice_Freezer"), "the ice freezer is on the forecourt (round 596)");
             Assert.IsFalse(r1.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Ice_Freezer"), "not in the shop");
+
+            // The land round the station (Bruno, 2026-12-07: "it cuts out too early"): the snow ground, the road both ways, the pines and the
+            // night well past the frames, all with no collider. The back of R2 in the look of the shop, with its shutter and door.
+            Transform land = props.Find("Exterior");
+            Assert.IsNotNull(land, "the exterior");
+            Bounds ground = land.Find("Snow_Ground").GetComponent<Renderer>().bounds;
+            Assert.Greater(ground.size.x, 100f, "the snow ground runs far east and west");
+            Assert.Greater(fc.transform.position.z + fc.rect.y - ground.min.z, 25f, "and far south, past the road and the trees");
+            Assert.Greater(land.Cast<Transform>().Count(t => t.name.StartsWith("Pine_")), 40, "the pines");
+            Assert.AreEqual(4, land.Cast<Transform>().Count(t => t.name.StartsWith("Lamp_Pole_")), "the street lamps");
+            Assert.IsEmpty(land.GetComponentsInChildren<Collider>(true), "no collider out there: she stays on the forecourt");
+            Transform back = props.Find("Garage_Back");
+            Assert.IsNotNull(back?.Find("Shutter"), "the back of R2: the shutter over the east drive");
+            Assert.IsNotNull(back.Find("Door_Leaf"), "and the staff door");
             Assert.AreEqual(2, r1.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Drinks_Fridge_Model")), "the shop keeps its two drinks fridges");
 
             // The GALLOP surfaces: the fascia and the stripe band of the canopy, the stripe band and the lit sign of the shop, the pole sign.

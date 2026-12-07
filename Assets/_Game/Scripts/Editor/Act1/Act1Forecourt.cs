@@ -220,7 +220,7 @@ namespace GlorifiedBody.Editor.Act1
             Log.Add(Pumps(fc));
             Log.Add(Freezer(fc));
             Log.Add(PoleSign(fc));
-            Log.Add(Night(fc));
+            Log.Add(Exterior(fc));
             Log.Add(GarageBack(fc));
             Log.Add(Snow(fc));
 
@@ -413,14 +413,11 @@ namespace GlorifiedBody.Editor.Act1
             GameObject floor = Box(shell, "Floor", P(cx, -0.05f, cz), new Vector3(w, 0.1f, d), Wet, collider: true, shadows: false);
             floor.isStatic = true; // the NavMesh reads colliders; static for the batching only
             GameObjectUtility.SetStaticEditorFlags(floor, StaticEditorFlags.BatchingStatic);
-            // The snow round it (under the floors of the other rooms), the road along the south side to the bridge. The forecourt is open to
+            // The snow ground and the road: Exterior. The forecourt is open to
             // the road for its full width (Bruno, 2026-12-07: "how will the cars get in there?"): no kerb, no rail. The cars come in from the
             // road, pass the pumps and leave by the drives on the west and the east, in front of the shop.
-            Box(surf, "Snow_Ground", P(70f, -0.04f, 10f), new Vector3(40f, 0.02f, 16f), SnowBase, shadows: false);
-            Box(surf, "Road", P(70f, -0.025f, 8.8f), new Vector3(40f, 0.02f, 4.4f), Asphalt, shadows: false);
             Box(surf, "Drive_W", P(57.75f, -0.022f, 15.3f), new Vector3(4.5f, 0.02f, 8.6f), Asphalt, shadows: false);
             Box(surf, "Drive_E", P(70.25f, -0.022f, 14.45f), new Vector3(4.5f, 0.02f, 6.9f), Asphalt, shadows: false);
-            Quad(surf, "Frost_Ground_S", P(70f, -0.012f, 4.2f), Vector3.up, 40f, 4.8f, Frost);
             Quad(surf, "Frost_Drive_W", P(57.75f, -0.01f, 15.3f), Vector3.up, 4.5f, 8.6f, Frost);
             Quad(surf, "Frost_Drive_E", P(70.25f, -0.01f, 14.45f), Vector3.up, 4.5f, 6.9f, Frost);
             // The snow layer on the forecourt itself: the strips the canopy does not cover (round 213: a layer with alpha).
@@ -679,28 +676,239 @@ namespace GlorifiedBody.Editor.Act1
 
         // ── 5. The night and the snow ───────────────────────────────
 
-        private static string Night(Room fc)
+        // The land round the station (Bruno, 2026-12-07: "it cuts out too early so the edges of the space are too clearly visible"). The
+        // forecourt cameras look north to the shop, and past the drives they see far: the snow ground goes on to the trees, the road
+        // goes on both ways under its street lamps, and the night stands behind the trees. All of it is on the R1b root with no collider,
+        // so the room cull shows it only with the forecourt (the car park X1 and the loading dock G21 share this ground in plan).
+        private const float LandX0 = 14f, LandX1 = 126f, LandZ0 = -20f, LandZ1 = 34f, RoadZ0 = 6.6f, RoadZ1 = 11f;
+
+        private static string Exterior(Room fc)
         {
             Transform surf = fc.transform.Find("[Room]/[Surfaces]");
+            Transform land = MenuLoopSetup.EnsureChild(fc.transform.Find("[Props]").gameObject, "Exterior").transform;
+            foreach (Transform old in land.Cast<Transform>().ToList()) Object.DestroyImmediate(old.gameObject);
+            foreach (string n in new[] { "Night_S", "Night_W", "Snow_Ground", "Road", "Frost_Ground_S" })
+            {
+                Transform was = surf.Find(n);
+                if (was != null) Object.DestroyImmediate(was.gameObject);
+            }
             Vector3 P(float x, float h, float z) => W(fc, x, h, z);
-            const float sky = 16f;
-            Box(surf, "Night_S", P(70f, sky * 0.5f - 0.5f, 2.2f), new Vector3(44f, sky, 0.1f), NightMat, shadows: false);
-            Box(surf, "Night_W", P(52f, sky * 0.5f - 0.5f, 12f), new Vector3(0.1f, sky, 20f), NightMat, shadows: false);
-            return "the night backdrop south (8.8 m out) and west (8 m out)";
+            var rnd = new System.Random(627);
+            float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+            var notes = new List<string>();
+
+            // The ground and the road.
+            float lx = (LandX0 + LandX1) * 0.5f, lz = (LandZ0 + LandZ1) * 0.5f;
+            Box(land, "Snow_Ground", P(lx, -0.04f, lz), new Vector3(LandX1 - LandX0, 0.02f, LandZ1 - LandZ0), SnowBase, shadows: false);
+            float rz = (RoadZ0 + RoadZ1) * 0.5f;
+            Box(land, "Road", P(lx, -0.025f, rz), new Vector3(LandX1 - LandX0, 0.02f, RoadZ1 - RoadZ0), Asphalt, shadows: false);
+            Material paint = Act1Art.LitColour("r1b_road_paint", new Color(0.82f, 0.82f, 0.78f), 0.35f);
+            int dashes = 0;
+            for (float x = LandX0 + 1f; x < LandX1 - 2f; x += 6f, dashes++)
+                Box(land, $"Road_Dash_{dashes:00}", P(x + 1.5f, -0.013f, rz), new Vector3(3f, 0.004f, 0.14f), paint, shadows: false);
+            Box(land, "Road_Edge_S", P(lx, -0.013f, RoadZ0 + 0.25f), new Vector3(LandX1 - LandX0, 0.004f, 0.12f), paint, shadows: false);
+            // The north edge line stops at the mouth of the station (the drives and the forecourt, x 55.5 to 72.5).
+            Box(land, "Road_Edge_NW", P((LandX0 + 55.5f) * 0.5f, -0.013f, RoadZ1 - 0.25f), new Vector3(55.5f - LandX0, 0.004f, 0.12f), paint, shadows: false);
+            Box(land, "Road_Edge_NE", P((72.5f + LandX1) * 0.5f, -0.013f, RoadZ1 - 0.25f), new Vector3(LandX1 - 72.5f, 0.004f, 0.12f), paint, shadows: false);
+            // The ploughed snow on the verges, and the snow trodden flat by the road.
+            Quad(land, "Frost_Verge_S", P(lx, -0.012f, RoadZ0 - 2.4f), Vector3.up, LandX1 - LandX0, 4.8f, Frost);
+            Material bank = Act1Art.LitColour("r1b_snow_bank", new Color(0.8f, 0.82f, 0.86f), 0.15f);
+            int banks = 0;
+            void Banks(float x0, float x1, float z, string side)
+            {
+                for (float x = x0; x < x1 - 1f; banks++)
+                {
+                    float len = Mathf.Min(R(4f, 7f), x1 - x);
+                    GameObject b = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    Object.DestroyImmediate(b.GetComponent<Collider>());
+                    b.name = $"Snow_Bank_{side}_{banks:00}";
+                    b.transform.SetParent(land, false);
+                    b.transform.position = P(x + len * 0.5f, R(0.02f, 0.1f), z + R(-0.15f, 0.15f));
+                    b.transform.rotation = Quaternion.Euler(0f, R(-3f, 3f), 90f);
+                    b.transform.localScale = new Vector3(R(0.45f, 0.7f), len * 0.5f, R(0.9f, 1.3f));
+                    b.GetComponent<Renderer>().sharedMaterial = bank;
+                    b.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    x += len + R(0.2f, 1.2f);
+                }
+            }
+            Banks(LandX0, LandX1, RoadZ0 - 0.7f, "S");
+            Banks(LandX0, 54.8f, RoadZ1 + 0.7f, "NW");
+            Banks(73.2f, LandX1, RoadZ1 + 0.7f, "NE");
+            notes.Add($"the snow ground {LandX1 - LandX0:0} x {LandZ1 - LandZ0:0} m, the road {LandX1 - LandX0:0} m with its lines, {banks} snow banks on the verges");
+
+            // The street lamps on the south verge: steel poles with an arm over the road and a sodium head. The two by the station light.
+            Material steel = Act1Art.LitColour("yard_pole", new Color(0.22f, 0.23f, 0.25f), 0.4f, 0.6f);
+            Material sodium = Act1Art.Emissive("yard_sodium", new Color(1f, 0.74f, 0.42f), 3f);
+            const float poleH = 7.5f, arm = 2.4f;
+            float pz = RoadZ0 - 1.3f;
+            int lamps = 0;
+            foreach (float x in new[] { 22f, 47f, 78f, 103f })
+            {
+                Box(land, $"Lamp_Pole_{lamps}", P(x, poleH * 0.5f, pz), new Vector3(0.16f, poleH, 0.16f), steel, shadows: true);
+                Box(land, $"Lamp_Arm_{lamps}", P(x, poleH - 0.1f, pz + arm * 0.5f), new Vector3(0.1f, 0.1f, arm), steel, shadows: false);
+                Box(land, $"Lamp_Head_{lamps}", P(x, poleH - 0.22f, pz + arm - 0.1f), new Vector3(0.36f, 0.14f, 0.8f), sodium, shadows: false);
+                if (x > 40f && x < 85f)
+                {
+                    var go = new GameObject($"Lamp_Light_{lamps}");
+                    go.transform.SetParent(land, false);
+                    go.transform.position = P(x, poleH - 0.4f, pz + arm - 0.1f);
+                    go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                    Light l = go.AddComponent<Light>();
+                    l.type = LightType.Spot; l.color = new Color(1f, 0.76f, 0.48f); l.intensity = 14f; l.range = 14f; l.spotAngle = 120f;
+                    l.shadows = LightShadows.None;
+                    l.lightmapBakeType = LightmapBakeType.Realtime;
+                }
+                lamps++;
+            }
+            notes.Add($"{lamps} street lamps on the south verge (two light the road by the station)");
+
+            // The pines: a belt south of the road and groups west and east, dark under the snow, the nearest lit by the lamps.
+            Mesh cone = PineTier();
+            Material needles = Act1Art.LitColour("r1b_pine", new Color(0.07f, 0.1f, 0.08f), 0.1f);
+            Material snowCap = Act1Art.LitColour("r1b_pine_snow", new Color(0.78f, 0.8f, 0.85f), 0.12f);
+            Material bark = Act1Art.LitColour("r1b_bark", new Color(0.12f, 0.09f, 0.07f), 0.1f);
+            int trees = 0;
+            void Pine(float x, float z, float h)
+            {
+                Transform t = new GameObject($"Pine_{trees:00}").transform;
+                t.SetParent(land, false);
+                t.position = P(x, 0f, z);
+                t.rotation = Quaternion.Euler(0f, R(0f, 360f), 0f);
+                GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(trunk.GetComponent<Collider>());
+                trunk.name = "Trunk";
+                trunk.transform.SetParent(t, false);
+                trunk.transform.localPosition = new Vector3(0f, h * 0.12f, 0f);
+                trunk.transform.localScale = new Vector3(h * 0.035f, h * 0.12f, h * 0.035f);
+                trunk.GetComponent<Renderer>().sharedMaterial = bark;
+                int tiers = h > 8f ? 4 : 3;
+                for (int i = 0; i < tiers; i++)
+                {
+                    float f = i / (float)tiers, rad = h * 0.24f * (1f - f * 0.62f), th = h * (0.42f - f * 0.06f), y0 = h * (0.14f + f * 0.62f * (3f / tiers));
+                    foreach ((string n, Material m, float k, float dy) in new[] { ("Tier", needles, 1f, 0f), ("Snow", snowCap, 0.82f, th * 0.24f) })
+                    {
+                        var g = new GameObject($"{n}_{i}");
+                        g.transform.SetParent(t, false);
+                        g.transform.localPosition = new Vector3(0f, y0 + dy, 0f);
+                        g.transform.localScale = new Vector3(rad * k, th * (n == "Snow" ? 0.72f : 1f), rad * k);
+                        g.AddComponent<MeshFilter>().sharedMesh = cone;
+                        MeshRenderer r = g.AddComponent<MeshRenderer>();
+                        r.sharedMaterial = m;
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                }
+                trees++;
+            }
+            for (float x = LandX0 + 2f; x < LandX1 - 2f; x += R(2.2f, 4f))
+                Pine(x, R(-3.5f, -9f), R(6.5f, 10.5f));
+            for (float x = LandX0 + 4f; x < LandX1 - 4f; x += R(3.5f, 6f))
+                Pine(x, R(-10f, -16f), R(8f, 12f));
+            for (float z = 14f; z < LandZ1 - 2f; z += R(2.5f, 4f))
+                Pine(R(42f, 50f), z, R(6f, 9.5f));
+            for (float x = 88f; x < LandX1 - 3f; x += R(3f, 5f))
+                Pine(x, R(28f, 32f), R(7f, 11f));
+            notes.Add($"{trees} pines: a belt south of the road, a group west, a group north-east");
+
+            // The night behind the trees on four sides.
+            const float sky = 22f;
+            Box(land, "Night_S", P(lx, sky * 0.5f - 0.5f, LandZ0), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
+            Box(land, "Night_N", P(lx, sky * 0.5f - 0.5f, LandZ1), new Vector3(LandX1 - LandX0, sky, 0.1f), NightMat, shadows: false);
+            Box(land, "Night_W", P(LandX0, sky * 0.5f - 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
+            Box(land, "Night_E", P(LandX1, sky * 0.5f - 0.5f, lz), new Vector3(0.1f, sky, LandZ1 - LandZ0), NightMat, shadows: false);
+            notes.Add($"the night on four sides, x {LandX0:0} to {LandX1:0}, z {LandZ0:0} to {LandZ1:0}");
+            return string.Join("; ", notes);
         }
 
-        /// <summary>The back of the service bay R2 seen from the forecourt: R2 stands 2 m south of the shop front, from x 68, and its walls
-        /// show only from inside. Two flat faces on the R1b root (drawn with the forecourt): the south face and the short west face.</summary>
+        /// <summary>One tier of a pine: a cone of radius 1 and height 1 on its base, 10 sides, smooth (saved once in the R1b art folder).</summary>
+        private static Mesh PineTier()
+        {
+            const string path = "Assets/_Game/Art/Rooms/R1b/SM_R1b_pine_tier.asset";
+            Mesh have = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (have != null) return have;
+            const int sides = 10;
+            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var tri = new List<int>();
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides, am = (a0 + a1) * 0.5f;
+                int b = v.Count;
+                v.Add(new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0))); nrm.Add(new Vector3(Mathf.Cos(a0), 1f, Mathf.Sin(a0)).normalized);
+                v.Add(new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1))); nrm.Add(new Vector3(Mathf.Cos(a1), 1f, Mathf.Sin(a1)).normalized);
+                v.Add(Vector3.up); nrm.Add(new Vector3(Mathf.Cos(am), 1f, Mathf.Sin(am)).normalized);
+                tri.Add(b); tri.Add(b + 2); tri.Add(b + 1);
+                int c = v.Count; // the base, facing down
+                v.Add(Vector3.zero); nrm.Add(Vector3.down);
+                v.Add(new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0))); nrm.Add(Vector3.down);
+                v.Add(new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1))); nrm.Add(Vector3.down);
+                tri.Add(c); tri.Add(c + 1); tri.Add(c + 2);
+            }
+            var mesh = new Mesh { name = "SM_R1b_pine_tier" };
+            mesh.SetVertices(v); mesh.SetNormals(nrm); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        /// <summary>
+        /// The back of the service bay R2 seen from the forecourt: R2 stands 2 m south of the shop front, from x 68, and its walls show only
+        /// from inside. Its south face closes the east drive, so it carries the bay's roller shutter for the cars, over the drive (closed:
+        /// set dressing, PROPOSED), in the look of the shop: a concrete_block plinth, cream plaster, the GALLOP stripe band and a green coping,
+        /// with a steel staff door under a wall lamp and a downpipe. The short west face goes on with the plinth, the plaster and the band.
+        /// </summary>
         private static string GarageBack(Room fc)
         {
             Transform surf = fc.transform.Find("[Room]/[Surfaces]");
+            foreach (string n in new[] { "Garage_Back_S", "Garage_Back_W", "Garage_Back_Coping" })
+            {
+                Transform was = surf.Find(n);
+                if (was != null) Object.DestroyImmediate(was.gameObject);
+            }
+            Transform back = MenuLoopSetup.EnsureChild(fc.transform.Find("[Props]").gameObject, "Garage_Back").transform;
+            foreach (Transform old in back.Cast<Transform>().ToList()) Object.DestroyImmediate(old.gameObject);
             Vector3 P(float x, float h, float z) => W(fc, x, h, z);
-            const float h = 3.7f;
-            Material m = Act1Art.Surface("painted_plaster", Id, new Color(0.74f, 0.74f, 0.72f), null, "garage_back");
-            Quad(surf, "Garage_Back_S", P(72f, h * 0.5f, 17.97f), Vector3.back, 8f, h, m).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            Quad(surf, "Garage_Back_W", P(67.97f, h * 0.5f, 19f), Vector3.left, 2f, h, m).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            Box(surf, "Garage_Back_Coping", P(72f, h + 0.08f, 17.97f), new Vector3(8.1f, 0.16f, 0.2f), GreenSteel);
-            return $"the back of R2: faces south (8 x {h} m) and west (2 m), a green coping";
+            const float h = 3.7f, plinth = 0.9f, bandH = 0.42f, fz = 17.97f, wx = 67.97f;
+            const float shutX = 70.25f, shutW = 3.4f, shutH = 3.0f, doorX = 74.4f, doorW = 1f, doorH = 2.1f;
+            Material block = Act1Art.Surface("concrete_block", Id, new Color(0.7f, 0.7f, 0.68f), null, "garage_plinth");
+            Material shutter = Act1Art.Surface("roller_shutter", Id, new Color(0.78f, 0.79f, 0.8f), null, "garage_back");
+            Material stripe = Fascia("gallop_stripe");
+            void Shadowed(GameObject g) => g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            // The south face, in spans round the shutter and the door.
+            float s0 = shutX - shutW * 0.5f - 0.12f, s1 = shutX + shutW * 0.5f + 0.12f;
+            var spans = new (float a, float b)[] { (68f, s0), (s1, 76f) };
+            foreach ((float a, float b) in spans)
+            {
+                Shadowed(Quad(back, $"Plinth_S_{a:0}", P((a + b) * 0.5f, plinth * 0.5f, fz), Vector3.back, b - a, plinth, block));
+                Shadowed(Quad(back, $"Plaster_S_{a:0}", P((a + b) * 0.5f, plinth + (h - plinth) * 0.5f, fz + 0.002f), Vector3.back, b - a, h - plinth, CreamPlaster));
+            }
+            Shadowed(Quad(back, "Plaster_S_Over", P(shutX, shutH + (h - shutH) * 0.5f, fz + 0.002f), Vector3.back, s1 - s0, h - shutH, CreamPlaster));
+            Quad(back, "Band_S", P(72f, h - 0.36f - bandH * 0.5f, fz - 0.012f), Vector3.back, 8f, bandH, stripe);
+            Box(back, "Coping_S", P(72f, h + 0.08f, fz), new Vector3(8.1f, 0.16f, 0.2f), GreenSteel);
+            // The roller shutter, closed, in a green steel frame with its box over it.
+            Quad(back, "Shutter", P(shutX, shutH * 0.5f, fz - 0.03f), Vector3.back, shutW, shutH, shutter);
+            Box(back, "Shutter_Box", P(shutX, shutH + 0.2f, fz - 0.16f), new Vector3(shutW + 0.24f, 0.4f, 0.32f), GreenSteel);
+            foreach (float s in new[] { -1f, 1f })
+                Box(back, $"Shutter_Jamb_{(s < 0 ? "W" : "E")}", P(shutX + s * (shutW * 0.5f + 0.06f), shutH * 0.5f, fz - 0.06f), new Vector3(0.12f, shutH, 0.12f), GreenSteel);
+            Box(back, "Shutter_Sill", P(shutX, 0.02f, fz - 0.08f), new Vector3(shutW, 0.04f, 0.16f), GreenSteel, shadows: false);
+            // The staff door, its frame, the wall lamp over it (a warm light that reaches the drive) and the downpipe at the corner.
+            Box(back, "Door_Leaf", P(doorX, doorH * 0.5f, fz - 0.025f), new Vector3(doorW, doorH, 0.05f), GreenSteel);
+            Box(back, "Door_Frame_Head", P(doorX, doorH + 0.05f, fz - 0.04f), new Vector3(doorW + 0.16f, 0.1f, 0.08f), CreamSteel);
+            foreach (float s in new[] { -1f, 1f })
+                Box(back, $"Door_Frame_{(s < 0 ? "W" : "E")}", P(doorX + s * (doorW * 0.5f + 0.04f), doorH * 0.5f, fz - 0.04f), new Vector3(0.08f, doorH, 0.08f), CreamSteel);
+            Box(back, "Door_Handle", P(doorX + doorW * 0.5f - 0.12f, 1.02f, fz - 0.08f), new Vector3(0.14f, 0.03f, 0.04f), CreamSteel, shadows: false);
+            Material warm = Act1Art.Emissive("r1b_wall_lamp", new Color(1f, 0.9f, 0.72f), 2.5f);
+            Box(back, "Wall_Lamp", P(doorX, doorH + 0.45f, fz - 0.1f), new Vector3(0.34f, 0.2f, 0.2f), warm, shadows: false);
+            var lg = new GameObject("Wall_Lamp_Light");
+            lg.transform.SetParent(back, false);
+            lg.transform.position = P(doorX, doorH + 0.3f, fz - 0.45f);
+            Light l = lg.AddComponent<Light>();
+            l.type = LightType.Point; l.color = new Color(1f, 0.88f, 0.7f); l.intensity = 3f; l.range = 5f; l.shadows = LightShadows.None;
+            l.lightmapBakeType = LightmapBakeType.Realtime;
+            Box(back, "Downpipe", P(75.85f, (h + 0.1f) * 0.5f, fz - 0.08f), new Vector3(0.1f, h + 0.1f, 0.1f), GreenSteel);
+            // The west face (2 m, x 67.97).
+            Shadowed(Quad(back, "Plinth_W", P(wx, plinth * 0.5f, 19f), Vector3.left, 2f, plinth, block));
+            Shadowed(Quad(back, "Plaster_W", P(wx - 0.002f, plinth + (h - plinth) * 0.5f, 19f), Vector3.left, 2f, h - plinth, CreamPlaster));
+            Quad(back, "Band_W", P(wx - 0.012f, h - 0.36f - bandH * 0.5f, 19f), Vector3.left, 2f, bandH, stripe);
+            Box(back, "Coping_W", P(wx, h + 0.08f, 19f), new Vector3(0.2f, 0.16f, 2.1f), GreenSteel);
+            return $"the back of R2 in the look of the shop: a closed roller shutter {shutW} x {shutH} m over the east drive (PROPOSED), a staff door under a wall lamp, the stripe band, a downpipe";
         }
 
         private static string Snow(Room fc)
