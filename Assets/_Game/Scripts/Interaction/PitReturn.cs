@@ -66,7 +66,9 @@ namespace GlorifiedBody.Interaction
                 if (prop == null || !prop.IsProp) continue;
                 if (box.linearVelocity.magnitude > 0.5f) continue; // still in the air or sliding
                 Vector3 local = Quaternion.Inverse(transform.rotation) * (box.position - c);
-                if (local.y < floorAbove - 0.3f || Mathf.Abs(local.x) < 0.02f) continue; // already in, or already centred
+                // Already in, or already centred and level. A box wedged corner to corner across the gap (2026-12-07: 43.5 degrees, its
+                // middle over the middle of the gap, at rest) is centred but not in: it gets squared and falls in.
+                if (local.y < floorAbove - 0.3f || (Mathf.Abs(local.x) < 0.02f && Level(box.transform))) continue;
                 if (Mathf.Abs(local.x) > size.x * 0.5f + guide) continue;
                 float half = near[i].bounds.extents.z;
                 local.x = 0f;
@@ -78,6 +80,14 @@ namespace GlorifiedBody.Interaction
                 Guided++;
                 RunTelemetry.Event("pit_guides", box.name);
             }
+        }
+
+        /// <summary>A box lies level when one of its axes is within 5 degrees of the pit's up.</summary>
+        private bool Level(Transform box)
+        {
+            Vector3 up = transform.up;
+            float d = Mathf.Max(Mathf.Abs(Vector3.Dot(up, box.right)), Mathf.Abs(Vector3.Dot(up, box.up)), Mathf.Abs(Vector3.Dot(up, box.forward)));
+            return d > 0.996f; // cos 5 degrees
         }
     }
 }

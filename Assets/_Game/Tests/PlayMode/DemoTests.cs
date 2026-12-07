@@ -2098,10 +2098,20 @@ namespace GlorifiedBody.Tests.PlayMode
             // On the east rim, 0.35 m off the centre of the gap, at rest.
             crate.position = new Vector3(pit.transform.position.x + 0.35f, floorY + 0.56f, pit.transform.position.z);
             crate.linearVelocity = Vector3.zero;
-            yield return new WaitForSeconds(2.5f);
+            // 2.6 s to settle. 2026-12-06: a crate wedged corner to corner across the gap (43.5 degrees) sat centred, and the guide skipped it.
+            yield return new WaitForSeconds(2.6f);
             float top = crate.GetComponent<Collider>().bounds.max.y;
+            Debug.Log($"[DemoTests] the rim crate: top {top - floorY:+0.00;-0.00} m from the floor, tilt {Tilt(crate.transform, pit.transform):0.0} deg, guided {pit.Guided}");
             Assert.Greater(pit.Guided, 0, "the pit guides it");
             Assert.AreEqual(floorY, top, 0.1f, "it lies in the gap, level with the floor");
+        }
+
+        /// <summary>The tilt of a box against the pit's up, 0 to 45 degrees (a box on any face counts as level).</summary>
+        private static float Tilt(Transform box, Transform pit)
+        {
+            Vector3 up = pit.up;
+            float d = Mathf.Max(Mathf.Abs(Vector3.Dot(up, box.right)), Mathf.Abs(Vector3.Dot(up, box.up)), Mathf.Abs(Vector3.Dot(up, box.forward)));
+            return Mathf.Acos(Mathf.Clamp01(d)) * Mathf.Rad2Deg;
         }
 
         [UnityTest]
