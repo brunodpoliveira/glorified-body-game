@@ -711,7 +711,7 @@ namespace GlorifiedBody.Editor.Demo
             GameObject wall = r.CrtWall("Screen_Monitors", new Vector3(31f, 0.8f, -15.75f), 5, 2, new List<TapeLine>
             {
                 new TapeLine { at = 0.5f, speaker = "MONITOR", text = "PLACEHOLDER: her face on every monitor." },
-            }, faceZ: 0.24f);
+            }, faceZ: 0.24f, facing: Vector3.forward); // the screens to the room (Bruno, 2026-12-06: the default faced them into the south wall)
             // The dark room (DEMO_PLAN §10.1, 2026-11-09): when the lights go out the monitors are the only light. Each face
             // keeps its own colour in the dark (Emissive), and five lights on the dark layer light the room in front of them.
             foreach (Renderer face in wall.GetComponentsInChildren<Renderer>(true))
@@ -740,7 +740,7 @@ namespace GlorifiedBody.Editor.Demo
             DemoDining.Release(r, release); // and the duty key (beat 23, round 60)
             UnityEditor.EditorUtility.SetDirty(release);
             SaveAssets.SavePoint("Save_G9", new Vector3(33.4f, 0f, -10f), 270f).transform.SetParent(r.Props.transform, true);
-            r.Sign("Sign_Comms", DemoPlan.Sign("G9, the door to G9b", "COMMS. AUTHORIZED PERSONNEL."), new Vector3(33.83f, 2f, -13f), Vector3.left, new Vector2(1.6f, 0.3f), 36); // the door to G9b (v2)
+            r.Sign("Sign_Comms", DemoPlan.Sign("G9, the door to G9b", "COMMS. AUTHORIZED PERSONNEL."), new Vector3(33.83f, 2f, -12.75f), Vector3.left, new Vector2(1.6f, 0.3f), 36); // beside the door to G9b (v2), clear of its casing (Bruno, 2026-12-06: at z -13 it ran into the casing)
         }
 
         /// <summary>
