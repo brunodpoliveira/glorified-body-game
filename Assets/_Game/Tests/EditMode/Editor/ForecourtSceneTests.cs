@@ -43,11 +43,12 @@ namespace GlorifiedBody.Tests.EditMode
 
             // The cameras that see the shop, each with its zone.
             FixedCamera[] cams = fc.GetComponentsInChildren<FixedCamera>(true);
-            Assert.GreaterOrEqual(cams.Length, 2, "two cameras");
-            Assert.LessOrEqual(cams.Length, 4, "few cameras: the two cameras frame the floor (the coverage pass adds a camera only for a point they miss)");
+            Assert.AreEqual(5, cams.Length, "the four cameras toward the shop (round 625) and the fifth by the east column (round 627): the passes add none");
+            Assert.IsTrue(cams.All(c => Mathf.Abs(Mathf.DeltaAngle(30f, c.transform.eulerAngles.x)) < 0.5f), "all five 30 degrees down (rounds 625, 627)");
+            Assert.IsTrue(cams.All(c => Mathf.Abs(Mathf.DeltaAngle(0f, c.transform.eulerAngles.y)) <= 70f), "they look north, to the shop");
             Assert.IsTrue(cams.All(c => c.sees.Contains("R1") && c.sees.Contains(Act1Forecourt.Id)), "they draw the shop and the forecourt");
             CameraZone[] zones = fc.GetComponentsInChildren<CameraZone>(true);
-            Assert.GreaterOrEqual(zones.Length, 2, "a zone for each camera");
+            Assert.IsTrue(cams.All(c => zones.Any(z => z.fixedCamera == c)), "each camera has a zone");
             Assert.IsTrue(zones.All(z => z.fixedCamera != null && z.fixedCamera.GetComponentInParent<Room>(true) == fc), "each zone of the forecourt has a forecourt camera");
             Assert.IsTrue(r1.GetComponentsInChildren<FixedCamera>(true).Where(c => c.sees != null && c.sees.Length > 0).All(c => c.sees.Contains(Act1Forecourt.Id)), "the shop cameras see the forecourt through the glass");
 

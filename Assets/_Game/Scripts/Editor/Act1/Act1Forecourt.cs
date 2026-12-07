@@ -28,7 +28,8 @@ namespace GlorifiedBody.Editor.Act1
     /// 4. Out there (no collider): the lit pole sign with the prices 2.49 and 1.79 at the road edge, the road along the open south side, the
     ///    drives on the west and the east (the cars come in from the road and leave in front of the shop), the snow ground, falling snow, the
     ///    night backdrop. No kerb and no rail: a collider 2 m tall with no look on each open side keeps her on the forecourt.
-    /// 5. Two fixed cameras with zones, from the search CamSearch (every floor point framed). The R1 cameras see R1b through the glass.
+    /// 5. Four fixed cameras at the road edge toward the shop (round 625) and a fifth for the patch by the east column (round 627), zones
+    /// point by point under the 180 rule. The R1 cameras see R1b through the glass.
     /// The places, the sizes and the third lamp are PROPOSED. The forecourt keeps the falling snow of R3 and its night.
     /// Batch on the saved scene: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Forecourt.Patch [-gbSave 1]. A dry run renders the
     /// cameras of R1, R1b and R2 to runs/stills/forecourt/. Then the sight bake: GB_SIGHT_ROOMS=R1,R1b,R2,R3 Act1CameraSight.Bake.
@@ -733,41 +734,196 @@ namespace GlorifiedBody.Editor.Act1
 
         // ── 6. The cameras ──────────────────────────────────────────
 
-        /// <summary>Two cameras, from the search CamSearch (2026-12-07): together they frame all 172 floor points by the rule of the coverage
-        /// pass, under the frame limit. The corner cameras of the first tries lost their lines to her head to the four columns, and the
-        /// pass added seven cameras. Cam_R1b_00 stands in front of the shop, west of the doorway, and looks over the pumps to the road
-        /// (154 points): its zone is the whole forecourt. Cam_R1b_01 stands at the north-east corner of the canopy and looks west across it
-        /// (139 points): its zone is the east lane. 90 degrees between them: no reverse cut.</summary>
+        /// <summary>
+        /// Four cameras at the road edge that look at the shop front and its lit sign, as in the concept: 30 degrees down, a 72 degree lens
+        /// (Bruno, 2026-12-07, round 625: "4 toward the shop"; the poses from the search CamSearch, "framed, north"). A fifth camera of the
+        /// same framing looks north-east from the south-east at the patch east of the south column of the east island, which only
+        /// Cam_R1b_01 frames of the four (round 627: "A, a fifth camera"): there a cut from 01 to 00 or 03 flips her screen direction.
+        /// The patch picks its pose: the nearest to the south-east road edge with which every run of floor points gets its cameras with
+        /// no flip. The zones go point by point, so the coverage pass and the 180 pass find nothing to move.
+        /// </summary>
         private static string TwoCameras(Room fc)
         {
             GameObject cams = fc.transform.Find("[Cameras]").gameObject;
             foreach (Transform old in cams.transform.Cast<Transform>().ToList()) Object.DestroyImmediate(old.gameObject);
             Vector3 P(float x, float h, float z) => W(fc, x, h, z);
-            var specs = new (string n, Vector3 at, float yaw, float pitch, float fov, float x0, float z0, float x1, float z1, int priority)[]
+            const float pitch = 30f;
+            var poses = new List<(string n, Vector3 at, Quaternion q, float fov)>
             {
-                ("00", P(62.2f, 3.9f, 19.2f), 150f, 40f, 84f, Rect.x, Rect.y, Rect.z, Rect.w, 1),
-                ("01", P(67.6f, 3.7f, 17.4f), 240f, 40f, 84f, LaneEast + 0.6f, Rect.y, Rect.z, Rect.w, 2),
+                ("00", P(62.2f, 3.9f, 12.0f), Quaternion.Euler(pitch, 60f, 0f), 72f),   // the west side: north-east to the shop door and the sign
+                ("01", P(67.6f, 3.7f, 13.8f), Quaternion.Euler(pitch, 315f, 0f), 72f),  // the east side: north-west to the freezer and the west lane
+                ("02", P(64.6f, 3.9f, 11.4f), Quaternion.Euler(pitch, 315f, 0f), 62f),  // the road edge, middle: north-west
+                ("03", P(63.4f, 3.3f, 11.4f), Quaternion.Euler(pitch, 45f, 0f), 72f),   // the road edge, middle: north-east
             };
-            FixedCamera like = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(c => c.name.StartsWith("Cam_R1_"));
+
+            // The floor points of the coverage pass: a 0.5 m grid of the floor, where she can stand.
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Physics.SyncTransforms();
+            Bounds fb = fc.transform.Find("[Room]/Floor").GetComponent<BoxCollider>().bounds;
             Vector3 o = fc.transform.position;
-            int ignore = LayerMask.NameToLayer("Ignore Raycast");
-            var made = new List<FixedCamera>();
-            const float hgt = 2.5f;
-            foreach (var sp in specs)
+            var xs = new List<float>();
+            for (float x = fb.min.x + 0.45f; x <= fb.max.x - 0.45f; x += 0.5f) xs.Add(x);
+            var zs = new List<float>();
+            for (float z = fb.min.z + 0.45f; z <= fb.max.z - 0.45f; z += 0.5f) zs.Add(z);
+            Vector3 half = new Vector3(GlorifiedBody.Automation.CameraCoverage.PlayerRadius, 0.8f, GlorifiedBody.Automation.CameraCoverage.PlayerRadius);
+            bool[,] stand = new bool[xs.Count, zs.Count];
+            for (int i = 0; i < xs.Count; i++)
+                for (int k = 0; k < zs.Count; k++)
+                    stand[i, k] = !Physics.CheckBox(new Vector3(xs[i], fb.max.y + 0.9f, zs[k]), half, Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+            bool[,] SeesAll((string n, Vector3 at, Quaternion q, float fov) c)
             {
-                Quaternion q = Quaternion.Euler(sp.pitch, sp.yaw, 0f);
-                FixedCamera c = MenuLoopSetup.EnsureFixedCamera(cams, $"Cam_{Id}_{sp.n}", sp.at, sp.at + q * Vector3.forward * 5f, sp.fov);
-                c.transform.rotation = q;
+                var r = new bool[xs.Count, zs.Count];
+                for (int i = 0; i < xs.Count; i++)
+                    for (int k = 0; k < zs.Count; k++)
+                        r[i, k] = stand[i, k] && GlorifiedBody.Automation.CameraCoverage.Sees(c.at, c.q, c.fov, new Vector3(xs[i], fb.max.y, zs[k]),
+                            GlorifiedBody.Automation.CameraCoverage.GameRoomNear, solid);
+                return r;
+            }
+            var seen = poses.Select(SeesAll).ToList();
+
+            // The 180 rule (ScreenDirection): a cut flips when her walk goes right on one screen and left on the other, mostly sideways
+            // on both. A walk east goes right on all five screens, so a cut she crosses east or west does not flip. A walk north goes
+            // left on 00, 03 and 04 (they look north-east) and right on 01 and 02 (north-west), unless it goes mostly into the depth of
+            // one. So each run of points from the road to the shop (one x) gets its cameras by a short search along the run: each point
+            // to a camera that frames it, no change of camera that flips a walk north, the fewest changes, the camera across first
+            // (01 and 02 west of the west lane, 00, 03 and 04 east of it).
+            int[][] fam = { new[] { 0, 3, 4 }, new[] { 1, 2 } };
+            (int?[,] who, int mixed, int blind, int moved) Solve(List<(string n, Vector3 at, Quaternion q, float fov)> cs, List<bool[,]> sv)
+            {
+                int n = cs.Count, blind = 0, moved = 0, mixed = 0;
+                var who = new int?[xs.Count, zs.Count];
+                var flip = new Dictionary<(int, int, int, int), bool>();
+                bool Flip(int a, int b, int i, int k)
+                {
+                    if (a == b) return false;
+                    if (flip.TryGetValue((a, b, i, k), out bool f)) return f;
+                    Vector3 at = new Vector3(xs[i], fb.max.y, (zs[k - 1] + zs[k]) * 0.5f);
+                    return flip[(a, b, i, k)] = GlorifiedBody.Automation.ScreenDirection.Flips(cs[a].at, cs[a].q, cs[b].at, cs[b].q, at, Vector3.forward);
+                }
+                for (int i = 0; i < xs.Count; i++)
+                {
+                    int want = xs[i] - o.x < LaneWest + 0.6f ? 1 : 0;
+                    int[] mine = fam[want].Where(c => c < n).ToArray(), theirs = fam[1 - want].Where(c => c < n).ToArray();
+                    float Pref(int c) => mine.Contains(c) ? (c == mine[0] ? 0f : 0.1f) : 0.4f;
+                    int k = 0;
+                    while (k < zs.Count)
+                    {
+                        if (!stand[i, k]) { k++; continue; }
+                        int k0 = k;
+                        while (k + 1 < zs.Count && stand[i, k + 1]) k++;
+                        int len = k - k0 + 1;
+                        k++;
+                        var cost = new float[len, n];
+                        var from = new int[len, n];
+                        for (int j = 0; j < len; j++)
+                        {
+                            bool any = Enumerable.Range(0, n).Any(c => sv[c][i, k0 + j]);
+                            for (int c = 0; c < n; c++)
+                            {
+                                cost[j, c] = float.PositiveInfinity; from[j, c] = -1;
+                                // A point no camera frames (none in the end: the log counts them) takes the camera across.
+                                if (!(sv[c][i, k0 + j] || (!any && c == mine[0]))) continue;
+                                if (j == 0) { cost[j, c] = Pref(c); continue; }
+                                for (int b = 0; b < n; b++)
+                                {
+                                    if (float.IsPositiveInfinity(cost[j - 1, b]) || Flip(b, c, i, k0 + j)) continue;
+                                    float v = cost[j - 1, b] + (b == c ? 0f : 1f) + Pref(c);
+                                    if (v < cost[j, c]) { cost[j, c] = v; from[j, c] = b; }
+                                }
+                            }
+                            if (!any) blind++;
+                        }
+                        int end = Enumerable.Range(0, n).OrderBy(c => cost[len - 1, c]).First();
+                        if (float.IsPositiveInfinity(cost[len - 1, end]))
+                        {
+                            mixed++; // no clean way along this run: each point to its first camera (the flips show in the log)
+                            for (int j = 0; j < len; j++)
+                                who[i, k0 + j] = mine.Concat(theirs).Where(c => sv[c][i, k0 + j]).DefaultIfEmpty(mine[0]).First();
+                            continue;
+                        }
+                        for (int j = len - 1, c = end; j >= 0; c = from[j, c], j--)
+                        {
+                            who[i, k0 + j] = c;
+                            if (c != mine[0]) moved++;
+                        }
+                    }
+                }
+                return (who, mixed, blind, moved);
+            }
+
+            // The fifth camera: the pose nearest the south-east road edge, of the same framing, with which no run is left with a flip.
+            var four = Solve(poses, seen);
+            string fifth = "not needed";
+            if (four.mixed > 0 || four.blind > 0)
+            {
+                float limit = DemoRoom.LimitOf(Id, $"Cam_{Id}_04") - Act1Cameras.FrameMargin;
+                Vector3 corner = P(67.5f, 3.5f, 11.2f);
+                var tried = 0;
+                var cands = new List<(string n, Vector3 at, Quaternion q, float fov)>();
+                for (float x = 63.5f; x <= Rect.z - 0.3f; x += 0.5f)
+                    for (float z = Rect.y - 0.4f; z <= 13.01f; z += 0.4f)
+                        foreach (float h in new[] { 3.3f, 3.7f, 3.9f })
+                            foreach (float yaw in new[] { 45f, 40f, 50f, 30f, 60f, 20f })
+                                foreach (float fov in new[] { 72f, 62f })
+                                    cands.Add(("04", P(x, h, z), Quaternion.Euler(pitch, yaw, 0f), fov));
+                foreach (var c in cands.OrderBy(c => Vector3.Distance(c.at, corner) + Mathf.Abs(Mathf.DeltaAngle(c.q.eulerAngles.y, 45f)) / 30f + (c.fov != 72f ? 0.5f : 0f)))
+                {
+                    if (DemoRoom.OverATallThing(c.at, solid) || !DemoRoom.ClearLens(c.at, c.q, c.fov)) continue;
+                    var sv = SeesAll(c);
+                    tried++;
+                    var five = Solve(poses.Append(c).ToList(), seen.Append(sv).ToList());
+                    if (five.mixed > 0 || five.blind > 0) continue;
+                    if (DemoRoom.Fill(Id, c.at, c.q, c.fov, solid, limit + 0.01f) >= limit) continue;
+                    poses.Add(c);
+                    seen.Add(sv);
+                    four = five;
+                    fifth = $"the fifth from {tried} poses tried";
+                    break;
+                }
+                if (poses.Count == 4) fifth = $"NO fifth camera found ({tried} poses tried): {four.mixed} runs with a flip";
+            }
+            (int?[,] who, int mixed, int blind, int moved) = four;
+
+            FixedCamera like = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(c => c.name.StartsWith("Cam_R1_"));
+            var made = new List<FixedCamera>();
+            foreach (var sp in poses)
+            {
+                FixedCamera c = MenuLoopSetup.EnsureFixedCamera(cams, $"Cam_{Id}_{sp.n}", sp.at, sp.at + sp.q * Vector3.forward * 5f, sp.fov);
+                c.transform.rotation = sp.q;
                 c.sees = new[] { "R1", Id }; // not R2: its walls show only from inside (the garage back in GarageBack)
                 if (like != null) c.shadowDistance = like.shadowDistance;
                 MenuLoopSetup.EnsureComponent<CameraSight>(c.gameObject);
                 EditorUtility.SetDirty(c);
-                MenuLoopSetup.EnsureCameraZone(cams, $"Zone_{Id}_{sp.n}", new Vector3(o.x + (sp.x0 + sp.x1) * 0.5f, o.y + hgt * 0.5f, o.z + (sp.z0 + sp.z1) * 0.5f),
-                    new Vector3(sp.x1 - sp.x0, hgt, sp.z1 - sp.z0), c, sp.priority);
                 made.Add(c);
             }
+            // A cell is 0.5 m round its point; the cells at the edge of the grid reach the edge of the floor.
+            float X0(int i) => i == 0 ? fb.min.x : xs[i] - 0.25f;
+            float X1(int i) => i == xs.Count - 1 ? fb.max.x : xs[i] + 0.25f;
+            float Z0(int k) => k == 0 ? fb.min.z : zs[k] - 0.25f;
+            float Z1(int k) => k == zs.Count - 1 ? fb.max.z : zs[k] + 0.25f;
+            const float hgt = 2.5f;
+            int zones = 0;
+            for (int k = 0; k < zs.Count; k++)
+                for (int i = 0; i < xs.Count;)
+                {
+                    if (who[i, k] == null) { i++; continue; }
+                    int c = who[i, k].Value, j = i;
+                    while (j + 1 < xs.Count && who[j + 1, k] == c) j++;
+                    float x0 = X0(i), x1 = X1(j), z0 = Z0(k), z1 = Z1(k);
+                    MenuLoopSetup.EnsureCameraZone(cams, $"Zone_{Id}_{made[c].name.Substring(made[c].name.Length - 2)}_{zones:00}",
+                        new Vector3((x0 + x1) * 0.5f, fb.max.y + hgt * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, hgt, z1 - z0), made[c], 1);
+                    zones++;
+                    i = j + 1;
+                }
+            int ignore = LayerMask.NameToLayer("Ignore Raycast");
             foreach (CameraZone z in cams.GetComponentsInChildren<CameraZone>(true)) z.gameObject.layer = ignore;
-            return "two cameras: " + string.Join("; ", made.Select(DemoRoom.PoseText));
+            Physics.SyncTransforms();
+            Room[] rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var live = Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None).Where(z => z.fixedCamera != null && z.GetComponentInParent<Room>(true) != null).ToList();
+            foreach (var cut in GlorifiedBody.Automation.ScreenDirection.Cuts(rooms, live, solid))
+                if ((made.Contains(cut.from.fixedCamera) || made.Contains(cut.to.fixedCamera)) && GlorifiedBody.Automation.ScreenDirection.Flips(cut))
+                    Debug.Log($"[Act1Forecourt] flip: {cut.from.name} ({cut.from.fixedCamera.name}) to {cut.to.name} ({cut.to.fixedCamera.name}) at {cut.at.ToString("F1")} plan {(cut.at - o).ToString("F1")} walk {cut.walk.ToString("F0")}");
+            return $"{made.Count} cameras toward the shop ({fifth}): {string.Join("; ", made.Select(DemoRoom.PoseText))}; {zones} zones, {moved} points to a camera other than the one across, {blind} points no camera frames, {mixed} runs with a flip";
         }
 
         public static readonly string[] Touched = { "R1", Id, "R2" };
