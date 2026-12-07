@@ -315,6 +315,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1CheriPlaques.World(world);
             // Round 598: the four one-way shortcut doors SC1 to SC4, their pull stations, and every fire door lever unlit (2026-12-07).
             if (art) Act1Shortcuts.World(world);
+            // Round 615: the framed motivational poster of G7, on the wall a G7 camera shows best.
+            if (art) Act1G7Poster.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
