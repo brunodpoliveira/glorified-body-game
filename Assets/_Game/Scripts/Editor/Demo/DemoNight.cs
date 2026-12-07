@@ -242,6 +242,34 @@ namespace GlorifiedBody.Editor.Demo
         /// <summary>L29, the duty roster on the north wall of G9.</summary>
         public static void G9Roster(DemoRoom r) => r.Item("L29_Holiday_Roster", L29(), new Vector3(29.6f, 1.5f, -9.14f), new Vector3(0.21f, 0.3f, 0.01f));
 
+        /// <summary>L42, the ONS email thread (round 591, CANON): Joanne Pruitt of Accounts Payable and Dale Whitcombe, Finance.</summary>
+        public static ItemDefinition L42() => DemoItems.Log("l42_ons_invoice", "A THREAD OF TWO EMAILS",
+            DemoPlan.Log("L42", "FROM: Dale Whitcombe, Director of Finance. TO: Joanne Pruitt, Accounts Payable. RE: ONS invoice 22-118 (Q4 retainer). It is a standing retainer for an off-site response service. Please code it to Security, as last quarter. And please don't put that phrase in writing again, even as a joke.\n\n" + // the plan's cell holds the whole log: this is only the fallback
+            "FROM: Joanne Pruitt. ONS invoice 22-118. Why does a hospital need an on-call death squad?"));
+
+        /// <summary>L43, the ONS client service schedule (round 591, CANON): a page in a binder by the roster L29.</summary>
+        public static ItemDefinition L43() => DemoItems.Log("l43_ons_schedule", "A SERVICE SCHEDULE",
+            DemoPlan.Log("L43", "ORBIS NON SUFFICIT. CLIENT SERVICE SCHEDULE: WINWOOD READE MEMORIAL. SCHEDULE B: RESPONSE LEVELS. LEVEL 1: STANDBY. LEVEL 2: ATTEND. LEVEL 3: CONTAIN. The client may recommend lethal force. The client's security supervisor or CONTROL calls the level.")); // the fallback
+
+        /// <summary>The plan places of L42 and L43 (round 591): the monitor of the east desk of G8, a wall shelf east of the roster in G9.</summary>
+        public static readonly Vector3 G8MonitorB = new Vector3(12.7f, 0.94f, -18.75f), L42At = new Vector3(12.7f, 0.94f, -18.7f),
+            G9Shelf = new Vector3(30.2f, 1.0f, -9.29f), L43At = new Vector3(30.2f, 1.03f, -9.29f);
+        public static readonly Vector3 MonitorSize = new Vector3(0.5f, 0.38f, 0.08f), ShelfSize = new Vector3(0.46f, 0.03f, 0.26f), BinderSize = new Vector3(0.24f, 0.04f, 0.31f);
+
+        /// <summary>L42 on the monitor of the east desk of G8 (a clerk left it open when she ran).</summary>
+        public static void G8Email(DemoRoom r)
+        {
+            r.Box(r.Props, "Clerk_Monitor_B", G8MonitorB, MonitorSize, DemoRoom.Grey(0.12f));
+            r.Item("L42_Ons_Email", L42(), L42At, new Vector3(0.34f, 0.24f, 0.01f));
+        }
+
+        /// <summary>L43 in a binder on a wall shelf east of the roster L29 (the north wall of G9).</summary>
+        public static void G9Schedule(DemoRoom r)
+        {
+            r.Box(r.Props, "Binder_Shelf", G9Shelf, ShelfSize, DemoRoom.Grey(0.3f));
+            r.Item("L43_Ons_Schedule", L43(), L43At + Vector3.up * 0.02f, BinderSize);
+        }
+
         // ── W14, the anime of the church (N2) ─────────────────────────
 
         /// <summary>The last minute of the episode of Things to Come, then the end credits, as timed lines of the W14 TV.</summary>

@@ -415,7 +415,9 @@ namespace GlorifiedBody.Editor.Demo
             // the alarm and opens both doors (2026-12-05: the one way, so the room teaches mk_erebus; the glass no longer breaks).
             // Then the gurney goes with her to the gap.
             Gurney(r, new Vector3(7.5f, 0f, 44.8f), 180f); // in the west half, where the table stood (2026-11-16)
-            r.Switch("Theater_Release", new Vector3(TheaterX0 + 0.45f, 1.2f, TheaterZ1 - 0.18f), TheaterRelease, "Release the theater door?", "release the door", "").range = 1.2f; // not through the glass
+            r.Switch("Theater_Release", new Vector3(TheaterX0 + 0.45f, 1.2f, TheaterZ1 - 0.18f), TheaterRelease, ReleaseQuestion, "press the door release", "").range = 1.2f; // not through the glass
+            // Round 591: the label plate over the button.
+            r.Sign("Sign_Theater_Release", ReleasePlate, new Vector3(TheaterX0 + 0.45f, 1.52f, TheaterZ1 - 0.16f), Vector3.back, ReleasePlateSize, 20);
             r.Beat("H4_Lock", "demo_h4_locked", new Vector3(9.5f, 1f, 43.9f), new Vector3(10.6f, 2f, 1.6f), ScriptStep.Raise(TheaterLocked));
             r.Beat("H4_Alarm_Release", "demo_h4_alarm_release", Vector3.zero, Vector3.zero, ScriptStep.WaitFlag(Alarm), ScriptStep.Raise(TheaterRelease));
 
@@ -657,7 +659,7 @@ namespace GlorifiedBody.Editor.Demo
             glassLeaf.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             glassLeaf.gameObject.layer = 2;
             GlorifiedBody.Editor.Destruction.GlassPanes.HoldGlass(glassLeaf.gameObject); // round 492: on the window helper (Invincible: the card opens it)
-            r.Sign("Sign_Card_Door", "SECURITY CARD REQUIRED.", // Bruno, 2026-11-16: "the airlock card is the security card" (the plan says AIRLOCK)
+            r.Sign("Sign_Card_Door", CardDoorSign, // round 591 (was SECURITY CARD REQUIRED.); the card keeps its name, THE SECURITY CARD
                  new Vector3(TubeX1 + 0.17f, 1.85f, TubeZ0 - 0.75f), Vector3.right, new Vector2(1.1f, 0.24f), 30);
             // The other side of the outer door (DEMO_PLAN §7, "H5, by the outer door of the airlock"; built for T59, round 348: it had no code).
             r.Sign("Sign_Tube_Warning", DemoPlan.Sign("H5, by the outer door of the airlock", "TUBE CONTROL IS ON THE LANDING. DO NOT ATTEMPT TO EXTEND FROM THIS SIDE."),
@@ -899,6 +901,10 @@ namespace GlorifiedBody.Editor.Demo
         /// A scripted line of game/barks.csv by its old id (h2_runner_1 ...). Since round 135 the file has no ids: the id names an
         /// enemy, a situation and the place of the row in it (BarkBookSetup.Scripted). Missing: a PLACEHOLDER with the id.
         /// </summary>
+        /// <summary>Round 591 (CANON): the vinyl on the glass card door of the airlock H5, and the button of the H4 booth with its plate.</summary>
+        public const string CardDoorSign = "AIRLOCK. CARD ACCESS ONLY.", ReleaseQuestion = "Press the door release?", ReleasePlate = "THEATER DOOR RELEASE";
+        public static readonly Vector2 ReleasePlateSize = new Vector2(0.5f, 0.1f);
+
         public static string Bark(string id)
         {
             switch (id)

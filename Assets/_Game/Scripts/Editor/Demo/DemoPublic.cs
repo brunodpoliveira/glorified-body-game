@@ -702,6 +702,7 @@ namespace GlorifiedBody.Editor.Demo
             // The IT note on the clerk's monitor (DEMO_PLAN §10.1, a source of the order of the dark room's units).
             r.Box(r.Props, "Clerk_Monitor", new Vector3(8.5f, 0.94f, -18.75f), new Vector3(0.5f, 0.38f, 0.08f), DemoRoom.Grey(0.12f));
             r.Sign("IT_Note", "AFTER AN OUTAGE: NET. THEN REC. THEN ACCESS. NEVER ACCESS FIRST. - T.", new Vector3(8.5f, 1.2f, -18.69f), Vector3.forward, new Vector2(0.5f, 0.2f), 18);
+            DemoNight.G8Email(r); // L42, round 591
         }
 
         /// <summary>G9: the security office: the monitors, the chair and its scan C7, the logbook L5, the release (beat 23).</summary>
@@ -733,6 +734,7 @@ namespace GlorifiedBody.Editor.Demo
             r.Scan("Scan_Security_Chair", chair.transform.position + Vector3.up * 0.4f, "demo_c7_chair", DemoPlan.ScanCard("C7", "PLACEHOLDER (C7): a man's hands on a row of switches. A wedding ring. A cold coffee."));
             r.Item("L5_Logbook", DemoItems.L5(), new Vector3(29.6f, 0.78f, -14.8f), new Vector3(0.24f, 0.03f, 0.32f));
             DemoNight.G9Roster(r); // L29
+            DemoNight.G9Schedule(r); // L43, round 591
             FlagSwitch release = r.Switch("Release_Switch", new Vector3(33.6f, 1.2f, -12.5f), Released, "Release the sector C door?", "release the sector C door",
                 "Somewhere in the hall, the sheeting on the sector C door drops.");
             release.requiredFlag = DemoDark.UnitsUp; // the ACCESS console is dead until the units run (§10.1)

@@ -36,7 +36,7 @@ namespace GlorifiedBody.Editor.Act1
             { "L23_Growth_Study", ("clipboard", On.Wall) }, { "L34_Key_Log", ("clipboard", On.Wall) }, { "L40_Temperature_Log", ("clipboard", On.Wall) },
             { "L3_Card", ("laminated_card", On.Wall) }, { "L30_Release_Card", ("laminated_card", On.Wall) },
             { "L5_Logbook", ("logbook", On.Flat) }, { "L31_Reservation_Book", ("reservation_book", On.Flat) },
-            { "L16_Counsel_Note", ("folder", On.Flat) }, { "L22_Evaluation", ("folder", On.Flat) },
+            { "L16_Counsel_Note", ("folder", On.Flat) }, { "L22_Evaluation", ("folder", On.Flat) }, { "L43_Ons_Schedule", ("folder", On.Flat) },
             { "L19_Dictaphone", ("dictaphone", On.Flat) }, { "L20_Recorder", ("tape_recorder", On.Flat) }, { "L35_Recorder", ("tape_recorder", On.Flat) },
             { "L33_Chef_Note", ("paper_pinned", On.Wall) },
             { "Office_Key", ("office_key", On.Flat) }, { "Sunglasses", ("sunglasses", On.Flat) }, { "Fuse", ("fuse", On.Keep) },
@@ -149,7 +149,7 @@ namespace GlorifiedBody.Editor.Act1
             if (drug) return Capsule(r, p, at, lost);
             switch (p.name)
             {
-                case "L24_Station_Email": case "L27_Reply_All": return Email(p, size, room, lost);
+                case "L24_Station_Email": case "L27_Reply_All": case "L42_Ons_Email": return Email(p, size, room, lost);
                 case "L4_Whiteboard": return Board(r, p, size, room, lost);
                 case "Duty_Key": return DutyKey(r, p, room, lost);
                 case "L10_Parking_Ticket": return Ticket(p, size, room, lost);

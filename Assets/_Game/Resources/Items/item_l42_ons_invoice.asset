@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l42_ons_invoice
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l42_ons_invoice
+  displayName: A THREAD OF TWO EMAILS
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a thread of two emails.
+  logText: 'FROM: Dale Whitcombe, Director of Finance
+
+    TO: Joanne Pruitt, Accounts
+    Payable
+
+    DATE: 12/29 4:51 PM
+
+    SUBJECT: RE: ONS invoice 22-118 (Q4 retainer)
+
+    Joanne,
+
+    It
+    is a standing retainer for an off-site response service. The research floors
+    oblige us to keep one, the same as the backup generators and the halon. Please
+    code it to Security, as last quarter, and pay it on terms.
+
+    And please don''t
+    put that phrase in writing again, even as a joke. Emails are discoverable.
+
+    Thank
+    you,
+
+    Dale
+
+    ---
+
+    FROM: Joanne Pruitt, Accounts Payable
+
+    TO: Dale
+    Whitcombe, Director of Finance
+
+    DATE: 12/29 2:17 PM
+
+    SUBJECT: ONS invoice
+    22-118 (Q4 retainer)
+
+    Hi Dale,
+
+    The ONS invoice came in again, "rapid
+    response retainer, Floors 1 and 2," same amount as last quarter. I looked them
+    up. Their website is all helicopters and men in masks with rifles, and the Latin
+    means "the world is not enough."
+
+    I''m not trying to be difficult, I just
+    want to know what I''m paying for. Why does a hospital need an on-call death
+    squad?
+
+    Joanne'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
