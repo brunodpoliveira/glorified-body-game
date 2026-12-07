@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l45_book_of_intentions
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l45_book_of_intentions
+  displayName: THE BOOK OF INTENTIONS
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the book of intentions.
+  logText: "BOOK OF INTENTIONS\nWrite here whatever you would like this chapel to
+    hold tonight. The Chaplain reads every page.\n\nDec 20 \u2014 Thank you for the
+    surgery on Friday that went well, and please keep saying his name at the evening
+    prayer, I can't bring myself to write it down here but the chaplain knows it.
+    Lodge 7\n\nDec 21 \u2014 My mother, dialysis Tuesdays and Fridays back home,
+    and that she keeps the appointments and eats something after. The cook.\n\nDec
+    22 \u2014 Hard shift. Somebody didn't make it. For his wife, who kept thanking
+    us the whole time. Rosa\n\nDec 23 \u2014 I don't usually write in these. My knee,
+    if that's allowed, and my son's grades, which is probably more your department
+    than the knee is. R., Security\n\nDec 25 \u2014 Prayers for the birthday boy,
+    who is older than he looks and younger than he acts. Merry Christmas to whoever
+    reads this, you know who you are. Gene\n\nDec 26 \u2014 For the night staff,
+    for the ones going into surgery this week, and for all who give the body. Marta\n\nDec
+    27 \u2014 Thank you.\n\nDec 28 \u2014 My daughter is in the program and I want
+    to write down that I am not afraid anymore. The chaplain sat with me and explained
+    it, that the body is the work, and once you understand that there is nothing
+    left to be afraid of. I sleep now. I wanted somebody to know that.\n\nDec 29
+    \u2014 For the night staff, who are tired and still kind, and for whatever this
+    week has left in it. Ward sister\n\nDec 30 \u2014 For whoever is in surgery tonight."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0.6

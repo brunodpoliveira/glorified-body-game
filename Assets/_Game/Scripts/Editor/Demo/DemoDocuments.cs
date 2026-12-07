@@ -63,6 +63,7 @@ namespace GlorifiedBody.Editor.Demo
             ["l11_memo"] = (false, -4f),                 // 26 Dec, PROPOSED: after the dose change of day 0 (22 Dec)
             ["l32_comment_card"] = (false, -3f),         // 27 Dec, PROPOSED: after Christmas
             ["l18_stock_ledger"] = (false, -2f),         // 28 Dec, PROPOSED: RECOUNT DUE
+            ["l46_chapel_notice"] = (false, -2f),        // 28 Dec, PROPOSED: the week of Monday, December 28 (round 616)
             ["l37_union_sheet"] = (false, -1f),          // 29 Dec, PROPOSED: "Christmas was the last straw", the notice pinned over it
             ["note_w15_pizza"] = (false, -1f),           // 29 Dec, PROPOSED: "since the 25th"
             ["l4_whiteboard"] = (false, -1f),            // 29 Dec, PROPOSED: SCHEDULED
@@ -70,6 +71,7 @@ namespace GlorifiedBody.Editor.Demo
             ["l9_care_chart"] = (false, 0.25f),          // 30 Dec 06:00, PROPOSED: the daily chart, last dose 6 days ago
             ["l2_patient_chart"] = (false, 0.33f),       // 30 Dec 08:00, PROPOSED: the chart at the foot of the bed
             ["l31_reservation_book"] = (false, 0.5f),    // 30 Dec: DEC 30, the book of tonight
+            ["l45_book_of_intentions"] = (false, 0.6f),  // 30 Dec, PROPOSED: the last entry, "For whoever is in surgery tonight" (round 616)
             ["l34_key_log"] = (false, 0.75f),            // 30 Dec 18:00: the last line, OUT 18:00
             ["l8_prayer_card"] = (false, 0.75f),         // 30 Dec, PROPOSED: "Tonight we pray"
             ["l40_temperature_log"] = (false, 1f),       // 31 Dec 00:00: the last line with a reading

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l46_chapel_notice
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l46_chapel_notice
+  displayName: THE CHAPEL NOTICE
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the chapel notice.
+  logText: "WINWOOD READE MEMORIAL \u2014 THE CHAPEL\nWeek of Monday, December 28,
+    to Sunday, January 3\n\nMorning Prayer \u2014 every day, 6:45 a.m., at the change
+    of shift. Those who give the body this week are named.\nEvening Prayer \u2014
+    every day, 7:00 p.m.\nQuiet Hour \u2014 Monday through Friday, 3:00 p.m. Nothing
+    is said. Come and sit.\n\nMonday, December 28 \u2013 Wednesday, December 30:
+    as above.\nThursday, December 31: the chapel is open all night. Families from
+    the Lodge and patients who are able are welcome alongside staff, and the Chaplain
+    stays in the chapel until morning. It is the last night of the year.\nFriday,
+    January 1 \u2013 Sunday, January 3: Morning and Evening Prayer as usual.\n\nThe
+    Chaplain is on call through every night of the week. Ask at the desk, or have
+    the ward call.\n\nA word of welcome. The door of this chapel is never locked,
+    and you do not need to belong to this church, or to any church, to sit in it.
+    No one will ask you to join in, to say anything, or to explain why you came.
+    If you have been on your feet since this morning, this is a good place to stop
+    being on them for a while. Stay as long as you like. The common task does not
+    pause for the turn of the year, and neither does this room, and that is meant
+    as a comfort.\n\n\u2014 the Chaplain's office\n\n(by hand, bottom margin)\nBack
+    pew is mine Thursday after eleven. Leave the light on, and get the coffee from
+    the Chef, not from Gene. \u2014 Marta, nights."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: -2

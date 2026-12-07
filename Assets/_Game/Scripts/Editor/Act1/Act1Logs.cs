@@ -39,8 +39,17 @@ namespace GlorifiedBody.Editor.Act1
             { "L16_Counsel_Note", ("folder", On.Flat) }, { "L22_Evaluation", ("folder", On.Flat) }, { "L43_Ons_Schedule", ("folder", On.Flat) },
             { "L19_Dictaphone", ("dictaphone", On.Flat) }, { "L20_Recorder", ("tape_recorder", On.Flat) }, { "L35_Recorder", ("tape_recorder", On.Flat) },
             { "L33_Chef_Note", ("paper_pinned", On.Wall) },
+            { Act1ChapelDocs.Book, ("reservation_book", On.Flat) }, { Act1ChapelDocs.Notice, ("paper_pinned", On.Wall) },
             { "Office_Key", ("office_key", On.Flat) }, { "Sunglasses", ("sunglasses", On.Flat) }, { "Fuse", ("fuse", On.Keep) },
         };
+
+        /// <summary>
+        /// The pickups that face the room's middle exactly, not along the nearest axis: the round chapel G4 (round 616), where the
+        /// lectern and the wall turn to the altar.
+        /// </summary>
+        private static readonly HashSet<string> Radial = new HashSet<string> { Act1ChapelDocs.Book, Act1ChapelDocs.Notice };
+
+        private static Vector3 Level(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;
 
         private static List<MeshRenderer> shown;
         private static readonly Dictionary<Mesh, (Vector3[] v, int[] t)> meshes = new Dictionary<Mesh, (Vector3[], int[])>();
@@ -175,7 +184,7 @@ namespace GlorifiedBody.Editor.Act1
                 GameObject look = Add(p.transform, thing);
                 if (look == null) return false;
                 p.transform.position = point + normal * 0.01f;
-                Vector3 reader = Reader(point, room, size);
+                Vector3 reader = Radial.Contains(p.name) ? Level(room - point) : Reader(point, room, size);
                 Quaternion lie = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.LookRotation(reader) * (thing == "clipboard" ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity)
                     * Quaternion.Euler(0f, Turn(p.name), 0f);
                 look.transform.SetPositionAndRotation(point + normal * 0.001f, lie);
@@ -191,6 +200,12 @@ namespace GlorifiedBody.Editor.Act1
             bool wall;
             Vector3 hit, face;
             if (p.name == "L33_Chef_Note") wall = Nearest(new Vector3(at.x, r.Root.transform.position.y + 1.55f, at.z), 2.6f, out hit, out face); // pinned over the pass, not flat on it
+            else if (Radial.Contains(p.name))
+            {
+                Vector3 d = -Level(room - at); // to the wall, from the middle
+                wall = Ray(at - d * 0.2f, d, 0.8f, out hit, out face, 0.5f);
+                face = -d;
+            }
             else wall = Behind(at, size, 0.6f, out hit, out face);
             if (!wall) { lost.Add($"{r.Id} {p.name}"); hit = at; face = Vector3.ProjectOnPlane(Axis(size), Vector3.up).normalized; if (Vector3.Dot(face, room - at) < 0f) face = -face; }
             string carrier = c.thing ?? "paper_pinned";
