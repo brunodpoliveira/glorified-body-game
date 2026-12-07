@@ -21,6 +21,10 @@ namespace GlorifiedBody.Editor.Act1
     ///   G13 the queue barrier P97a on its two posts. G17: the four halon cylinders P65c.
     ///   R1  the drinks fridge with the TV P14a on it, the chips and snacks, a can. R2: the tool chest, the tyres, an oil drum.
     ///       R3: the barrier P83a on the gate (it goes up with the gate).
+    /// Bruno's notes on the frames (2026-12-06): the till P36c is a whole checkout counter, so it stands on the floor at the end of the
+    /// counter, its keypad to the attendant; a second fridge, more chips and snacks fill the shop. In the saved scenes only (the builders
+    /// make them right since): the R1 arcade turns its screen to the shop, the G9 monitors turn to the room, the G9 COMMS plaque moves
+    /// clear of the door casing. Act1TollYard opens the R3 yard to the sky.
     /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1PlacedArt.Patch (the saved scenes Act1 and Act1_Ward).
     /// </summary>
     public static class Act1PlacedArt
@@ -58,19 +62,113 @@ namespace GlorifiedBody.Editor.Act1
             foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
             {
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                Debug.Log($"[Act1PlacedArt] {scene.name}: {Apply(Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))}");
+                Room[] rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                Debug.Log($"[Act1PlacedArt] {scene.name}: {Apply(rooms)}");
+                Debug.Log($"[Act1PlacedArt] {scene.name}, the saved-scene fixes: {SavedFixes(rooms)}");
+                Room r3 = rooms.FirstOrDefault(x => x.id == "R3");
+                if (r3 != null) Debug.Log($"[Act1TollYard] {scene.name}: {Act1TollYard.Apply(r3)}");
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
             }
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>Patch, then the frames of the fixed cameras (-gbCams, as Act1Stills.Cameras) into runs/stills/cameras.</summary>
+        /// <summary>
+        /// The frames of the fixed cameras of -gbCams (as Act1Stills.Cameras) to runs/stills/cameras_before, then Patch and the round 589
+        /// patch (Act1Round589), then the frames again into runs/stills/cameras.
+        /// </summary>
         public static void PatchAndFrames()
         {
+            Act1Stills.Cameras();
+            const string dir = "runs/stills/cameras", before = "runs/stills/cameras_before";
+            if (System.IO.Directory.Exists(before)) System.IO.Directory.Delete(before, true);
+            if (System.IO.Directory.Exists(dir)) System.IO.Directory.Move(dir, before);
             Patch();
+            Act1Round589.Patch();
             Act1Stills.Cameras();
         }
+
+        // ── The saved scenes only (the builders make these right since 2026-12-06) ──
+
+        /// <summary>The fixes of Bruno's notes that the builders now make: each looks first and changes only what is wrong.</summary>
+        private static string SavedFixes(IEnumerable<Room> rooms)
+        {
+            var notes = new List<string>();
+            foreach (Room r in rooms)
+            {
+                if (r.id == "R1") notes.Add("R1 arcade: " + Arcade(r));
+                if (r.id == "G9") notes.Add("G9 monitors: " + Monitors(r) + "; G9 COMMS plaque: " + ClearOfCasing(r, "Sign_Comms"));
+            }
+            return string.Join("; ", notes);
+        }
+
+        /// <summary>R1: the Machina cabinet turns its screen (the ScreenFace quad shows to its -z) to the shop, its back on the south wall.</summary>
+        private static string Arcade(Room r)
+        {
+            Transform cab = Find(r, "Machina_Cabinet");
+            Transform face = cab != null ? cab.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == ArcadeCabinetSetup.FaceName) : null;
+            if (face == null) return "no cabinet";
+            Vector3 screen = -face.forward;
+            screen.y = 0f;
+            float turn = Vector3.SignedAngle(screen, Vector3.forward, Vector3.up);
+            if (Mathf.Abs(turn) < 1f) return "faces the shop";
+            Bounds before = Act1Audit.Bounds(cab.gameObject);
+            cab.RotateAround(before.center, Vector3.up, turn);
+            Bounds after = Act1Audit.Bounds(cab.gameObject);
+            float wall = r.transform.position.z + r.rect.y + Half + 0.02f;
+            cab.position += new Vector3(before.center.x - after.center.x, 0f, wall - after.min.z);
+            return $"turned {turn:0} degrees, z {after.min.z + wall - after.min.z:0.00}..{after.max.z + wall - after.min.z:0.00}";
+        }
+
+        /// <summary>G9: the wall of monitors turns about its foot to the room, and the ALL NOMINAL plate goes back on its monitor.</summary>
+        private static string Monitors(Room r)
+        {
+            Transform wall = Find(r, "Screen_Monitors");
+            Renderer[] faces = wall != null ? wall.GetComponentsInChildren<Renderer>(true).Where(x => x.name.StartsWith("CrtFace_")).OrderBy(x => x.name).ToArray() : new Renderer[0];
+            if (faces.Length == 0) return "no monitors";
+            Transform f0 = faces[0].transform;
+            if (Vector3.Dot(-f0.forward, r.Centre - f0.position) > 0f) return "face the room";
+            wall.RotateAround(wall.position, Vector3.up, 180f);
+            Transform plate = Find(r, "Sign_Azoth_Nominal");
+            if (plate != null)
+            {
+                Transform face = faces[faces.Length / 2].transform;
+                plate.position = face.GetComponent<Renderer>().bounds.center + (-face.forward) * 0.012f;
+            }
+            return "turned 180 degrees" + (plate != null ? ", the plate moved with its monitor" : "");
+        }
+
+        /// <summary>A sign on a wall moves along the wall until it is 0.05 m clear of each door casing beside it.</summary>
+        private static string ClearOfCasing(Room r, string name)
+        {
+            Transform sign = Find(r, name);
+            if (sign == null) return "no " + name;
+            Vector3 along = Vector3.ProjectOnPlane(sign.right, Vector3.up).normalized;
+            float moved = 0f;
+            foreach (Renderer casing in r.GetComponentsInChildren<Renderer>(true).Where(x => x.name.StartsWith("Casing_")))
+            {
+                Bounds s = Act1Audit.Bounds(sign.gameObject), c = casing.bounds;
+                if (c.max.y <= s.min.y || c.min.y >= s.max.y) continue;
+                Vector3 wallNormal = Vector3.Cross(along, Vector3.up);
+                if (Mathf.Abs(Vector3.Dot(c.center - s.center, wallNormal)) > 0.4f) continue;
+                float s0 = Vector3.Dot(s.center, along) - Mathf.Abs(Vector3.Dot(s.extents, Abs(along))), s1 = s0 + 2f * Mathf.Abs(Vector3.Dot(s.extents, Abs(along)));
+                float c0 = Vector3.Dot(c.center, along) - Mathf.Abs(Vector3.Dot(c.extents, Abs(along))), c1 = c0 + 2f * Mathf.Abs(Vector3.Dot(c.extents, Abs(along)));
+                if (c1 + 0.05f <= s0 || c0 - 0.05f >= s1) continue;
+                float shift = (c0 + c1) < (s0 + s1) ? c1 + 0.05f - s0 : c0 - 0.05f - s1;
+                sign.position += along * shift;
+                moved += shift;
+            }
+            return Mathf.Abs(moved) < 0.001f ? "clear" : $"moved {Mathf.Abs(moved):0.00} m along the wall";
+        }
+
+        /// <summary>The bounds of a box by its collider (a renderer that is off may give no bounds), else by its renderer.</summary>
+        private static Bounds Shape(Transform t)
+        {
+            Collider c = t.GetComponent<Collider>();
+            return c != null && c.enabled ? c.bounds : t.GetComponent<Renderer>().bounds;
+        }
+
+        private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
         // ── Each room ────────────────────────────────────────────────
 
@@ -187,10 +285,13 @@ namespace GlorifiedBody.Editor.Act1
             float x1 = o.x + r.rect.z - Half, z1 = o.z + r.rect.w - Half, floor = o.y;
             Transform counter = Find(r, "Counter"), tv = Find(r, "TV_Till"), face = Find(r, "TV_Till_Face");
             if (counter == null) { done.Add("R1: no counter"); return; }
-            Bounds top = counter.GetComponent<Renderer>().bounds;
-            var things = new List<string>();
-            GameObject fridge = Block(Against(props, "drinks_fridge", "Drinks_Fridge_Model", new Vector3(x1, floor, o.z + r.rect.y + 3.0f), Vector3.left));
+            Bounds top = Shape(counter);
+            var things = new List<string> { Checkout(r, props, counter, floor, out float deck) };
+            top.max = new Vector3(top.max.x, deck, top.max.z); // the board is as high as the deck of the till (Bruno, 2026-12-06)
+            // Two fridges side by side on the east wall (Bruno, 2026-12-06: "drink machines to fill in the frame"), clear of the casing of the R2 door.
+            GameObject fridge = Block(Against(props, "drinks_fridge", "Drinks_Fridge_Model", new Vector3(x1, floor, o.z + r.rect.y + 3.15f), Vector3.left));
             things.Add("fridge " + Size(fridge));
+            things.Add("fridge 2 " + Size(Block(Against(props, "drinks_fridge", "Drinks_Fridge_Model_2", new Vector3(x1, floor, o.z + r.rect.y + 2.33f), Vector3.left))));
             if (tv != null && fridge != null)
             {
                 Bounds f = Act1Audit.Bounds(fridge);
@@ -202,9 +303,221 @@ namespace GlorifiedBody.Editor.Act1
                 things.Add("TV " + Size(m));
             }
             things.Add("chips " + Size(Against(props, "chips_bags", "Chips_Bags_Model", new Vector3(o.x + r.rect.x + 5.4f, floor + 1.0f, z1), Vector3.back)));
+            things.Add("chips 2 " + Size(Against(props, "chips_bags", "Chips_Bags_Model_2", new Vector3(o.x + r.rect.x + 3.5f, floor + 1.0f, z1), Vector3.back)));
             things.Add("snacks " + Size(Against(props, "snack_bags", "Snack_Bags_Model", new Vector3(top.min.x + 1.6f, top.max.y - 0.4f, top.min.z), Vector3.back)));
+            things.Add("snacks 2 " + Size(Against(props, "snack_bags", "Snack_Bags_Model_2", new Vector3(top.min.x + 0.8f, top.max.y - 0.4f, top.min.z), Vector3.back)));
+            things.Add("snacks 3 " + Size(Against(props, "snack_bags", "Snack_Bags_Model_3", new Vector3(top.min.x + 2.4f, top.max.y - 0.4f, top.min.z), Vector3.back)));
             things.Add("can " + Size(Put(props, "soda_can", "Soda_Can_Model", new Vector3(top.min.x + 2.45f, top.max.y, top.center.z + 0.12f), Quaternion.Euler(0f, 40f, 0f))));
+            things.Add(ShopShelves(r, props));
             done.Add("R1: " + string.Join(", ", things));
+        }
+
+        /// <summary>
+        /// R1: the till P36c is a whole checkout counter (0.9 m, a drawer and a keypad), so it stands at the east end of the counter, long
+        /// along it, its keypad to the attendant behind the counter (Bruno, 2026-12-06: it stood on the counter, turned to the customers).
+        /// A plinth of the counter's look lifts its deck to mid-chest, 1.2 m (Bruno, 2026-12-06). The counter box keeps its collider and
+        /// its Interact at its built height (its renderer is off); a board of its look, as high as the deck, covers the rest of its length.
+        /// The counter collider stays low, because a taller box near the four cameras of the room broke the frame rule. The sheet L12 lies on that board
+        /// beside the till.
+        /// </summary>
+        private static string Checkout(Room r, Transform props, Transform counter, float floor, out float deck)
+        {
+            Transform till = Find(r, "Till_Model");
+            Renderer box = counter.GetComponent<Renderer>();
+            Bounds c = Shape(counter);
+            deck = c.max.y;
+            if (till == null || box == null) return "no till model";
+            // Long along the counter. Of the two ways round, the keypad (the sloped faces of its top) looks to the attendant.
+            till.rotation = Quaternion.identity;
+            Bounds b0 = Act1Audit.Bounds(till.gameObject);
+            float along = b0.size.x >= b0.size.z ? 0f : 90f;
+            Vector3 keys = Sloped(till.gameObject);
+            Transform clerk = Find(r, "Attendant");
+            Vector3 toClerk = clerk != null ? clerk.position - c.center : Vector3.forward;
+            toClerk.y = 0f;
+            float yaw = Vector3.Dot(Quaternion.Euler(0f, along, 0f) * keys, toClerk) >= 0f ? along : along + 180f;
+            till.rotation = Quaternion.Euler(0f, yaw, 0f);
+            Bounds b = Act1Audit.Bounds(till.gameObject);
+            till.position += new Vector3(c.max.x - b.max.x, floor - b.min.y, c.center.z - b.center.z);
+            b = Act1Audit.Bounds(till.gameObject);
+            // The board: the counter's look from its west end to the till, as high as the deck of the till.
+            // Mid-chest (Bruno, 2026-12-06: "so the client can easily put in their groceries"): the deck of the till at 1.2 m (Lucy is
+            // 1.70 m). The till keeps its true size on a plinth of the counter's look; the board takes the same height.
+            float lift = Mathf.Max(0f, floor + CounterHeight - Deck(till.gameObject));
+            till.position += Vector3.up * lift;
+            b = Act1Audit.Bounds(till.gameObject);
+            Transform oldPlinth = props.Find("Till_Plinth");
+            if (oldPlinth != null) Object.DestroyImmediate(oldPlinth.gameObject);
+            if (lift > 0.01f)
+            {
+                GameObject plinth = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plinth.name = "Till_Plinth";
+                Object.DestroyImmediate(plinth.GetComponent<Collider>());
+                plinth.transform.SetParent(props, true);
+                plinth.transform.position = new Vector3(b.center.x, floor + lift * 0.5f, b.center.z);
+                plinth.transform.localScale = Div(new Vector3(b.size.x - 0.04f, lift, b.size.z - 0.04f), props.lossyScale);
+                plinth.GetComponent<Renderer>().sharedMaterial = box.sharedMaterial;
+                plinth.isStatic = false;
+                Swap(new[] { box }, plinth);
+            }
+            deck = Deck(till.gameObject);
+            float h = deck - floor;
+            // The counter box (its collider and its Interact) at its built height (DemoCoda), also on a scene that an earlier patch raised.
+            counter.position = new Vector3(counter.position.x, floor + BuiltCounterHeight * 0.5f, counter.position.z);
+            counter.localScale = new Vector3(counter.localScale.x, BuiltCounterHeight / Mathf.Max(0.01f, counter.parent.lossyScale.y), counter.localScale.z);
+            Transform tillBox = Find(r, "Till");
+            if (tillBox != null) tillBox.position += Vector3.up * (deck - Shape(tillBox).min.y);
+            Transform old = props.Find("Counter_Board");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            GameObject board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            board.name = "Counter_Board";
+            Object.DestroyImmediate(board.GetComponent<Collider>());
+            board.transform.SetParent(props, true);
+            board.transform.position = new Vector3((c.min.x + b.min.x - 0.01f) * 0.5f, floor + h * 0.5f, c.center.z);
+            board.transform.localScale = Div(new Vector3(b.min.x - 0.01f - c.min.x, h, c.size.z), props.lossyScale);
+            board.GetComponent<Renderer>().sharedMaterial = box.sharedMaterial;
+            board.isStatic = false;
+            Swap(new[] { box }, board);
+            Swap(new[] { box }, till.gameObject);
+            box.enabled = false;
+            Transform sheet = Find(r, "L12_Till_Sheet");
+            if (sheet != null)
+            {
+                Bounds s = Act1Audit.Bounds(sheet.gameObject);
+                sheet.position += new Vector3(b.min.x - 0.25f - s.center.x, deck + 0.001f - s.min.y, 0f);
+            }
+            return $"the till on the floor, yaw {yaw:0}, x {b.min.x:0.00}..{b.max.x:0.00}, the board to x {b.min.x - 0.01f:0.00}, {h:0.00} m high (the deck of the till)";
+        }
+
+        /// <summary>The deck of the shop counter and the till: mid-chest for Lucy (1.70 m), Bruno 2026-12-06.</summary>
+        private const float CounterHeight = 1.2f;
+
+        /// <summary>The height of the R1 counter box as DemoCoda builds it: the collider of the counter.</summary>
+        private const float BuiltCounterHeight = 0.95f;
+
+        /// <summary>The height of the largest flat face of a model that looks up (the deck of a counter, not its register).</summary>
+        private static float Deck(GameObject model)
+        {
+            Bounds all = Act1Audit.Bounds(model);
+            var area = new Dictionary<int, float>();
+            foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+                Vector3[] v = mesh.vertices;
+                int[] t = mesh.triangles;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 a = m.MultiplyPoint3x4(v[t[i]]), b = m.MultiplyPoint3x4(v[t[i + 1]]), c = m.MultiplyPoint3x4(v[t[i + 2]]);
+                    Vector3 n = Vector3.Cross(b - a, c - a);
+                    float s = n.magnitude * 0.5f;
+                    if (s < 1e-6f || n.y / (2f * s) < 0.95f) continue;
+                    float y = (a.y + b.y + c.y) / 3f;
+                    if (y < all.min.y + all.size.y * 0.5f) continue;
+                    int key = Mathf.RoundToInt(y * 50f);
+                    area[key] = (area.TryGetValue(key, out float x) ? x : 0f) + s;
+                }
+            }
+            return area.Count > 0 ? area.OrderByDescending(p => p.Value).First().Key / 50f : all.max.y;
+        }
+
+        /// <summary>
+        /// R1: the snacks in the shop itself (Bruno, 2026-12-06: "the snacks are behind the counter; add more racks and more snacks to
+        /// them"). Two more shop shelves P75a beside Shelf_A on the west wall make a row of three, and each level of each shelf carries
+        /// a strip of snack bags, its front to the shop. The middle of the shop stays free: the way to the till and the poster beat.
+        /// </summary>
+        private static string ShopShelves(Room r, Transform props)
+        {
+            Transform first = Find(r, "Shelf_A_Model");
+            if (first == null) return "no Shelf_A_Model";
+            Bounds a = Act1Audit.Bounds(first.gameObject);
+            var shelves = new List<GameObject> { first.gameObject };
+            float step = a.size.z + 0.01f;
+            for (int i = 0; i < 2; i++)
+            {
+                float dz = i == 0 ? -step : step;
+                GameObject s = Block(Put(props, "shop_shelf", i == 0 ? "Shelf_B_Model" : "Shelf_C_Model", new Vector3(a.center.x, a.min.y, a.center.z + dz), first.rotation));
+                if (s != null) { Swap(new Renderer[0], s); shelves.Add(s); }
+            }
+            Vector3 front = Mathf.Abs(a.center.x - r.Centre.x) > Mathf.Abs(a.center.z - r.Centre.z) ? new Vector3(Mathf.Sign(r.Centre.x - a.center.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(r.Centre.z - a.center.z));
+            float yaw = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
+            Vector3 strip = PrefabSize("snack_bags");
+            int bags = 0;
+            for (int k = 0; k < shelves.Count; k++)
+            {
+                GameObject s = shelves[k];
+                Bounds b = Act1Audit.Bounds(s);
+                List<float> levels = Levels(s);
+                for (int j = 0; j < levels.Count; j++)
+                {
+                    float room = j + 1 < levels.Count ? levels[j + 1] - levels[j] : b.max.y + 0.5f - levels[j];
+                    if (room < strip.y + 0.03f) continue;
+                    Vector3 edge = new Vector3(front.x > 0f ? b.max.x : front.x < 0f ? b.min.x : b.center.x, levels[j], front.z > 0f ? b.max.z : front.z < 0f ? b.min.z : b.center.z);
+                    Vector3 foot = edge - front * (strip.z * 0.5f + 0.06f);
+                    GameObject m = Put(props, "snack_bags", $"Shelf_Snacks_{k}_{j}", foot, Quaternion.Euler(0f, yaw, 0f));
+                    if (m != null) { Swap(new Renderer[0], m); bags++; }
+                }
+            }
+            return $"{shelves.Count} shelves on the wall, {bags} strips of snacks on their levels";
+        }
+
+        /// <summary>The heights of the shelves of a shelf unit: its large flat faces that look up, inside its footprint, low to high.</summary>
+        private static List<float> Levels(GameObject model)
+        {
+            Bounds all = Act1Audit.Bounds(model);
+            var area = new Dictionary<int, float>();
+            foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+                Vector3[] v = mesh.vertices;
+                int[] t = mesh.triangles;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 a = m.MultiplyPoint3x4(v[t[i]]), b = m.MultiplyPoint3x4(v[t[i + 1]]), c = m.MultiplyPoint3x4(v[t[i + 2]]);
+                    Vector3 n = Vector3.Cross(b - a, c - a);
+                    float s = n.magnitude * 0.5f;
+                    if (s < 1e-6f || n.y / (2f * s) < 0.95f) continue;
+                    float y = (a.y + b.y + c.y) / 3f;
+                    if (y < all.min.y + 0.05f) continue;
+                    int key = Mathf.RoundToInt(y * 50f); // 2 cm bins
+                    area[key] = (area.TryGetValue(key, out float x) ? x : 0f) + s;
+                }
+            }
+            float footprint = all.size.x * all.size.z;
+            var levels = new List<float>();
+            foreach (int key in area.Where(p => p.Value > footprint * 0.25f).Select(p => p.Key).OrderBy(k => k))
+                if (levels.Count == 0 || key / 50f - levels.Last() > 0.12f) levels.Add(key / 50f);
+            return levels;
+        }
+
+        /// <summary>The way the sloped faces of a model's top look (flat on the floor plane, in the model's frame as it stands).</summary>
+        private static Vector3 Sloped(GameObject model)
+        {
+            Bounds all = Act1Audit.Bounds(model);
+            Vector3 sum = Vector3.zero;
+            foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = mf.sharedMesh;
+                if (mesh == null) continue; // the editor reads a mesh that is not Read/Write
+                Vector3[] v = mesh.vertices;
+                int[] t = mesh.triangles;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 a = m.MultiplyPoint3x4(v[t[i]]), b = m.MultiplyPoint3x4(v[t[i + 1]]), c = m.MultiplyPoint3x4(v[t[i + 2]]);
+                    if ((a.y + b.y + c.y) / 3f < all.min.y + all.size.y * 0.7f) continue;
+                    Vector3 n = Vector3.Cross(b - a, c - a);
+                    float area = n.magnitude;
+                    if (area < 1e-8f) continue;
+                    n /= area;
+                    if (n.y < 0.2f || n.y > 0.97f) continue;
+                    sum += new Vector3(n.x, 0f, n.z) * area;
+                }
+            }
+            return sum.sqrMagnitude > 1e-10f ? sum.normalized : Vector3.forward;
         }
 
         /// <summary>
