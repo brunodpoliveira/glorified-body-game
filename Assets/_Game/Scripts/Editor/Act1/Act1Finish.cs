@@ -753,7 +753,7 @@ namespace GlorifiedBody.Editor.Act1
                     loads++;
                 }
             }
-            if (all.TryGetValue("U1", out DemoRoom u1)) Truck(u1);
+            if (all.TryGetValue("U0", out DemoRoom u0)) Truck(u0.Props, u0.Root.GetComponent<Room>()); // round 598: in U0, in front of the steel door
             if (all.TryGetValue("HT", out DemoRoom ht)) TubeDeck(ht);
             Physics.SyncTransforms();
             Debug.Log($"[Act1Finish] world: {moved} chairs and tables to move, {alarms} alarm models on door levers, {heads} sprinkler heads, {off} cameras off in combat, {loads} loads for the hand truck");
@@ -906,15 +906,20 @@ namespace GlorifiedBody.Editor.Act1
             Act1Art.Changes.Add("HT\tTube_Floor\tno floor shows in the tube; its collider stays (round 402)");
         }
 
-        /// <summary>The hand truck of the construction site, beside the save machine of U1 (PROPOSED place).</summary>
-        private static void Truck(DemoRoom r)
+        public const string TruckName = "Hand_Truck";
+
+        /// <summary>
+        /// The hand truck of the construction site (round 400). Round 598 (Bruno, 2026-12-07: "Move it to U0"): in the dust tunnel U0, in
+        /// front of the steel door to U1, 1.6 m back from the doorway and to the side with more room, so it does not block the door. Before the
+        /// puzzle the door is shut, so she must reach the truck on this side.
+        /// </summary>
+        public static void Truck(GameObject props, Room u0)
         {
-            GameObject t = MenuLoopSetup.EnsureChild(r.Props, "Hand_Truck");
-            Vector3 root = r.Root.transform.position;
-            // By the north wall of U1, 1.2 m in (round 510: U1 moved 5 m south; the plan place was z -17.2 by the wall at -16).
-            Room u1 = r.Root.GetComponent<Room>();
-            float north = u1 != null ? u1.rect.w : -16f;
-            t.transform.SetPositionAndRotation(new Vector3(root.x + 18.2f, root.y, root.z + north - 1.2f), Quaternion.Euler(0f, 180f, 0f));
+            GameObject t = MenuLoopSetup.EnsureChild(props, TruckName);
+            (Vector3 at, Quaternion turn) = TruckPlace(u0);
+            t.transform.SetPositionAndRotation(at, turn);
+            Transform old = t.transform.Find("Hand_Truck_Model");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
             GameObject model = Act1Details.Stock(t, "hand_truck", "Hand_Truck_Model", t.transform.position, t.transform.rotation, 0f);
             BoxCollider box = MenuLoopSetup.EnsureComponent<BoxCollider>(t);
             box.center = new Vector3(0f, 0.6f, 0f);
@@ -928,7 +933,30 @@ namespace GlorifiedBody.Editor.Act1
             foreach (Transform x in t.GetComponentsInChildren<Transform>(true)) x.gameObject.isStatic = false;
             MenuLoopSetup.EnsureComponent<Unity.AI.Navigation.NavMeshModifier>(t).ignoreFromBuild = true;
             EditorUtility.SetDirty(truck);
-            Act1Art.Changes.Add("U1\tHand_Truck\tthe hand truck that carries the statue copies with no MK (round 400; the thing and its place PROPOSED)" + (model == null ? " NO MODEL" : ""));
+            Act1Art.Changes.Add("U0\tHand_Truck\tthe hand truck that carries the statue copies with no MK (round 400), in front of the steel door (round 598)" + (model == null ? " NO MODEL" : ""));
+        }
+
+        /// <summary>The truck's place in U0: 1.6 m back from the doorway to U1, to the side with more room (0.45 m clear of the wall), its handle to the room.</summary>
+        public static (Vector3 at, Quaternion turn) TruckPlace(Room u0)
+        {
+            Room.Exit exit = u0 != null ? u0.exits.FirstOrDefault(e => e.to == "U1") : default;
+            if (u0 == null || string.IsNullOrEmpty(exit.to)) return (u0 != null ? u0.transform.position : Vector3.zero, Quaternion.identity);
+            Vector3 outward = new Vector3(exit.outward.x, 0f, exit.outward.z).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, outward);
+            Vector3 local = exit.mouth - outward * 1.6f;
+            float Space(Vector3 dir)
+            {
+                // The distance from the point to the rect's edge along dir (local frame of the room root).
+                float best = 99f;
+                if (Mathf.Abs(dir.x) > 0.01f) best = Mathf.Min(best, ((dir.x > 0 ? u0.rect.z : u0.rect.x) - local.x) / dir.x);
+                if (Mathf.Abs(dir.z) > 0.01f) best = Mathf.Min(best, ((dir.z > 0 ? u0.rect.w : u0.rect.y) - local.z) / dir.z);
+                return best;
+            }
+            float right = Space(side), left = Space(-side);
+            float off = Mathf.Max(0f, Mathf.Min(0.8f, Mathf.Max(right, left) - 0.45f));
+            local += (right >= left ? side : -side) * off;
+            Vector3 at = u0.transform.TransformPoint(local);
+            return (at, Quaternion.LookRotation(-u0.transform.TransformDirection(outward), Vector3.up));
         }
     }
 }

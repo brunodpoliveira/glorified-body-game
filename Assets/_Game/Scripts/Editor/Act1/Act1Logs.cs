@@ -34,7 +34,7 @@ namespace GlorifiedBody.Editor.Act1
         {
             { "L2_Chart", ("clipboard", On.Flat) }, { "L9_Chart", ("clipboard", On.Flat) }, { "L17_Health_Note", ("clipboard", On.Wall) }, { "L18_Stock_Ledger", ("clipboard", On.Wall) },
             { "L23_Growth_Study", ("clipboard", On.Wall) }, { "L34_Key_Log", ("clipboard", On.Wall) }, { "L40_Temperature_Log", ("clipboard", On.Wall) },
-            { "L3_Card", ("laminated_card", On.Wall) }, { "L30_Release_Card", ("laminated_card", On.Wall) },
+            { "L3_Card", ("laminated_card", On.Wall) }, { "L30_Release_Card", ("laminated_card", On.Wall) }, { "L13_Standing_Order", ("laminated_card", On.Flat) },
             { "L5_Logbook", ("logbook", On.Flat) }, { "L31_Reservation_Book", ("reservation_book", On.Flat) },
             { "L16_Counsel_Note", ("folder", On.Flat) }, { "L22_Evaluation", ("folder", On.Flat) }, { "L43_Ons_Schedule", ("folder", On.Flat) },
             { "L19_Dictaphone", ("dictaphone", On.Flat) }, { "L20_Recorder", ("tape_recorder", On.Flat) }, { "L35_Recorder", ("tape_recorder", On.Flat) },

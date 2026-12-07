@@ -305,6 +305,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1PlacedArt.World(world);
             // 2026-12-06: the toll yard R3 under the open sky (Bruno: "the barrier should be on the open skies, not in a closed-off room").
             if (art) Act1TollYard.World(world);
+            // Round 598: the G8 squad at her first visit, and L13 on the launcher case when the firemen come to G8.
+            if (art) Act1Round598.World(world);
             // Rounds 599 to 602: the six crayon drawings of the day room W14 (examined, not taken).
             if (art) Act1W14Drawings.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule

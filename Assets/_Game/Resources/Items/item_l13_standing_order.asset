@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l13_standing_order
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l13_standing_order
+  displayName: A LAMINATED CARD
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a laminated card.
+  logText: "STANDING ORDER 41\nPNEUMATIC LAUNCHER \u2014 CONDITIONS OF USE\n\n1.
+    The launcher shall be deployed only where ladders and interior stairs have failed
+    and the fire cannot be reached by hose line.\n2. CO2 canisters only. No other
+    round shall be carried or loaded.\n3. The launcher is not a weapon. It shall
+    not be pointed at a person.\n4. The canister bursts inside the room and displaces
+    the air. That is what puts the fire out.\n5. The launcher shall not be fired
+    into an occupied room, or a room that may be occupied, without the direct order
+    of the incident commander.\n6. Every discharge shall be reported in writing before
+    the end of the shift."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
