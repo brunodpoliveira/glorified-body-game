@@ -440,8 +440,18 @@ namespace GlorifiedBody.Editor.Act1
             // The counter box (its collider and its Interact) at its built height (DemoCoda), also on a scene that an earlier patch raised.
             counter.position = new Vector3(counter.position.x, floor + BuiltCounterHeight * 0.5f, counter.position.z);
             counter.localScale = new Vector3(counter.localScale.x, BuiltCounterHeight / Mathf.Max(0.01f, counter.parent.lossyScale.y), counter.localScale.z);
+            // The Till box (its Examinable, its obstacle, its collider) covers the till model from the floor to the deck. It stood with its
+            // bottom on the deck: its collider floated 1.2 to 2.1 m over the till. The whole outline of the model (up to the top of its
+            // screen) was no better: both put R1 cameras over the frame rule. Over the deck the model's own mesh is what the eye meets.
             Transform tillBox = Find(r, "Till");
-            if (tillBox != null) tillBox.position += Vector3.up * (deck - Shape(tillBox).min.y);
+            if (tillBox != null && tillBox.TryGetComponent(out BoxCollider tillCollider))
+            {
+                var body = new Bounds();
+                body.SetMinMax(new Vector3(b.min.x, floor, b.min.z), new Vector3(b.max.x, deck, b.max.z));
+                tillBox.position += body.center - Shape(tillBox).center;
+                tillCollider.size = Div(Abs(Quaternion.Inverse(tillBox.rotation) * body.size), Abs(tillBox.lossyScale));
+                tillCollider.center = tillBox.InverseTransformPoint(body.center);
+            }
             Transform old = props.Find("Counter_Board");
             if (old != null) Object.DestroyImmediate(old.gameObject);
             GameObject board = GameObject.CreatePrimitive(PrimitiveType.Cube);
