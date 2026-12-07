@@ -573,6 +573,14 @@ MonoBehaviour:
       path: '[World]/[G8]/[Props]/Note_G8_IT'
       position: {x: 21, y: -49.7275}
       label: IT NOTE
+    - kind: 2
+      path: '[World]/[G8]/[Props]/L42_Ons_Email'
+      position: {x: 25.2, y: -49.649998}
+      label: A THREAD OF TWO EMAILS
+    - kind: 2
+      path: '[World]/[G8]/[Props]/Firemen_Case_G8/L13_Standing_Order'
+      position: {x: 23.4, y: -47.65}
+      label: A LAMINATED CARD
   - scene: G9
     world: Act1
     floor: demo_1
@@ -609,6 +617,10 @@ MonoBehaviour:
       path: '[World]/[G9]/[Props]/L30_Release_Card'
       position: {x: 46.317997, y: -44.1}
       label: A FACILITIES CARD
+    - kind: 2
+      path: '[World]/[G9]/[Props]/L43_Ons_Schedule'
+      position: {x: 42.7, y: -40.332}
+      label: A SERVICE SCHEDULE
     - kind: 3
       path: '[World]/[G9]/[Props]/Save_G9'
       position: {x: 45.9, y: -41}
@@ -961,7 +973,7 @@ MonoBehaviour:
     marks:
     - kind: 2
       path: '[World]/[R1]/[Props]/L12_Till_Sheet'
-      position: {x: 76.9, y: -6.3999996}
+      position: {x: 76.35213, y: -6.3999996}
       label: A SHEET ON THE TILL
   - scene: R2
     world: Act1
@@ -2219,3 +2231,57 @@ MonoBehaviour:
       path: '[World]/[W8b]/[Story]/Program_Disc'
       position: {x: 16.2, y: 8.48}
       label: THE PROGRAM DISC
+  - scene: G22
+    world: Act1
+    floor: demo_1
+    title: GENTLEMEN'S ROOM
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 50.65
+      y: -17.85
+      width: 5.0999985
+      height: 5.200001
+    - serializedVersion: 2
+      x: 50.5
+      y: -18
+      width: 5.4000015
+      height: 5.5
+    exits: []
+    marks: []
+  - scene: G23
+    world: Act1
+    floor: demo_1
+    title: LADIES' ROOM
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 56.050003
+      y: -17.85
+      width: 5.099991
+      height: 5.200001
+    - serializedVersion: 2
+      x: 55.9
+      y: -18
+      width: 5.399994
+      height: 5.5
+    exits: []
+    marks: []
+  - scene: G24
+    world: Act1
+    floor: demo_1
+    title: THE CLINIC
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 8.65
+      y: -30.85
+      width: 3.7000008
+      height: 5.700001
+    - serializedVersion: 2
+      x: 8.5
+      y: -31
+      width: 4
+      height: 6
+    exits: []
+    marks: []
