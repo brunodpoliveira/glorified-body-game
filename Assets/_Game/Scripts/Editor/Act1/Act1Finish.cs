@@ -833,28 +833,32 @@ namespace GlorifiedBody.Editor.Act1
         {
             int n = 0;
             foreach (DoorLever lever in r.Root.GetComponentsInChildren<DoorLever>(true))
-            {
-                if (lever.transform.Find("Alarm_Model") != null) continue;
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Act1Art.PropsFolder}/fire_alarm/PF_Shared_fire_alarm.prefab");
-                if (prefab == null) return n;
-                var m = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-                m.name = "Alarm_Model";
-                m.transform.SetParent(lever.transform, false);
-                m.transform.localScale = Vector3.one * 1.9f; // 0.19 x 0.27 m: it reads from a fixed camera (PROPOSED; the model is 0.10 x 0.14 m)
-                m.transform.rotation = lever.transform.rotation;
-                Bounds b = Shown(m);
-                Vector3 front = lever.transform.forward;
-                float back = Vector3.Dot(b.center, front) - Mathf.Abs(Vector3.Dot(b.extents, new Vector3(Mathf.Abs(front.x), 0f, Mathf.Abs(front.z))));
-                m.transform.position += lever.transform.position - b.center + front * (Vector3.Dot(b.center, front) - back + 0.002f);
-                foreach (Collider c in m.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-                foreach (string part in new[] { "Plate", "Handle/Stick", "Handle/Knob" })
-                {
-                    Renderer pr = lever.transform.Find(part) != null ? lever.transform.Find(part).GetComponent<Renderer>() : null;
-                    if (pr != null) pr.enabled = false;
-                }
-                n++;
-            }
+                if (Alarm(lever)) n++;
             return n;
+        }
+
+        /// <summary>One lever: the alarm model P40a in the place of the plate and the red stick. False when it has one, or no prefab.</summary>
+        public static bool Alarm(DoorLever lever)
+        {
+            if (lever.transform.Find("Alarm_Model") != null) return false;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Act1Art.PropsFolder}/fire_alarm/PF_Shared_fire_alarm.prefab");
+            if (prefab == null) return false;
+            var m = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            m.name = "Alarm_Model";
+            m.transform.SetParent(lever.transform, false);
+            m.transform.localScale = Vector3.one * 1.9f; // 0.19 x 0.27 m: it reads from a fixed camera (PROPOSED; the model is 0.10 x 0.14 m)
+            m.transform.rotation = lever.transform.rotation;
+            Bounds b = Shown(m);
+            Vector3 front = lever.transform.forward;
+            float back = Vector3.Dot(b.center, front) - Mathf.Abs(Vector3.Dot(b.extents, new Vector3(Mathf.Abs(front.x), 0f, Mathf.Abs(front.z))));
+            m.transform.position += lever.transform.position - b.center + front * (Vector3.Dot(b.center, front) - back + 0.002f);
+            foreach (Collider c in m.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (string part in new[] { "Plate", "Handle/Stick", "Handle/Knob" })
+            {
+                Renderer pr = lever.transform.Find(part) != null ? lever.transform.Find(part).GetComponent<Renderer>() : null;
+                if (pr != null) pr.enabled = false;
+            }
+            return true;
         }
 
         /// <summary>The rooms with no sprinklers: the Hold's hall and tube, the cold room, the halon rooms, the building site, outside, the brain, the stair.</summary>

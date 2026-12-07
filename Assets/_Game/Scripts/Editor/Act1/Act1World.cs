@@ -313,6 +313,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1W14Drawings.World(world);
             // 2026-12-07 (Bruno): Chéri's Employee of the Month plaques in G10 and G11, beside the corkboards.
             if (art) Act1CheriPlaques.World(world);
+            // Round 598: the four one-way shortcut doors SC1 to SC4, their pull stations, and every fire door lever unlit (2026-12-07).
+            if (art) Act1Shortcuts.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
