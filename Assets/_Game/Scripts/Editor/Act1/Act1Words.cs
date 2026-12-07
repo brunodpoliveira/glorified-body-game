@@ -130,10 +130,11 @@ namespace GlorifiedBody.Editor.Act1
             obj.name = "Machina_Cabinet";
             obj.transform.SetParent(r.Props.transform, false);
             obj.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            // Its front: the side of its screen face (ScreenFace) from the middle of its body.
+            // Its front: the way its screen face (ScreenFace, a quad: it shows to its -z) looks. Not the face from the middle of the body:
+            // the control panel juts out, so the middle is in front of the screen and the cabinet faced the wall (Bruno, 2026-12-06).
             Transform face = obj.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == ArcadeCabinetSetup.FaceName);
-            Bounds body = Act1Audit.Bounds(obj);
-            Vector3 front = face != null ? face.position - body.center : Vector3.forward;
+            Bounds body;
+            Vector3 front = face != null ? -face.forward : Vector3.forward;
             front.y = 0f;
             float native = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
             obj.transform.rotation = Quaternion.Euler(0f, -native, 0f); // the screen to +z: north, into the shop
