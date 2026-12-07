@@ -225,6 +225,7 @@ namespace GlorifiedBody.Editor.Act1
             Log.Add(GarageBack(fc));
             Log.Add(Snow(fc));
             Log.Add(Dusk(fc));
+            Log.Add(ShopLight(r1));
 
             // The doorway in both rooms' exits, and the sight through the glass.
             Vector3 mouth = W(fc, DoorX, 0f, Rect.w);
@@ -969,7 +970,7 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>
         /// The grade of the forecourt cameras (the homage to Paris, Texas, Bruno 2026-12-07): a local volume round their places gives back the colour
         /// that the milky grade of the game takes away (round 411: saturation -45), so the green of the tubes and the crimson of the sky are full.
-        /// The shop cameras stand outside the box and keep the grade of the game. The numbers are PROPOSED.
+        /// The shop has its own box with the same profile (ShopLight). The numbers are PROPOSED.
         /// </summary>
         private static string Dusk(Room fc)
         {
@@ -999,6 +1000,51 @@ namespace GlorifiedBody.Editor.Act1
             v.blendDistance = 0.5f;
             v.sharedProfile = p;
             return $"the dusk grade round the forecourt cameras: saturation 0, contrast 4, teal shadows ({box.size.x:0.0} x {box.size.z:0.0} m)";
+        }
+
+        /// <summary>
+        /// The shop R1 in the same tube light as the canopy (Bruno, 2026-12-07: "make the shop interior the same blue light"): every lamp of
+        /// the shop gets the green-blue of the tubes, and each glowing lamp panel an R1b copy in that colour. The fridges and the signs keep
+        /// their own light. The shop cameras get the dusk grade too, so the colour is as full as on the forecourt. Again on a patched scene: the same.
+        /// </summary>
+        private static string ShopLight(Room r1)
+        {
+            var named = new SortedSet<string>();
+            int lights = 0, panels = 0;
+            foreach (Light l in r1.GetComponentsInChildren<Light>(true))
+            {
+                if (l.type == LightType.Directional) continue;
+                l.color = CanopyGreen;
+                named.Add(l.gameObject.name);
+                lights++;
+            }
+            foreach (Renderer rr in r1.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] ms = rr.sharedMaterials;
+                bool hit = false;
+                for (int i = 0; i < ms.Length; i++)
+                    if (ms[i] != null && ms[i].IsKeywordEnabled("_EMISSION") && (ms[i].name.Contains("light_panel") || ms[i].name.StartsWith("M_R1b_tube")))
+                    {
+                        ms[i] = GreenTube(ms[i]);
+                        hit = true;
+                    }
+                if (hit) { rr.sharedMaterials = ms; panels++; }
+            }
+            Transform was = r1.transform.Find("Grade_Dusk_Shop");
+            if (was != null) Object.DestroyImmediate(was.gameObject);
+            var go = new GameObject("Grade_Dusk_Shop");
+            go.transform.SetParent(r1.transform, false);
+            go.transform.position = r1.transform.position + new Vector3((r1.rect.x + r1.rect.z) * 0.5f, r1.height * 0.5f, (r1.rect.y + r1.rect.w) * 0.5f);
+            go.layer = LayerMask.NameToLayer("Ignore Raycast");
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(r1.rect.z - r1.rect.x, r1.height, r1.rect.w - r1.rect.y);
+            var v = go.AddComponent<UnityEngine.Rendering.Volume>();
+            v.isGlobal = false;
+            v.priority = 2f;
+            v.blendDistance = 0.3f;
+            v.sharedProfile = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>("Assets/_Game/Rendering/Grade/GB_R1b_Dusk.asset");
+            return $"the shop in the tube light: {lights} lights ({string.Join(", ", named.Take(12))}), {panels} lamp panels green; the dusk grade on the shop cameras";
         }
 
         /// <summary>A flat face on the ground, its texture in world metres from the plan origin: two faces with one material meet with no seam.</summary>

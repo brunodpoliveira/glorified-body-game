@@ -55,6 +55,10 @@ namespace GlorifiedBody.Tests.EditMode
             // The homage to Paris, Texas: the dusk picture, green tubes under the canopy, the colour back in a local grade.
             StringAssert.Contains("dusk", land.Find("Backdrop_N").GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap").name);
             Assert.IsNotNull(fc.transform.Find("Grade_Dusk")?.GetComponent<UnityEngine.Rendering.Volume>()?.sharedProfile, "the dusk grade");
+            // The shop in the same tube light (Bruno, 2026-12-07: "make the shop interior the same blue light").
+            foreach (Light l in r1.GetComponentsInChildren<Light>(true).Where(l => l.type != LightType.Directional))
+                Assert.Greater(l.color.g - l.color.r, 0.2f, "the shop lamp " + l.name + " has the green-blue of the tubes");
+            Assert.IsNotNull(r1.transform.Find("Grade_Dusk_Shop")?.GetComponent<UnityEngine.Rendering.Volume>()?.sharedProfile, "the dusk grade in the shop");
             Transform cars = props.Find("Cars");
             Assert.AreEqual(3, cars?.childCount ?? 0, "three parked cars");
             Assert.IsEmpty(cars.GetComponentsInChildren<Collider>(true), "the cars stand off the forecourt, no collider");
