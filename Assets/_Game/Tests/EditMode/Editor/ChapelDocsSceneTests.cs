@@ -3,6 +3,7 @@ using GlorifiedBody.Editor.Act1;
 using GlorifiedBody.Interaction;
 using GlorifiedBody.Rooms;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -104,6 +105,24 @@ namespace GlorifiedBody.Tests.EditMode
             Transform light = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Act1ChapelCandles.Light);
             if (light != null) Assert.Less(new Vector2(light.position.x - stand.center.x, light.position.z - stand.center.z).magnitude, 0.3f, "the fill light over the stand");
             Debug.Log($"[ChapelDocs] the candle stand at {stand.center:F2}, {gap:0.00} m from the nearest pew");
+        }
+
+        /// <summary>The candelabrum of the Dining Hall G18 is the same tall floor stand, on the floor, with nothing in its way (Bruno, 2026-12-07: "Yes, G18 too").</summary>
+        [Test]
+        public void TheHallCandelabrum_IsTall()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            Room hall = Act1ChapelCandles.Get(Act1ChapelCandles.HallRoom);
+            Assert.IsNotNull(hall, "G18");
+            Transform model = hall.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Act1ChapelCandles.Hall + "_Model");
+            Assert.IsNotNull(model, "the hall's candelabrum");
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Mesh>(Act1ChapelCandles.TallMesh), model.GetComponent<MeshFilter>()?.sharedMesh, "the tall mesh");
+            Bounds b = Act1ChapelCandles.Stand(hall, Act1ChapelCandles.Hall);
+            Assert.That(b.size.y, Is.InRange(1.8f, 2.1f), "a little taller than a person");
+            Assert.IsTrue(Physics.Raycast(b.center + Vector3.up * 0.2f - Vector3.up * (b.extents.y - 0.02f), Vector3.down, out RaycastHit floor, 0.3f, ~0, QueryTriggerInteraction.Ignore) && floor.distance < 0.25f, "it stands on a floor");
+            Assert.IsNull(Act1ChapelCandles.InTheWay(hall, Act1ChapelCandles.Hall), "nothing in its way");
+            Debug.Log($"[ChapelDocs] the hall candelabrum at {b.center:F2}, {b.size.y:0.00} m high");
         }
 
         private static Bounds Shrunk(Bounds b)

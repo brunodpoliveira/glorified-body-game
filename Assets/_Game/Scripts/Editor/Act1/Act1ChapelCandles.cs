@@ -28,6 +28,8 @@ namespace GlorifiedBody.Editor.Act1
     public static class Act1ChapelCandles
     {
         public const string Name = "Chapel_Candles", Model = Name + "_Model", Light = "Fill_" + Name, Camera = "Cam_G4_candles";
+        /// <summary>The Dining Hall G18 has the same stock candelabrum by the glass doors (Act1Rooms399, Act1DiningShutters): tall too (Bruno, 2026-12-07: "Yes, G18 too").</summary>
+        public const string HallRoom = "G18", Hall = "Hall_Candelabrum";
         /// <summary>The least level gap (m) from the stand to any pew.</summary>
         public const float Clearance = 0.5f;
         /// <summary>The top of the flames over the floor (m): a little over a person.</summary>
@@ -45,6 +47,8 @@ namespace GlorifiedBody.Editor.Act1
             Room room = Act1ChapelDocs.Get();
             if (room == null) { Debug.LogWarning("[Act1ChapelCandles] no G4"); return; }
             Debug.Log("[Act1ChapelCandles] " + Build(room));
+            Room hall = Get(HallRoom);
+            Debug.Log("[Act1ChapelCandles] " + (hall != null ? BuildHall(hall) : "no " + HallRoom));
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -53,19 +57,53 @@ namespace GlorifiedBody.Editor.Act1
         {
             Room room = Act1ChapelDocs.Get();
             Debug.Log("[Act1ChapelCandles] " + (room != null ? Build(room) : "no G4"));
+            Room hall = Get(HallRoom);
+            Debug.Log("[Act1ChapelCandles] " + (hall != null ? BuildHall(hall) : "no " + HallRoom));
+        }
+
+        public static Room Get(string id) => Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.id == id);
+
+        /// <summary>
+        /// G18: the candelabrum tall on its own foot (Act1DiningShutters moved it out of the stair's foot), and a check that nothing
+        /// stands in its new box: a fault is logged, not mended, so a stand in the way shows in the log and the test.
+        /// </summary>
+        public static string BuildHall(Room room)
+        {
+            string tall = Tall(room, Hall);
+            string what = InTheWay(room, Hall);
+            return $"G18: {tall}, at {Stand(room, Hall).center:F2}; {(what == null ? "nothing in its way" : "IN THE WAY: " + what)}";
+        }
+
+        /// <summary>The first collider or small renderer (not the stand's own) in the stand's box, or null.</summary>
+        public static string InTheWay(Room room, string name)
+        {
+            Physics.SyncTransforms();
+            Bounds b = Stand(room, name);
+            if (b.size == Vector3.zero) return "no " + name + "_Model";
+            List<Transform> group = Group(room, name);
+            Collider[] own = group.SelectMany(g => g.GetComponentsInChildren<Collider>()).Where(x => x.enabled).ToArray();
+            foreach (Collider x in own) x.enabled = false;
+            Physics.SyncTransforms();
+            Renderer[] small = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .Where(r => r.enabled && Act1CheriPlaques.Small(r) && r.GetComponentInParent<ParticleSystem>() == null && !group.Any(g => r.transform.IsChildOf(g))).ToArray();
+            Vector3 half = new Vector3(b.extents.x, b.extents.y - 0.03f, b.extents.z);
+            bool clear = Act1ChapelDocs.Clear(b.center + Vector3.up * 0.03f, half, Quaternion.identity, small, null, out string what);
+            foreach (Collider x in own) x.enabled = true;
+            Physics.SyncTransforms();
+            return clear ? null : what;
         }
 
         /// <summary>The top pieces of the stand: every thing of the room named Chapel_Candles*, and its fill light.</summary>
-        public static List<Transform> Group(Room room)
+        public static List<Transform> Group(Room room, string name = Name)
         {
-            var all = room.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(Name) || t.name == Light).ToList();
+            var all = room.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(name) || t.name == "Fill_" + name).ToList();
             return all.Where(t => !all.Any(o => o != t && t.IsChildOf(o))).ToList();
         }
 
         /// <summary>The level bounds of the stand's model (its shown renderers).</summary>
-        public static Bounds Stand(Room room)
+        public static Bounds Stand(Room room, string name = Name)
         {
-            Transform m = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Model);
+            Transform m = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name + "_Model");
             Renderer[] rs = m != null ? m.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToArray() : new Renderer[0];
             if (rs.Length == 0) return new Bounds();
             Bounds b = rs[0].bounds;
@@ -156,17 +194,20 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>The stock table candelabrum of the stand changes to the floor candelabrum, on the same foot. Safe to run again.</summary>
-        public static string Tall(Room room)
+        public static string Tall(Room room, string name = Name)
         {
-            Transform old = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Model);
-            if (old == null) return "no " + Model;
+            string model = name + "_Model";
+            Transform old = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == model);
+            if (old == null) return "no " + model;
+            Bounds was = Stand(room, name);
             Mesh mesh = MakeTall();
             if (mesh == null) return "no stock candelabrum mesh";
             Renderer[] rs = old.GetComponentsInChildren<Renderer>(true);
             Material[] mats = (rs.FirstOrDefault(r => r is MeshRenderer) ?? rs.FirstOrDefault())?.sharedMaterials;
             if (mats == null || mats.Length == 0) mats = AssetDatabase.LoadAssetAtPath<GameObject>(Stock).GetComponentInChildren<MeshRenderer>().sharedMaterials;
-            Vector3 foot = new Vector3(old.position.x, room.BaseY, old.position.z);
-            var go = new GameObject(Model);
+            // The foot on the floor the old stand stood on (the Dining Hall floor is not the room's base everywhere).
+            Vector3 foot = new Vector3(old.position.x, was.size != Vector3.zero ? was.min.y : room.BaseY, old.position.z);
+            var go = new GameObject(model);
             go.transform.SetParent(old.parent, false);
             go.transform.SetPositionAndRotation(foot, old.rotation);
             go.layer = old.gameObject.layer;
@@ -178,10 +219,10 @@ namespace GlorifiedBody.Editor.Act1
             go.transform.SetSiblingIndex(old.GetSiblingIndex());
             Object.DestroyImmediate(old.gameObject);
             Physics.SyncTransforms();
-            Bounds b = Stand(room);
-            Transform fill = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Light);
+            Bounds b = Stand(room, name);
+            Transform fill = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Fill_" + name);
             if (fill != null) fill.position = new Vector3(b.center.x, b.max.y + 0.15f, b.center.z);
-            return $"the floor candelabrum {b.max.y - room.BaseY:0.00} m high, {b.size.x:0.00} x {b.size.z:0.00} m";
+            return $"the floor candelabrum {b.max.y - b.min.y:0.00} m high, {b.size.x:0.00} x {b.size.z:0.00} m";
         }
 
         public static string Build(Room room)
@@ -255,6 +296,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
             string folder = Act1ChapelDocs.StillsFolder;
             Directory.CreateDirectory(folder);
+            foreach (string old in Directory.GetFiles(folder, "*candles_*.png")) File.Delete(old); // a camera that no longer sees the stand leaves no old still
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
             Physics.SyncTransforms();
             Room room = Act1ChapelDocs.Get();
@@ -270,6 +312,22 @@ namespace GlorifiedBody.Editor.Act1
             Vector3 eye = b.center + Act1ChapelDocs.Level(c - b.center) * 2.4f + Vector3.up * 0.9f;
             Act1ArtPuzzleLock.Shot(Path.Combine(folder, "candles_close.png"), eye, Quaternion.LookRotation(b.center - eye), 60f);
             Debug.Log($"[Act1ChapelCandles] stills in {folder}, the stand {PewGap(room, b):0.00} m from the nearest pew");
+
+            // G18: every camera that has the hall's candelabrum in view, clear of any wall, and a close view from the middle of the hall.
+            Room hall = Get(HallRoom);
+            if (hall == null) return;
+            Bounds h = Stand(hall, Hall);
+            if (h.size == Vector3.zero) return;
+            foreach (FixedCamera cam in hall.GetComponentsInChildren<FixedCamera>(true))
+            {
+                Vector3 to = h.center - cam.transform.position;
+                if (Vector3.Angle(cam.transform.forward, to) > cam.fieldOfView * 0.6f) continue;
+                Act1ArtPuzzleLock.Shot(Path.Combine(folder, $"hall_candles_game_{cam.name}.png"), cam.transform.position, cam.transform.rotation, cam.fieldOfView);
+            }
+            Vector3 hc = hall.Centre;
+            Vector3 heye = h.center + Act1ChapelDocs.Level(hc - h.center) * 2.6f + Vector3.up * 0.7f;
+            Act1ArtPuzzleLock.Shot(Path.Combine(folder, "hall_candles_close.png"), heye, Quaternion.LookRotation(h.center - heye), 60f);
+            Debug.Log($"[Act1ChapelCandles] G18 stills, the stand at {h.center:F2}, {h.size.y:0.00} m high");
         }
     }
 }
