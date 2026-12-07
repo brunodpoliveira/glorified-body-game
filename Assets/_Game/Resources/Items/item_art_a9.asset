@@ -60,3 +60,5 @@ MonoBehaviour:
     speaker: LUCY
     text: The veil and the man under it, one block.
     skipIfFlag: 
+  neededToProgress: 1
+  datedDays: 1.1

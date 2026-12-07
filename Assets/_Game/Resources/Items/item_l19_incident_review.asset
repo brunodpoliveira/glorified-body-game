@@ -88,3 +88,5 @@ MonoBehaviour:
     speaker: REVIEWER
     text: Recommendation. Do not hold a batch. Never enter alone. End of review.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: -60

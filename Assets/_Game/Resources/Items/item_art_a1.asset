@@ -57,3 +57,5 @@ MonoBehaviour:
     speaker: LUCY
     text: Most of them were women's hands.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: 1.1

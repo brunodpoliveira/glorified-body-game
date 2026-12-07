@@ -49,3 +49,5 @@ MonoBehaviour:
     speaker: LUCY
     text: Well, I can ask a nurse to put in the Blu-ray so I can catch up later.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: 1.1

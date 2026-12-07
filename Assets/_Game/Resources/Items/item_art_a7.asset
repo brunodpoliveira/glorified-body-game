@@ -52,3 +52,5 @@ MonoBehaviour:
     speaker: LUCY
     text: The sieve held.
     skipIfFlag: 
+  neededToProgress: 1
+  datedDays: 1.1

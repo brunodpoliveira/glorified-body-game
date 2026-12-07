@@ -62,3 +62,5 @@ MonoBehaviour:
     speaker: LUCY
     text: Nobody knows who made it, or for whom.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: 1.1

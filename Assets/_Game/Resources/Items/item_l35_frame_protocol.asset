@@ -80,3 +80,5 @@ MonoBehaviour:
     text: That's for her as much as it's for you. Nobody's ever had to do that last
       part. Listen to it anyway.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: -199

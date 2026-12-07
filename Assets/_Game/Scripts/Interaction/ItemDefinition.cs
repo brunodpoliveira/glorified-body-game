@@ -80,6 +80,37 @@ namespace GlorifiedBody.Interaction
         [Tooltip("An audio log: its lines, in order of time.")]
         public System.Collections.Generic.List<TapeLine> tapeLines = new System.Collections.Generic.List<TapeLine>();
 
+        [Tooltip("A document (a log or an audio log): its words are needed to progress (a code, a clue, a route). The inventory lists it first (Bruno, 2026-12-07). Set by DemoDocuments.")]
+        public bool neededToProgress;
+        [Tooltip("A document: its in-world date, in days from 00:00 of 30 December, the night of the demo (31 Dec 01:52 is 1.078). The inventory lists the older first (Bruno, 2026-12-07). Set by DemoDocuments.")]
+        public float datedDays;
+
+        /// <summary>A log or an audio log: the logs list of the inventory.</summary>
+        public bool IsDocument => kind == ItemKind.Log || kind == ItemKind.AudioLog;
+
+        /// <summary>
+        /// The order of the documents in the inventory (Bruno, 2026-12-07: "critical docs (ones with info necessary to progress)
+        /// go on top ... the ones with just lore can be organized by oldest to newest"). The documents needed to progress come
+        /// first, then the rest. In each group one rule: the oldest date first, then the order she found them. The found order
+        /// is the order of the list (the critical list of the inventory, which a save keeps).
+        /// </summary>
+        public static System.Collections.Generic.List<ItemDefinition> InDocumentOrder(System.Collections.Generic.IReadOnlyList<ItemDefinition> found)
+        {
+            var order = new System.Collections.Generic.List<int>(found.Count);
+            for (int i = 0; i < found.Count; i++) order.Add(i);
+            order.Sort((a, b) =>
+            {
+                ItemDefinition x = found[a], y = found[b];
+                bool xNeeded = x != null && x.neededToProgress, yNeeded = y != null && y.neededToProgress;
+                if (xNeeded != yNeeded) return xNeeded ? -1 : 1;
+                int byDate = (x != null ? x.datedDays : 0f).CompareTo(y != null ? y.datedDays : 0f);
+                return byDate != 0 ? byDate : a.CompareTo(b);
+            });
+            var sorted = new System.Collections.Generic.List<ItemDefinition>(found.Count);
+            foreach (int i in order) sorted.Add(found[i]);
+            return sorted;
+        }
+
         /// <summary>Keys, logs, floor plans, audio logs and the critical items take no slot (Bruno, 2026-10-22).</summary>
         public bool IsCritical => kind == ItemKind.Log || kind == ItemKind.Key || kind == ItemKind.Critical || kind == ItemKind.Map || kind == ItemKind.AudioLog;
 

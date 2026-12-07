@@ -57,3 +57,5 @@ MonoBehaviour:
     speaker: TECHNICIAN
     text: Acceptable. End of note.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: -10

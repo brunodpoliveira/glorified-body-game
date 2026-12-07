@@ -131,6 +131,7 @@ namespace GlorifiedBody.Editor
             item.description = description;
             item.logText = logText;
             item.drugType = drug;
+            GlorifiedBody.Editor.Demo.DemoDocuments.Stamp(item); // a document: needed to progress or lore, and its date
             EditorUtility.SetDirty(item);
             return item;
         }

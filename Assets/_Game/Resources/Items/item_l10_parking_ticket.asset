@@ -23,3 +23,5 @@ MonoBehaviour:
   mapFloor: 
   audioClip: {fileID: 0}
   tapeLines: []
+  neededToProgress: 1
+  datedDays: 1.07

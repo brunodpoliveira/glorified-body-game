@@ -61,3 +61,5 @@ MonoBehaviour:
     speaker: LUCY
     text: Nobody is sure of the year.
     skipIfFlag: 
+  neededToProgress: 1
+  datedDays: 1.1

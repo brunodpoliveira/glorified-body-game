@@ -282,8 +282,14 @@ namespace GlorifiedBody.UI
             }
             foreach (ItemDefinition item in inventory.Carried) entries.Add(FromItem(item, 1));
             for (int category = Keys; category <= Logs; category++)
+            {
+                var inCategory = new List<ItemDefinition>();
                 foreach (ItemDefinition item in inventory.Critical)
-                    if (CategoryOf(item) == category) entries.Add(FromItem(item, 1));
+                    if (CategoryOf(item) == category) inCategory.Add(item);
+                // The logs (Bruno, 2026-12-07): the documents needed to progress on top, then the lore from the oldest to the newest.
+                if (category == Logs) inCategory = ItemDefinition.InDocumentOrder(inCategory);
+                foreach (ItemDefinition item in inCategory) entries.Add(FromItem(item, 1));
+            }
             slotsText.text = $"SLOTS {inventory.UsedSlots} / {inventory.Capacity}      KEY ITEMS {inventory.Critical.Count} (no slot)";
             Draw();
         }
@@ -380,6 +386,7 @@ namespace GlorifiedBody.UI
         {
             if (item == null) return new Entry { Label = "?", Name = "?", Words = "", Colour = Color.grey, Count = count };
             string tag = item.kind == ItemKind.AudioLog ? "AUDIO LOG" : item.kind == ItemKind.Log ? "LOG" : item.IsCritical ? "KEY ITEM" : item.kind == ItemKind.Drug ? "CONSUMABLE" : "CARRIED";
+            if (item.IsDocument && item.neededToProgress) tag = "CRITICAL " + tag; // why it stands on top of the logs (2026-12-07)
             return new Entry
             {
                 Label = item.ShownName,

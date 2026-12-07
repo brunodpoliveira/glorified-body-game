@@ -60,3 +60,5 @@ MonoBehaviour:
     speaker: LUCY
     text: They tore it down in 2022.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: 1.1

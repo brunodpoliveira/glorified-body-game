@@ -57,3 +57,5 @@ MonoBehaviour:
     speaker: LUCY
     text: He died in Naples that same year.
     skipIfFlag: 
+  neededToProgress: 1
+  datedDays: 1.1
