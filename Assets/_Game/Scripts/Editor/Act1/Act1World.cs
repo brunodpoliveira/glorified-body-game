@@ -305,6 +305,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1PlacedArt.World(world);
             // 2026-12-06: the toll yard R3 under the open sky (Bruno: "the barrier should be on the open skies, not in a closed-off room").
             if (art) Act1TollYard.World(world);
+            // Rounds 583 to 586: the obligatory art puzzle: the U0 steel door, the reward drawer in the base of Modesty, the PA and the lamps.
+            if (art) Act1ArtPuzzleLock.World(world);
             // Round 598: the G8 squad at her first visit, and L13 on the launcher case when the firemen come to G8.
             if (art) Act1Round598.World(world);
             // Rounds 599 to 602: the six crayon drawings of the day room W14 (examined, not taken).

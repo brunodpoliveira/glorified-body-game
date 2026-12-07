@@ -9,7 +9,7 @@ namespace GlorifiedBody.Editor.Act1
 {
     /// <summary>
     /// Cutscene 08b, the showcase (game/cutscenes/08b_the_showcase.md; rounds 584, 586 to 588): the memory of Modesty, the reward of
-    /// the art puzzle. Its asset only: nothing plays it yet, because the obligatory art puzzle of rounds 583 to 586 is not built.
+    /// the art puzzle. PlinthReward plays it when the plinths are sorted (Act1ArtPuzzleLock, 2026-12-06).
     /// The cutscene is the picked cut of round 588 (T75, 08b_memory_of_modesty_v1.mp4 with the music bed), as VP8 webm at 1280 x 720
     /// (Assets/_Game/Cutscenes/08b_the_showcase.webm: the Linux editor has no H.264). It has no spoken lines, so one video shot
     /// carries it all: the stills, the draft clip of the sheet, the type of shot 6, the sounds and the music.

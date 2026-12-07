@@ -1214,6 +1214,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[DemoTests] the plinths: {puzzle.Placed} of 4 in place");
             Assert.IsTrue(puzzle.Solved, "the oldest first: Puritas, Tuccia, Modesty, the Veiled Christ");
             Assert.IsFalse(GameObject.Find("Lift_Door") != null && GameObject.Find("Lift_Door").activeInHierarchy, "the lift door opens");
+            // The reward of the obligatory puzzle (rounds 583 to 586): the memory 08b plays after the warm tone. Skip it before the ride.
+            yield return WaitUntil(() => CutscenePlayer.IsPlaying, 10f);
+            if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
+            yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
+            yield return new WaitForSeconds(2.5f);
 
             // The lift rides up to the ward and back down.
             Assert.AreEqual(InteractKind.Act, down.KindFor(hands));
