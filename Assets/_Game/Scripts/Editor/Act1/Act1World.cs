@@ -303,6 +303,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1GalleryFlight.World(world);
             // 2026-12-06: the picked stock models in place of the last boxes (H4, G4, G9, G12, G13, G17, R1, R2, R3).
             if (art) Act1PlacedArt.World(world);
+            // 2026-12-06: the toll yard R3 under the open sky (Bruno: "the barrier should be on the open skies, not in a closed-off room").
+            if (art) Act1TollYard.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
