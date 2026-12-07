@@ -268,10 +268,14 @@ namespace GlorifiedBody.Editor.Demo
 
         /// <summary>
         /// Her line at the first card door that refuses the card (Bruno, 2026-11-16: "the player tries to use a security card to
-        /// open a door and it no longer works; lucy mentions that they must have rotated the security code"). PLACEHOLDER: the
-        /// writer's words replace it.
+        /// open a door and it no longer works; lucy mentions that they must have rotated the security code"). The words: CANON, round 589
+        /// (Bruno, 2026-12-06).
         /// </summary>
-        public const string CodesNoticedLine = "They must have rotated the code.";
+        public const string CodesNoticedLine = "They must've rotated it, so... security, then.";
+
+        /// <summary>The sign over the door of the post W13, on the W12 side (DEMO_PLAN §7, CANON round 589).</summary>
+        public static string SecurityPostSign => DemoPlan.Sign("W13, the door from W12", "WARD SECURITY. STAFF ONLY.");
+        public static readonly Vector2 SecurityPostSignSize = new Vector2(2f, 0.24f);
 
         /// <summary>A door that the security card opens, with its reader on this side (the code rotation).</summary>
         public static LockedDoor CardDoor(DemoRoom r, string to, Vector3 readerAt, Vector3 facing)
@@ -301,8 +305,8 @@ namespace GlorifiedBody.Editor.Demo
             GameObject door = r.LockedLeaf(r.DoorTo("S1"), DemoItems.SecurityCard().itemId, "the security card");
             Noticed(r.CodeLock(door, new Vector3(16.3f, 1.2f, -13.82f), Vector3.forward, CodesRotated, CardEnrolled));
             r.LockedLeaf(r.DoorTo("W13"), DemoItems.OfficeKey().itemId, "the security post key");
-            // Over the door of the post, on the W12 side (Bruno, 2026-11-16: a sign on the W13 door, "yes").
-            r.Sign("Sign_Security_Post", "WARD SECURITY POST", new Vector3(16.83f, DemoRoom.DoorHeight + 0.3f, -12f), Vector3.left, new Vector2(1.6f, 0.24f), 30);
+            // Over the door of the post, on the W12 side (Bruno, 2026-11-16: a sign on the W13 door, "yes"). The words: DEMO_PLAN §7, CANON round 589.
+            r.Sign("Sign_Security_Post", SecurityPostSign, new Vector3(16.83f, DemoRoom.DoorHeight + 0.3f, -12f), Vector3.left, SecurityPostSignSize, 30);
             var rotation = MenuLoopSetup.EnsureChild(r.Story, "Code_Rotation").AddComponent<CodeRotation>();
             rotation.cardItemId = DemoItems.SecurityCard().itemId;
             rotation.rotatedFlag = CodesRotated;

@@ -946,7 +946,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(key, "the key of the security post");
             LockedDoor w3 = CardDoor("W2", "Door_W3"), w10 = CardDoor("W9", "Door_W10"), w10Back = CardDoor("W13", "Door_W10"), stairs = CardDoor("W12", "Door_S1"), office = CardDoor("W12", "Door_W13");
             Assert.AreEqual(key.itemId, office.keyItemId, "the post opens with the ward sister's key");
-            CodeTerminal terminal = UnityEngine.Object.FindObjectsByType<CodeTerminal>(FindObjectsSortMode.None).Single();
+            // The terminal that enrols the card: the W8 door keypad (Act1InductionRoom, round 569) is a CodeTerminal with no card.
+            CodeTerminal terminal = UnityEngine.Object.FindObjectsByType<CodeTerminal>(FindObjectsSortMode.None).Single(t => !string.IsNullOrEmpty(t.cardItemId));
             Assert.AreEqual("8675309", terminal.code, "Bruno, 2026-11-08");
             CodeRotation rotation = UnityEngine.Object.FindObjectsByType<CodeRotation>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single();
             Assert.IsFalse(stairs.rotatesOnTry, "code silver rotates the codes, not a try");
@@ -1000,7 +1001,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Interactor her = GameObject.FindGameObjectWithTag("Player").GetComponent<Interactor>();
             her.Inventory.TryAdd(Resources.Load<ItemDefinition>("Items/item_security_card"));
             LockedDoor stairs = CardDoor("W12", "Door_S1");
-            CodeTerminal terminal = UnityEngine.Object.FindObjectsByType<CodeTerminal>(FindObjectsSortMode.None).Single();
+            // The terminal that enrols the card: the W8 door keypad (Act1InductionRoom, round 569) is a CodeTerminal with no card.
+            CodeTerminal terminal = UnityEngine.Object.FindObjectsByType<CodeTerminal>(FindObjectsSortMode.None).Single(t => !string.IsNullOrEmpty(t.cardItemId));
             try
             {
                 Assert.IsTrue(terminal.TryCode("8675309"));
@@ -1296,7 +1298,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(news.Started, "the TV plays when she steps in");
             yield return new WaitForSeconds(3f);
             Assert.IsFalse(CutscenePlayer.IsPlaying, "the poster beat waits for the news");
-            Assert.IsFalse(lucy.GetComponent<TankController>().MovementLocked, "she walks while it plays");
+            lucy.TryGetComponent(out Interactor hands);
+            Assert.IsFalse(lucy.GetComponent<TankController>().MovementLocked, "she walks while it plays (the lockers: hands "
+                + (hands != null ? hands.Current + " '" + hands.Text + "'" : "none") + ", down " + (lucy.TryGetComponent(out PlayerKnockdown kd) && kd.IsDown)
+                + ", feeding " + (lucy.TryGetComponent(out Feeding fd) && fd.IsFeeding) + ", scan " + (lucy.TryGetComponent(out PsychicScanner sc) && sc.IsViewing)
+                + ", charging " + powers.IsCharging + $", at {lucy.transform.position})");
             float r1t = Time.realtimeSinceStartup;
             yield return WaitUntil(() => StoryFlags.Has("demo_r1_news_done"), 200f);
             Debug.Log($"[DemoTests] R1: the news done {StoryFlags.Has("demo_r1_news_done")} after {Time.realtimeSinceStartup - r1t:0.0} s, spoken {news.Spoken}, band {news.Band}");
@@ -2570,7 +2576,8 @@ namespace GlorifiedBody.Tests.PlayMode
         private static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            // 90 s: on a busy PC the Act1 scene alone took 27 to 36 s to deserialize (2026-12-06), and 30 s cut three tests in one run.
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 90f);
             yield return null;
             Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the act 1 level is in the build (Act1World.BuildAll)");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
@@ -2590,7 +2597,7 @@ namespace GlorifiedBody.Tests.PlayMode
             public const string Released = "sector_c_released";
             public const string CodeSilver = "code_silver"; // DemoWard.CodeSilver
             public const string CodesRotated = "demo_codes_rotated", CardEnrolled = "demo_card_enrolled", CodesNoticed = "demo_codes_noticed"; // DemoWard
-            public const string CodesNoticedLine = "They must have rotated the code."; // DemoWard, PLACEHOLDER
+            public const string CodesNoticedLine = "They must've rotated it, so... security, then."; // DemoWard, CANON round 589
         }
 
         private const string SectorCReleased = "sector_c_released"; // DemoPublic.Released (editor code)
