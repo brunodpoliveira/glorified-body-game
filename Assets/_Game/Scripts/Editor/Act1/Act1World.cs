@@ -311,6 +311,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1Round598.World(world);
             // Rounds 599 to 602: the six crayon drawings of the day room W14 (examined, not taken).
             if (art) Act1W14Drawings.World(world);
+            // 2026-12-07 (Bruno): Chéri's Employee of the Month plaques in G10 and G11, beside the corkboards.
+            if (art) Act1CheriPlaques.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
