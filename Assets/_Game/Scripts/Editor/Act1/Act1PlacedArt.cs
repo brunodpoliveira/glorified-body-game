@@ -42,6 +42,7 @@ namespace GlorifiedBody.Editor.Act1
                 if (byId.TryGetValue(id, out Room r)) pass(r);
             }
             Run("H4", H4);
+            Run("W7", W7);
             Run("G4", G4);
             Run("G9", G9);
             Run("G12", G12);
@@ -183,6 +184,53 @@ namespace GlorifiedBody.Editor.Act1
             GameObject m = Put(g, "gurney", "Gurney_Model", new Vector3(deck.position.x, floor, deck.position.z), g.rotation * Quaternion.Euler(0f, 90f, 0f));
             Swap(parts, m);
             done.Add("H4: gurney " + Size(m));
+        }
+
+        /// <summary>
+        /// W7: the bars (two rails at 0.9 m, DemoWard) stood on nothing (Bruno, 2026-12-06: "the bars don't have supports"). A steel
+        /// post with a foot plate under each end of each rail, in the rail's material. No colliders: the rails keep theirs, so the
+        /// frame rule and the NavMesh do not change.
+        /// </summary>
+        private static void W7(Room r)
+        {
+            Transform props = Props(r);
+            Transform old = props.Find("Bars_Posts");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var rails = props.Cast<Transform>().Where(t => t.name.StartsWith("Bars_Rail")).Select(t => t.GetComponent<Renderer>()).Where(x => x != null).ToList();
+            if (rails.Count == 0) { done.Add("W7: no Bars_Rail"); return; }
+            var posts = new GameObject("Bars_Posts");
+            posts.transform.SetParent(props, false);
+            float floor = r.BaseY;
+            int n = 0;
+            foreach (Renderer rail in rails)
+            {
+                Bounds b = rail.bounds;
+                bool alongX = b.size.x >= b.size.z;
+                float half = (alongX ? b.size.x : b.size.z) * 0.5f - 0.12f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 at = b.center + (alongX ? Vector3.right : Vector3.forward) * side * half;
+                    float top = b.center.y;
+                    GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    post.name = $"Post_{rail.name}_{(side < 0f ? "A" : "B")}";
+                    Object.DestroyImmediate(post.GetComponent<Collider>());
+                    post.transform.SetParent(posts.transform, true);
+                    post.transform.position = new Vector3(at.x, floor + (top - floor) * 0.5f, at.z);
+                    post.transform.localScale = Div(new Vector3(0.045f, (top - floor) * 0.5f, 0.045f), posts.transform.lossyScale);
+                    post.GetComponent<Renderer>().sharedMaterial = rail.sharedMaterial;
+                    GameObject foot = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    foot.name = post.name + "_Foot";
+                    Object.DestroyImmediate(foot.GetComponent<Collider>());
+                    foot.transform.SetParent(posts.transform, true);
+                    foot.transform.position = new Vector3(at.x, floor + 0.006f, at.z);
+                    foot.transform.localScale = Div(new Vector3(0.16f, 0.012f, 0.16f), posts.transform.lossyScale);
+                    foot.GetComponent<Renderer>().sharedMaterial = rail.sharedMaterial;
+                    n++;
+                }
+            }
+            foreach (Transform t in posts.transform) t.gameObject.isStatic = true;
+            Swap(new Renderer[0], posts);
+            done.Add($"W7: {n} posts under {rails.Count} rails, the floor at {floor:0.00}");
         }
 
         /// <summary>G4: the chapel pew at each Pew_i (the boxes keep their colliders), in place of the built pews of round 399.</summary>
