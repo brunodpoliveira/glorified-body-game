@@ -851,7 +851,7 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>
         /// The back of the service bay R2 seen from the forecourt: R2 stands 2 m south of the shop front, from x 68, and its walls show only
         /// from inside. Its south face closes the east drive, so it carries the bay's roller shutter for the cars, over the drive (closed:
-        /// set dressing, PROPOSED), in the look of the shop: a concrete_block plinth, cream plaster, the GALLOP stripe band and a green coping,
+        /// set dressing, round 629: "Keep the shutter"), in the look of the shop: a concrete_block plinth, cream plaster, the GALLOP stripe band and a green coping,
         /// with a steel staff door under a wall lamp and a downpipe. The short west face goes on with the plinth, the plaster and the band.
         /// </summary>
         private static string GarageBack(Room fc)
@@ -908,7 +908,7 @@ namespace GlorifiedBody.Editor.Act1
             Shadowed(Quad(back, "Plaster_W", P(wx - 0.002f, plinth + (h - plinth) * 0.5f, 19f), Vector3.left, 2f, h - plinth, CreamPlaster));
             Quad(back, "Band_W", P(wx - 0.012f, h - 0.36f - bandH * 0.5f, 19f), Vector3.left, 2f, bandH, stripe);
             Box(back, "Coping_W", P(wx, h + 0.08f, 19f), new Vector3(0.2f, 0.16f, 2.1f), GreenSteel);
-            return $"the back of R2 in the look of the shop: a closed roller shutter {shutW} x {shutH} m over the east drive (PROPOSED), a staff door under a wall lamp, the stripe band, a downpipe";
+            return $"the back of R2 in the look of the shop: a closed roller shutter {shutW} x {shutH} m over the east drive (round 629), a staff door under a wall lamp, the stripe band, a downpipe";
         }
 
         private static string Snow(Room fc)
