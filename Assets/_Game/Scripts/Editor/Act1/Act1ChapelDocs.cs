@@ -216,7 +216,7 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>True when no collider (but the floor and triggers) and no small renderer is in the box.</summary>
         private static bool Clear(Vector3 centre, Vector3 half, Quaternion turn, Renderer[] small, Transform own) => Clear(centre, half, turn, small, own, out _);
 
-        private static bool Clear(Vector3 centre, Vector3 half, Quaternion turn, Renderer[] small, Transform own, out string what)
+        public static bool Clear(Vector3 centre, Vector3 half, Quaternion turn, Renderer[] small, Transform own, out string what)
         {
             what = "";
             foreach (Collider x in Physics.OverlapBox(centre, half, turn, ~0, QueryTriggerInteraction.Ignore))

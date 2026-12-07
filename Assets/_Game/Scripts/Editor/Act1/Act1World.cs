@@ -319,6 +319,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1G7Poster.World(world);
             // Round 616: the two documents of the chapel G4, the book of intentions on a lectern and the notice of the week on the wall.
             if (art) Act1ChapelDocs.World(world);
+            // 2026-12-07 (Bruno: "the candles are too close to the chair"): the chapel's candle stand round the ring, away from the pew.
+            if (art) Act1ChapelCandles.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();

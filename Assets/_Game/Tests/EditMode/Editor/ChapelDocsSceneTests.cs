@@ -77,6 +77,29 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.IsNull(before, $"nothing through or before the notice: {(before != null ? before.name : "")}");
         }
 
+        /// <summary>The candle stand of the chapel stands clear of every pew (Bruno, 2026-12-07: "the candles are too close to the chair").</summary>
+        [Test]
+        public void TheCandleStand_StandsClearOfThePews()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            Room room = Act1ChapelDocs.Get();
+            Assert.IsNotNull(room, "G4");
+            Bounds stand = Act1ChapelCandles.Stand(room);
+            Assert.AreNotEqual(Vector3.zero, stand.size, "the stock candle stand");
+            Assert.IsNotEmpty(Act1ChapelCandles.Pews(room), "the pews");
+            float gap = Act1ChapelCandles.PewGap(room, stand);
+            Assert.GreaterOrEqual(gap, Act1ChapelCandles.Clearance - 0.01f, "the candles clear of every pew");
+            Vector3 c = Act1ChapelDocs.Middle(room);
+            Assert.IsNull(Act1ChapelDocs.Doorway(room, c, Act1ChapelDocs.Level(stand.center - c), 0.2f), "no doorway blocked");
+            // The hidden boxes and the light go with the model.
+            Transform foot = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Act1ChapelCandles.Name + "_Foot");
+            if (foot != null) Assert.Less(new Vector2(foot.position.x - stand.center.x, foot.position.z - stand.center.z).magnitude, 0.3f, "the foot's collider under the stand");
+            Transform light = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Act1ChapelCandles.Light);
+            if (light != null) Assert.Less(new Vector2(light.position.x - stand.center.x, light.position.z - stand.center.z).magnitude, 0.3f, "the fill light over the stand");
+            Debug.Log($"[ChapelDocs] the candle stand at {stand.center:F2}, {gap:0.00} m from the nearest pew");
+        }
+
         private static Bounds Shrunk(Bounds b)
         {
             b.Expand(-0.02f);
