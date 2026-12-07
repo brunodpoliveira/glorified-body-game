@@ -476,10 +476,54 @@ namespace GlorifiedBody.Editor.Act1
             foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(c => c.name))
             {
                 if (!names.Any(x => x.EndsWith("*") ? fc.name.StartsWith(x.TrimEnd('*')) : fc.name == x)) continue;
+                System.Action undo = GameCull(fc);
                 Shot(Path.Combine(dir, fc.name + ".png"), fc.transform.position, fc.transform.rotation, fc.fieldOfView, 960, 540);
+                undo();
                 n++;
             }
             Debug.Log($"[Act1Stills] cameras: {n} stills in {dir}");
+        }
+
+        /// <summary>
+        /// The cull of the game for one fixed camera (2026-12-06: Bruno asked about a blue band over the G12 table; it was the G18 garden
+        /// backdrop, which the game does not draw from G12). As RoomTracker.Cull: only the room of the camera and the rooms in its sees
+        /// list (else its neighbours) are drawn, walls and things she rides stay; then its CameraSight hides more. Returns the undo.
+        /// </summary>
+        internal static System.Action GameCull(FixedCamera fc)
+        {
+            var changed = new System.Collections.Generic.List<(Renderer r, bool on, UnityEngine.Rendering.ShadowCastingMode mode)>();
+            var lights = new System.Collections.Generic.List<Light>();
+            GlorifiedBody.Rooms.Room own = fc.GetComponentInParent<GlorifiedBody.Rooms.Room>(true);
+            if (own == null) return () => { };
+            var shown = new System.Collections.Generic.HashSet<string> { own.id };
+            if (fc.sees != null && fc.sees.Length > 0) shown.UnionWith(fc.sees);
+            else if (own.neighbours != null) shown.UnionWith(own.neighbours);
+            foreach (GlorifiedBody.Rooms.Room room in Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (shown.Contains(room.id)) continue;
+                foreach (Light l in room.GetComponentsInChildren<Light>(true))
+                    if (l.enabled) { Light x = l; x.enabled = false; lights.Add(x); }
+                foreach (string part in new[] { "[Room]", "[Props]", "[Lights]" })
+                {
+                    Transform t = room.transform.Find(part);
+                    if (t == null) continue;
+                    foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (!r.enabled || r.name.StartsWith("Wall_") || r.name.StartsWith("Lintel_")) continue;
+                        if (r.GetComponentInParent<GlorifiedBody.Interaction.Rideable>(true) != null) continue;
+                        changed.Add((r, r.enabled, r.shadowCastingMode));
+                        r.enabled = false;
+                    }
+                }
+            }
+            CameraSight sight = fc.GetComponent<CameraSight>();
+            if (sight != null)
+            {
+                foreach (Renderer r in sight.hidden) if (r != null && r.enabled) { changed.Add((r, true, r.shadowCastingMode)); r.enabled = false; }
+                foreach (Renderer r in sight.shadowOnly)
+                    if (r != null && r.enabled) { changed.Add((r, true, r.shadowCastingMode)); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; }
+            }
+            return () => { foreach (Light l in lights) l.enabled = true; for (int i = changed.Count - 1; i >= 0; i--) { changed[i].r.enabled = changed[i].on; changed[i].r.shadowCastingMode = changed[i].mode; } };
         }
 
         public static void Room(string id, (string name, Vector3 eye, Vector3 at, float fov)[] free) => Room(id, free, false);

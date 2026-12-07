@@ -47,6 +47,7 @@ namespace GlorifiedBody.Editor.Act1
             Run("G9", G9);
             Run("G12", G12);
             Run("G13", G13);
+            Run("G16", G16);
             Run("G17", G17);
             Run("R1", R1);
             Run("R2", R2);
@@ -285,6 +286,15 @@ namespace GlorifiedBody.Editor.Act1
                 Swap(new Renderer[0], m);
                 done.Add("G12: the speakerphone " + Size(m));
             }
+            // The projector screen P15a at its true size in the corner beside the wall slide (round 596, Bruno picked option B).
+            Transform slide = Find(r, "Screen_Slide");
+            if (slide != null)
+            {
+                Bounds s = Act1Audit.Bounds(slide.gameObject);
+                GameObject m = Block(PutAt(props, "projector_screen", "Projector_Screen_Model", new Vector3(s.max.x + 0.55f, r.BaseY, s.min.z - 0.95f), 90f, Vector3.one));
+                if (m != null) Swap(new Renderer[0], m);
+                done.Add("G12: the projector screen " + Size(m));
+            }
         }
 
         /// <summary>G13: the queue barrier P97a (two posts and a belt, 1.76 m) on the line of Post_A and Post_B. The posts keep their colliders.</summary>
@@ -316,7 +326,24 @@ namespace GlorifiedBody.Editor.Act1
                 Swap(new[] { c.GetComponent<Renderer>() }, m);
                 cylinders++;
             }
-            done.Add($"G17: {cylinders} cylinders, the box wall as built");
+            // Two piles of archive boxes P66a on their pallets in front of the ends of the built wall (round 596, Bruno picked option B).
+            // They stand 1 m in from the ends: 0.75 m put the west pile over the frame rule in Cam_G17_add2 (17 %).
+            // They are children of Archive_Boxes, so they burn away with the wall, and their carve goes with them: the way to the cage opens.
+            Transform boxes = props.Find("Archive_Boxes"), wall = boxes != null ? boxes.Find("Box_Wall") : null;
+            int piles = 0;
+            if (wall != null)
+            {
+                Bounds w = wall.GetComponent<Collider>().bounds;
+                foreach ((string name, float x, float yaw) in new[] { ("Archive_Pile_W", w.min.x + 1f, 0f), ("Archive_Pile_E", w.max.x - 1f, 180f) })
+                {
+                    GameObject m = Block(PutAt(boxes, "archive_boxes", name, new Vector3(x, w.min.y, w.max.z + 0.55f), yaw, Vector3.one));
+                    if (m == null) continue;
+                    m.isStatic = false;
+                    Swap(new Renderer[0], m);
+                    piles++;
+                }
+            }
+            done.Add($"G17: {cylinders} cylinders, the box wall as built, {piles} piles of boxes in front of it");
         }
 
         /// <summary>
@@ -644,6 +671,52 @@ namespace GlorifiedBody.Editor.Act1
             Transform old = parent.Find(name);
             if (old != null) Object.DestroyImmediate(old.gameObject);
             return Act1Details.Stock(parent.gameObject, thing, name, foot, turn, 0f);
+        }
+
+        /// <summary>
+        /// G16: each riser crate (a 1.12 m box of the gap puzzle: she pushes it, rides it, it fills the gap) is a block of 24 plastic
+        /// crates P1a, 2 x 3 x 4, each scaled a little to fill the box (round 596, Bruno picked option B). The models are children of the
+        /// crate, so they move with it. The crate keeps its collider, its Rigidbody and its scripts; its own look and slats go off.
+        /// </summary>
+        private static void G16(Room r)
+        {
+            int made = 0;
+            foreach (string n in new[] { "Riser_Crate_A", "Riser_Crate_B" })
+            {
+                Transform crate = Find(r, n);
+                if (crate == null) continue;
+                Transform old = crate.Find("Crates_Model");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                Bounds b = crate.GetComponent<Collider>().bounds;
+                var block = new GameObject("Crates_Model");
+                block.transform.SetParent(crate, false);
+                Vector3 one = PrefabSize("plastic_crate");
+                Vector3 k = new Vector3(b.size.x / (2f * one.x), b.size.y / (4f * one.y), b.size.z / (3f * one.z));
+                for (int ix = 0; ix < 2; ix++)
+                    for (int iz = 0; iz < 3; iz++)
+                        for (int iy = 0; iy < 4; iy++)
+                        {
+                            GameObject m = PutAt(block.transform, "plastic_crate", $"Crate_{ix}{iz}{iy}",
+                                new Vector3(b.min.x + (ix + 0.5f) * b.size.x / 2f, b.min.y + iy * b.size.y / 4f, b.min.z + (iz + 0.5f) * b.size.z / 3f), 0f, k);
+                            if (m == null) continue;
+                            foreach (Collider c in m.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                            foreach (Transform t in m.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+                            made++;
+                        }
+                Swap(crate.GetComponentsInChildren<Renderer>(true).Where(x => !x.transform.IsChildOf(block.transform)).ToArray(), block);
+            }
+            done.Add($"G16: {made} plastic crates in the two riser blocks");
+        }
+
+        /// <summary>A stock model turned by yaw, at a world scale, its foot (the bottom middle of its bounds) at foot.</summary>
+        private static GameObject PutAt(Transform parent, string thing, string name, Vector3 foot, float yaw, Vector3 worldScale)
+        {
+            GameObject m = Put(parent, thing, name, foot, Quaternion.Euler(0f, yaw, 0f));
+            if (m == null) return null;
+            m.transform.localScale = Div(worldScale, parent.lossyScale);
+            Bounds b = Act1Audit.Bounds(m);
+            m.transform.position += new Vector3(foot.x - b.center.x, foot.y - b.min.y, foot.z - b.center.z);
+            return m;
         }
 
         /// <summary>A stock model with its back on a wall face: the foot is the point on the face, inward is the way into the room.</summary>

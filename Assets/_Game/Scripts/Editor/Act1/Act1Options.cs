@@ -8,6 +8,7 @@ using GlorifiedBody.Rooms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace GlorifiedBody.Editor.Act1
@@ -168,6 +169,44 @@ namespace GlorifiedBody.Editor.Act1
 
             File.WriteAllLines(Path.Combine(dir, "options.txt"), log);
             Debug.Log("[Act1Options] " + log.Count + " options in " + dir);
+        }
+
+        /// <summary>The renderers that are not in a room (GB_ROOM) but cross its space: path, material, bounds. To the log.
+        /// Batch: GB_ROOM=G12 tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Options.Intruders</summary>
+        /// <summary>A probe (2026-12-06): Act1.unity without the G16 crate models of round 596, to test the gap as before. The patch puts them back.</summary>
+        public static void G16Without()
+        {
+            Scene scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            int n = 0;
+            foreach (string name in new[] { "Riser_Crate_A", "Riser_Crate_B" })
+            {
+                Transform crate = RoomOf("G16").GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
+                if (crate == null) continue;
+                Transform block = crate.Find("Crates_Model");
+                if (block != null) { Object.DestroyImmediate(block.gameObject); n++; }
+                foreach (Renderer x in crate.GetComponentsInChildren<Renderer>(true)) x.enabled = true;
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Act1Options] G16 without the crate models: {n} blocks removed");
+        }
+
+        public static void Intruders()
+        {
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            Room room = RoomOf(Environment.GetEnvironmentVariable("GB_ROOM") ?? "G12");
+            Bounds box = new Bounds(room.Centre, Vector3.zero);
+            foreach (Renderer r in room.GetComponentsInChildren<Renderer>(true)) if (r.bounds.size.sqrMagnitude > 0f && r.name.StartsWith("Face_")) box.Encapsulate(r.bounds);
+            box.Expand(-0.05f);
+            foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true))
+                Debug.Log($"[Act1Options] {fc.name} sees: {string.Join(",", fc.sees ?? new string[0])}");
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!r.enabled || r.transform.IsChildOf(room.transform) || !r.bounds.Intersects(box)) continue;
+                string path = r.name;
+                for (Transform t = r.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                Debug.Log($"[Act1Options] in {room.id}: {path} | {string.Join("+", r.sharedMaterials.Where(m => m != null).Select(m => m.name))} | {r.bounds.min} {r.bounds.max}");
+            }
         }
 
         private static void Run(string dir, string room, string option, string[] cams, Action<Change> apply)
