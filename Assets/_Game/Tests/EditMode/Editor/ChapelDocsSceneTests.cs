@@ -77,7 +77,10 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.IsNull(before, $"nothing through or before the notice: {(before != null ? before.name : "")}");
         }
 
-        /// <summary>The candle stand of the chapel stands clear of every pew (Bruno, 2026-12-07: "the candles are too close to the chair").</summary>
+        /// <summary>
+        /// The candle stand of the chapel is a floor candelabrum a little taller than a person, and it stands clear of every pew
+        /// (Bruno, 2026-12-07: "the candles are too close to the chair", "candelabrum should be taller, slighlty taller than a person").
+        /// </summary>
         [Test]
         public void TheCandleStand_StandsClearOfThePews()
         {
@@ -88,8 +91,11 @@ namespace GlorifiedBody.Tests.EditMode
             Bounds stand = Act1ChapelCandles.Stand(room);
             Assert.AreNotEqual(Vector3.zero, stand.size, "the stock candle stand");
             Assert.IsNotEmpty(Act1ChapelCandles.Pews(room), "the pews");
+            Assert.That(stand.max.y - room.BaseY, Is.InRange(1.8f, 2.1f), "a floor candelabrum, a little taller than a person (Bruno, 2026-12-07)");
+            Assert.That(stand.min.y - room.BaseY, Is.InRange(-0.02f, 0.03f), "it stands on the floor");
             float gap = Act1ChapelCandles.PewGap(room, stand);
             Assert.GreaterOrEqual(gap, Act1ChapelCandles.Clearance - 0.01f, "the candles clear of every pew");
+            Assert.IsNull(Act1ChapelCandles.Fault(room, stand), "the stand hides neither the book nor the notice from a G4 camera");
             Vector3 c = Act1ChapelDocs.Middle(room);
             Assert.IsNull(Act1ChapelDocs.Doorway(room, c, Act1ChapelDocs.Level(stand.center - c), 0.2f), "no doorway blocked");
             // The hidden boxes and the light go with the model.
