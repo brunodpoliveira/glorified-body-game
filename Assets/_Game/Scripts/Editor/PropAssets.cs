@@ -10,9 +10,10 @@ namespace GlorifiedBody.Editor
     /// The telekinesis props (Bruno, 2026-10-22: "rename them now, and the props"). A crate is a cube with a
     /// solid collider and a LockOnTargetable marked as a prop: the auto-lock never picks it, the target switch
     /// reaches it while mk_orzabal is selected, the lift raises it, the throw hurts the enemy it hits. It has no
-    /// HP. Its pivot is its centre, so the drop puts it back on the floor. The material is unlit, as Bruno
-    /// ruled for "objects you can throw" (03_GAME_DESIGN §12.3, after Resident Evil 4); the dark frame of the
-    /// texture (tools/prop_crate_texture.py) shows the cube's edges. Placeholder art: the free asset props come
+    /// HP. Its pivot is its centre, so the drop puts it back on the floor. The material is lit: the physics props
+    /// take the room light, and only the interactables are unlit (round 618, Bruno 2026-12-07; the unlit rule of
+    /// 03_GAME_DESIGN §12.3 for "objects you can throw" is replaced). The dark frame of the texture
+    /// (tools/prop_crate_texture.py) shows the cube's edges. Placeholder art: the free asset props come
     /// later.
     /// </summary>
     public static class PropAssets
@@ -75,7 +76,7 @@ namespace GlorifiedBody.Editor
 
         public static Material CrateMaterial()
         {
-            Shader shader = Shader.Find(ItemAssets.UnlitShaderName);
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit"); // round 618: a physics prop takes the room light
             var material = AssetDatabase.LoadAssetAtPath<Material>(CrateMaterialPath);
             if (material == null)
             {
@@ -87,6 +88,8 @@ namespace GlorifiedBody.Editor
             if (texture == null) Debug.LogError($"[PropAssets] no texture at {CrateTexturePath}: run tools/prop_crate_texture.py.");
             material.SetTexture("_BaseMap", texture);
             material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Smoothness", 0.15f); // painted wood, a dull sheen
+            material.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(material);
             return material;
         }

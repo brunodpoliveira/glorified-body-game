@@ -32,7 +32,7 @@ namespace GlorifiedBody.Editor.Act1
     ///      red until the card works there, green after (Readers).
     ///   4. "Make interactable objects like recorders, pills etc have no illumination like the physics objects", then "the interactable
     ///      objects should have no lighting, just like the physics objects; that way they're always visible and clearly demarcated no
-    ///      matter what happens": every material of a pickup is unlit, as the crates (Act1Logs.PickupMaterial, UnlitPickups).
+    ///      matter what happens": every material of a pickup is unlit (Act1Logs.PickupMaterial, UnlitPickups). Round 618: the physics props are lit.
     /// Apply runs in the build after Act1PlayFixes.World. Patch applies it to the saved scenes (Act1 and the ward slice) with no rebuild:
     /// tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1HoldFixes.Patch
     /// </summary>
@@ -762,7 +762,7 @@ namespace GlorifiedBody.Editor.Act1
 
         /// <summary>
         /// Every material slot of every pickup (the model, a capsule's colour, a recorder's lamp, a note's paper) takes its unlit copy
-        /// (Act1Logs.PickupMaterial): the texture and the colour at full value, no light or shadow on it, as the crates. Screens and text stay.
+        /// (Act1Logs.PickupMaterial): the texture and the colour at full value, no light or shadow on it. Screens and text stay.
         /// </summary>
         public static int UnlitPickups()
         {

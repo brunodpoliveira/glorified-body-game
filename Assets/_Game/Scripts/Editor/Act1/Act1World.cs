@@ -321,6 +321,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1ChapelDocs.World(world);
             // 2026-12-07 (Bruno: "the candles are too close to the chair"): the chapel's candle stand round the ring, away from the pew.
             if (art) Act1ChapelCandles.World(world);
+            // Round 618: the switches, the halon abort button and the UPS units are unlit as every interactable. The crates are lit.
+            if (art) Act1InteractLight.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();

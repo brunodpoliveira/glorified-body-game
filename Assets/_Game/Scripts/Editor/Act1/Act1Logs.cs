@@ -451,7 +451,7 @@ namespace GlorifiedBody.Editor.Act1
 
         /// <summary>
         /// The unlit copy of a pickup's material (Bruno, 2026-12-04): its texture and its colour at full value, no light or shadow on it,
-        /// as the crates (GB_Prop_Crate). A material already unlit, and a screen, stay. A copy made before (a lit "_pickup") turns unlit in place.
+        /// as the interactables of round 618 (the crates are lit since then). A material already unlit, and a screen, stay. A copy made before (a lit "_pickup") turns unlit in place.
         /// </summary>
         internal static Material PickupMaterial(Material source)
         {
