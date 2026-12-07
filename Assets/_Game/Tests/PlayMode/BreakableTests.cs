@@ -21,7 +21,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// The breakable cover (Bruno, 2026-10-24): all of it is collateral damage; a chest-high barricade stops her
     /// powers until it breaks and the soldiers take cover behind it; enemy bullets wear it down; a blast breaks a
     /// table beside its target and the items fly; an explosion and a thrown body break what they reach; the
-    /// short's surge pops the lamps (Realtime, with the fake bounce); a broken room stays broken when she leaves and
+    /// short breaks no lamp at its start, then one lamp for each shock (round 604; Realtime, with the fake bounce); a broken room stays broken when she leaves and
     /// comes back, and a restart puts it back. In the cover test room.
     /// Batch: tools/unity.sh test playmode BreakableTests.
     /// </summary>
@@ -218,8 +218,12 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(barricade.IsBroken, "the thrown body broke the barricade");
         }
 
+        /// <summary>
+        /// Round 604 (Bruno, 2026-12-07: "it should destroy only as she walks about"): the start of the short breaks no lamp. The
+        /// pain plays in the lit room. After the pain, each shock with no enemy in reach breaks one lamp (Bruno, 2026-11-15).
+        /// </summary>
         [UnityTest]
-        public IEnumerator TheShort_PopsTheLampsNearHer_TheirLightAndBounceGoOut()
+        public IEnumerator TheShort_BreaksNoLampAtItsStart_ThenOneLampForEachShock()
         {
             BreakableLight[] lamps = Breakable.All.OfType<BreakableLight>().ToArray();
             Assert.AreEqual(6, lamps.Length, "six lamps");
@@ -229,16 +233,45 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.IsFalse(l.Lamp.bakingOutput.isBaked, $"{l.Id}: a live light, out of the bake");
                 Assert.AreEqual(LightShadows.None, l.Bounce.shadows, "the bounce casts no shadow");
             }
-            Vector3 head = lucy.transform.position + Vector3.up * 1.5f;
-            int near = lamps.Count(l => Vector3.Distance(l.Bounds.ClosestPoint(head), head) <= 5f);
-            Assert.Greater(near, 0, "a lamp near her");
-            lucy.GetComponent<ShortController>().Begin();
-            yield return new WaitForSeconds(0.6f);
-            int dark = lamps.Count(l => l.IsDark);
-            Debug.Log($"[BreakableTests] the surge: {dark} of {lamps.Length} lamps dark ({near} near her)");
-            Assert.AreEqual(near, dark, "the lamps near her are out, the others on");
-            foreach (BreakableLight l in lamps.Where(l => l.IsDark)) Assert.IsFalse(l.Lamp.enabled || l.Bounce.enabled, $"{l.Id}: the light and its bounce are out");
-            lucy.GetComponent<ShortController>().End(true);
+            // No enemy in reach: every shock goes to a lamp.
+            foreach (Health h in UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None))
+                if (!h.transform.IsChildOf(lucy.transform))
+                {
+                    Debug.Log($"[BreakableTests] out of reach: {h.name}");
+                    h.gameObject.SetActive(false);
+                }
+            Vector3 feet = lucy.transform.position;
+            int inReach = lamps.Count(l => Vector3.Distance(l.Bounds.center, feet) < 6f);
+            Assert.GreaterOrEqual(inReach, 2, "two lamps in the reach of a shock");
+
+            ShortController shortController = lucy.GetComponent<ShortController>();
+            shortController.Begin();
+            yield return null;
+            Assert.IsTrue(shortController.InPain, "the pain plays");
+            Assert.AreEqual(0, lamps.Count(l => l.IsBroken), "the first frame of the short: no lamp broken");
+            while (shortController.InPain)
+            {
+                Assert.AreEqual(0, lamps.Count(l => l.IsBroken), "no lamp breaks during the pain");
+                Assert.AreEqual(0, shortController.ShocksFired, "no shock during the pain");
+                yield return null;
+            }
+
+            int seen = 0;
+            float until = Time.realtimeSinceStartup + 4f;
+            while (seen < 2 && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+                int shocks = shortController.ShocksFired, broken = lamps.Count(l => l.IsBroken);
+                Assert.AreEqual(shocks, broken, $"one lamp for each shock ({shocks} shocks, {broken} lamps broken)");
+                seen = shocks;
+            }
+            Debug.Log($"[BreakableTests] the short: {seen} shocks, {lamps.Count(l => l.IsBroken)} of {lamps.Length} lamps broken ({inReach} in reach)");
+            Assert.AreEqual(2, seen, "two shocks after the pain");
+            yield return WaitUntil(() => lamps.Where(l => l.IsBroken).All(l => l.IsDark), 2f); // the flicker before the lamp goes dark
+            foreach (BreakableLight l in lamps.Where(l => l.IsBroken))
+                Assert.IsTrue(l.IsDark && !l.Lamp.enabled && !l.Bounce.enabled,
+                    $"{l.Id}: the light and its bounce are out (dark={l.IsDark}, lamp={l.Lamp.enabled}, bounce={l.Bounce.enabled}, active={l.isActiveAndEnabled}, timeScale={Time.timeScale})");
+            shortController.End(true);
         }
 
         [UnityTest]

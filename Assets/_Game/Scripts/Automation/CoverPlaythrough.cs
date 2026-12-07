@@ -24,7 +24,7 @@ namespace GlorifiedBody.Automation
     /// from the menu with a Lucy who takes no damage, and shoots the moments: the lit room, a lamp, the items on a
     /// table, a soldier behind a barricade, her blast stopped on the barricade, the barricade breaking and its
     /// pieces on the floor, a table and its items flying, a grenade bringing the plaster down to the bare wall, the
-    /// short's surge putting the lamps out, and the room still broken when she comes back.
+    /// short's shocks putting the lamps out one at a time (round 604: none at its start), and the room still broken when she comes back.
     /// Active only when BotArgs.Bot == "cover". Writes playthrough.json and shots/cover_&lt;n&gt;_&lt;moment&gt;.png.
     /// Batch: tools/unity.sh play CoverTest Main_Menu cover 300
     /// </summary>
@@ -210,13 +210,15 @@ namespace GlorifiedBody.Automation
             CloseShot(plaster.Bounds.center + Vector3.down * 0.6f, plaster.transform.forward + plaster.transform.right * 0.5f, Path.Combine(shots, "cover_11_bare_wall.png"), 3.2f, 0.2f);
             Record("plaster_falls", plaster.IsBroken && plaster.BrokenRoot.activeInHierarchy, $"{plaster.Id} broken={plaster.IsBroken}");
 
-            // The short's surge: the lamps near her go out.
+            // The short: no lamp breaks at its start (round 604). After the freeze, each shock with no enemy in reach breaks one lamp.
             ShortController shortController = lucy.GetComponent<ShortController>();
             shortController.Begin();
+            yield return BotClock.WaitWorld(); // the start's freeze (2.5 s)
+            wait = BotClock.Now;
+            while (!Breakable.All.OfType<BreakableLight>().Any(l => l.IsBroken) && BotClock.Now - wait < 4f) yield return null;
             yield return BotClock.Wait(0.08f);
             CloseShot(lamp.Bounds.center, Vector3.back + Vector3.right * 0.3f, Path.Combine(shots, "cover_12_lamp_sparks.png"), 1.6f, -0.9f);
-            yield return BotClock.WaitWorld(); // the start's freeze (2.5 s)
-            yield return BotClock.Wait(0.6f);
+            yield return BotClock.Wait(1.2f);
             int dark = Breakable.All.OfType<BreakableLight>().Count(l => l.IsDark);
             Shot(Path.Combine(shots, "cover_13_lamps_out.png"));
             Record("lamps_out", dark > 0 && Breakable.All.OfType<BreakableLight>().Where(l => l.IsDark).All(l => !l.Lamp.enabled && !l.Bounce.enabled), $"dark {dark}/{lamps}");

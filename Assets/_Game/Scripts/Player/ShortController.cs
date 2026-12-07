@@ -46,7 +46,6 @@ namespace GlorifiedBody.Player
         [SerializeField, Min(1f)] private float shockRadius = 6f;
         [SerializeField, Range(0f, 1f)] private float selfHpFraction = 0.5f;
 
-        private const float SurgeRadius = 5f; // the lamps the short's start pops, PROPOSED
         public const float StartFreeze = 2.5f;     // s of frozen world at the start (Bruno, 2026-10-25)
         public const string ScreamCaptionKey = "short_scream";
         /// <summary>Who killed her when her own short did (DeathScreenContent).</summary>
@@ -138,8 +137,8 @@ namespace GlorifiedBody.Player
             PsychicPowers powers = GetComponent<PsychicPowers>();
             if (powers != null && powers.HeldLift != null) powers.HeldLift.Release(gameObject);
             RunTelemetry.Event("short_begin", $"hp={health.CurrentHealth:0}");
-            // The surge pops the lamps near her (the breakable cover, 2026-10-24, PROPOSED).
-            Breakables.Surge(transform.position + Vector3.up * 1.5f, SurgeRadius);
+            // No lamp breaks at the start (round 604: the surge of 2026-10-24 is gone). The pain plays in the lit room, and after it
+            // each shock with no enemy in reach breaks one lamp or kicks one thing as she walks (ShockAThing).
             StartPain();
             OnShortBegan?.Invoke();
             StartCoroutine(Run());
@@ -147,7 +146,7 @@ namespace GlorifiedBody.Player
 
         /// <summary>
         /// A short that ran when she went through a door (or saved) goes on here with its seconds left (2026-10-31,
-        /// Bruno: "carry the short into the next room"). No new freeze, no pain, no surge: the shocks go on.
+        /// Bruno: "carry the short into the next room"). No new freeze, no pain: the shocks go on.
         /// </summary>
         public void GoOn(float secondsLeft)
         {
@@ -313,7 +312,7 @@ namespace GlorifiedBody.Player
         /// <summary>
         /// One bolt of mk_sargon (Bruno, 2026-11-23: "an instant but controlled lighting bolt that continues in the same rythmic
         /// pace as the normal uncontrolled short as the player holds the attack button"). One shock of the short, under her
-        /// control: no freeze, no pain, no scream, no slow walk, no surge, and it does not make the short active. It goes to the
+        /// control: no freeze, no pain, no scream, no slow walk, and it does not make the short active. It goes to the
         /// locked target when the shock can reach it, else to the nearest enemy in reach, else to a lamp or a thing, as the short
         /// does. It does the damage of one shock of the short and takes the HP of one shock from her, never under 1 HP (round
         /// 339). A boss is never hit. With nothing to hit, it does not fire and costs nothing (Bruno, 2026-11-23: "sargon not

@@ -34,7 +34,7 @@ namespace GlorifiedBody.Destruction
             panelOff = off;
         }
 
-        /// <summary>A lamp breaks from anything that reaches it, the short's surge too.</summary>
+        /// <summary>A lamp breaks from anything that reaches it, a shock of the short too.</summary>
         protected override float Scale(DamageType type)
         {
             if (type == DamageType.ShortShock) return 1f;

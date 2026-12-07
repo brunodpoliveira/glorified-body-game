@@ -7,7 +7,7 @@ namespace GlorifiedBody.Destruction
     /// <summary>
     /// The ways the fight reaches the room (the study, 2026-10-24): a splash (a blast at its target, a slam, a
     /// landing, an explosion), a hit on one collider (an enemy bullet, a thrown body), the cover check on the line of
-    /// a power, and the surge of the short on the lamps. The Debris layer hits the room, the other pieces and the
+    /// a power. The short breaks lamps one shock at a time (ShortController.ShockAThing). The Debris layer hits the room, the other pieces and the
     /// ragdolls, not her and not the capsules. Numbers PROPOSED.
     /// </summary>
     public static class Breakables
@@ -162,20 +162,5 @@ namespace GlorifiedBody.Destruction
         }
 
         public const float CoverGraze = 0.12f; // m above the top that still counts
-
-        /// <summary>The short's surge pops the lamps in the radius (PROPOSED). Returns the number broken.</summary>
-        public static int Surge(Vector3 centre, float radius)
-        {
-            int broken = 0;
-            foreach (Breakable b in new List<Breakable>(Breakable.All))
-            {
-                if (!(b is BreakableLight) || b.IsBroken) continue;
-                Vector3 near = b.Bounds.ClosestPoint(centre);
-                if (Vector3.Distance(near, centre) > radius) continue;
-                b.Break(near, Vector3.down);
-                broken++;
-            }
-            return broken;
-        }
     }
 }
