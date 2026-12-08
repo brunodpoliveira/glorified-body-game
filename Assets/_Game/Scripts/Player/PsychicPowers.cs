@@ -713,10 +713,11 @@ namespace GlorifiedBody.Player
                 {
                     // A turn key turns her, and the prop turns with her: it keeps its place beside her (round 640). With no turn
                     // key she faces the prop, and it stays where the mouse put it. If it turned with that face turn, each turn would
-                    // move it again.
+                    // move it again. A prop low enough for her step (lowered over the gap, or under her feet) does not turn her: she
+                    // walks onto it and off its far end (2026-12-08, the ride test: she turned back to its middle and never left it).
                     bool turning = !Mathf.Approximately(tank.TurnInput, 0f);
                     lift.StaysWhenSheTurns = !turning;
-                    if (!turning) tank.FaceTowards(lift.transform.position, 540f);
+                    if (!turning && !lift.LowForHer) tank.FaceTowards(lift.transform.position, 540f);
                 }
             }
             if (!mine) return;

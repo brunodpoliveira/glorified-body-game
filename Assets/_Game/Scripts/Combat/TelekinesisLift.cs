@@ -495,6 +495,9 @@ namespace GlorifiedBody.Combat
 
         private const float StepMargin = 0.05f; // m
 
+        /// <summary>The top of the prop is low enough for her step (LowForHerStep): it does not go with her, and she does not turn to it.</summary>
+        public bool LowForHer => attacker != null && LowForHerStep(attacker.transform);
+
         /// <summary>The top of the prop is at or under her feet plus her step: she can step onto it, or she stands on it.</summary>
         private bool LowForHerStep(Transform holder)
         {

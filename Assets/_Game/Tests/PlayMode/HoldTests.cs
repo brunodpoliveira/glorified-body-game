@@ -46,6 +46,8 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
             yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
+            GlorifiedBody.UI.SoftlockHintCard.Close(); // the ride test can leave the card of the softlock up
+            HoldSoftlockTests.Pad.Stop();
             SaveSystem.Folder = null;
             yield return null;
         }
@@ -785,55 +787,174 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(gurney.GetComponent<Rideable>(), "and she can still ride it");
         }
 
-        [UnityTest, Ignore("2026-11-16: the surf is plain physics now (Bruno: no special treatment; the mouse moves the held thing under her, TankController.PlatformDelta carries her). A test of the new surf waits for a run.")]
-        public IEnumerator TheGurney_RidesOutOfTheTheater_ThroughTheScrubRoomAndTheGuardPost_IntoTheAirlock()
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheGurney_SheCarriesItOutOfTheTheater_ThroughTheScrubRoomAndTheGuardPost_IntoTheAirlock()
         {
+            // Today's controls (round 640): the carry key R lifts the gurney, the mouse moves it, and she walks with it.
             yield return Freed();
             StoryFlags.Raise("demo_h4_locked"); // the lock has a test of its own: here the door stays open
             foreach (string guard in new[] { "Guard_H3_A", "Guard_H3_B" }) GameObject.Find(guard)?.SetActive(false); // the guards lie dead by now
             GameObject lucy = Her();
             TankController tank = lucy.GetComponent<TankController>();
             PsychicStats stats = lucy.GetComponent<PsychicStats>();
-            Rideable gurney = GameObject.Find("Steel_Gurney").GetComponent<Rideable>();
-            tank.Teleport(gurney.transform.position + gurney.transform.right * 0.9f, gurney.transform.eulerAngles.y);
-            yield return null;
-            Assert.IsTrue(gurney.ClimbOn());
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            Transform gurney = GameObject.Find("Steel_Gurney").transform;
+            Assert.AreEqual("H4", RoomOfThing(gurney.position), "the gurney stands in the theater");
+            tank.Teleport(new Vector3(gurney.position.x - 2.2f, 0f, gurney.position.z), 90f); // west of it, facing it
+            powers.Select(PowerKind.Telekinesis);
+            stats.DebugSetShort(0f); // a full SHORT bar turns a press into the short
             stats.FillMk(PowerKind.Telekinesis);
-            Assert.IsTrue(gurney.StartRide(stats));
-            yield return new WaitForSeconds(0.5f);
-            // South through the theater's door and the scrub room, west along the guard post, through the airlock to the tube's door.
-            foreach (Vector3 point in new[] { new Vector3(12f, 0f, 40f), new Vector3(12f, 0f, 35.5f), new Vector3(8.0f, 0f, 35.5f), new Vector3(5.2f, 0f, 35.5f) })
-                yield return Drive(gurney, point, 14f);
-            Debug.Log($"[HoldTests] the way out: the gurney at {gurney.transform.position}, in {Room.At(gurney.transform.position + Vector3.up * 0.1f)?.id}, {gurney.Travelled:0.0} m");
-            Assert.AreEqual("H5", Room.At(gurney.transform.position + Vector3.up * 0.1f).id, "she rides it from the theater to the airlock");
-            Assert.IsTrue(gurney.OnTop(lucy.transform), "on it all the way");
+            yield return new WaitForSeconds(0.3f);
+            float mk = stats.Mk(PowerKind.Telekinesis);
+            HoldSoftlockTests.Pad.Start();
+            VirtualPad pad = HoldSoftlockTests.Pad.pad;
+            yield return Carry(pad, gurney);
+            float cost = mk - stats.Mk(PowerKind.Telekinesis);
+            yield return new WaitForSeconds(PsychicPowers.CarryRise + 0.2f);
+
+            // The gurney goes first, south of the surgery table, through the theater door, the scrub room, the guard post, into the airlock.
+            var rooms = new System.Collections.Generic.List<string> { "H4" };
+            var way = new[]
+            {
+                new Vector3(10.6f, 0f, 43.0f), new Vector3(12f, 0f, 42.9f), new Vector3(12f, 0f, 41.2f),
+                new Vector3(12f, 0f, 39.3f), new Vector3(12f, 0f, 37.0f), new Vector3(12f, 0f, 35.0f), new Vector3(10.6f, 0f, 34.9f),
+                new Vector3(9.4f, 0f, 35.5f), new Vector3(6.8f, 0f, 35.5f),
+            };
+            float t0 = Time.time;
+            foreach (Vector3 point in way)
+            {
+                yield return CarryAlong(pad, lucy.transform, gurney, point, 25f, rooms);
+                Debug.Log($"[HoldTests] the carry out: the gurney at {gurney.position:0.00} (for {point:0.0}), in {RoomOfThing(gurney.position)}; she at {lucy.transform.position:0.00}, in {RoomOfThing(lucy.transform.position)}, carries {powers.Carrying}, {Time.time - t0:0.0} s");
+                Assert.IsTrue(powers.Carrying, $"she still carries it at {point}");
+            }
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            pad.Look = Vector2.zero;
+            Debug.Log($"[HoldTests] the way out: the gurney went {string.Join(" > ", rooms)} in {Time.time - t0:0.0} s, the lift cost {cost:0.0} MK (CostOf {PsychicStats.CostOf(PsychicPowers.LiftCost):0.0})");
+            Assert.AreEqual(10f, cost, 0.01f, "the lift of the carry costs 10 MK (rounds 341 and 342)");
+            Assert.AreEqual("H5", RoomOfThing(gurney.position), "she brings it from the theater to the airlock");
+            CollectionAssert.IsSubsetOf(new[] { "H4", "H3b", "H3", "H5" }, rooms, "through the scrub room and the guard post");
+            Assert.IsFalse(tank.MovementLocked, "she walked all the way");
+            pad.Tap(InputManager.GameAction.Carry);
+            yield return WaitUntil(() => !powers.Carrying, 2f);
+            Assert.IsFalse(powers.Carrying, "the next press sets it down");
+            HoldSoftlockTests.Pad.Stop();
         }
 
         /// <summary>The glass card door of the airlock H5, to the tube.</summary>
         private static LockedDoor AirlockDoor() =>
             UnityEngine.Object.FindObjectsByType<LockedDoor>(FindObjectsSortMode.None).First(d => d.GetComponentInParent<Room>().id == "H5");
 
-        /// <summary>Steers the ride to the point: the turn keys first, then forward (a test's driver, not the player).</summary>
-        private static IEnumerator Drive(Rideable ride, Vector3 point, float seconds)
+        private static string RoomOfThing(Vector3 p) => Room.At(p + Vector3.up * 0.1f)?.id ?? "none";
+
+        /// <summary>The carry key on the thing: the lock on it, one press of R (the virtual pad).</summary>
+        private static IEnumerator Carry(VirtualPad pad, Transform thing)
         {
             GameObject lucy = Her();
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            LockOnController lockOn = lucy.GetComponent<LockOnController>();
+            LockOnTargetable target = thing.GetComponent<LockOnTargetable>();
+            lockOn.SetTarget(target);
+            pad.Tap(InputManager.GameAction.Carry);
+            for (int i = 0; i < 3 && !powers.Carrying; i++) { lockOn.SetTarget(target); yield return null; }
+            yield return WaitUntil(() => powers.Carrying, 2f);
+            Debug.Log($"[HoldTests] the carry key: '{powers.LastResult}', carries {powers.Carrying}, the thing {Vector3.Distance(lucy.transform.position, thing.position):0.00} m from her");
+            Assert.IsTrue(powers.Carrying && powers.HeldLift != null && powers.HeldLift.transform == thing, "R lifts " + thing.name + ": " + powers.LastResult);
+        }
+
+        /// <summary>The mouse as the player moves it: the thing toward the point, seen from the fixed camera, at most this fast.</summary>
+        private static void MouseToward(VirtualPad pad, Vector3 move, float metresPerSecond)
+        {
+            move.y = 0f;
+            MouseStep(pad, move.sqrMagnitude < 1e-6f ? Vector3.zero : move.normalized * Mathf.Min(move.magnitude, metresPerSecond * Mathf.Max(Time.deltaTime, 0.005f)));
+        }
+
+        /// <summary>The mouse: this many metres of the carried thing in this frame (UpdateHeld: the axes times CarryMetresPerUnit times the sensitivity).</summary>
+        private static void MouseStep(VirtualPad pad, Vector3 metres)
+        {
+            Camera cam = Camera.main;
+            metres.y = 0f;
+            if (cam == null || metres.sqrMagnitude < 1e-8f) { pad.Look = Vector2.zero; return; }
+            float scale = PsychicPowers.CarryMetresPerUnit * (SettingsManager.Instance != null ? SettingsManager.Instance.MouseSensitivity : 3f);
+            Vector3 step = metres / scale;
+            Vector3 right = Vector3.ProjectOnPlane(cam.transform.right, Vector3.up).normalized, away = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            pad.Look = new Vector2(Mathf.Clamp(Vector3.Dot(step, right), -1f, 1f), Mathf.Clamp(Vector3.Dot(step, away), -1f, 1f));
+        }
+
+        /// <summary>The mouse only: the carried thing to the point (she stands, or she rides it).</summary>
+        private static IEnumerator MouseTo(VirtualPad pad, Transform thing, Vector3 point, float seconds, float metresPerSecond, Action each = null)
+        {
+            float t0 = Time.time;
+            while (Time.time - t0 < seconds && Flat(point - thing.position).magnitude > 0.08f)
+            {
+                MouseToward(pad, Flat(point - thing.position), metresPerSecond);
+                yield return null;
+                each?.Invoke();
+            }
+            pad.Look = Vector2.zero;
+            yield return null;
+        }
+
+        /// <summary>
+        /// A test's driver of the carry on foot (not the player): the mouse leads the thing to the point at 1.4 m/s; she walks after it
+        /// when it is more than 1.7 m from her and she faces it. Her walk takes the thing along too (round 640), so the mouse takes that
+        /// part back: the thing keeps to its line.
+        /// </summary>
+        private static IEnumerator CarryAlong(VirtualPad pad, Transform her, Transform thing, Vector3 point, float seconds, System.Collections.Generic.List<string> rooms)
+        {
+            TankController tank = her.GetComponent<TankController>();
             float t0 = Time.time;
             while (Time.time - t0 < seconds)
             {
-                Vector3 to = point - ride.transform.position;
-                to.y = 0f;
-                if (to.magnitude < 0.3f) yield break;
-                float want = Quaternion.LookRotation(to).eulerAngles.y;
-                float delta = Mathf.DeltaAngle(lucy.transform.eulerAngles.y, want);
-                float turn = Mathf.Abs(delta) > 2f ? Mathf.Clamp(delta / 20f, -1f, 1f) : 0f;
-                float move = Mathf.Abs(delta) < 12f ? 1f : 0f;
-                ride.Steer(move, turn, Time.deltaTime);
+                Vector3 left = Flat(point - thing.position);
+                if (left.magnitude < 0.35f) break;
+                Vector3 toThing = Flat(thing.position - her.position);
+                Vector3 facing = Flat(her.forward).normalized;
+                bool walk = toThing.magnitude > 1.7f && Vector3.Dot(facing, toThing.normalized) > 0.8f;
+                pad.SetHeld(InputManager.GameAction.Forward, walk);
+                float dt = Mathf.Max(Time.deltaTime, 0.005f);
+                Vector3 want = left.normalized * Mathf.Min(left.magnitude, 1.4f * dt);
+                if (walk) want -= facing * tank.WalkSpeed * dt;
+                MouseStep(pad, want);
                 yield return null;
+                string r = RoomOfThing(thing.position);
+                if (r != "none" && rooms[rooms.Count - 1] != r) rooms.Add(r);
             }
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            pad.Look = Vector2.zero;
         }
 
-        [UnityTest, Ignore("2026-11-16: the surf is plain physics now (Bruno: no special treatment; the mouse moves the held thing under her, TankController.PlatformDelta carries her). A test of the new surf waits for a run.")]
-        public IEnumerator TheRide_SheLowersTheGurneyOverTheGap_StepsOn_ItCosts40Mk_ItDoesNotLandOnTheGap_AFallReturnsHer()
+        /// <summary>What turned the renderers of a thing off (the cull of RoomTracker, the baked sight of the camera), for the log.</summary>
+        private static string WhyHidden(GameObject thing, Renderer[] watch)
+        {
+            Renderer[] off = watch.Where(r => r != null && !r.enabled).ToArray();
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            RoomTracker tracker = RoomTracker.Instance;
+            var culled = tracker != null ? typeof(RoomTracker).GetField("culled", flags)?.GetValue(tracker) as System.Collections.Generic.HashSet<Renderer> : null;
+            var rooms = tracker != null ? typeof(RoomTracker).GetField("roomOfRenderer", flags)?.GetValue(tracker) as System.Collections.Generic.Dictionary<Renderer, Room> : null;
+            var sightHid = tracker != null ? typeof(RoomTracker).GetField("sightHid", flags)?.GetValue(tracker) as System.Collections.Generic.List<Renderer> : null;
+            var director = GlorifiedBody.Cameras.FixedCameraDirector.Instance;
+            var sight = director != null && director.Current != null ? director.Current.GetComponent<GlorifiedBody.Cameras.CameraSight>() : null;
+            return $"{off.Length} of {watch.Length} pieces off ({string.Join(",", off.Take(4).Select(r => r.name))}), the thing at {thing.transform.position:0.00}, " +
+                   $"the camera {(director != null && director.Current != null ? director.Current.name : "none")}, in the cull set {(culled != null ? off.Count(culled.Contains) : -1)}, " +
+                   $"with a cull room {(rooms != null ? string.Join(",", off.Where(rooms.ContainsKey).Select(r => rooms[r].id).Distinct()) : "?")}, " +
+                   $"hidden by the sight {(sightHid != null ? off.Count(sightHid.Contains) : -1)}, in the camera's baked hidden list {(sight != null ? off.Count(r => sight.hidden.Contains(r)) : -1)}";
+        }
+
+        /// <summary>The wheel down until the top of the thing is at this height, or the time is out.</summary>
+        private static IEnumerator WheelDownTo(VirtualPad pad, Collider body, float top, float seconds)
+        {
+            float t0 = Time.time;
+            while (Time.time - t0 < seconds && body.bounds.max.y > top)
+            {
+                pad.Scroll = -0.02f;
+                yield return null;
+            }
+            pad.Scroll = 0f;
+            yield return new WaitForSeconds(0.3f);
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheRide_SheCarriesTheGurneyOverTheGap_LowersIt_StepsOn_TheMouseFloatsHerAcross_TheLiftCosts10Mk_ADropOverTheGapLosesIt_AFallReturnsHer()
         {
             yield return Freed();
             GameObject lucy = Her();
@@ -841,8 +962,10 @@ namespace GlorifiedBody.Tests.PlayMode
             PsychicStats stats = lucy.GetComponent<PsychicStats>();
             PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
             Interactor hand = lucy.GetComponent<Interactor>();
-            Rideable gurney = GameObject.Find("Steel_Gurney").GetComponent<Rideable>(); // the crates of G16 ride too
-            Assert.AreEqual("H4", Room.At(gurney.transform.position + Vector3.up * 0.1f).id, "the gurney stands in the theater (Bruno, 2026-11-15)");
+            HoldSoftlock softlock = HoldSoftlockTests.Gurney();
+            Rideable gurney = softlock.GetComponent<Rideable>(); // the crates of G16 ride too
+            Collider body = gurney.GetComponent<Collider>();
+            Assert.AreEqual("H4", RoomOfThing(gurney.transform.position), "the gurney stands in the theater (Bruno, 2026-11-15)");
             LockOnTargetable lockPoint = gurney.GetComponent<LockOnTargetable>();
             Assert.IsTrue(lockPoint != null && lockPoint.IsProp && lockPoint.IsUnbreakable && !lockPoint.IsHeavy, "mk_orzabal lifts and throws it, and nothing breaks it");
             Assert.IsNull(gurney.GetComponent<GlorifiedBody.Destruction.Breakable>(), "it cannot break");
@@ -851,98 +974,149 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.GreaterOrEqual(pieces.Length, 8, "a deck, four legs, wheels, rails, a push bar");
             foreach (Renderer piece in pieces)
                 Assert.Less(Vector3.Distance(piece.bounds.center, gurney.transform.position), 1.5f, piece.name + " draws at the gurney");
-            // For the gap, the gurney waits in the airlock (the way from the theater has a test of its own).
-            gurney.transform.SetPositionAndRotation(new Vector3(6.4f, 0f, 35.5f), Quaternion.Euler(0f, 270f, 0f));
-            Physics.SyncTransforms();
-            Assert.GreaterOrEqual(GameObject.Find("Pit_Return").GetComponent<PitReturn>().size.x, 12f, "the gap is 12 m (Bruno: \"you can't jump over it\")");
-            // A fall into the gap: she is back in the airlock.
+            // What draws it: the art model (Act1PlacedArt); the greybox pieces stay off under it.
+            Renderer[] shown = gurney.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToArray();
+            Debug.Log($"[HoldTests] the gurney draws with {string.Join(", ", shown.Select(r => r.name))} ({shown.Length} of {pieces.Length} renderers on)");
+            Assert.Greater(shown.Length, 0, "the gurney is drawn");
+
+            // The airlock ready (the way from the theater has a test of its own): the card in her hand, the guards of H3 dead, she and
+            // the gurney at their spots, then the card opens the glass door and the softlock checkpoint of H5 saves.
+            yield return HoldSoftlockTests.Prepare(softlock);
+            string opened = HoldSoftlockTests.OpenTheDoor(softlock);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsTrue(softlock.door.IsOpen, "the card opens the glass door: " + opened);
+            Assert.AreSame(softlock.door, AirlockDoor());
+            Assert.AreNotSame(gurney, hand.FindFocus(), "the Interact key does not reach the gurney");
             PitReturn pit = GameObject.Find("Pit_Return").GetComponent<PitReturn>(); // the gap of the tube (G16 has one too)
+            Assert.GreaterOrEqual(pit.size.x, 12f, "the gap is 12 m (Bruno: \"you can't jump over it\")");
+
+            // 1. She falls into the gap: she is back in the airlock.
             tank.Teleport(new Vector3(1f, 0.05f, 35.5f), 270f);
             float lowestFall = 9f;
             yield return WaitUntil(() => { lowestFall = Mathf.Min(lowestFall, lucy.transform.position.y); return pit.Returns > 0; }, 6f);
             Debug.Log($"[HoldTests] the fall: lowest y {lowestFall:0.00}, returns {pit.Returns}, tube floor {(GameObject.Find("Tube_Floor") != null)}, at {lucy.transform.position}");
             Assert.AreEqual(1, pit.Returns, "the gap: she falls and is back in the airlock");
             yield return null;
-            Assert.AreEqual("H5", Room.At(lucy.transform.position + Vector3.up * 0.1f).id);
-            // No key climbs on (Bruno, 2026-11-16: "the interact to go on top of it must go"). She carries it over the gap, lowers it
-            // until the deck is level with the floor, and walks onto it: the carry becomes the ride.
-            tank.Teleport(gurney.transform.position + gurney.transform.right * 0.9f, gurney.transform.eulerAngles.y - 90f);
-            yield return null;
-            Assert.AreNotSame(gurney, hand.FindFocus(), "the Interact key does not reach the gurney");
-            AirlockDoor().Open(true); // the card's glass door (its own test: TheCard_...)
-            gurney.transform.SetPositionAndRotation(new Vector3(2.9f, 0f, 35.5f), Quaternion.Euler(0f, 270f, 0f)); // over the gap, as the mouse brings it
-            Physics.SyncTransforms();
-            tank.Teleport(new Vector3(4.5f, 0f, 35.5f), 270f); // at the edge, facing the gap
-            var pad = new VirtualPad();
-            GameInput.SetBotSource(pad);
-            var driver = new GameObject("[Pad]").AddComponent<PadDriver>();
-            driver.pad = pad;
-            powers.Select(PowerKind.Telekinesis);
+            Assert.AreEqual("H5", RoomOfThing(lucy.transform.position));
+
+            // 2. R lifts the gurney, the mouse takes it over the gap, the wheel lowers it until its top is level with the floor.
+            tank.Teleport(softlock.herSpot.position, softlock.herSpot.eulerAngles.y);
             stats.FillMk(PowerKind.Telekinesis);
-            lucy.GetComponent<LockOnController>().SetTarget(gurney.GetComponent<LockOnTargetable>());
-            pad.SetHeld(InputManager.GameAction.Defend, true);
-            yield return WaitUntil(() => powers.Carrying, 2f);
-            Assert.IsTrue(powers.Carrying, "the defend key carries it");
-            for (int i = 0; i < 90 && gurney.GetComponent<Collider>().bounds.max.y > 0.02f; i++)
-            {
-                powers.HeldLift.SteerBy(Vector3.zero, -0.05f, 6f); // the wheel down
-                yield return null;
-            }
             yield return new WaitForSeconds(0.3f);
-            float deck = gurney.GetComponent<Collider>().bounds.max.y;
-            Debug.Log($"[HoldTests] lowered over the gap: the deck at {deck:0.00} m");
-            Assert.AreEqual(0f, deck, Rideable.BoardLevel, "over the gap the wheel lowers the deck level with the floor");
-            Assert.IsTrue(gurney.CanBoardFrom(lucy.transform), "a step onto it");
-            pad.SetHeld(InputManager.GameAction.Forward, true);
-            yield return WaitUntil(() => powers.Riding != null, 2f);
-            pad.SetHeld(InputManager.GameAction.Forward, false);
-            Assert.AreSame(gurney, powers.Riding, "the walk key steps her onto it, and the carry becomes the ride");
-            Assert.IsFalse(powers.Carrying);
-            Assert.IsTrue(gurney.OnTop(lucy.transform), "she stands on the deck");
-            Assert.AreEqual(40f, gurney.LastCost, 0.5f, "a ride costs 40 MK (PROPOSED: a full bar crosses twice)");
-            Assert.IsTrue(tank.MovementLocked, "her feet stop: the walk keys steer the gurney");
-            // The real keys: forward until she is on the landing. A release over the gap does not land it.
-            pad.SetHeld(InputManager.GameAction.Forward, true);
+            HoldSoftlockTests.Pad.Start();
+            VirtualPad pad = HoldSoftlockTests.Pad.pad;
+            Vector3 overGap = new Vector3(2.7f, 0f, 35.5f); // its near end 0.3 m past the edge of the airlock (x 4)
+            float mk = stats.Mk(PowerKind.Telekinesis);
+            yield return Carry(pad, gurney.transform);
+            float firstCost = mk - stats.Mk(PowerKind.Telekinesis);
+            yield return new WaitForSeconds(PsychicPowers.CarryRise + 0.2f);
+            yield return MouseTo(pad, gurney.transform, overGap, 8f, 2f);
+            yield return WheelDownTo(pad, body, 0.02f, 6f);
+            float deck = body.bounds.max.y;
+            Debug.Log($"[HoldTests] over the gap: the gurney at {gurney.transform.position:0.00}, its top {deck:0.00} m, she at {lucy.transform.position:0.00}, the lift cost {firstCost:0.0} MK");
+            Assert.AreEqual(10f, firstCost, 0.01f, "the lift for the ride costs 10 MK (rounds 341 and 342; the low-MK gate is 40)");
+            Assert.Less(Flat(overGap - gurney.transform.position).magnitude, 0.3f, "the mouse took it over the gap");
+            Assert.AreEqual(0f, deck, Rideable.BoardLevel, "over the gap the wheel lowers its top level with the floor");
+
+            // 3. A drop over the gap: no floor holds it. It falls, and the softlock brings her and the gurney back to the airlock (round 307).
+            int softlocks = HoldSoftlock.Softlocks;
+            pad.Tap(InputManager.GameAction.Carry);
+            yield return WaitUntil(() => !powers.Carrying, 2f);
+            Assert.IsFalse(powers.Carrying, "the next press drops it");
+            float dropY = gurney.transform.position.y;
+            yield return WaitUntil(() => CutscenePlayer.IsPlaying || gurney.transform.position.y < dropY - 3f, 5f);
+            Debug.Log($"[HoldTests] the drop over the gap: the gurney at y {gurney.transform.position.y:0.00} (it was {dropY:0.00}), the cutscene {CutscenePlayer.Current}, playing {CutscenePlayer.IsPlaying}");
+            Assert.Less(gurney.transform.position.y, dropY - 1f, "it does not land on the gap: it falls");
+            yield return WaitUntil(() => CutscenePlayer.IsPlaying, 5f);
+            string cut = CutscenePlayer.Current;
+            yield return HoldSoftlockTests.SkipAfterTheRestore(softlock);
+            yield return WaitUntil(() => GlorifiedBody.UI.SoftlockHintCard.IsShown, 4f);
+            yield return HoldSoftlockTests.CloseTheCard(); // it stops the pad
+            Debug.Log($"[HoldTests] the softlock: cutscene {cut}, the cause {HoldSoftlock.LastCause}, she in {RoomOfThing(lucy.transform.position)}, the gurney {Flat(gurney.transform.position - softlock.gurneySpot.position).magnitude:0.00} m from its spot, the bar {stats.Mk(PowerKind.Telekinesis):0.0}");
+            Assert.AreEqual(softlocks + 1, HoldSoftlock.Softlocks, "the lost gurney starts the softlock");
+            Assert.AreEqual(HoldSoftlock.Cause.Fall, HoldSoftlock.LastCause);
+            Assert.AreEqual("02c_the_softlock", cut, "cutscene 02c");
+            Assert.AreEqual("H5", RoomOfThing(lucy.transform.position), "she is back in the airlock (round 307)");
+            Assert.Less(Flat(gurney.transform.position - softlock.gurneySpot.position).magnitude, 0.3f, "the gurney by her");
+            Assert.IsTrue(softlock.door.IsOpen, "the glass door stays open");
+
+            // 4. The ride: R, the mouse over the gap, the wheel down, she walks onto it, the mouse floats it across, she steps off on the landing.
+            tank.Teleport(softlock.herSpot.position, softlock.herSpot.eulerAngles.y);
+            stats.FillMk(PowerKind.Telekinesis);
+            yield return new WaitForSeconds(0.3f);
+            HoldSoftlockTests.Pad.Start();
+            pad = HoldSoftlockTests.Pad.pad;
+            mk = stats.Mk(PowerKind.Telekinesis);
+            yield return Carry(pad, gurney.transform);
+            float cost = mk - stats.Mk(PowerKind.Telekinesis);
+            yield return new WaitForSeconds(PsychicPowers.CarryRise + 0.2f);
+            yield return MouseTo(pad, gurney.transform, overGap, 8f, 2f);
+            yield return WheelDownTo(pad, body, 0.02f, 6f);
+            Assert.AreEqual(0f, body.bounds.max.y, Rideable.BoardLevel, "level with the floor again");
+            Vector3 gurneyAt = gurney.transform.position;
             float t0 = Time.time;
-            bool gapRefused = false;
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            yield return WaitUntil(() => gurney.OnTop(lucy.transform) && Flat(gurney.transform.position - lucy.transform.position).magnitude < 0.5f || pit.Returns > 1, 6f);
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log($"[HoldTests] the step on: on top {gurney.OnTop(lucy.transform)}, she at {lucy.transform.position:0.00}, the gurney at {gurney.transform.position:0.00} (it moved {Flat(gurney.transform.position - gurneyAt).magnitude:0.00} m), {Time.time - t0:0.0} s, carries {powers.Carrying}, falls {pit.Returns}");
+            Assert.AreEqual(1, pit.Returns, "no fall on the step");
+            Assert.IsTrue(gurney.OnTop(lucy.transform), "she walks onto the deck");
+            Assert.Less(Flat(gurney.transform.position - gurneyAt).magnitude, 0.3f, "her step does not push it away");
+            Assert.IsTrue(powers.Carrying, "she still carries it under her feet");
+
+            // The mouse floats it west under her: the floor that moves carries her (TankController.PlatformDelta).
+            Vector3 atLanding = new Vector3(-7.05f, 0f, 35.5f); // its far end at the edge of the landing (x -8)
             float lowest = 9f;
             int hidden = 0;
-            while (Time.time - t0 < 16f && gurney.transform.position.x > -9.6f)
+            string firstHidden = "none";
+            t0 = Time.time;
+            yield return MouseTo(pad, gurney.transform, atLanding, 20f, 2f, () =>
             {
-                yield return null;
                 lowest = Mathf.Min(lowest, lucy.transform.position.y);
-                if (gurney.transform.position.x < -2f && gurney.GetComponentsInChildren<Renderer>().Any(r => !r.enabled))
-                    hidden++; // 2026-11-15: the room cull hid the gurney under her over the gap
-                if (!gapRefused && Mathf.Abs(gurney.transform.position.x - 1f) < 0.3f)
+                if (gurney.transform.position.x < -2f && shown.Any(r => !r.enabled))
                 {
-                    pad.SetHeld(InputManager.GameAction.Defend, false);
-                    yield return null;
-                    yield return null;
-                    gapRefused = powers.Riding == gurney && gurney.Riding;
-                    pad.SetHeld(InputManager.GameAction.Defend, true);
+                    hidden++; // 2026-11-15: the room cull hid the gurney under her over the gap
+                    if (hidden == 1) firstHidden = WhyHidden(gurney.gameObject, shown);
                 }
-            }
-            pad.SetHeld(InputManager.GameAction.Forward, false);
+            });
+            Debug.Log($"[HoldTests] the first frame with the gurney hidden: {firstHidden}");
             float crossing = Time.time - t0;
-            Assert.IsTrue(gapRefused, "over the gap the release does not land it: the ride goes on");
-            Assert.AreEqual(0, hidden, "the gurney is drawn all the way over the gap");
-            Assert.AreEqual("H6", RoomTracker.CurrentId, "she rides into the landing");
-            Assert.Greater(lowest, 0.5f, "she stays on the deck all the way");
-            pad.SetHeld(InputManager.GameAction.Defend, false);
-            yield return WaitUntil(() => powers.Riding == null, 1f);
-            Assert.IsFalse(gurney.Riding, "over the landing the release sets it down");
-            Assert.IsFalse(tank.MovementLocked, "she can walk");
-            Assert.IsTrue(gurney.OnTop(lucy.transform), "she still stands on the deck");
-            pad.SetHeld(InputManager.GameAction.Forward, true); // she walks off its end
-            yield return new WaitForSeconds(1.2f);
-            pad.SetHeld(InputManager.GameAction.Forward, false);
-            GameInput.ClearBotSource(pad);
-            UnityEngine.Object.Destroy(driver.gameObject);
-            yield return new WaitForSeconds(0.5f);
-            Debug.Log($"[HoldTests] the ride: {gurney.Travelled:0.0} m in {crossing:0.0} s, cost {gurney.LastCost:0} MK, bar left {stats.Mk(PowerKind.Telekinesis):0}, lowest foot {lowest:0.00} m, falls before {pit.Returns}");
-            Assert.AreEqual(0f, lucy.transform.position.y, 0.15f, "she stands on the floor of the landing");
-            Assert.AreEqual("H6", RoomTracker.CurrentId);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log($"[HoldTests] the crossing: the gurney at {gurney.transform.position:0.00}, its top {body.bounds.max.y:0.00} m, she at {lucy.transform.position:0.00} in {RoomTracker.CurrentId}, on top {gurney.OnTop(lucy.transform)}, lowest foot {lowest:0.00} m, {crossing:0.0} s, falls {pit.Returns}, hidden frames {hidden}");
+            Assert.Less(Flat(atLanding - gurney.transform.position).magnitude, 0.4f, "the mouse floats it across the 12 m gap");
+            Assert.IsTrue(gurney.OnTop(lucy.transform), "she rides on the deck all the way");
+            Assert.Greater(lowest, -0.2f, "she stays on the deck: no fall");
             Assert.AreEqual(1, pit.Returns, "no fall on the ride");
+            Assert.AreEqual(0, hidden, "the gurney is drawn all the way over the gap");
+            Assert.IsTrue(powers.Carrying, "it is still in her hold: it does not land on the gap");
+
+            // She walks off its end onto the landing. She keeps her heading: the gurney under her feet does not turn her.
+            float yawFrom = lucy.transform.eulerAngles.y, yawSpan = 0f;
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            yield return WaitUntil(() =>
+            {
+                yawSpan = Mathf.Max(yawSpan, Mathf.Abs(Mathf.DeltaAngle(yawFrom, lucy.transform.eulerAngles.y)));
+                return lucy.transform.position.x < -8.8f || pit.Returns > 1;
+            }, 6f);
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            Debug.Log($"[HoldTests] the step off: her heading {yawFrom:0} degrees, it moved {yawSpan:0} degrees at most");
+            Assert.Less(yawSpan, 10f, "the gurney under her feet does not turn her");
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log($"[HoldTests] the ride: the lift cost {cost:0.0} MK, the bar left {stats.Mk(PowerKind.Telekinesis):0}, she at {lucy.transform.position:0.00} in {RoomTracker.CurrentId}, falls {pit.Returns}, softlocks {HoldSoftlock.Softlocks - softlocks}");
+            Assert.AreEqual(10f, cost, 0.01f, "the lift for the ride costs 10 MK");
+            Assert.AreEqual("H6", RoomTracker.CurrentId, "she steps off on the landing");
+            Assert.AreEqual(0f, lucy.transform.position.y, 0.15f, "she stands on the floor of the landing");
+            Assert.AreEqual(1, pit.Returns, "no fall");
+
+            // On the landing the gurney is lost to the gap for good: a drop there starts no softlock.
+            pad.Tap(InputManager.GameAction.Carry);
+            yield return WaitUntil(() => !powers.Carrying, 2f);
+            yield return new WaitForSeconds(3f);
+            Debug.Log($"[HoldTests] the drop from the landing: the gurney active {gurney.gameObject.activeInHierarchy}, y {gurney.transform.position.y:0.00}, softlocks {HoldSoftlock.Softlocks - softlocks}, the cutscene {CutscenePlayer.IsPlaying}");
+            Assert.AreEqual(softlocks + 1, HoldSoftlock.Softlocks, "she is across: no softlock");
+            Assert.IsFalse(CutscenePlayer.IsPlaying);
+            HoldSoftlockTests.Pad.Stop();
         }
 
         [UnityTest]
