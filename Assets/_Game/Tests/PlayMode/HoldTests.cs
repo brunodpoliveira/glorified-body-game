@@ -196,6 +196,15 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(talk.OnHerSide, "Lucy is on the Theater side of the glass");
             Assert.IsFalse(talk.Available, "no Ask through the closed glass (round 634: no hatch)");
             Assert.AreNotSame(talk, focus, "the key does not reach her through the glass");
+            // Round 637 (CANON): the scan C11 reaches her through the closed glass. Only the scan: the flag goes down again after it.
+            Assert.AreSame(talk.GetComponent<Scannable>(), scanFocus, "the scan reaches her through the closed glass (round 637)");
+            PsychicScanner glassScanner = lucy.GetComponent<PsychicScanner>();
+            Assert.IsTrue(glassScanner.TryScan(), "the scan C11 from the Theater side");
+            Assert.AreSame(talk.GetComponent<Scannable>(), glassScanner.Viewing, "her own scan, through the glass");
+            glassScanner.End("test");
+            Assert.IsTrue(StoryFlags.Has(DemoFlags.CardScanned), "the scan through the glass raises the C11 flag");
+            Assert.IsFalse(talk.Available, "after the scan too, no Ask through the glass");
+            StoryFlags.Drop(DemoFlags.CardScanned); // the rest of the test asks before the scan again, inside the booth
             // The fire on the drapes rings the alarm, and the alarm opens the booth door.
             tank.Teleport(new Vector3(11f, 0f, 44f), 0f);
             yield return WaitUntil(() => RoomTracker.CurrentId == "H4", 3f);

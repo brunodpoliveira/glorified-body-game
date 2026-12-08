@@ -312,6 +312,11 @@ namespace GlorifiedBody.Editor.Demo
         /// </summary>
         /// <summary>The nurse of the booth and the card at her feet (round 633).</summary>
         public static readonly Vector3 NurseAt = new Vector3(6.0f, 0f, 48.3f), CardAt = new Vector3(6.3f, 0.05f, 48.1f);
+        /// <summary>
+        /// The reach of the scan on the nurse (round 637, CANON: she is scannable through the closed booth glass from the Theater side).
+        /// At the glass her chest is 1.65 m from Lucy (the default reach is 1.5 m); 2.2 m also covers a step to the side along the glass.
+        /// </summary>
+        public const float NurseScanRange = 2.2f;
 
         /// <summary>
         /// The caption of the scan C11, on the nurse and on the reader of the airlock (round 633, CANON: the same clip). The clip is
@@ -383,6 +388,7 @@ namespace GlorifiedBody.Editor.Demo
             nurse.scanImage = TutorialSetup.EnsureScanImage();
             nurse.scanCaption = C11Caption();
             nurse.scanFlag = CardScanned;
+            nurse.scanRange = NurseScanRange; // round 637: the scan reaches her through the glass; the Ask does not (round 634)
             nurse.denyLine = Bark("h2_deny_card");
             nurse.giveLine = Bark("h2_give_card");
             EditorUtility.SetDirty(nurse);

@@ -27,6 +27,8 @@ namespace GlorifiedBody.Enemy
         public Texture2D scanImage;
         public UnityEngine.Video.VideoClip scanClip;
         public string scanCaption = "";
+        [Tooltip("The reach of its scan in metres. 0: Scannable.DefaultRange. The H4 nurse behind the booth glass: longer (round 637).")]
+        public float scanRange;
         [Tooltip("The flag a scan of the person raises (the Hold: the scan C11 on the card carrier). Empty: <fate>_scanned, when it has a fate.")]
         public string scanFlag = "";
         [Tooltip("The person's fate key (\"marta\"): the flags <fate>_killed, <fate>_spared, <fate>_scanned (FateFlag).")]
@@ -150,6 +152,7 @@ namespace GlorifiedBody.Enemy
             scan.image = scanImage;
             scan.clip = scanClip;
             scan.caption = scanCaption;
+            if (scanRange > 0f) scan.range = scanRange;
             if (!string.IsNullOrEmpty(scanFlag)) scan.raiseFlag = scanFlag;
             else if (!string.IsNullOrEmpty(fate)) scan.raiseFlag = fate + "_scanned";
             Animator animator = figure.GetComponentInChildren<Animator>();

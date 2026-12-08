@@ -52287,6 +52287,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -63152,6 +63153,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -78821,6 +78823,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -84171,6 +84174,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -90024,6 +90028,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -114468,6 +114473,7 @@ MonoBehaviour:
   scanCaption: 'PLACEHOLDER (C11, a clip, round 633): a guard pulls the lever, and
     the tube extends. The nurse passes the card over the reader, and the glass door
     unlocks. As she walks through, a close-up of her hips: the card dangles there.'
+  scanRange: 2.2
   scanFlag: hold_c11
   fate: 
   hides: 1
@@ -123332,6 +123338,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -146579,6 +146586,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -153812,6 +153820,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -271518,6 +271527,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -300964,6 +300974,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -307350,6 +307361,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -370194,6 +370206,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -403389,6 +403402,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -454482,6 +454496,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -500482,6 +500497,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -503201,6 +503217,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -557667,6 +557684,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -622208,6 +622226,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -663743,6 +663762,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -675059,6 +675079,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -690182,6 +690203,7 @@ MonoBehaviour:
   scanCaption: 'PLACEHOLDER (C2): Small hands on the armrests of a chair. Two hands
     in white gloves hold the wrists down. The gloves shake, or the wrists do: the
     clip does not say which. "Again."'
+  scanRange: 0
   scanFlag: 
   fate: marta
   hides: 0
@@ -900997,6 +901019,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -958816,6 +958839,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -974814,6 +974838,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -979986,6 +980011,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1022744,6 +1022770,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1053013,6 +1053040,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1055879,6 +1055907,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1057973,6 +1058002,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -1058768,6 +1058798,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1073408,6 +1073439,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -1077491,6 +1077523,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1077599,6 +1077632,7 @@ MonoBehaviour:
   scanClip: {fileID: 0}
   scanCaption: 'PLACEHOLDER (C8): A hand signs a form with a pen. Another hand, in
     a white glove, holds the page flat.'
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1083943,6 +1083977,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1108569,6 +1108604,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1206952,6 +1206988,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1245335,6 +1245372,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -1249627,6 +1249665,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1278013,6 +1278052,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1298485,6 +1298525,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1416500,6 +1416541,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1432121,6 +1432163,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1477305,6 +1477348,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -1509073,6 +1509117,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1520945,6 +1520990,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -1521993,6 +1522039,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1524133,6 +1524180,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1531449,6 +1531497,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 1
@@ -1588074,6 +1588123,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1601773,6 +1601823,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1635843,6 +1635894,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1637271,6 +1637323,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1681806,6 +1681859,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1753341,6 +1753395,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1837945,6 +1838000,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1853820,6 +1853876,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1860355,6 +1860412,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1870727,6 +1870785,7 @@ MonoBehaviour:
   scanCaption: 'PLACEHOLDER (C5): A briefing room: a hand points at a word on the
     screen: PATIENT. Gloved hands write in a notebook. "She''s a patient. Don''t
     let her touch you."'
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1918850,6 +1918909,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1919169,6 +1919229,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0
@@ -1932685,6 +1932746,7 @@ MonoBehaviour:
   scanImage: {fileID: 0}
   scanClip: {fileID: 0}
   scanCaption: 
+  scanRange: 0
   scanFlag: 
   fate: 
   hides: 0

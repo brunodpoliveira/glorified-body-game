@@ -1185,7 +1185,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   keeps his run, cower and lines, nothing more. The scan C11 on her and on the H5 reader has one caption (`DemoHold.C11Text`, the clip
   is not made: round 592). Round 634 (CANON, no hatch): `CarrierTalk.askSide` (`EnemySpawn.askSide`) = `Booth_Glass_W`, so the Ask
   reaches her only from inside the booth, after the alarm opened its door (the fire on the drapes); the fire on her kills her and she
-  drops the card in the booth (2 full circles kill her). The scan does not reach her through the glass (1.65 m, the scan reach 1.5 m):
-  from the Theater side, the reader of H5 is the scan. Her deny and give lines: `h2_deny_card` / `h2_give_card` (nurse rows first, the runner's rows stand in:
+  drops the card in the booth (2 full circles kill her). Round 637 (CANON): the scan reaches her through the
+  closed glass from the Theater side (`EnemySpawn.scanRange`, `DemoHold.NurseScanRange` 2.2 m on her scan only; at the glass she is 1.65 m away). Her deny and give lines: `h2_deny_card` / `h2_give_card` (nurse rows first, the runner's rows stand in:
   PLACEHOLDER until RFab takes). Saved scenes: `tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round633.Patch`. Tests: `HoldTests`
   (`TheCard_TheNurseHasIt_...`, `TheCard_FireOnTheNurse_...`).

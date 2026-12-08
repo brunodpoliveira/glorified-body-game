@@ -19,6 +19,8 @@ namespace GlorifiedBody.Editor.Act1
     /// - The nurse: the drop (the card at her feet, its model with it), the give after the scan C11, the scan C11 on her, the deny
     ///   and give lines. Her old deny ("I don't know where it is") goes. The Ask reaches her only from her side of the booth glass
     ///   (round 634, CANON: no hatch; the alarm opens the booth door).
+    /// - Round 637 (CANON): the scan on her reaches through the closed booth glass from the Theater side (a longer reach on her scan
+    ///   only); the Ask still does not.
     /// - The caption of the scan C11 on the reader of the airlock H5 and on her: the same text (DemoHold.C11Text).
     /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round633.Patch (safe to run again).
     /// </summary>
@@ -83,6 +85,7 @@ namespace GlorifiedBody.Editor.Act1
             nurse.scanImage = GlorifiedBody.Editor.TutorialSetup.EnsureScanImage();
             nurse.scanCaption = DemoHold.C11Caption();
             nurse.scanFlag = DemoHold.CardScanned;
+            nurse.scanRange = DemoHold.NurseScanRange; // round 637: the scan reaches her through the closed glass
             nurse.denyLine = DemoHold.Bark("h2_deny_card");
             nurse.giveLine = DemoHold.Bark("h2_give_card");
             EditorUtility.SetDirty(nurse);
