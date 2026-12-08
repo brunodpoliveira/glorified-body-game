@@ -24,6 +24,15 @@ namespace GlorifiedBody.Interaction
         public string[] paLines = new string[0];
 
         public bool Ringing => StoryFlags.Has(flag);
+        /// <summary>
+        /// The drapes were the cause, so they burned (Bruno, 2026-12-08: "Yes, show flames" after a load). A story flag, so the save keeps
+        /// it: LastCause is not in the save. The fire on the nurse rings the alarm and does not raise it.
+        /// </summary>
+        public string DrapesFlag => flag + "_drapes";
+        /// <summary>The fire of the drapes went out (the sprinklers quench it after Sprinklers.QuenchSeconds). In the save too.</summary>
+        public string DrapesOutFlag => flag + "_drapes_out";
+        /// <summary>The flames of the drapes burn now (the tests).</summary>
+        public bool DrapesBurning => burningDrapes;
         public string LastCause { get; private set; } = "";
 
         private static readonly System.Collections.Generic.List<FireAlarm> all = new System.Collections.Generic.List<FireAlarm>();
@@ -99,10 +108,44 @@ namespace GlorifiedBody.Interaction
 
         private AudioSource bell, sprinklers, burn;
         private float ringUntil = -1f;
+        private bool burningDrapes;
+        private float quenchAt = -1f;
+        private GlorifiedBody.Rendering.FireFx drapeFire;
 
         private void Update()
         {
             if (ringUntil > 0f && Time.time >= ringUntil) { ringUntil = -1f; Show(); }
+            if (burningDrapes) BurnDrapes();
+        }
+
+        /// <summary>
+        /// The flames of the drapes start: at the alarm, and at Start after a load with the drapes flag up and the out flag down. In live
+        /// play the sprinklers stop the fire after Sprinklers.QuenchSeconds. After a load the sprinklers do not run, so the alarm stops it
+        /// at the same time, and the fire never burns for ever.
+        /// </summary>
+        private void StartDrapeFire()
+        {
+            burningDrapes = true;
+            quenchAt = Time.time + Sprinklers.QuenchSeconds;
+            flames.SetActive(true);
+            drapeFire = flames.GetComponentInChildren<GlorifiedBody.Rendering.FireFx>(true);
+            if (drapeFire != null && !drapeFire.gameObject.activeSelf) drapeFire.gameObject.SetActive(true); // a fire of an earlier burn
+        }
+
+        /// <summary>The fire dies when its FireFx goes off (a stopped FireFx turns itself off). Then the flames go and the out flag goes up.</summary>
+        private void BurnDrapes()
+        {
+            if (quenchAt > 0f && Time.time >= quenchAt)
+            {
+                quenchAt = -1f;
+                if (drapeFire != null) drapeFire.Stop(); // with sprinklers, they stopped it at this moment already
+            }
+            bool burnt = drapeFire != null ? !drapeFire.gameObject.activeInHierarchy : quenchAt < 0f;
+            if (!burnt) return;
+            burningDrapes = false;
+            if (flames != null) flames.SetActive(false); // the crackle goes with them (Show)
+            StoryFlags.Raise(DrapesOutFlag); // Show from the flag
+            Show();
         }
 
         private void Show()
@@ -110,7 +153,13 @@ namespace GlorifiedBody.Interaction
             bool on = StoryFlags.Has(flag);
             UntargetDrapes(on);
             if (lamps != null) lamps.SetActive(on);
-            if (flames != null && !on) flames.SetActive(false);
+            if (flames != null && !on)
+            {
+                flames.SetActive(false);
+                burningDrapes = false;
+                quenchAt = -1f;
+            }
+            else if (flames != null && !burningDrapes && StoryFlags.Has(DrapesFlag) && !StoryFlags.Has(DrapesOutFlag)) StartDrapeFire();
             bool ringing = on && Time.time < ringUntil;
             // The room's sprinklers ring and rain: Raise starts them once (round 483: a call here ran them again at each story flag, so
             // they never stopped while flags changed). With sprinklers the bell is theirs.
@@ -154,7 +203,7 @@ namespace GlorifiedBody.Interaction
             if (Ringing) return;
             LastCause = cause;
             ringUntil = Time.time + RingSeconds;
-            if (flames != null && cause.Contains("Drape")) flames.SetActive(true);
+            if (flames != null && cause.Contains("Drape")) StoryFlags.Raise(DrapesFlag); // Show lights the flames when the alarm flag is up
             Sprinklers.Of(GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id)?.Run(name);
             StoryFlags.Raise(flag);
             Show(); // the bell, the sprinklers and the flames (round 290: the bell was the flame sound, a placeholder)

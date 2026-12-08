@@ -489,7 +489,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheBooth_AfterTheAlarm_TheBurntDrapesAreNoTarget_TheLockDropsThem_AndALoadKeepsThemOut()
+        public IEnumerator TheBooth_AfterTheAlarm_TheBurntDrapesAreNoTarget_TheLockDropsThem_AndALoadKeepsThemOut_AndKeepsTheirFire()
         {
             // Bruno, 2026-12-08: after the drapes caught fire, the lock still took them and mk_erebus hit them again. The alarm rings
             // once, and FireAlarm.OwnsFlames keeps her fire from lighting them again, so that circle cost MK for nothing.
@@ -528,7 +528,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(fired, "the full circle fires on the drapes: " + powers.LastResult);
             Assert.Less(mkAfterFire, mkFull, "the first circle costs MK");
             Assert.IsTrue(alarm.Ringing, "the alarm rings");
-            Assert.IsTrue(alarm.flames.activeSelf, "the drapes burn");
+            Assert.IsTrue(alarm.flames.activeSelf && alarm.DrapesBurning, "the drapes burn");
+            Assert.IsTrue(StoryFlags.Has(alarm.DrapesFlag), "the drapes flag: the drapes were the cause");
             Assert.IsFalse(drapes.Selectable, "after the alarm the drapes are no target");
             Assert.AreNotSame(drapes, lockOn.CurrentTarget, "the lock drops the burnt drapes");
 
@@ -558,18 +559,29 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             else Debug.Log($"[HoldTests] a second circle: skipped, the lock is on {lockOn.TargetName}");
 
-            // A save and a load with the alarm up: the drapes stay out of the lock (FireAlarm reads its flag at Start).
-            int applies = SaveSystem.Applies;
-            Assert.IsTrue(SaveSystem.SaveManual(1, SaveSystem.PoseSpot(lucy.transform.position, 90f)), "the save");
-            Assert.IsTrue(SaveSystem.Load(1), "the load");
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying && SaveSystem.Applies > applies, 240f);
-            yield return new WaitForSeconds(1f);
-            Assert.Greater(SaveSystem.Applies, applies, "the save is applied");
+            // Bruno, 2026-12-08 ("Yes, show flames"): a save keeps the fire. Slot 1 while the drapes burn.
+            float alarmAt = Time.time;
+            Assert.IsTrue(SaveSystem.SaveManual(1, SaveSystem.PoseSpot(lucy.transform.position, 90f)), "the save while they burn");
+            // In live play the sprinklers quench the fire after Sprinklers.QuenchSeconds, and it dies 1.6 s later.
+            GameObject fire = alarm.flames.GetComponentInChildren<GlorifiedBody.Rendering.FireFx>(true)?.gameObject;
+            Assert.IsNotNull(fire, "the fire effect of the drapes");
+            yield return WaitUntil(() => !alarm.DrapesBurning, Sprinklers.QuenchSeconds + 6f);
+            float liveSeconds = Time.time - alarmAt;
+            Debug.Log($"[HoldTests] the live drape fire went out after {liveSeconds:0.0} s (quench {Sprinklers.QuenchSeconds} s): flames {alarm.flames.activeSelf}, out flag {StoryFlags.Has(alarm.DrapesOutFlag)}");
+            Assert.IsFalse(alarm.DrapesBurning, "the live fire goes out");
+            Assert.IsFalse(alarm.flames.activeSelf, "the flames go when the fire is out");
+            Assert.IsTrue(StoryFlags.Has(alarm.DrapesOutFlag), "the out flag");
+            Assert.Less(liveSeconds, Sprinklers.QuenchSeconds + 4f);
+            // Slot 2 after the fire is out.
+            Assert.IsTrue(SaveSystem.SaveManual(2, SaveSystem.PoseSpot(lucy.transform.position, 90f)), "the save after the fire");
+
+            // The load of slot 1: the drapes burn again, stay out of the lock, and the fire goes out as in live play.
+            yield return LoadSave(1);
             lucy = Her();
-            lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
             lockOn = lucy.GetComponent<LockOnController>();
             alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
             drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            fire = alarm.flames.GetComponentInChildren<GlorifiedBody.Rendering.FireFx>(true)?.gameObject;
             offered.Clear();
             lockOn.SetTarget(null);
             for (int i = 0; i < 8 && lockOn.SwitchTarget(); i++)
@@ -577,13 +589,70 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (offered.Contains(lockOn.TargetName)) break;
                 offered.Add(lockOn.TargetName);
             }
-            Debug.Log($"[HoldTests] after the load: alarm {alarm.Ringing}, drapes selectable {drapes.Selectable}, at {lucy.transform.position}, the switch offers [{string.Join(", ", offered)}]");
+            Debug.Log($"[HoldTests] after the load of slot 1: alarm {alarm.Ringing}, drapes selectable {drapes.Selectable}, flames {alarm.flames.activeSelf}, fire {(fire != null && fire.activeInHierarchy)}, burning {alarm.DrapesBurning}, at {lucy.transform.position}, the switch offers [{string.Join(", ", offered)}]");
             Assert.IsTrue(alarm.Ringing, "the alarm flag is in the save");
             Assert.IsFalse(drapes.Selectable, "after the load the drapes are still no target");
             Assert.IsFalse(offered.Contains(drapes.name), "the switch does not offer them after the load");
+            Assert.IsTrue(alarm.flames.activeSelf && fire != null && fire.activeInHierarchy && alarm.DrapesBurning, "after the load the drapes burn");
             lockOn.SetTarget(drapes);
             yield return null;
             Assert.AreNotSame(drapes, lockOn.CurrentTarget, "a lock on them drops after the load");
+            float loadedAt = Time.time;
+            yield return WaitUntil(() => !alarm.DrapesBurning, Sprinklers.QuenchSeconds + 6f);
+            Debug.Log($"[HoldTests] after the load the drape fire went out after {Time.time - loadedAt:0.0} s: flames {alarm.flames.activeSelf}, out flag {StoryFlags.Has(alarm.DrapesOutFlag)}");
+            Assert.IsFalse(alarm.DrapesBurning || alarm.flames.activeSelf, "after the load the fire goes out, as in live play");
+            Assert.IsTrue(StoryFlags.Has(alarm.DrapesOutFlag));
+
+            // The load of slot 2: the fire was out, so no flames.
+            yield return LoadSave(2);
+            alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
+            drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log($"[HoldTests] after the load of slot 2: alarm {alarm.Ringing}, flames {alarm.flames.activeSelf}, burning {alarm.DrapesBurning}, drapes selectable {drapes.Selectable}");
+            Assert.IsTrue(alarm.Ringing);
+            Assert.IsFalse(alarm.flames.activeSelf || alarm.DrapesBurning, "a save after the fire: no flames after the load");
+            Assert.IsFalse(drapes.Selectable, "and the drapes are no target");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheBooth_FireOnTheNurse_RingsTheAlarm_TheDrapesDoNotBurn_NotAfterALoadEither()
+        {
+            yield return LockedInTheTheater();
+            GameObject lucy = Her();
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            powers.Select(PowerKind.Fire);
+            FireAlarm alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
+            LockOnTargetable drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            LockOnTargetable nurse = GameObject.Find("Nurse_Booth").GetComponentInChildren<LockOnTargetable>();
+            Assert.IsTrue(drapes.Selectable, "before the alarm the drapes are a target");
+            powers.FireAt(powers.Selected, 1f, nurse);
+            yield return WaitUntil(() => alarm.Ringing, 3f);
+            yield return null;
+            Debug.Log($"[HoldTests] the nurse on fire: alarm {alarm.Ringing}, cause '{alarm.LastCause}', drapes flag {StoryFlags.Has(alarm.DrapesFlag)}, flames {alarm.flames.activeSelf}, drapes selectable {drapes.Selectable}");
+            Assert.IsTrue(alarm.Ringing, "fire on the nurse rings the alarm");
+            Assert.IsFalse(StoryFlags.Has(alarm.DrapesFlag), "no drapes flag: they were not the cause");
+            Assert.IsFalse(alarm.flames.activeSelf, "the drapes do not burn");
+            Assert.IsFalse(drapes.Selectable, "the alarm rang: the drapes are no target");
+            Assert.IsTrue(SaveSystem.SaveManual(1, SaveSystem.PoseSpot(lucy.transform.position, lucy.transform.eulerAngles.y)), "the save");
+            yield return LoadSave(1);
+            alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
+            drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log($"[HoldTests] the nurse cause after the load: alarm {alarm.Ringing}, flames {alarm.flames.activeSelf}, burning {alarm.DrapesBurning}, drapes selectable {drapes.Selectable}");
+            Assert.IsTrue(alarm.Ringing, "the alarm flag is in the save");
+            Assert.IsFalse(alarm.flames.activeSelf || alarm.DrapesBurning, "no drape flames after the load");
+            Assert.IsFalse(drapes.Selectable, "the drapes are no target after the load");
+        }
+
+        /// <summary>Loads a manual slot and waits until the save is applied in the world. She is invulnerable again.</summary>
+        private static IEnumerator LoadSave(int slot)
+        {
+            int applies = SaveSystem.Applies;
+            Assert.IsTrue(SaveSystem.Load(slot), "the load of slot " + slot);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying && SaveSystem.Applies > applies, 240f);
+            yield return new WaitForSeconds(1f);
+            Assert.Greater(SaveSystem.Applies, applies, "the save is applied");
+            Her().GetComponentInChildren<Health>().SetInvulnerable(true);
         }
 
         /// <summary>The first solid thing on the line (the Default layer, as the lock), as "name@(point)", or "clear".</summary>
