@@ -33,8 +33,38 @@ namespace GlorifiedBody.Interaction
         {
             if (thing == null) return false;
             foreach (FireAlarm a in all)
-                if (a != null && a.flames != null && thing.name.Contains("Drape") && a.Inside(thing.transform.position)) return true;
+                if (a != null && a.OwnsDrape(thing)) return true;
             return false;
+        }
+
+        /// <summary>The drapes of this alarm: a thing named "Drape" inside the box, when the alarm has its flames.</summary>
+        private bool OwnsDrape(GameObject thing) => flames != null && thing != null && thing.name.Contains("Drape") && Inside(thing.transform.position);
+
+        /// <summary>The drapes this alarm took out of the lock (UntargetDrapes), so that a flag that goes down gives them back.</summary>
+        private readonly System.Collections.Generic.List<LockOnTargetable> untargeted = new System.Collections.Generic.List<LockOnTargetable>();
+
+        /// <summary>
+        /// After the alarm the drapes are no target (Bruno, 2026-12-08: the lock stayed on the burnt drapes, and a second circle of
+        /// mk_erebus on them did nothing but cost MK). The lock drops them (LockOnController drops a target that is not Selectable),
+        /// and the auto-lock and the switch skip them. Show calls it at Start and at each flag change, so a load with the flag up
+        /// takes them out too. Only the drapes of this alarm's box change.
+        /// </summary>
+        private void UntargetDrapes(bool ringing)
+        {
+            if (!ringing)
+            {
+                foreach (LockOnTargetable t in untargeted) if (t != null) t.SetSelectable(true);
+                untargeted.Clear();
+                return;
+            }
+            var targets = TargetRegistry.All;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                LockOnTargetable t = targets[i];
+                if (t == null || untargeted.Contains(t) || !OwnsDrape(t.gameObject)) continue;
+                t.SetSelectable(false);
+                untargeted.Add(t);
+            }
         }
 
         private bool Inside(Vector3 at)
@@ -78,6 +108,7 @@ namespace GlorifiedBody.Interaction
         private void Show()
         {
             bool on = StoryFlags.Has(flag);
+            UntargetDrapes(on);
             if (lamps != null) lamps.SetActive(on);
             if (flames != null && !on) flames.SetActive(false);
             bool ringing = on && Time.time < ringUntil;

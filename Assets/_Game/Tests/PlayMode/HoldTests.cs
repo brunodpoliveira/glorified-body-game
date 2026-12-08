@@ -488,6 +488,104 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<GlassDoor>().IsOpen, "the alarm opens the booth");
         }
 
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheBooth_AfterTheAlarm_TheBurntDrapesAreNoTarget_TheLockDropsThem_AndALoadKeepsThemOut()
+        {
+            // Bruno, 2026-12-08: after the drapes caught fire, the lock still took them and mk_erebus hit them again. The alarm rings
+            // once, and FireAlarm.OwnsFlames keeps her fire from lighting them again, so that circle cost MK for nothing.
+            yield return Freed();
+            GameObject lucy = Her();
+            TankController tank = lucy.GetComponent<TankController>();
+            LockOnController lockOn = lucy.GetComponent<LockOnController>();
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            PsychicStats stats = lucy.GetComponent<PsychicStats>();
+            tank.Teleport(new Vector3(11f, 0f, 44f), 0f);
+            yield return WaitUntil(() => RoomTracker.CurrentId == "H4", 3f);
+            powers.Select(PowerKind.Fire);
+            yield return null;
+            FireAlarm alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
+            LockOnTargetable drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            Bounds cloth = drapes.GetComponent<Collider>().bounds;
+            Vector3 spot = new Vector3(cloth.min.x - 0.5f, 0f, cloth.center.z + 0.2f); // Bruno's spot at the west side of the table
+
+            // Before the alarm: the drapes are a target, and the switch locks them.
+            Assert.IsFalse(alarm.Ringing, "no alarm yet");
+            Assert.IsTrue(drapes.Selectable, "before the alarm the drapes are a target");
+            tank.Teleport(spot, 90f);
+            yield return null;
+            lockOn.SetTarget(null);
+            for (int i = 0; i < 8 && lockOn.CurrentTarget != drapes; i++) if (!lockOn.SwitchTarget()) break;
+            Assert.AreSame(drapes, lockOn.CurrentTarget, "the switch locks the drapes before the alarm");
+
+            // A full circle of mk_erebus on the lock: the drapes burn and the alarm rings.
+            stats.FillMk(PowerKind.Fire);
+            float mkFull = stats.Mk(PowerKind.Fire);
+            bool fired = powers.Release(1f);
+            float mkAfterFire = stats.Mk(PowerKind.Fire);
+            yield return null;
+            yield return null;
+            Debug.Log($"[HoldTests] the burnt drapes: fired {fired} ({powers.LastResult}), MK {mkFull:0.0} to {mkAfterFire:0.0}, alarm {alarm.Ringing}, flames {alarm.flames.activeSelf}, drapes selectable {drapes.Selectable}, the lock now {lockOn.TargetName}");
+            Assert.IsTrue(fired, "the full circle fires on the drapes: " + powers.LastResult);
+            Assert.Less(mkAfterFire, mkFull, "the first circle costs MK");
+            Assert.IsTrue(alarm.Ringing, "the alarm rings");
+            Assert.IsTrue(alarm.flames.activeSelf, "the drapes burn");
+            Assert.IsFalse(drapes.Selectable, "after the alarm the drapes are no target");
+            Assert.AreNotSame(drapes, lockOn.CurrentTarget, "the lock drops the burnt drapes");
+
+            // The switch does not offer them, and a lock forced on them drops at the next frame.
+            var offered = new System.Collections.Generic.List<string>();
+            lockOn.SetTarget(null);
+            for (int i = 0; i < 8 && lockOn.SwitchTarget(); i++)
+            {
+                if (offered.Contains(lockOn.TargetName)) break;
+                offered.Add(lockOn.TargetName);
+            }
+            Debug.Log($"[HoldTests] the switch after the alarm offers [{string.Join(", ", offered)}]");
+            Assert.IsFalse(offered.Contains(drapes.name), "the switch does not offer the burnt drapes");
+            Assert.IsFalse(lockOn.LockNearest() && lockOn.CurrentTarget == drapes, "the nearest lock does not take them");
+            lockOn.SetTarget(drapes);
+            yield return null;
+            Assert.AreNotSame(drapes, lockOn.CurrentTarget, "a lock on the burnt drapes drops");
+            // With no other target in her range, a second circle finds no target and costs no MK.
+            if (lockOn.CurrentTarget == null)
+            {
+                stats.FillMk(PowerKind.Fire);
+                float mk = stats.Mk(PowerKind.Fire);
+                bool again = powers.Release(1f);
+                Debug.Log($"[HoldTests] a second circle: fired {again} ({powers.LastResult}), MK {mk:0.0} to {stats.Mk(PowerKind.Fire):0.0}");
+                Assert.IsFalse(again, "no target: the second circle does not fire");
+                Assert.AreEqual(mk, stats.Mk(PowerKind.Fire), 0.01f, "the second circle costs no MK");
+            }
+            else Debug.Log($"[HoldTests] a second circle: skipped, the lock is on {lockOn.TargetName}");
+
+            // A save and a load with the alarm up: the drapes stay out of the lock (FireAlarm reads its flag at Start).
+            int applies = SaveSystem.Applies;
+            Assert.IsTrue(SaveSystem.SaveManual(1, SaveSystem.PoseSpot(lucy.transform.position, 90f)), "the save");
+            Assert.IsTrue(SaveSystem.Load(1), "the load");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying && SaveSystem.Applies > applies, 240f);
+            yield return new WaitForSeconds(1f);
+            Assert.Greater(SaveSystem.Applies, applies, "the save is applied");
+            lucy = Her();
+            lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
+            lockOn = lucy.GetComponent<LockOnController>();
+            alarm = UnityEngine.Object.FindFirstObjectByType<FireAlarm>();
+            drapes = GameObject.Find("Drapes").GetComponent<LockOnTargetable>();
+            offered.Clear();
+            lockOn.SetTarget(null);
+            for (int i = 0; i < 8 && lockOn.SwitchTarget(); i++)
+            {
+                if (offered.Contains(lockOn.TargetName)) break;
+                offered.Add(lockOn.TargetName);
+            }
+            Debug.Log($"[HoldTests] after the load: alarm {alarm.Ringing}, drapes selectable {drapes.Selectable}, at {lucy.transform.position}, the switch offers [{string.Join(", ", offered)}]");
+            Assert.IsTrue(alarm.Ringing, "the alarm flag is in the save");
+            Assert.IsFalse(drapes.Selectable, "after the load the drapes are still no target");
+            Assert.IsFalse(offered.Contains(drapes.name), "the switch does not offer them after the load");
+            lockOn.SetTarget(drapes);
+            yield return null;
+            Assert.AreNotSame(drapes, lockOn.CurrentTarget, "a lock on them drops after the load");
+        }
+
         /// <summary>The first solid thing on the line (the Default layer, as the lock), as "name@(point)", or "clear".</summary>
         private static string FirstHit(Vector3 from, Vector3 to) =>
             Physics.Linecast(from, to, out RaycastHit hit, 1, QueryTriggerInteraction.Ignore) ? $"{hit.collider.name}@{hit.point.y:0.00}" : "clear";
