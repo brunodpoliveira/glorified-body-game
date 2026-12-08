@@ -588,8 +588,8 @@ namespace GlorifiedBody.Player
         /// The carry key (2026-12-04, Bruno: "split the inputs"; before, the held defend key carried a prop when one was in front of
         /// her, else it made the floor shield, and the player could not tell which). A toggle since 2026-12-05 (Bruno: "holding R to
         /// carry should be toggle (not hold), like orzabal powers are rn"): with mk_orzabal selected and nothing in the air, a press
-        /// lifts a prop (TryCarry). The mouse moves it, the wheel raises it, the next press drops it (UpdateHeld). A press with no
-        /// prop in reach says so. True: this press started a carry.
+        /// lifts a prop (TryCarry). The mouse moves it, the wheel raises it, the next press drops it (UpdateHeld). The move keys
+        /// move her, and the prop goes with her (round 640). A press with no prop in reach says so. True: this press started a carry.
         /// </summary>
         private bool UpdateCarryKey(bool press)
         {
@@ -631,8 +631,9 @@ namespace GlorifiedBody.Player
                 return true;
             }
             activeLift.StaysWhenSheTurns = true;
+            // She walks while she carries (round 640, CANON). No movement lock: the prop goes with her (TelekinesisLift.FollowsHer).
+            activeLift.FollowsHer = true;
             carrying = true;
-            if (tank != null) tank.LockMovement(true);
             LastResult = "carry";
             LastResultTime = Time.time;
             RunTelemetry.Event("tk_carry", prop.name);
@@ -708,7 +709,15 @@ namespace GlorifiedBody.Player
                     OnChanged?.Invoke();
                     return;
                 }
-                else if (tank != null) tank.FaceTowards(lift.transform.position, 540f);
+                else if (tank != null)
+                {
+                    // A turn key turns her, and the prop turns with her: it keeps its place beside her (round 640). With no turn
+                    // key she faces the prop, and it stays where the mouse put it. If it turned with that face turn, each turn would
+                    // move it again.
+                    bool turning = !Mathf.Approximately(tank.TurnInput, 0f);
+                    lift.StaysWhenSheTurns = !turning;
+                    if (!turning) tank.FaceTowards(lift.transform.position, 540f);
+                }
             }
             if (!mine) return;
             Camera cam = Camera.main;
@@ -723,8 +732,7 @@ namespace GlorifiedBody.Player
 
         private void EndCarry()
         {
-            carrying = false;
-            if (tank != null) tank.LockMovement(false);
+            carrying = false; // no movement lock to give back (round 640)
         }
 
         /// <summary>The full circle of the shield: the slab tears out and rises. Tests call it directly.</summary>

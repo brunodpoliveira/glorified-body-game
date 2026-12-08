@@ -113,6 +113,8 @@ namespace GlorifiedBody.Combat
             if (lift == null) lift = victim.AddComponent<TelekinesisLift>();
             lift.attacker = attacker;
             lift.slamDamage = slamDamage;
+            lift.FollowsHer = false; // the carry sets it after the lift starts (PsychicPowers.TryCarry)
+            lift.followSet = false;
             lift.self = victim.GetComponent<Health>() ?? victim.GetComponentInParent<Health>();
             lift.box = victim.GetComponent<Rigidbody>();
             if (lift.box != null && victim.TryGetComponent(out LockOnTargetable lockable) && lockable.IsProp)
@@ -449,6 +451,8 @@ namespace GlorifiedBody.Combat
             {
                 // A held prop keeps its place in the world while she walks (Bruno, 2026-11-16, his pick: "hold stays put"): only
                 // the mouse and the wheel move it (SteerBy), so she can walk onto it. An enemy in the air still follows her.
+                // The carry of the key R goes with her (round 640, FollowHerWalk).
+                if (FollowsHer) FollowHerWalk(holder);
                 flat = anchor;
                 boxTarget = new Vector3(flat.x, y, flat.z);
                 floor = new Vector3(transform.position.x, floor.y, transform.position.z);
@@ -457,6 +461,46 @@ namespace GlorifiedBody.Combat
             Vector3 settled = HangMove(new Vector3(transform.position.x, y, transform.position.z), new Vector3(flat.x, y, flat.z));
             transform.position = settled;
             floor = new Vector3(settled.x, floor.y, settled.z); // the slam lands where it hangs
+        }
+
+        /// <summary>
+        /// The carry of the key R (round 640, CANON: "yes, let her walk while carrying"): the prop goes with her as she walks.
+        /// When StaysWhenSheTurns is false, it also turns with her (the turn keys). The lift by the left click does not set it:
+        /// that prop keeps its place in the world. A prop with its top low enough for her step does not go with her: she can walk
+        /// onto it (the surf), and while she stands on it her walk does not push it (no loop of her walk and the moving floor).
+        /// </summary>
+        public bool FollowsHer { get; set; }
+        private Vector3 followAt;  // her flat place in the last frame
+        private float followYaw;   // her yaw in the last frame
+        private bool followSet;
+
+        private void FollowHerWalk(Transform holder)
+        {
+            Vector3 her = new Vector3(holder.position.x, 0f, holder.position.z);
+            float yaw = holder.eulerAngles.y;
+            if (followSet && !LowForHerStep(holder))
+            {
+                Vector3 fromHer = anchor - followAt;
+                if (!StaysWhenSheTurns) fromHer = Quaternion.Euler(0f, Mathf.DeltaAngle(followYaw, yaw), 0f) * fromHer;
+                Vector3 at = her + fromHer;
+                // A wall stops the prop: the hold point stays close to it, so it does not jump to her when the way is free.
+                Vector3 lead = Vector3.ProjectOnPlane(at - transform.position, Vector3.up);
+                if (lead.magnitude > MaxLead) at = transform.position + lead.normalized * MaxLead;
+                anchor = new Vector3(at.x, 0f, at.z);
+            }
+            followAt = her;
+            followYaw = yaw;
+            followSet = true;
+        }
+
+        private const float StepMargin = 0.05f; // m
+
+        /// <summary>The top of the prop is at or under her feet plus her step: she can step onto it, or she stands on it.</summary>
+        private bool LowForHerStep(Transform holder)
+        {
+            if (boxCollider == null) return false;
+            float step = holder.TryGetComponent(out CharacterController feet) ? feet.stepOffset : 0.3f;
+            return boxCollider.bounds.max.y <= holder.position.y + step + StepMargin;
         }
 
         /// <summary>

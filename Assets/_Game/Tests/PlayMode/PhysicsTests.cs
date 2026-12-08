@@ -123,7 +123,7 @@ namespace GlorifiedBody.Tests.PlayMode
             float floorY = boxA.transform.position.y;
             yield return Lift(boxA);
             Assert.Greater(boxA.transform.position.y, floorY + 0.4f, "it rises");
-            Assert.IsTrue(tank.MovementLocked, "she stands while she holds it");
+            Assert.IsFalse(tank.MovementLocked, "she walks while she holds it (round 640)");
             float heading = lucy.transform.eulerAngles.y;
 
             Vector3 at = boxA.transform.position;
@@ -153,6 +153,66 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(boxA, "a drop does not break it");
             Assert.IsFalse(tank.MovementLocked, "her feet are free");
             Assert.AreEqual(100f - PsychicPowers.LiftCost, stats.Mk(PowerKind.Telekinesis), 0.01f, "a lift costs the same on anything");
+        }
+
+        [UnityTest]
+        public IEnumerator TheCarry_SheWalksWithTheBox_ItGoesWithHerAndTurnsWithHer_TheNextPressDropsIt()
+        {
+            // Round 640 (Bruno, CANON): "yes, let her walk while carrying". The move keys move her during the carry of the key R.
+            stats.DebugSet(100f, 0f);
+            // An open lane: the box 1.5 m north of her, nothing in front of it for 3 m.
+            Rigidbody body = boxA.GetComponent<Rigidbody>();
+            body.position = new Vector3(-5f, boxA.transform.position.y, -3.5f);
+            boxA.transform.position = body.position;
+            tank.Teleport(new Vector3(-5f, 0f, -5f), 0f);
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(0.3f);
+            float floorY = boxA.transform.position.y;
+            yield return Lift(boxA);
+            Assert.IsFalse(tank.MovementLocked, "the carry does not lock her feet");
+            yield return new WaitForSeconds(0.2f);
+
+            Vector3 herStart = lucy.transform.position, boxStart = boxA.transform.position;
+            Vector3 offsetStart = Vector3.ProjectOnPlane(boxStart - herStart, Vector3.up);
+            pad.SetHeld(InputManager.GameAction.Forward, true);
+            yield return new WaitForSeconds(1f);
+            pad.SetHeld(InputManager.GameAction.Forward, false);
+            yield return new WaitForSeconds(0.2f);
+            Vector3 herMoved = Vector3.ProjectOnPlane(lucy.transform.position - herStart, Vector3.up);
+            Vector3 boxMoved = Vector3.ProjectOnPlane(boxA.transform.position - boxStart, Vector3.up);
+            Vector3 offsetNow = Vector3.ProjectOnPlane(boxA.transform.position - lucy.transform.position, Vector3.up);
+            Debug.Log($"[PhysicsTests] the walk with the carry: she moved {herMoved.magnitude:0.00} m, the box {boxMoved.magnitude:0.00} m, " +
+                      $"the box from her {offsetStart.magnitude:0.00} m before, {offsetNow.magnitude:0.00} m after (a change of {(offsetNow - offsetStart).magnitude:0.00} m), " +
+                      $"the box {boxA.transform.position.y - boxStart.y:+0.00;-0.00} m in height");
+            Assert.Greater(herMoved.magnitude, 1f, "the forward key moves her while she carries");
+            Assert.Greater(boxMoved.magnitude, 1f, "the box goes with her");
+            Assert.Less((offsetNow - offsetStart).magnitude, 0.25f, "the box keeps its place in front of her: it is not left behind and it does not snap");
+            Assert.IsTrue(powers.Carrying && powers.HeldLift != null && powers.HeldLift.gameObject == boxA, "she still carries the box");
+            Assert.AreEqual(boxStart.y, boxA.transform.position.y, 0.1f, "it stays at its height");
+
+            // A turn key turns her, and the box turns with her: it keeps its place in front of her.
+            float yawStart = lucy.transform.eulerAngles.y;
+            float bearingStart = Vector3.SignedAngle(lucy.transform.forward, offsetNow, Vector3.up);
+            pad.SetHeld(InputManager.GameAction.TurnRight, true);
+            yield return new WaitForSeconds(0.5f);
+            pad.SetHeld(InputManager.GameAction.TurnRight, false);
+            yield return new WaitForSeconds(0.3f);
+            float turned = Mathf.DeltaAngle(yawStart, lucy.transform.eulerAngles.y);
+            Vector3 offsetTurned = Vector3.ProjectOnPlane(boxA.transform.position - lucy.transform.position, Vector3.up);
+            float bearing = Vector3.SignedAngle(lucy.transform.forward, offsetTurned, Vector3.up);
+            Debug.Log($"[PhysicsTests] the turn with the carry: she turned {turned:0} degrees; the box {bearingStart:0} degrees off her facing before, {bearing:0} after, " +
+                      $"{offsetTurned.magnitude:0.00} m from her");
+            Assert.Greater(turned, 30f, "the turn key turns her while she carries");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(bearingStart, bearing)), 15f, "the box turns with her");
+            Assert.AreEqual(offsetNow.magnitude, offsetTurned.magnitude, 0.25f, "at the same distance");
+            Assert.IsTrue(powers.Carrying, "she still carries the box");
+
+            pad.Tap(InputManager.GameAction.Carry);
+            yield return WaitUntil(() => !powers.Carrying, 2f);
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsFalse(powers.Carrying, "the next press drops it");
+            Assert.AreEqual(floorY, boxA.transform.position.y, 0.05f, "it falls to the floor");
+            Assert.IsFalse(tank.MovementLocked, "her feet are free");
         }
 
         [UnityTest]

@@ -25,8 +25,8 @@ namespace GlorifiedBody.Tests.PlayMode
     /// - the right order: the warm tone and the warm lamps, cutscene 08b, SHORT +10, the U0 door open (no leaf, a NavMesh way to U1),
     ///   the drawer out of the base of Modesty with the second wind pill and the three capsules, the lift open;
     /// - a load with the flag up: the end state at once, no cutscene;
-    /// - the carry: she brings the small Modesty from W16 down the W12 stairs to G1 with mk_orzabal. The carry is a standing carry (she does
-    ///   not walk while she holds it, 2026-11-06), so this is a relay: lift, steer it along the way, set it down, walk to it, lift again.
+    /// - the carry: she brings the small Modesty from W16 down the W12 stairs to G1 with mk_orzabal. Since round 640 she walks while she
+    ///   carries; this test still proves the way by a relay: lift, steer it along the way, set it down, walk to it, lift again.
     /// Prints "[ArtPuzzleLock]" with the numbers. Batch: tools/unity.sh test playmode ArtPuzzleLockTests
     /// </summary>
     public class ArtPuzzleLockTests
