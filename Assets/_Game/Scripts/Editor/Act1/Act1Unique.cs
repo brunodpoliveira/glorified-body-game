@@ -26,7 +26,8 @@ namespace GlorifiedBody.Editor.Act1
             Rooms.Clear();
             int placed = 0;
             if (rooms.TryGetValue("H1", out DemoRoom h1)) placed += Restraint(h1);
-            if (rooms.TryGetValue("H2", out DemoRoom h2)) placed += Collar(h2) + Card(h2);
+            if (rooms.TryGetValue("H2", out DemoRoom h2)) placed += Collar(h2);
+            if (rooms.TryGetValue("H4", out DemoRoom h4)) placed += Card(h4); // the nurse of the booth has the card (round 633)
             foreach (DemoRoom r in rooms.Values) placed += SaveMachines(r) + Signs(r);
             Debug.Log($"[Act1Unique] {placed} unique props placed in {Rooms.Count} rooms: {string.Join(" ", Rooms.OrderBy(x => x, System.StringComparer.Ordinal))}");
         }
@@ -117,7 +118,7 @@ namespace GlorifiedBody.Editor.Act1
             return 6;
         }
 
-        // ── H2: the collar computer and the security card ────────────
+        // ── H2: the collar computer; H4: the security card (round 633) ──
 
         private static int Collar(DemoRoom r)
         {
@@ -139,11 +140,11 @@ namespace GlorifiedBody.Editor.Act1
             if (obj == null) return 0;
             Vector3 s = card.transform.lossyScale;
             obj.transform.localPosition = new Vector3(0f, -0.5f, 0f); // its foot on the pickup's foot
-            obj.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // the model stands on its edge: it lies flat where he drops it
+            obj.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // the model stands on its edge: it lies flat where she drops it
             obj.transform.localScale = new Vector3(1f / s.x, 1f / s.z, 1f / s.y); // the turn swaps y and z: the world scale is 1
             Renderer own = card.GetComponent<Renderer>();
             if (own != null) own.enabled = false;
-            Rooms.Add("H2");
+            Rooms.Add(r.Spec.Id);
             return 1;
         }
 

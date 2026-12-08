@@ -18,7 +18,7 @@ namespace GlorifiedBody.Editor.Act1
     /// builders DemoHold, DemoNight and DemoPublic make the same at the next build):
     /// - H5: the vinyl on the glass card door reads AIRLOCK. CARD ACCESS ONLY. (DemoHold.CardDoorSign).
     /// - H4: the booth button asks "Press the door release?", and a label plate over it reads THEATER DOOR RELEASE.
-    /// - H2: the runner's two lines and the give line of the card from the bark book (Resources/Barks/barks.csv, the copy of game/barks.csv).
+    /// - H2: the runner's two lines (and, until round 633, the give line of the card) from the bark book (Resources/Barks/barks.csv, the copy of game/barks.csv).
     /// - G8: L42, the ONS email thread, on a second clerk's monitor (the east desk). G9: L43, the ONS service schedule, in a binder on a
     ///   wall shelf east of the roster L29. Both get their final look (Act1Logs).
     /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round591.Patch (safe to run again).
@@ -85,17 +85,17 @@ namespace GlorifiedBody.Editor.Act1
 
         private static string Runner()
         {
-            string one = DemoHold.Bark("h2_runner_1"), two = DemoHold.Bark("h2_runner_2"), give = DemoHold.Bark("h2_give_card");
+            // Since round 633 the runner has no card and no give line (Act1Round633): only his two lines.
+            string one = DemoHold.Bark("h2_runner_1"), two = DemoHold.Bark("h2_runner_2");
             int n = 0;
             foreach (EnemySpawn s in All<EnemySpawn>())
             {
-                if (s.escapeLines == null || s.escapeLines.Length != 2 || s.kind != "labworker" || string.IsNullOrEmpty(s.giveLine)) continue;
+                if (s.escapeLines == null || s.escapeLines.Length != 2 || s.kind != "labworker") continue;
                 s.escapeLines = new[] { one, two };
-                s.giveLine = give;
                 EditorUtility.SetDirty(s);
                 n++;
             }
-            return $"{n} runner(s): '{one}' / '{two}' / '{give}'";
+            return $"{n} runner(s): '{one}' / '{two}'";
         }
 
         private static Transform Props(Room r) => r.transform.Find("[Props]");

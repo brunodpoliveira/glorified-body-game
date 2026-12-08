@@ -15,7 +15,7 @@ namespace GlorifiedBody.Editor.Demo
     /// The Hold, map v3 (DEMO_PLAN §5.0, §6 beats 1 to 5e, §10.6; rounds 118, 119 and 123): a clear box for one patient
     /// that hangs in a black hall, the start of the demo. It replaces W1 and W1B. Nine rooms of play and the tube:
     ///   H1 the cell (the upright restraint), H2 treatment (two scientists, L35), H3 the guard post (two guards, L9),
-    ///   H4 the Theatre and its booth (the nurse, L36, the fire alarm or the glass), H5 the airlock (the gurney, the
+    ///   H4 the Theatre and its booth (the nurse with the security card, L36, the fire alarm), H5 the airlock (the gurney, the
     ///   voice), HT the tube over the gap (the ride, then EXTEND), H6 the landing (EXTEND, the card door, the scan C11),
     ///   H7 the gallery (the arena), H8 the save room, H9 the office of Dr. Colton (the hidden door, L1), out into W2.
     /// The places and sizes follow the writer's game/act1_map_v3.py (PROPOSED), with three changes for play: the
@@ -47,7 +47,7 @@ namespace GlorifiedBody.Editor.Demo
         public const string OfficeShut = "hold_h9_shut";
         public const string TheaterLocked = "hold_h4_locked";   // the theater's door shuts behind her (Bruno, 2026-11-15)
         public const string TheaterRelease = "hold_h4_release"; // the fire alarm or the booth's button opens it
-        public const string RunnerOut = "hold_h2_runner_out";   // the card carrier's door opens when the first scientist dies (Bruno, 2026-11-15)
+        public const string RunnerOut = "hold_h2_runner_out";   // the runner's door opens when the first scientist dies (Bruno, 2026-11-15)
         public const string RunnerShut = "hold_h2_runner_shut"; // and shuts behind him when he cowers in the stores
         public const string Music = DemoWard.Music;
 
@@ -64,8 +64,8 @@ namespace GlorifiedBody.Editor.Demo
 
         /// <summary>
         /// Bruno, 2026-11-15: "the short lasts long enough to kill the nurse on the control room" and "the short kills the scientist
-        /// with the card every time". So two rooms more on the way: the stores H2b between treatment and the guard post (the card
-        /// carrier runs into it and its door shuts behind him: the short does not pass a wall), and the scrub room H3b between the
+        /// with the card every time". So two rooms more on the way: the stores H2b between treatment and the guard post (the second
+        /// scientist runs into it and its door shuts behind him: the short does not pass a wall; since round 633 he has no card), and the scrub room H3b between the
         /// guard post and the theater. H1 and H2 stand 4 m further east for H2b.
         /// </summary>
         public static List<RoomSpec> Rooms() => new List<RoomSpec>
@@ -99,7 +99,7 @@ namespace GlorifiedBody.Editor.Demo
         private static Door TheaterDoor(string to) => new Door(to == "H4" ? 'N' : 'S', 12, to, fire: true, height: TubeHeight, leverRoom: "none", unbreakable: true, jamFlag: TheaterLocked);
 
         /// <summary>
-        /// The card carrier's door, H2 to the stores (Bruno, 2026-11-15, "run out of reach"): shut at the start; it opens when the
+        /// The runner's door, H2 to the stores (Bruno, 2026-11-15, "run out of reach"): shut at the start; it opens when the
         /// first scientist dies (RunnerOut), he runs through, and it shuts and jams behind him when he cowers (RunnerShut). The
         /// guards open it again on their way (GuardsOpen). No lever, nothing breaks it. Wire sets the open flags.
         /// </summary>
@@ -184,9 +184,9 @@ namespace GlorifiedBody.Editor.Demo
         /// Two scientists (beat 2, cutscene 02 staging 3). The first works at the bed behind the privacy screen, walks out
         /// and talks when she stops a step past the doorway, then attacks with the scalpel. The second stands at the bench
         /// by the door to the stores; when the first dies that door opens, he runs through it, cowers behind the linen shelf,
-        /// and the door shuts behind him (Bruno, 2026-11-15, "run out of reach": the short killed him every time). He carries
-        /// the security card: asked before the scan C11 he denies it, after it he gives it. The capsules of the tray fall in
-        /// the talk. The recorder L35 on the bench.
+        /// and the door shuts behind him (Bruno, 2026-11-15, "run out of reach": the short killed him every time). He has no
+        /// card (round 633, CANON: the short usually killed him, so the nurse of the H4 booth has the security card now). The
+        /// capsules of the tray fall in the talk. The recorder L35 on the bench.
         /// </summary>
         private static void H2(DemoRoom r)
         {
@@ -205,25 +205,13 @@ namespace GlorifiedBody.Editor.Demo
             knife.heldUntilFlag = MeetDone;
             EditorUtility.SetDirty(knife);
 
-            // The second scientist and his card.
-            ItemPickup card = r.Item("Security_Card", DemoItems.SecurityCard(), new Vector3(19.9f, 0.05f, 34.1f), new Vector3(0.1f, 0.02f, 0.15f));
-            card.gameObject.SetActive(false); // hidden until he dies or gives it (ItemCarrier): it lay at his feet from the start, and a copy on his belt (2026-11-16)
+            // The second scientist: he runs, cowers and says his lines. No card, no scan C11, no deny or give line (round 633, CANON).
             GameObject runTo = MenuLoopSetup.EnsureChild(r.Story, "Runner_Hide");
             runTo.transform.position = RunnerHide; // in the stores, behind the linen shelf: no line from H2 through the doorway
             EnemySpawn runner = r.Figure("Scientist_Runner", "labworker", new Vector3(20.1f, 0f, 34.0f), 270f, variant: 0);
-            runner.drop = card;
             runner.escapeTo = runTo.transform;
             runner.escapeLines = new[] { Bark("h2_runner_1"), Bark("h2_runner_2") };
             runner.cowerFlag = RunnerCowered;
-            runner.giveAfterFlag = CardScanned;
-            // The scan C11 is on him too (Bruno, 2026-11-16: the reader on the landing, then back over the gap to ask, was "too obtuse";
-            // his pick: "scan him"). Ask: he lies. Scan him, or the card reader by the airlock's glass door: the card on his lanyard.
-            // Ask again: he gives it. All in the Hold.
-            runner.scanImage = TutorialSetup.EnsureScanImage();
-            runner.scanCaption = DemoPlan.ScanCard("C11", "PLACEHOLDER (C11): a gloved hand in a light blue cuff clips a white card to a lanyard. Behind it, out of focus, the glass of the box and the steel of a treatment bench.");
-            runner.scanFlag = CardScanned;
-            runner.denyLine = Bark("h2_deny_card");
-            runner.giveLine = Bark("h2_give_card");
             EditorUtility.SetDirty(runner);
 
             // The capsules roll off the tray in the talk: one EREBUS, one ORZABAL.
@@ -257,7 +245,7 @@ namespace GlorifiedBody.Editor.Demo
 
         // ── H2b, the stores ───────────────────────────────────────────
 
-        /// <summary>Where the card carrier cowers: the north-west corner of the stores, behind the linen shelf.</summary>
+        /// <summary>Where the runner cowers: the north-west corner of the stores, behind the linen shelf.</summary>
         public static readonly Vector3 RunnerHide = new Vector3(15.75f, 0f, 37.2f);
 
         /// <summary>
@@ -317,7 +305,21 @@ namespace GlorifiedBody.Editor.Demo
         /// speaking grille) or on the drapes of the table starts the fire alarm and the door releases (FireAlarm,
         /// GlassDoor.openFlag). Nothing breaks the glass door (2026-12-05: the two blasts of mk_warspite and the thrown gurney are
         /// gone). In the booth: the console of the tape L36 (it unlocks the feed) and the second wind pill.
+        /// The nurse has THE SECURITY CARD at her hip (round 633, CANON). She gives it only when the booth door is open (round 634,
+        /// CANON: no hatch): the fire on the drapes rings the alarm, the alarm opens the door, and she is alive. Asked before the
+        /// scan C11 she denies it, after it she gives it. The fire on her kills her: she drops the card, it does not burn, and
+        /// the alarm opened the door to it. Most players kill her, and that is fine (Bruno, round 634).
         /// </summary>
+        /// <summary>The nurse of the booth and the card at her feet (round 633).</summary>
+        public static readonly Vector3 NurseAt = new Vector3(6.0f, 0f, 48.3f), CardAt = new Vector3(6.3f, 0.05f, 48.1f);
+
+        /// <summary>
+        /// The caption of the scan C11, on the nurse and on the reader of the airlock (round 633, CANON: the same clip). The clip is
+        /// not made: the art waits (round 592, level first). DEMO_PLAN §9 has the row C11 (DemoPlanTests reads the call below).
+        /// </summary>
+        public const string C11Text = "PLACEHOLDER (C11, a clip, round 633): a guard pulls the lever, and the tube extends. The nurse passes the card over the reader, and the glass door unlocks. As she walks through, a close-up of her hips: the card dangles there.";
+        public static string C11Caption() => DemoPlan.HasScan("C11") ? C11Text : DemoPlan.ScanCard("C11", C11Text);
+
         private static void H4(DemoRoom r)
         {
             // The table and the gurney changed places (Bruno, 2026-11-16: "it is possible to sequence break by floating the gurney
@@ -361,14 +363,28 @@ namespace GlorifiedBody.Editor.Demo
             gd.shards = shards;
             EditorUtility.SetDirty(gd);
 
-            EnemySpawn nurse = r.Figure("Nurse_Booth", "nurse", new Vector3(6.0f, 0f, 48.3f), 180f, variant: 1);
+            // The card at her feet, hidden until she gives it or dies (ItemCarrier: a copy hangs at her hip while she lives).
+            ItemPickup card = r.Item("Security_Card", DemoItems.SecurityCard(), CardAt, new Vector3(0.1f, 0.02f, 0.15f));
+            card.gameObject.SetActive(false);
+            EnemySpawn nurse = r.Figure("Nurse_Booth", "nurse", NurseAt, 180f, variant: 1);
             nurse.hides = true;
             nurse.hideLine = Bark("h4_booth_1");
             nurse.foundLine = Bark("h4_booth_2");
             nurse.foundAt = 2.5f;
-            nurse.askLine = Bark("h4_ask_card");
-            nurse.askItemId = DemoItems.SecurityCard().itemId;
-            nurse.askItemName = "the security card";
+            // Round 633 (CANON): the card carrier. Her old deny ("I don't know where it is") is gone: the carrier talk replaces it.
+            nurse.askLine = "";
+            nurse.askItemId = "";
+            nurse.askItemName = "";
+            nurse.drop = card;
+            nurse.giveAfterFlag = CardScanned;
+            // Round 634 (CANON): no hatch. The Ask reaches her only from her side of the booth glass, so only through the open door.
+            nurse.askSide = r.Room.transform.Find("Booth_Glass_W");
+            // The scan C11 on her and on the reader of the airlock H5: the same clip (round 633, CANON).
+            nurse.scanImage = TutorialSetup.EnsureScanImage();
+            nurse.scanCaption = C11Caption();
+            nurse.scanFlag = CardScanned;
+            nurse.denyLine = Bark("h2_deny_card");
+            nurse.giveLine = Bark("h2_give_card");
             EditorUtility.SetDirty(nurse);
             // In front of the glass, a camera from the south-east corner looks into the booth at the nurse (2026-11-14, Bruno:
             // "i don't see a nurse behind the theater control room"): the cell camera of that floor looked south, away from her.
@@ -647,8 +663,8 @@ namespace GlorifiedBody.Editor.Demo
 
             // The card door is here, on her side of the gap (Bruno, 2026-11-16: "a glass lock on the player's end to avoid the player
             // floating and smacking onto the lock. they'll see the locked glass door right away"): a glass leaf in the doorway to the
-            // tube, the sign, and the card reader beside it. A scan of the reader shows the card on the scientist of H2, as a scan of
-            // him does (CardScanned: "the player has two chances to use the scan ability"). The glass is on Ignore Raycast, as the
+            // tube, the sign, and the card reader beside it. A scan of the reader shows the card on the nurse of the H4 booth, as a scan
+            // of her does (CardScanned: "the player has two chances to use the scan ability"; round 633). The glass is on Ignore Raycast, as the
             // booth's panes: the gap camera, the room cull and her powers see through it, her body and the gurney do not pass.
             GameObject airlock = r.LockedLeaf(r.DoorTo("HT"), DemoItems.SecurityCard().itemId, "the security card");
             LockedDoor airlockLock = airlock.GetComponent<LockedDoor>();
@@ -673,9 +689,7 @@ namespace GlorifiedBody.Editor.Demo
             airlockLock.priority = GlorifiedBody.Editor.Act1.Act1HoldFixes.ReaderPriority;
             airlockLock.reader = reader.GetComponent<Renderer>();
             EditorUtility.SetDirty(airlockLock);
-            r.Scan("Scan_C11", reader.transform.position + Vector3.right * 0.05f, "c11_card_reader",
-                DemoPlan.ScanCard("C11", "PLACEHOLDER (C11): a gloved hand in a light blue cuff clips a white card to a lanyard. Behind it, out of focus, the glass of the box and the steel of a treatment bench."),
-                CardScanned);
+            r.Scan("Scan_C11", reader.transform.position + Vector3.right * 0.05f, "c11_card_reader", C11Caption(), CardScanned);
 
             r.Capsule(SpareCapsule, DrugType.NalconLift, new Vector3(8.4f, 0.15f, 37.4f));
             GameObject red = MenuLoopSetup.EnsureChild(r.Story, "Gate_Lockdown");
@@ -911,8 +925,10 @@ namespace GlorifiedBody.Editor.Demo
             {
                 case "h2_runner_1": return BarkBookSetup.Scripted("labworker", "h2: runner", 0, "PLACEHOLDER " + id);
                 case "h2_runner_2": return BarkBookSetup.Scripted("labworker", "h2: runner", 1, "PLACEHOLDER " + id);
-                case "h2_deny_card": return BarkBookSetup.Scripted("labworker", "h2_deny_card", 0, "PLACEHOLDER " + id);
-                case "h2_give_card": return BarkBookSetup.Scripted("labworker", "h2_give_card", 0, "PLACEHOLDER " + id);
+                // Round 633: the nurse of the booth says these now. Until barks.csv has nurse rows for them (new takes from RFab,
+                // glorified-body-dialogue), the old rows of the runner stand in: PLACEHOLDER.
+                case "h2_deny_card":
+                case "h2_give_card": return BarkBookSetup.Scripted("nurse", id, 0, BarkBookSetup.Scripted("labworker", id, 0, "PLACEHOLDER " + id));
                 case "h3_deny_card": return BarkBookSetup.Scripted("guard", "h3_deny_card", 0, "PLACEHOLDER " + id);
                 case "h3_enter": return BarkBookSetup.Scripted("guard", "h3_enter", 0, "PLACEHOLDER " + id);
                 case "h4_booth_1": return BarkBookSetup.Scripted("nurse", "h4: booth", 0, "PLACEHOLDER " + id);

@@ -1180,3 +1180,12 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   1.40) fills the ring's square; the old `Wall_W_*` boxes keep their colliders with renderers off, and the lintel and edge posts are
   off. The leaf is a disc (`H5_Door_Leaf_Round`, no casings); it slides 2.96 m into `Door_HT_Pocket` outside the cell.
   `Act1Details.TorusNormals` gives every torus mesh its normals from its shape: the copied first column made a seam.
+- 2026-12-07, ROUNDS 633 AND 634, THE SECURITY CARD IS WITH THE NURSE OF THE H4 BOOTH (Bruno: the short usually killed the scientist
+  with the card). `DemoHold.H4`: the nurse carries the card (`drop`, `giveAfterFlag` = `hold_c11`, the scan C11 on her); the runner of H2
+  keeps his run, cower and lines, nothing more. The scan C11 on her and on the H5 reader has one caption (`DemoHold.C11Text`, the clip
+  is not made: round 592). Round 634 (CANON, no hatch): `CarrierTalk.askSide` (`EnemySpawn.askSide`) = `Booth_Glass_W`, so the Ask
+  reaches her only from inside the booth, after the alarm opened its door (the fire on the drapes); the fire on her kills her and she
+  drops the card in the booth (2 full circles kill her). The scan does not reach her through the glass (1.65 m, the scan reach 1.5 m):
+  from the Theater side, the reader of H5 is the scan. Her deny and give lines: `h2_deny_card` / `h2_give_card` (nurse rows first, the runner's rows stand in:
+  PLACEHOLDER until RFab takes). Saved scenes: `tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round633.Patch`. Tests: `HoldTests`
+  (`TheCard_TheNurseHasIt_...`, `TheCard_FireOnTheNurse_...`).

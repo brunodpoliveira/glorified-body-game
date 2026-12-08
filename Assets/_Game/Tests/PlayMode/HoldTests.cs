@@ -23,7 +23,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// <summary>
     /// The Hold, map v3 (rounds 118, 119 and 123; DEMO_PLAN §5.0, §6 beats 1 to 5e, §10.6): the restraint, the two
     /// scientists and the cower, the guards who open the door, the booth with two solutions, the tape L36 that unlocks
-    /// the feed, the ride on the gurney, EXTEND, the scan C11 and the card, the voice in the airlock (the urge or the
+    /// the feed, the ride on the gurney, EXTEND, the scan C11 and the card on the nurse (round 633), the voice in the airlock (the urge or the
     /// other line), the first feed as cutscene 02b, the gallery, the save room, the hidden door into H9 and W2.
     /// Each test prints its numbers ("[HoldTests]"). The world: the act 1 level, Act1.unity (Act1World.BuildAll; the Demo scene until 2026-11-21). Batch: tools/unity.sh test playmode HoldTests.
     /// </summary>
@@ -152,37 +152,149 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(StoryFlags.Has(DemoFlags.GuardsDone), "the beat ran (the guard's line, then the alert)");
         }
 
-        [UnityTest]
-        public IEnumerator TheCard_DeniedBeforeTheScanOfHim_GivenAfterIt_AndItOpensTheAirlockGlassDoor()
+        /// <summary>The card carrier: the nurse of the H4 booth (round 633, CANON). The runner of H2 has no card now.</summary>
+        private static IEnumerator Nurse(Action<CarrierTalk> found)
         {
+            yield return WaitUntil(() => UnityEngine.Object.FindObjectsByType<CarrierTalk>(FindObjectsSortMode.None).Any(t => t.name == "Nurse_Booth"), 5f);
+            CarrierTalk talk = UnityEngine.Object.FindObjectsByType<CarrierTalk>(FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Nurse_Booth");
+            Assert.IsNotNull(talk, "the nurse of the booth carries the card (round 633)");
+            Assert.AreEqual("H4", Room.At(talk.transform.position + Vector3.up * 0.1f).id);
+            Assert.AreEqual("security_card", talk.GetComponent<ItemCarrier>().Drop.item.itemId);
+            Assert.IsNull(talk.GetComponent<AskTalk>(), "no old deny (\"I don't know where it is\")");
+            GameObject runner = GameObject.Find("Scientist_Runner");
+            Assert.IsTrue(runner == null || (runner.GetComponent<ItemCarrier>() == null && runner.GetComponent<CarrierTalk>() == null && runner.GetComponent<Scannable>() == null),
+                "the runner of H2 has no card and no scan C11 (round 633)");
+            found(talk);
+        }
+
+        /// <summary>Lucy against the booth glass on the Theater side, in front of the nurse, facing her.</summary>
+        private static IEnumerator AtTheGlass(GameObject lucy, CarrierTalk talk)
+        {
+            float radius = lucy.GetComponent<CharacterController>().radius;
+            Vector3 at = new Vector3(talk.transform.position.x, 0f, 47.2f - 0.04f - radius - 0.05f); // DemoHold.BoothFront, the pane 0.08 m thick
+            lucy.GetComponent<TankController>().Teleport(at, 0f);
+            for (int i = 0; i < 3; i++) yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TheCard_TheNurseHasIt_NoAskThroughTheGlass_TheDrapesFireOpensTheBooth_DeniedBeforeTheScan_GivenAfterIt_ItOpensTheAirlock()
+        {
+            // Round 634 (CANON): no hatch. She gives the card only when the booth door is open: the drapes burn, the alarm opens it.
             yield return Freed();
             GameObject lucy = Her();
             TankController tank = lucy.GetComponent<TankController>();
             Interactor hand = lucy.GetComponent<Interactor>();
             ItemInventory items = lucy.GetComponent<ItemInventory>();
-            yield return WaitUntil(() => UnityEngine.Object.FindObjectsByType<CarrierTalk>(FindObjectsSortMode.None).Any(t => t.name == "Scientist_Runner"), 5f);
-            CarrierTalk talk = UnityEngine.Object.FindObjectsByType<CarrierTalk>(FindObjectsSortMode.None).First(t => t.name == "Scientist_Runner");
-            Assert.AreEqual("H2", Room.At(talk.transform.position + Vector3.up * 0.1f).id);
-            StringAssert.StartsWith("denied:", talk.Confirm(hand), "before the scan C11 he denies it");
-            Assert.IsFalse(items.Has("security_card"));
-            // The scan C11 on him (Bruno, 2026-11-16: "scan him"; it was on the reader of the landing, across the gap).
-            Vector3 front = talk.transform.position + talk.transform.forward * 0.9f;
-            tank.Teleport(new Vector3(front.x, 0f, front.z), Quaternion.LookRotation(-talk.transform.forward).eulerAngles.y);
+            CarrierTalk talk = null;
+            yield return Nurse(t => talk = t);
+            // At the glass: the Ask does not reach her.
+            yield return AtTheGlass(lucy, talk);
+            float gap = Vector3.ProjectOnPlane(talk.Point - lucy.transform.position, Vector3.up).magnitude;
+            Interactable focus = hand.FindFocus();
+            Scannable scanFocus = lucy.GetComponent<PsychicScanner>().FindFocus();
+            Debug.Log($"[HoldTests] at the glass: {gap:0.00} m to her (the reach {CarrierTalk.Reach}), her side {talk.OnHerSide}, the key's focus {(focus != null ? focus.name : "none")}, the scan's focus {(scanFocus != null ? scanFocus.name : "none")}");
+            Assert.IsFalse(talk.OnHerSide, "Lucy is on the Theater side of the glass");
+            Assert.IsFalse(talk.Available, "no Ask through the closed glass (round 634: no hatch)");
+            Assert.AreNotSame(talk, focus, "the key does not reach her through the glass");
+            // The fire on the drapes rings the alarm, and the alarm opens the booth door.
+            tank.Teleport(new Vector3(11f, 0f, 44f), 0f);
+            yield return WaitUntil(() => RoomTracker.CurrentId == "H4", 3f);
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            powers.Select(PowerKind.Fire);
+            powers.FireAt(powers.Selected, 1f, GameObject.Find("Drapes").GetComponent<LockOnTargetable>());
             yield return null;
+            GlassDoor booth = UnityEngine.Object.FindFirstObjectByType<GlassDoor>();
+            Assert.IsTrue(StoryFlags.Has(DemoFlags.Alarm), "the drapes burn: the alarm");
+            yield return WaitUntil(() => booth.IsOpen, 3f);
+            Assert.IsTrue(booth.IsOpen, "the alarm opens the booth door");
+            // In the booth, beside her: she is alive, and the Ask reaches her.
+            Vector3 side = talk.transform.position + Vector3.right * 0.9f;
+            tank.Teleport(new Vector3(side.x, 0f, side.z), 270f);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(talk.GetComponent<Health>().IsDead, "she is alive");
+            Assert.IsTrue(talk.OnHerSide && talk.Available, "in the booth, the Ask reaches her");
+            Assert.AreSame(talk, hand.FindFocus(), "the key's focus is the nurse");
+            StringAssert.StartsWith("denied:", talk.Confirm(hand), "before the scan C11 she denies it");
+            Assert.IsFalse(items.Has("security_card"));
+            // The scan C11 on her: the same caption as the reader of the airlock (round 633).
             PsychicScanner scanner = lucy.GetComponent<PsychicScanner>();
             Assert.IsTrue(scanner.TryScan(), "the scan of the card carrier");
-            Assert.AreSame(talk.GetComponent<Scannable>(), scanner.Viewing, "his own scan");
+            Assert.AreSame(talk.GetComponent<Scannable>(), scanner.Viewing, "her own scan");
             scanner.End("test");
             Assert.IsTrue(StoryFlags.Has(DemoFlags.CardScanned), "the scan C11 raises its flag");
-            LockedDoor landing = AirlockDoor(); // the glass door of the airlock, on her side of the gap since 2026-11-16
-            StringAssert.Contains("security card", landing.TextFor(hand), "the door needs the security card");
-            StringAssert.StartsWith("given:", talk.Confirm(hand), "after the scan he gives it");
+            Scannable reader = GameObject.Find("Scan_C11").GetComponent<Scannable>();
+            Assert.AreEqual(reader.caption, talk.GetComponent<Scannable>().caption, "the same scan C11 on her and on the reader");
+            StringAssert.StartsWith("PLACEHOLDER (C11, a clip, round 633)", reader.caption);
+            StringAssert.StartsWith("given:", talk.Confirm(hand), "after the scan she gives it");
             Assert.IsTrue(items.Has("security_card"), "the card is hers");
             Assert.AreEqual(1, talk.Denials);
-            landing.Confirm(hand);
+            Assert.IsFalse(talk.GetComponent<ItemCarrier>().ShowsItem, "the card leaves her hip");
+            LockedDoor airlock = AirlockDoor();
+            StringAssert.Contains("security card", airlock.TextFor(hand), "the airlock door needs the security card");
+            airlock.Confirm(hand);
             yield return new WaitForSeconds(1.2f);
-            Assert.IsTrue(landing.IsOpen, "the card opens the glass door to the tube");
-            Debug.Log($"[HoldTests] the card: 1 denial before the scan, given after it, the landing door open: {landing.IsOpen}");
+            Assert.IsTrue(airlock.IsOpen, "the card opens the glass door to the tube");
+            Debug.Log($"[HoldTests] the card: no Ask through the glass, the booth open by the drapes fire, 1 denial before the scan, given after it, the airlock open: {airlock.IsOpen}");
+        }
+
+        [UnityTest]
+        public IEnumerator TheCard_FireOnTheNurse_KillsHer_SheDropsTheCard_ItDoesNotBurn_AndSheTakesItThroughTheOpenDoor()
+        {
+            // Round 634 (CANON): "most players will kill her, and that is fine".
+            yield return LockedInTheTheater();
+            GameObject lucy = Her();
+            Interactor hand = lucy.GetComponent<Interactor>();
+            ItemInventory items = lucy.GetComponent<ItemInventory>();
+            CarrierTalk talk = null;
+            yield return Nurse(t => talk = t);
+            Health health = talk.GetComponent<Health>();
+            ItemPickup card = talk.GetComponent<ItemCarrier>().Drop;
+            Assert.IsFalse(card.gameObject.activeSelf, "the card is hidden while she lives");
+            Assert.IsTrue(talk.GetComponent<ItemCarrier>().ShowsItem, "a copy of the card hangs at her hip");
+            PsychicPowers powers = lucy.GetComponent<PsychicPowers>();
+            powers.Select(PowerKind.Fire);
+            // Full circles of mk_erebus on her until she dies (one circle is a heat hit and a 4 s burn: a person takes more than one).
+            float t0 = Time.time;
+            int shots = 0;
+            LockOnTargetable target = talk.GetComponentInChildren<LockOnTargetable>();
+            while (!health.IsDead && shots < 10)
+            {
+                powers.FireAt(powers.Selected, 1f, target);
+                shots++;
+                yield return WaitUntil(() => health.IsDead, 4.5f);
+            }
+            float died = Time.time - t0;
+            Assert.IsTrue(health.IsDead, $"the fire kills her ({shots} full circles, health {health.CurrentHealth})");
+            Assert.IsTrue(StoryFlags.Has(DemoFlags.Alarm), "she burns: the alarm");
+            GlassDoor booth = UnityEngine.Object.FindFirstObjectByType<GlassDoor>();
+            Assert.IsTrue(booth.IsOpen, "the alarm opens the booth door");
+            yield return WaitUntil(() => card != null && card.gameObject.activeSelf, ItemCarrier.FallSeconds + 3f);
+            Assert.IsTrue(card != null && card.gameObject.activeSelf, "she drops the card");
+            yield return new WaitForSeconds(6f); // the burn ends; the card stays
+            Assert.IsTrue(card != null && card.gameObject.activeSelf && !card.Taken, "the card does not burn");
+            Vector3 at = card.transform.position;
+            Assert.AreEqual("H4", Room.At(at + Vector3.up * 0.1f).id);
+            Assert.Greater(at.z, 47.2f, "it lies in the booth, behind the glass line (DemoHold.BoothFront)");
+            // She can reach it: her body walks from the Theater through the open booth door (her CharacterController, the walls collide).
+            CharacterController body = lucy.GetComponent<CharacterController>();
+            lucy.GetComponent<TankController>().Teleport(new Vector3(13.6f, 0f, 46.3f), 0f); // the door's middle, 0.9 m south of the glass line
+            for (int i = 0; i < 3; i++) yield return null;
+            for (int i = 0; i < 60 && lucy.transform.position.z < 48.0f; i++)
+            {
+                body.Move(Vector3.forward * 0.05f);
+                yield return null;
+            }
+            Vector3 walked = lucy.transform.position;
+            Debug.Log($"[HoldTests] the nurse on fire: dead after {shots} full circles, {died:0.0} s, the card at {at}, she walked through the booth door to {walked}");
+            Assert.Greater(walked.z, 47.8f, "she walks into the booth through the open door");
+            // She takes it.
+            Vector3 near = at + Vector3.right * 0.6f; // east of it, toward the door
+            lucy.GetComponent<TankController>().Teleport(new Vector3(near.x, 0f, near.z), Quaternion.LookRotation(Vector3.ProjectOnPlane(at - near, Vector3.up)).eulerAngles.y);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.AreSame(card, hand.FindFocus(), "the key's focus is the card");
+            card.Confirm(hand);
+            yield return null;
+            Assert.IsTrue(items.Has("security_card"), "the card is hers");
         }
 
         [UnityTest]
@@ -244,10 +356,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(2, alarm.paLines.Length, "call F of T5_pa.md");
             yield return WaitUntil(() => alarm.PaSaid >= 1 && GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "PA"), 4f);
             Assert.IsTrue(GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "PA" && l.Text.Contains("Fire alarm")), "the PA call under the bell (round 138: \"Attention all personnel. Fire alarm in this area.\")");
-            // The nurse is a hider in the booth; she answers when asked for the card.
-            AskTalk nurse = UnityEngine.Object.FindObjectsByType<AskTalk>(FindObjectsSortMode.None).FirstOrDefault(a => a.name == "Nurse_Booth");
-            Assert.IsNotNull(nurse, "the nurse can be asked");
-            StringAssert.StartsWith("denied:", nurse.Confirm(lucy.GetComponent<Interactor>()), "the nurse does not have it");
+            // The nurse is a hider in the booth, and she carries the card (round 633): TheCard_TheNurseHasIt_... asks her.
+            Assert.IsNotNull(GameObject.Find("Nurse_Booth").GetComponent<CarrierTalk>(), "the nurse carries the card");
             // The tape L36 on the console.
             Assert.IsTrue(Feeding.Locked, "the feed is locked before the tape");
             lucy.GetComponent<TankController>().Teleport(new Vector3(12.6f, 0f, 47.8f), 0f);

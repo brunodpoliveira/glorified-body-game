@@ -52305,6 +52305,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -63169,6 +63170,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -78838,6 +78840,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -84186,6 +84189,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -90038,6 +90042,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -114456,12 +114461,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Enemy.EnemySpawn
   kind: nurse
   variant: 1
-  drop: {fileID: 0}
+  drop: {fileID: 1359752849}
   line: 
-  scanImage: {fileID: 0}
+  scanImage: {fileID: 2800000, guid: 6ff666d7a87b2f85399be06bc0fee79a, type: 3}
   scanClip: {fileID: 0}
-  scanCaption: 
-  scanFlag: 
+  scanCaption: 'PLACEHOLDER (C11, a clip, round 633): a guard pulls the lever, and
+    the tube extends. The nurse passes the card over the reader, and the glass door
+    unlocks. As she walks through, a close-up of her hips: the card dangles there.'
+  scanFlag: hold_c11
   fate: 
   hides: 1
   hideLine: Stay back. This glass is rated. It's rated.
@@ -114476,12 +114483,13 @@ MonoBehaviour:
   escapeTo: {fileID: 0}
   escapeLines: []
   cowerFlag: 
-  giveAfterFlag: 
-  denyLine: 
-  giveLine: 
-  askLine: I don't know where it is. I don't. Ask them.
-  askItemId: security_card
-  askItemName: the security card
+  giveAfterFlag: hold_c11
+  denyLine: I don't have anything. I swear. I don't have anything.
+  giveLine: My card opens the glass door at the airlock, so just go.
+  askSide: {fileID: 1836824221}
+  askLine: 
+  askItemId: 
+  askItemName: 
 --- !u!1 &128101709
 GameObject:
   m_ObjectHideFlags: 0
@@ -123342,6 +123350,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -146588,6 +146597,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -153820,6 +153830,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -271525,6 +271536,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: The card stays with the techs. That's protocol.
   askItemId: security_card
   askItemName: the security card
@@ -300970,6 +300982,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -307355,6 +307368,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -370198,6 +370212,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -403392,6 +403407,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -454484,6 +454500,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -500483,6 +500500,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -503201,6 +503219,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -557666,6 +557685,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -622206,6 +622226,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -663740,6 +663761,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -675055,6 +675077,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -690177,6 +690200,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -900991,6 +901015,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -958809,6 +958834,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -974806,6 +974832,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -979977,6 +980004,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1022734,6 +1022762,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1053002,6 +1053031,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1055867,6 +1055897,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1057960,6 +1057991,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1058754,6 +1058786,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1073393,6 +1073426,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1077475,6 +1077509,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1077582,6 +1077617,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1083925,6 +1083961,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: The card stays with the techs. That's protocol.
   askItemId: security_card
   askItemName: the security card
@@ -1108550,6 +1108587,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1206909,14 +1206947,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Enemy.EnemySpawn
   kind: labworker
   variant: 0
-  drop: {fileID: 1359752849}
+  drop: {fileID: 0}
   line: 
-  scanImage: {fileID: 2800000, guid: 6ff666d7a87b2f85399be06bc0fee79a, type: 3}
+  scanImage: {fileID: 0}
   scanClip: {fileID: 0}
-  scanCaption: 'PLACEHOLDER (C11): A gloved hand in a light blue cuff clips a white
-    card to a lanyard. Behind it, out of focus, the glass of the box and the steel
-    of a treatment bench.'
-  scanFlag: hold_c11
+  scanCaption: 
+  scanFlag: 
   fate: 
   hides: 0
   hideLine: 
@@ -1206933,9 +1206969,10 @@ MonoBehaviour:
   - The subject is loose and he's down and he isn't moving!
   - I'm in the stores, I'm in the corner, is anybody watching the monitors?
   cowerFlag: hold_h2_cowered
-  giveAfterFlag: hold_c11
-  denyLine: I don't have anything. I swear. I don't have anything.
-  giveLine: My card opens the glass door at the airlock, so just go.
+  giveAfterFlag: 
+  denyLine: 
+  giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1231490,6 +1231527,7 @@ Transform:
   - {fileID: 1908292199}
   - {fileID: 713400171}
   - {fileID: 108012186}
+  - {fileID: 1359752853}
   m_Father: {fileID: 171788280}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1353619162
@@ -1242702,12 +1242740,12 @@ Transform:
   m_GameObject: {fileID: 1359752848}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 19.9, y: 0.05, z: 34.1}
+  m_LocalPosition: {x: 6.3, y: 0.05, z: 48.1}
   m_LocalScale: {x: 0.1, y: 0.02, z: 0.15}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 204176959}
-  m_Father: {fileID: 1783512499}
+  m_Father: {fileID: 1353363870}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1359769863
 GameObject:
@@ -1245315,6 +1245353,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1249606,6 +1249645,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1277991,6 +1278031,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1298462,6 +1298503,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1416476,6 +1416518,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1432096,6 +1432139,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1477279,6 +1477323,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1509046,6 +1509091,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1520918,6 +1520964,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1521964,6 +1522011,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1524103,6 +1524151,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1531418,6 +1531467,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1588042,6 +1588092,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1601740,6 +1601791,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1612589,7 +1612641,6 @@ Transform:
   - {fileID: 853942915}
   - {fileID: 1131742143}
   - {fileID: 2080557904}
-  - {fileID: 1359752853}
   - {fileID: 740656928}
   - {fileID: 2066271435}
   - {fileID: 279122517}
@@ -1635810,6 +1635861,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1637237,6 +1637289,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1681771,6 +1681824,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1700180,9 +1700234,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.Scannable
   scanId: c11_card_reader
-  caption: 'PLACEHOLDER (C11): A gloved hand in a light blue cuff clips a white card
-    to a lanyard. Behind it, out of focus, the glass of the box and the steel of
-    a treatment bench.'
+  caption: 'PLACEHOLDER (C11, a clip, round 633): a guard pulls the lever, and the
+    tube extends. The nurse passes the card over the reader, and the glass door unlocks.
+    As she walks through, a close-up of her hips: the card dangles there.'
   image: {fileID: 2800000, guid: 6ff666d7a87b2f85399be06bc0fee79a, type: 3}
   clip: {fileID: 0}
   range: 1.5
@@ -1753305,6 +1753359,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1837908,6 +1837963,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1853782,6 +1853838,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1860316,6 +1860373,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1870687,6 +1870745,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1918809,6 +1918868,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1919127,6 +1919187,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 
@@ -1932642,6 +1932703,7 @@ MonoBehaviour:
   giveAfterFlag: 
   denyLine: 
   giveLine: 
+  askSide: {fileID: 0}
   askLine: 
   askItemId: 
   askItemName: 

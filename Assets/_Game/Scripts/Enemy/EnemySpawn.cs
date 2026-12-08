@@ -61,6 +61,8 @@ namespace GlorifiedBody.Enemy
         public string giveAfterFlag = "";
         public string denyLine = "";
         public string giveLine = "";
+        [Tooltip("With a drop: the Ask reaches it only from its own side of this plane (CarrierTalk.askSide; the H4 booth glass, round 634).")]
+        public Transform askSide;
         [Tooltip("No drop: asked for an item, it says this line (AskTalk). Empty: no talk.")]
         public string askLine = "";
         public string askItemId = "";
@@ -109,6 +111,7 @@ namespace GlorifiedBody.Enemy
                 talk.giveAfterFlag = giveAfterFlag;
                 talk.denyLine = denyLine;
                 talk.giveLine = giveLine;
+                talk.askSide = askSide;
             }
             if (drop == null && !string.IsNullOrEmpty(askLine))
             {
