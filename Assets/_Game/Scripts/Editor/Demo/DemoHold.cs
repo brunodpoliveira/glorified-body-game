@@ -931,8 +931,8 @@ namespace GlorifiedBody.Editor.Demo
             {
                 case "h2_runner_1": return BarkBookSetup.Scripted("labworker", "h2: runner", 0, "PLACEHOLDER " + id);
                 case "h2_runner_2": return BarkBookSetup.Scripted("labworker", "h2: runner", 1, "PLACEHOLDER " + id);
-                // Round 633: the nurse of the booth says these now. Until barks.csv has nurse rows for them (new takes from RFab,
-                // glorified-body-dialogue), the old rows of the runner stand in: PLACEHOLDER.
+                // Round 633: the nurse of the booth says these now. Her rows (round 638, CANON: RFab takes A2 and B1) come first; the old
+                // rows of the runner stand in only when barks.csv has no nurse row.
                 case "h2_deny_card":
                 case "h2_give_card": return BarkBookSetup.Scripted("nurse", id, 0, BarkBookSetup.Scripted("labworker", id, 0, "PLACEHOLDER " + id));
                 case "h3_deny_card": return BarkBookSetup.Scripted("guard", "h3_deny_card", 0, "PLACEHOLDER " + id);

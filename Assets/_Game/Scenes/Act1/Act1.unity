@@ -114490,8 +114490,8 @@ MonoBehaviour:
   escapeLines: []
   cowerFlag: 
   giveAfterFlag: hold_c11
-  denyLine: I don't have anything. I swear. I don't have anything.
-  giveLine: My card opens the glass door at the airlock, so just go.
+  denyLine: They don't give the nurses cards, okay, so I can't help you.
+  giveLine: Take my card, it opens the glass door at the airlock, just go.
   askSide: {fileID: 1836824221}
   askLine: 
   askItemId: 
