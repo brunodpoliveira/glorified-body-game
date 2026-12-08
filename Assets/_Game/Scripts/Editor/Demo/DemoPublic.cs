@@ -539,8 +539,7 @@ namespace GlorifiedBody.Editor.Demo
             // The reward and the button reach only inside the car (needsSight): the Interact key does not go through a car wall.
             r.Capsule("Capsule_Lift_Edgar", DrugType.NalconMind, LiftCar + new Vector3(-0.4f, 0.15f, 0.3f)).needsSight = true;
             r.Capsule("Capsule_Lift_Warspite", DrugType.Nalcon, LiftCar + new Vector3(-0.1f, 0.15f, 0.5f)).needsSight = true;
-            r.Item("Lift_Delivery_Note", DemoItems.Log("l38_the_copies", "A DELIVERY NOTE",
-                "PLACEHOLDER (the writer): the delivery note of the four copies for the foyer, signed for at the front desk."),
+            r.Item("Lift_Delivery_Note", DemoItems.L47(), // L47 (round 639; the item was l38_the_copies, a placeholder)
                 LiftCar + new Vector3(0.35f, 0.9f, 0.45f), new Vector3(0.2f, 0.02f, 0.28f)).needsSight = true;
             GameObject button = MenuLoopSetup.EnsureChild(r.Props, "Lift_Button_G5");
             button.transform.position = LiftCar + dir * 0.6f + Vector3.up * 1.2f;

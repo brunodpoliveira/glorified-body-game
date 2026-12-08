@@ -57,6 +57,15 @@ namespace GlorifiedBody.Editor
             Debug.Log($"[DeathScreenSetup] {MenuLoopSetup.DeathContentPath}: {rows} writer rows, {content.entries.Count} entries.");
         }
 
+        /// <summary>The default hint, for a killer with no screen of its own (round 639, CANON).</summary>
+        public const string FallbackHint = "Every attack shows itself before it lands: a line, a ring, or a raised arm. Step out of it before it closes, then hit back before they can set up again.";
+
+        /// <summary>Entries that go (round 639, CANON: the softlock of the gurney has no death screen; its card of round 319 is the only text).</summary>
+        public static readonly string[] Retired = { "softlock_gurney" };
+
+        /// <summary>Removes the retired entries. Returns how many went.</summary>
+        public static int Retire(DeathScreenContent content) => content.entries.RemoveAll(e => e != null && System.Array.IndexOf(Retired, e.killerId) >= 0);
+
         /// <summary>The writer's rows, then the placeholders. Returns the number of writer rows read.</summary>
         public static int Fill(DeathScreenContent content)
         {
@@ -135,8 +144,9 @@ namespace GlorifiedBody.Editor
                     }
                 }
             }
-            content.fallback.hint = "PLACEHOLDER HINT: watch the red line and the ring. Step out before it closes.";
-            content.fallback.pictureNote = "PLACEHOLDER: the room from the floor";
+            Retire(content);
+            content.fallback.hint = FallbackHint;
+            content.fallback.pictureNote = "PLACEHOLDER: the room from the floor"; // no picture yet (round 639 keeps the note)
             return rows;
         }
 

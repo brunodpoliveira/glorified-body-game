@@ -1392355,11 +1392355,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'A DELIVERY NOTE
-
-
-    PLACEHOLDER (the writer): the delivery note of the
-    four copies for the foyer, signed for at the front desk.'
+  m_text: "A DELIVERY NOTE\n\nHARWELL & STROUD STATUARY\nFine Art Reproductions in
+    Bonded Marble\nDELIVERY NOTE No. 4471 DATE: 11/01\nSHIP TO: Winwood Reade Memorial,
+    Facilities Office. For the foyer.\n1 \xD7 PURITAS, after Corradini, c. 1720.
+    Bust, on a wheeled plinth.\n1 \xD7 THE VESTAL TUCCIA, after Corradini, 1743.
+    On a wheeled plinth.\n1 \xD7 MODESTY, after Corradini, 1752. Reduced scale, on
+    a wheeled plinth.\n1 \xD7 THE VEILED CHRIST, after Sanmartino, 1753. Recumbent,
+    on a wheeled plinth.\n5 \u2014 Centre figure: existing. Not supplied by us.\nPACKING:
+    Each piece travels under a fitted dust sheet. Leave the sheets on until the unveiling.\nHANDLING:
+    Do not touch a veiled surface with bare hands. Use the white cotton gloves packed
+    in the crate.\nRECEIVED: T. Reyes, Front Desk\nBy hand: Sorry, the sheets came
+    off already. Everyone wanted to see."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8b94e6528babba78c8f6ea765e38b7a0, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: f91bfbb1dc94a2beb87f01a425d1ab5b, type: 2}
@@ -1392386,7 +1392392,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 0.125
+  m_fontSize: 0.05
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0

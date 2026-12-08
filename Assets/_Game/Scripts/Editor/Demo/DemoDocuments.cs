@@ -47,7 +47,7 @@ namespace GlorifiedBody.Editor.Demo
             ["l35_frame_protocol"] = (false, -199f),     // 14 June, PROPOSED: the Hold's protocol, after the transfer
             ["l38_v1_end_of_support"] = (false, -119f),  // 2 Sep: DATE 09/02
             ["l19_incident_review"] = (false, -60f),     // 31 Oct, PROPOSED: the six-day hold of V4 unit two, before her chart's six days
-            ["l38_the_copies"] = (false, -59f),          // 1 Nov, PROPOSED: the delivery of the four copies (a placeholder log)
+            ["l47_delivery_note"] = (false, -59f),       // 1 Nov: DATE 11/01, the delivery note of the four copies (L47, round 639)
             ["l25_winter_schedule"] = (false, -29f),     // 1 Dec, PROPOSED: before the 25th
             ["l15_facilities_memo"] = (false, -28f),     // 2 Dec: DATE 12/02
             ["l21_facilities_notice"] = (false, -27f),   // 3 Dec, PROPOSED: "starting Monday" (7 Dec), "its December"

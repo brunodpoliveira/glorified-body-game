@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l47_delivery_note
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l47_delivery_note
+  displayName: A DELIVERY NOTE
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a delivery note.
+  logText: "HARWELL & STROUD STATUARY\nFine Art Reproductions in Bonded Marble\nDELIVERY
+    NOTE No. 4471 DATE: 11/01\nSHIP TO: Winwood Reade Memorial, Facilities Office.
+    For the foyer.\n1 \xD7 PURITAS, after Corradini, c. 1720. Bust, on a wheeled
+    plinth.\n1 \xD7 THE VESTAL TUCCIA, after Corradini, 1743. On a wheeled plinth.\n1
+    \xD7 MODESTY, after Corradini, 1752. Reduced scale, on a wheeled plinth.\n1 \xD7
+    THE VEILED CHRIST, after Sanmartino, 1753. Recumbent, on a wheeled plinth.\n5
+    \u2014 Centre figure: existing. Not supplied by us.\nPACKING: Each piece travels
+    under a fitted dust sheet. Leave the sheets on until the unveiling.\nHANDLING:
+    Do not touch a veiled surface with bare hands. Use the white cotton gloves packed
+    in the crate.\nRECEIVED: T. Reyes, Front Desk\nBy hand: Sorry, the sheets came
+    off already. Everyone wanted to see."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: -59

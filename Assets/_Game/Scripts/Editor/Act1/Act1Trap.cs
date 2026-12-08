@@ -26,6 +26,12 @@ namespace GlorifiedBody.Editor.Act1
     {
         public const string FuseId = "fuse", FuseTaken = "g16_fuse_taken", FusePower = "g16_breaker_on";
 
+        /// <summary>The tag of the fuse (round 639, CANON: draft F3). "(by hand)" reads "By hand:", as on every log (2026-11-15).</summary>
+        public const string FuseText = "A cartridge fuse from the riser room. Its tag: DOOR LOCK SUPPLY, 2 A. By hand: Don't pull this one while the riser works are on, because it holds the door of this room and the door locks without it. If you have to pull it, switch the lock over to Line 2 at the panel by the door. — Ray, Electrical";
+
+        /// <summary>The fuse item asset (the build and Act1Round639.Patch).</summary>
+        public static ItemDefinition Fuse() => ItemAssets.Item(FuseId, "A FUSE", ItemKind.Key, ItemAssets.KeyColour, FuseText, "", GlorifiedBody.Player.DrugType.Nalcon);
+
         // ── At the plan place (before the rooms below the stair move down) ──
 
         /// <summary>
@@ -64,8 +70,7 @@ namespace GlorifiedBody.Editor.Act1
             GameObject fuseBox = RoomKit.Box(g16.Props, "Fuse_Box", boxAt, new Vector3(0.2f, 0.5f, 0.4f));
             fuseBox.GetComponent<Renderer>().sharedMaterial = Act1Art.LitColour("fuse_box_grey", new Color(0.55f, 0.57f, 0.58f), 0.3f);
             RoomKit.Sign(g16.Props, "Sign_Fuse_Box", "DOOR LOCK SUPPLY", boxAt + new Vector3(-0.11f, 0.4f, 0f), Vector3.left, new Vector2(0.5f, 0.12f), 24);
-            ItemDefinition fuse = ItemAssets.Item(FuseId, "A FUSE", ItemKind.Key, ItemAssets.KeyColour,
-                "A cartridge fuse from the riser room. Its tag: DOOR LOCK SUPPLY. PLACEHOLDER words.", "", GlorifiedBody.Player.DrugType.Nalcon);
+            ItemDefinition fuse = Fuse();
             g16.Item("Fuse", fuse, boxAt + new Vector3(-0.14f, 0f, 0f), new Vector3(0.06f, 0.06f, 0.16f));
             // The breaker panel by the door, on the near side of the gap: it gives the lock power from another line.
             Vector3 panelAt = new Vector3(s.X0 + DemoRoom.Wall * 0.5f + 0.06f, 1.35f, cz + 1.6f);

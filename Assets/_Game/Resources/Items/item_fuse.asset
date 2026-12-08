@@ -17,10 +17,14 @@ MonoBehaviour:
   kind: 2
   drugType: 0
   colour: {r: 1, g: 0.82, b: 0.2, a: 1}
-  description: 'A cartridge fuse from the riser room. Its tag: DOOR LOCK SUPPLY.
-    PLACEHOLDER words.'
+  description: "A cartridge fuse from the riser room. Its tag: DOOR LOCK SUPPLY,
+    2 A. By hand: Don't pull this one while the riser works are on, because it holds
+    the door of this room and the door locks without it. If you have to pull it,
+    switch the lock over to Line 2 at the panel by the door. \u2014 Ray, Electrical"
   logText: 
   readFlag: 
   mapFloor: 
   audioClip: {fileID: 0}
   tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

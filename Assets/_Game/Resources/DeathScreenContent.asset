@@ -16,8 +16,9 @@ MonoBehaviour:
     killerId: 
     picture: {fileID: 0}
     pictureNote: 'PLACEHOLDER: the room from the floor'
-    hint: 'PLACEHOLDER HINT: watch the red line and the ring. Step out before it
-      closes.'
+    hint: 'Every attack shows itself before it lands: a line, a ring, or a raised
+      arm. Step out of it before it closes, then hit back before they can set up
+      again.'
     moreHints: []
     voiceLine: {fileID: 0}
     voiceText: 
@@ -592,20 +593,6 @@ MonoBehaviour:
     lineWhens:
     - any
     - any
-  - killerId: softlock_gurney
-    picture: {fileID: 0}
-    pictureNote: 'PLACEHOLDER: the gurney falls into the dark under the tube, and
-      Lucy alone at the edge'
-    hint: 'PLACEHOLDER HINT: the gurney is the only way across the gap. Keep the
-      defend key held over the gap: if you let go, the gurney falls, and you cannot
-      leave the Hold. Lower it until the deck is level with the floor, then walk
-      onto it.'
-    moreHints: []
-    voiceLine: {fileID: 0}
-    voiceText: 
-    moreLines: []
-    linePersonalities: []
-    lineWhens: []
   - killerId: cryo_hybrid
     picture: {fileID: 0}
     pictureNote: 'PROPOSED: her white eyes over the frost of the open pods, the vapor

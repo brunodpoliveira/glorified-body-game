@@ -529,6 +529,33 @@ namespace GlorifiedBody.Editor.Act1
             t.ForceMeshUpdate(true, true);
         }
 
+        /// <summary>The page of one paper log to its item's words (the page rule of round 553). Returns the pages it set (0 for no page).</summary>
+        public static int RefreshPage(ItemPickup p)
+        {
+            if (p == null || p.item == null || p.item.kind != ItemKind.Log) return 0;
+            int n = 0;
+            foreach (TextMeshPro t in p.GetComponentsInChildren<TextMeshPro>(true))
+            {
+                if (t.name != "Words" || t.fontSharedMaterial == null || t.fontSharedMaterial.name != "M_Pickup_text") continue;
+                RectTransform rt = t.rectTransform;
+                if (Mathf.Abs(rt.sizeDelta.y - 0.2f) < 0.001f && Mathf.Abs(t.transform.localPosition.y - 0.165f) < 0.001f)
+                {
+                    rt.sizeDelta = PinnedWordsBox;
+                    t.transform.localPosition = PinnedWordsAt;
+                }
+                int before = t.text.Length;
+                t.text = WordsOf(p.item, PageMostChars);
+                t.overflowMode = TextOverflowModes.Overflow;
+                SignText.Fit(t, 0.0125f);
+                t.overflowMode = TextOverflowModes.Ellipsis;
+                t.ForceMeshUpdate(true, true);
+                EditorUtility.SetDirty(t);
+                n++;
+                Debug.Log($"[Act1Logs] {p.gameObject.scene.name}/{p.name}: {before} -> {t.text.Length} characters, size {t.fontSize:0.000}{(t.isTextTruncated ? ", cut with ..." : "")}");
+            }
+            return n;
+        }
+
         /// <summary>
         /// The pages of the paper logs in the saved scenes (Act1 and the ward slice) to the page rule of round 553: the whole log, the
         /// pinned box to the foot of the paper, the size fitted again, "..." at the end only when the smallest size does not hold it.
@@ -542,26 +569,7 @@ namespace GlorifiedBody.Editor.Act1
                 int n = 0;
                 foreach (ItemPickup p in Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 {
-                    if (p.item == null || p.item.kind != ItemKind.Log) continue;
-                    foreach (TextMeshPro t in p.GetComponentsInChildren<TextMeshPro>(true))
-                    {
-                        if (t.name != "Words" || t.fontSharedMaterial == null || t.fontSharedMaterial.name != "M_Pickup_text") continue;
-                        RectTransform rt = t.rectTransform;
-                        if (Mathf.Abs(rt.sizeDelta.y - 0.2f) < 0.001f && Mathf.Abs(t.transform.localPosition.y - 0.165f) < 0.001f)
-                        {
-                            rt.sizeDelta = PinnedWordsBox;
-                            t.transform.localPosition = PinnedWordsAt;
-                        }
-                        int before = t.text.Length;
-                        t.text = WordsOf(p.item, PageMostChars);
-                        t.overflowMode = TextOverflowModes.Overflow;
-                        SignText.Fit(t, 0.0125f);
-                        t.overflowMode = TextOverflowModes.Ellipsis;
-                        t.ForceMeshUpdate(true, true);
-                        EditorUtility.SetDirty(t);
-                        n++;
-                        Debug.Log($"[Act1Logs] {scene.name}/{p.name}: {before} -> {t.text.Length} characters, size {t.fontSize:0.000}{(t.isTextTruncated ? ", cut with ..." : "")}");
-                    }
+                    n += RefreshPage(p);
                 }
                 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
                 UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
