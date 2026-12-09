@@ -29,9 +29,10 @@ namespace GlorifiedBody.Audio
     ///   the break (the song's own drop-out) starts on the next bar line of the theme, the payoff right after it, then the theme again from its bar 1. No
     ///   fade between the sections (the files have 5 ms at their ends). A fight that ends in the arc crossfades out of it.
     /// - The room tone (a hum, vents) loops under it on the SFX channel: &lt;room key&gt;/room_tone, else the placeholder.
-    /// - The guitar track (rounds 662, 666 and 668, T78 take F): the challenge maps, and act 1 from the last kill of the Dining
-    ///   Hall fight until U1, play Resources/Audio/Music/_guitar/&lt;state&gt; in place of the room's key (MusicKey, TrackKey).
-    ///   Its own tempo (120 BPM): each source keeps the bar length of its track, so a set piece starts on its bar lines.
+    /// - The guitar track (rounds 662, 666 and round 681, T78 take F): the challenge maps play Resources/Audio/Music/_guitar/&lt;state&gt;
+    ///   in place of the room's key (MusicKey, TrackKey). Act 1 from the last kill of the Dining Hall fight until U1 plays
+    ///   _violin/&lt;state&gt; (round 681, the T44 violin take, 81 BPM) the same way. Each has its own tempo: each source keeps the
+    ///   bar length of its track, so a set piece starts on its bar lines.
     /// </summary>
     public sealed partial class MusicDirector : MonoBehaviour
     {
@@ -61,35 +62,43 @@ namespace GlorifiedBody.Audio
         public const string BreakName = "combat_break";
         public const string PayoffName = "combat_payoff";
 
-        /// <summary>The Spanish guitar track (CANON, rounds 662 and 666: T78 take F; tools/music_guitar_import.sh). The T44 states.</summary>
+        /// <summary>The Spanish guitar track of the challenge maps (CANON, rounds 662, 666 and round 681: T78 take F;
+        /// tools/music_guitar_import.sh). The T44 states.</summary>
         public const string GuitarKey = "_guitar";
         /// <summary>T78 take F: 120.00 BPM, one bar = 2.000 s = 96,000 samples at 48 kHz. The loop is 56 bars.</summary>
         public const double GuitarBpm = 120.0;
-        /// <summary>The act 1 keys that take the guitar after the Dining Hall fight (the ground floor and the ward; not the coda).</summary>
-        public static readonly string[] GuitarAfterHallKeys = { "public", "ward" };
-        /// <summary>RoomScore raises it at the last kill of the Dining Hall fight (G18): the guitar starts (round 662).</summary>
+        /// <summary>The violin track of act 1 after the Dining Hall fight (CANON, round 681, Bruno: "change the post dining hall music
+        /// to eleven_continue_60_cut.wav"; tools/music_violin_import.sh). The T44 states.</summary>
+        public const string ViolinKey = "_violin";
+        /// <summary>The T44 violin take: 81.00 BPM, one bar = 2.963 s. The loop is bars 4 to 35 (32 bars, 4,551,111 samples).</summary>
+        public const double ViolinBpm = 81.0;
+        /// <summary>The act 1 keys that take the violin after the Dining Hall fight (the ground floor and the ward; not the coda).</summary>
+        public static readonly string[] AfterHallKeys = { "public", "ward" };
+        /// <summary>RoomScore raises it at the last kill of the Dining Hall fight (G18): the violin starts (round 662).</summary>
         public const string HallWonFlag = "g18_fight_won";
-        /// <summary>The guitar ends at U1 (round 668, Bruno: "Until U1 / the brain"): her room U1, or the Crown beat's flag.</summary>
-        public const string GuitarEndRoom = "U1";
-        public const string GuitarEndFlag = "demo_u1_crown";
+        /// <summary>The violin ends at U1 (round 668, Bruno: "Until U1 / the brain"): her room U1, or the Crown beat's flag.</summary>
+        public const string AfterHallEndRoom = "U1";
+        public const string AfterHallEndFlag = "demo_u1_crown";
 
-        /// <summary>The key of the music for a room key and her room: the guitar in a challenge run, and in act 1 after the
-        /// Dining Hall fight until U1; else the room key. A key of its own kind (the menu, a set piece, "_" keys) stays.</summary>
+        /// <summary>The key of the music for a room key and her room: the guitar in a challenge run, the violin in act 1 after
+        /// the Dining Hall fight until U1; else the room key. A key of its own kind (the menu, a set piece, "_" keys) stays.</summary>
         public static string TrackKey(string roomKey, string roomId)
         {
             if (string.IsNullOrEmpty(roomKey) || roomKey[0] == '_' || roomKey == "coda") return roomKey;
             if (GlorifiedBody.Story.ChallengeMode.Active) return GuitarKey;
-            if (Array.IndexOf(GuitarAfterHallKeys, roomKey) < 0) return roomKey;
-            if (!GlorifiedBody.Saving.StoryFlags.Has(HallWonFlag) || GlorifiedBody.Saving.StoryFlags.Has(GuitarEndFlag) || roomId == GuitarEndRoom) return roomKey;
-            return GuitarKey;
+            if (Array.IndexOf(AfterHallKeys, roomKey) < 0) return roomKey;
+            if (!GlorifiedBody.Saving.StoryFlags.Has(HallWonFlag) || GlorifiedBody.Saving.StoryFlags.Has(AfterHallEndFlag) || roomId == AfterHallEndRoom) return roomKey;
+            return ViolinKey;
         }
 
-        /// <summary>The level can play the guitar (a challenge run, or an act 1 key): the loading screen and Preload load it.</summary>
-        public static bool MayUseGuitar(string roomKey) =>
-            GlorifiedBody.Story.ChallengeMode.Active || Array.IndexOf(GuitarAfterHallKeys, roomKey) >= 0;
+        /// <summary>The track key that a room key can switch to in this level (the guitar in a challenge run, the violin for an
+        /// act 1 key), else null: the loading screen and Preload load it.</summary>
+        public static string ExtraKey(string roomKey) =>
+            GlorifiedBody.Story.ChallengeMode.Active ? GuitarKey : Array.IndexOf(AfterHallKeys, roomKey) >= 0 ? ViolinKey : null;
 
-        /// <summary>The bar length of a key's track: the guitar at 120 BPM, the rest on the demo's 83 BPM.</summary>
-        public static double BarSecondsOf(string key) => key == GuitarKey ? 240.0 / GuitarBpm : BarSeconds;
+        /// <summary>The bar length of a key's track: the guitar at 120 BPM, the violin at 81 BPM, the rest on the demo's 83 BPM.</summary>
+        public static double BarSecondsOf(string key) =>
+            key == GuitarKey ? 240.0 / GuitarBpm : key == ViolinKey ? 240.0 / ViolinBpm : BarSeconds;
 
         /// <summary>The key of the music now: the room key through TrackKey.</summary>
         public string MusicKey => TrackKey(RoomKey, GlorifiedBody.Rooms.RoomTracker.CurrentId);
@@ -240,7 +249,8 @@ namespace GlorifiedBody.Audio
                 if (!string.IsNullOrEmpty(m.Key))
                 {
                     keys.Add(m.Key);
-                    if (MayUseGuitar(m.Key)) keys.Add(GuitarKey);
+                    string extra = ExtraKey(m.Key);
+                    if (extra != null) keys.Add(extra);
                 }
             preloaded.Clear();
             foreach (string key in keys)
@@ -604,7 +614,7 @@ namespace GlorifiedBody.Audio
         }
 
         /// <summary>A section of the kit of the key the theme came from (TrackFrom): a room's own, or the demo's. No placeholder:
-        /// with no kit, no arc. The guitar has no break and no payoff (its 56-bar loop holds its own breakdown and solo), so no arc:
+        /// with no kit, no arc. The guitar and the violin have no break and no payoff (each loop holds its own breakdown and solo), so no arc:
         /// a demo section at 83 BPM must never cut into a track of another tempo.</summary>
         private static AudioClip ResolveKit(string name)
         {

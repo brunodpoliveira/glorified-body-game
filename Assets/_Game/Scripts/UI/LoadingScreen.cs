@@ -742,7 +742,8 @@ namespace GlorifiedBody.UI
                 if (m != null && m.gameObject.scene == level && !string.IsNullOrEmpty(m.Key))
                 {
                     keys.Add(m.Key);
-                    if (GlorifiedBody.Audio.MusicDirector.MayUseGuitar(m.Key)) keys.Add(GlorifiedBody.Audio.MusicDirector.GuitarKey); // rounds 662 and 668
+                    string extra = GlorifiedBody.Audio.MusicDirector.ExtraKey(m.Key); // rounds 662, 668 and round 681
+                    if (extra != null) keys.Add(extra);
                 }
             yield return null;
             foreach (string key in keys)

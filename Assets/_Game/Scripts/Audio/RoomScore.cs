@@ -16,7 +16,7 @@ namespace GlorifiedBody.Audio
     /// entry on the next combat bar line, the fight loop, the armour (HeavyArrival cues it), and at the last one the end
     /// section, after which the normal states come back on its last bar line. With no files: the single track, as before.
     /// The last kill raises the flag &lt;room id&gt;_fight_won (WonFlag), also when she left the room before it: for the Dining
-    /// Hall the guitar track starts there (rounds 662 and 668, MusicDirector.HallWonFlag).
+    /// Hall the violin track starts there (rounds 662, 668 and round 681, MusicDirector.HallWonFlag).
     /// </summary>
     public sealed class RoomScore : MonoBehaviour
     {
