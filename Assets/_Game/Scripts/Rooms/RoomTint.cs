@@ -24,6 +24,9 @@ namespace GlorifiedBody.Rooms
         [Tooltip("The side the purple comes from (the blue comes from the other side), in the world.")]
         public Vector3 purpleFrom = new Vector3(1f, 0.35f, 0.4f);
 
+        [Tooltip("The brightness of the room's ambient: 1 the level's base ambient; below 1 the corners and the gaps go darker (round 661).")]
+        [Range(0f, 1f)] public float ambient = 1f;
+
         [Tooltip("The room's reflection probe, its baked cubemap, and the copy with the tint.")]
         public ReflectionProbe probe;
         public Texture plainReflection, tintReflection;
@@ -62,6 +65,7 @@ namespace GlorifiedBody.Rooms
         /// <summary>The ambient probe of the room, from the level's base ambient (a flat colour).</summary>
         public SphericalHarmonicsL2 Probe(Color baseAmbient)
         {
+            baseAmbient *= ambient;
             float want = Mathf.Max(0f, strength * Scale);
             float s = Mathf.Min(want, 1f), more = Mathf.Max(want, 1f);
             float y = Luma(baseAmbient);

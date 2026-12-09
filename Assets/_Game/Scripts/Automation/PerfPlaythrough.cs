@@ -116,17 +116,23 @@ namespace GlorifiedBody.Automation
                 if (cc != null) cc.enabled = true;
                 Physics.SyncTransforms();
                 yield return new WaitForSecondsRealtime(1.5f);
+                if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("GB_PERF_ZONE")) && ZoneLightTest.Of(id) != null) ZoneLightTest.Report(room);
+                // Round 655: GB_PERF_CAMMAP=W14,G18 logs which camera the director takes on each 0.5 m cell of the room, and the tables.
+                if ((System.Environment.GetEnvironmentVariable("GB_PERF_CAMMAP") ?? "").Split(',').Contains(id)) CamMap(room);
                 string camList = System.Environment.GetEnvironmentVariable("GB_PERF_CAMS");
                 var onlyCams = string.IsNullOrEmpty(camList) ? null : new HashSet<string>(camList.Split(','));
                 foreach (FixedCamera fc in room.GetComponentsInChildren<FixedCamera>(true).Where(c => onlyCams == null || onlyCams.Contains(c.name)).OrderBy(c => c.name))
                 {
                     director.Override(fc);
-                    foreach (bool on in new[] { false, true })
+                    foreach (bool on in !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("GB_PERF_ZONE")) ? new bool[0] : new[] { false, true })
                     {
                         CameraSight.Enabled = on;
                         if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
                         yield return Measure(fc.name, on ? "sight_on" : "sight_off", Path.Combine(dir, fc.name + (on ? "_on.png" : "_off.png")));
                     }
+                    // Round 655: GB_PERF_STEEP=Cam_W14_low shoots the camera as it is with her 1.5 m in front of it, then copies of it with the
+                    // lens near the floor, pitched up 50 and 60 degrees (a TEST: the copies are destroyed, the live camera does not change).
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_STEEP") == fc.name) yield return Steep(fc, player, director, dir);
                     // The lamp budget (round 469): GB_PERF_LAMPS=1 measures the frame with the faint lamps on (lamps_all).
                     if (System.Environment.GetEnvironmentVariable("GB_PERF_LAMPS") == "1")
                     {
@@ -164,6 +170,77 @@ namespace GlorifiedBody.Automation
                             yield return Measure(fc.name, "tint_" + s, Path.Combine(dir, fc.name + "_tint" + s + ".png"));
                         }
                         RoomTint.Scale = 1f;
+                    }
+                    // The light test of round 641 (GB_PERF_ZONE=1, a TEST): the light of today, the room's colour over the top, the dial-down at 0.6;
+                    // GB_PERF_ZONE_FLAT=W7 adds both again with the colour loss of the grade off (ZoneLightTest).
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_ZONE") == "1" && ZoneLightTest.Of(id) != null)
+                    {
+                        CameraSight.Enabled = true;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                        string flat = System.Environment.GetEnvironmentVariable("GB_PERF_ZONE_FLAT") ?? "";
+                        foreach ((string tag, float k, bool loss) in new[] { ("now", 0f, true), ("ott", 1f, true), ("dial", 0.6f, true), ("ott_flat", 1f, false), ("dial_flat", 0.6f, false) })
+                        {
+                            if (!loss && !flat.Split(',').Contains(id)) continue;
+                            ZoneLightTest.Grade(loss);
+                            ZoneLightTest.Set(room, k);
+                            yield return null;
+                            yield return null;
+                            yield return Measure(fc.name, "zone_" + tag, Path.Combine(dir, fc.name + "_zone_" + tag + ".png"));
+                        }
+                        ZoneLightTest.Set(room, 0f);
+                        ZoneLightTest.Grade(true);
+                    }
+                    // The Belly push of round 649 (GB_PERF_ZONE=2, a TEST): the r641 over-the-top, the colour push, the push with the
+                    // Belly grade, and the push with the softer Belly grade (the navigation guard of round 404).
+                    if (System.Environment.GetEnvironmentVariable("GB_PERF_ZONE") == "2" && ZoneLightTest.Of(id) != null)
+                    {
+                        CameraSight.Enabled = true;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                        string flat2 = System.Environment.GetEnvironmentVariable("GB_PERF_ZONE_FLAT") ?? "";
+                        foreach ((string tag, bool push, string grade) in new[] { ("ott", false, "milky"), ("push", true, "milky"), ("belly", true, "belly"), ("belly_soft", true, "belly_soft"), ("ott_flat", false, "flat") })
+                        {
+                            if (grade == "flat" && !flat2.Split(',').Contains(id)) continue;
+                            ZoneLightTest.Push = push;
+                            ZoneLightTest.Grade(grade);
+                            ZoneLightTest.Set(room, 1f);
+                            yield return null;
+                            yield return null;
+                            yield return Measure(fc.name, "zone_" + tag, Path.Combine(dir, fc.name + "_zone_" + tag + ".png"));
+                        }
+                        ZoneLightTest.Push = false;
+                        ZoneLightTest.Set(room, 0f);
+                        ZoneLightTest.Grade("milky");
+                    }
+                    // Round 651 (GB_PERF_ZONE=3, a TEST): W7, the dial-down with and without the RE grade; G18, the sauce (ZoneLightTest.Sauce).
+                    if ((System.Environment.GetEnvironmentVariable("GB_PERF_ZONE") is "3" or "4") && ZoneLightTest.Of(id) != null)
+                    {
+                        CameraSight.Enabled = true;
+                        if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+                        // GB_PERF_ZONE=4 (round 652): G18 sauce 2 under the RE grade, then the warm steps (ZoneLightTest.Warm) and the warm split.
+                        var sets651 = System.Environment.GetEnvironmentVariable("GB_PERF_ZONE") == "4"
+                            ? new[] { ("sauce2_re", 1f, true, "milky", 2, 0), ("warm1", 1f, true, "milky", 2, 1), ("warm2", 1f, true, "milky", 2, 2), ("warm3", 1f, true, "milky_warm", 2, 2) }
+                            : id == "W7"
+                            ? new[] { ("now", 0f, false, "milky", 0, 0), ("dial", 0.6f, false, "milky", 0, 0), ("dial_nograde", 0.6f, false, "none", 0, 0), ("ott", 1f, false, "milky", 0, 0), ("ott_nograde", 1f, false, "none", 0, 0) }
+                            : new[] { ("belly3b", 1f, true, "belly_soft", 0, 0), ("sauce1_re", 1f, true, "milky", 1, 0), ("sauce1_b3b", 1f, true, "belly_soft", 1, 0), ("sauce2_re", 1f, true, "milky", 2, 0), ("sauce2_b3b", 1f, true, "belly_soft", 2, 0) };
+                        ZoneLightTest.Set(room, 0f); // the first Set of a room calls Restore (Push off, the milky grade): do it before the first set
+                        foreach ((string tag, float k, bool push, string grade, int sauce, int warm) in sets651)
+                        {
+                            ZoneLightTest.Sauce(room, 0);
+                            ZoneLightTest.Warm = warm;
+                            ZoneLightTest.Push = push;
+                            ZoneLightTest.Grade(grade);
+                            ZoneLightTest.Set(room, k);
+                            yield return null;
+                            yield return null;
+                            ZoneLightTest.Sauce(room, sauce);
+                            yield return null;
+                            yield return Measure(fc.name, "zone_" + tag, Path.Combine(dir, fc.name + "_zone_" + tag + ".png"));
+                        }
+                        ZoneLightTest.Sauce(room, 0);
+                        ZoneLightTest.Warm = 0;
+                        ZoneLightTest.Push = false;
+                        ZoneLightTest.Set(room, 0f);
+                        ZoneLightTest.Grade("milky");
                     }
                     // The parts of a frame with the sight and the shadow budget on (GB_PERF_PARTS=1): each part off in turn, then back.
                     if (System.Environment.GetEnvironmentVariable("GB_PERF_PARTS") == "1") yield return Parts(fc.name);
@@ -277,6 +354,7 @@ namespace GlorifiedBody.Automation
                     }
                 }
                 director.Override(null);
+                ZoneLightTest.Restore();
             }
             CameraSight.Enabled = true;
             if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
@@ -374,6 +452,88 @@ namespace GlorifiedBody.Automation
         private static int TargetSamples = 1;
         /// <summary>The share of 1080p the camera renders at (GB_PERF_RES); the still scales up to 1080p.</summary>
         private static float MeasureScale = 1f;
+
+        /// <summary>Round 655: the camera the director takes on each 0.5 m cell of the room (the highest priority zone that holds the
+        /// point, as FixedCameraDirector.Resolve), and where each table stands and which cameras of the room see it.</summary>
+        private static void CamMap(Room room)
+        {
+            CameraZone[] zones = FindObjectsByType<CameraZone>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var count = new Dictionary<string, int>();
+            var box = new Dictionary<string, Bounds>();
+            Vector3 o = room.transform.position;
+            int cells = 0;
+            for (float x = room.rect.x + 0.25f; x < room.rect.z; x += 0.5f)
+                for (float z = room.rect.y + 0.25f; z < room.rect.w; z += 0.5f)
+                {
+                    Vector3 p = o + new Vector3(x, 0.9f, z);
+                    CameraZone best = null;
+                    foreach (CameraZone cz in zones)
+                        if (cz != null && cz.fixedCamera != null && cz.Contains(p) && (best == null || cz.priority >= best.priority)) best = cz;
+                    string n = best != null ? best.fixedCamera.name : "none";
+                    count[n] = count.TryGetValue(n, out int c) ? c + 1 : 1;
+                    if (box.TryGetValue(n, out Bounds b)) { b.Encapsulate(p); box[n] = b; } else box[n] = new Bounds(p, Vector3.zero);
+                    cells++;
+                }
+            foreach (KeyValuePair<string, int> kv in count.OrderByDescending(kv => kv.Value))
+                Debug.Log($"[CamMap] {room.id} {kv.Key}: {kv.Value} of {cells} cells, from {box[kv.Key].min.x:0.0},{box[kv.Key].min.z:0.0} to {box[kv.Key].max.x:0.0},{box[kv.Key].max.z:0.0}");
+            foreach (CameraZone cz in zones.Where(cz => cz != null && cz.fixedCamera != null && cz.fixedCamera.GetComponentInParent<Room>() == room))
+            {
+                Collider col = cz.GetComponent<Collider>();
+                Debug.Log($"[CamMap] {room.id} zone of {cz.fixedCamera.name}: priority {cz.priority}, bounds {(col != null ? col.bounds.min + " to " + col.bounds.max : "none")}, combat {(cz.fixedCamera.notInCombat ? "no" : "yes")}, lens {cz.fixedCamera.transform.position} pitch {cz.fixedCamera.transform.eulerAngles.x:0} fov {cz.fixedCamera.fieldOfView:0}");
+            }
+            FixedCamera[] cams = room.GetComponentsInChildren<FixedCamera>(true);
+            foreach (Transform t in room.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Table_Side_") || System.Text.RegularExpressions.Regex.IsMatch(t.name, "^Dining_Table_[A-Z]$")))
+            {
+                var seen = new List<string>();
+                foreach (FixedCamera fc in cams)
+                {
+                    Vector3 d = t.position - fc.transform.position;
+                    float ang = Vector3.Angle(fc.transform.forward, d);
+                    if (ang < fc.fieldOfView * 0.8f) seen.Add($"{fc.name} {d.magnitude:0.0} m {ang:0} deg");
+                }
+                Debug.Log($"[CamMap] {room.id} table {t.name} at {t.position}: seen by {string.Join("; ", seen)}");
+            }
+        }
+
+        /// <summary>Round 655: the low camera as it is, and two steeper copies (lens 0.12 m above the floor, pitched up 50 and 60 degrees).</summary>
+        private IEnumerator Steep(FixedCamera fc, GameObject player, FixedCameraDirector director, string dir)
+        {
+            Vector3 fwd = fc.transform.forward; fwd.y = 0f; fwd.Normalize();
+            Vector3 want = fc.transform.position + fwd * 1.5f;
+            float floorY = fc.transform.position.y - 0.38f;
+            if (UnityEngine.AI.NavMesh.SamplePosition(want, out UnityEngine.AI.NavMeshHit hit, 2f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                CharacterController cc = player.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                player.transform.position = hit.position + Vector3.up * 0.05f;
+                Vector3 back = fc.transform.position - hit.position; back.y = 0f;
+                if (back.sqrMagnitude > 0.01f) player.transform.rotation = Quaternion.LookRotation(back.normalized, Vector3.up);
+                if (cc != null) cc.enabled = true;
+                Physics.SyncTransforms();
+                floorY = hit.position.y;
+                Debug.Log($"[Steep] her at {hit.position}, {Vector3.Distance(new Vector3(hit.position.x, 0f, hit.position.z), new Vector3(fc.transform.position.x, 0f, fc.transform.position.z)):0.00} m from the lens of {fc.name}");
+            }
+            yield return new WaitForSecondsRealtime(1f);
+            director.Override(fc);
+            if (RoomTracker.Instance != null) RoomTracker.Instance.Recull();
+            yield return Measure(fc.name, "asis", Path.Combine(dir, fc.name + "_asis.png"));
+            foreach (float pitch in new[] { 50f, 60f })
+            {
+                GameObject go = Instantiate(fc.gameObject, fc.transform.parent);
+                go.name = fc.name + "_steep" + pitch.ToString("0");
+                foreach (CameraZone cz in go.GetComponentsInChildren<CameraZone>(true)) DestroyImmediate(cz);
+                Vector3 p = fc.transform.position; p.y = floorY + 0.12f;
+                go.transform.position = p;
+                go.transform.rotation = Quaternion.Euler(-pitch, fc.transform.eulerAngles.y, 0f);
+                var copy = go.GetComponent<FixedCamera>();
+                director.Override(copy);
+                yield return null;
+                yield return Measure(fc.name, "steep" + pitch.ToString("0"), Path.Combine(dir, fc.name + "_steep" + pitch.ToString("0") + ".png"));
+                director.Override(fc);
+                Destroy(go);
+                yield return null;
+            }
+        }
 
         private IEnumerator Measure(string room, string what, string still = null)
         {

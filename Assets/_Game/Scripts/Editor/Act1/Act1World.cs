@@ -335,6 +335,7 @@ namespace GlorifiedBody.Editor.Act1
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
             if (art) Act1Grade.Add(scene); // round 404: the strong grade, the dark rooms lifted
+            if (art && whole) Act1ZoneLight.World(world); // round 655: the zone light (after the grade: G18 copies it for its local volume)
             EditorSceneManager.SaveScene(scene, scenePath);
             Resight(scenePath);
             if (art && !skipProbes) BakeProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
@@ -464,6 +465,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {probeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
             if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
+            if (scenePath == ScenePath) Act1ZoneLight.Reflections(scenePath, probeFolder); // round 655: the zone rooms' tinted cubemaps
         }
 
         /// <summary>The mean light a probe may give, linear (round 399, PROPOSED).</summary>
@@ -532,6 +534,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[Act1World] reflection probes: {set} take the cubemap of the last bake in {probeFolder}" + (missing.Count > 0 ? $"; none for {string.Join(", ", missing)}" : "") +
                       " (run BakeAllProbes for fresh ones)");
+            if (scenePath == ScenePath) Act1ZoneLight.Reflections(scenePath, probeFolder); // round 655: the zone rooms' tinted cubemaps
         }
 
         /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight did before the Demo scene was retired).</summary>

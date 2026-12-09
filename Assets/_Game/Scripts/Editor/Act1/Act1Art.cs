@@ -1848,6 +1848,28 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>The 4096 atlas holds 64 spots at the medium tier (512): a room of 18 spots fits (round 276).</summary>
+        /// <summary>
+        /// Round 658: the strip of one W14 roof lamp (len: the length of the whole bay strip) as two short bars. The housing, the lit panel and
+        /// the dark frame each become two copies, a quarter of the strip apart, each min(1.1 m, len / 8) long: four bars a bay, evenly spaced,
+        /// each gap at least as long as a bar. The lamp keeps its one spot and its bounce, and both bars go dark when it breaks (the bars sit
+        /// under its Intact and Dark roots). Safe to run again: a lamp with bars is left as it is.
+        /// </summary>
+        public static void ShortBars(Transform lamp, float len)
+        {
+            float bar = Mathf.Min(1.1f, len / 8f), half = len / 8f;
+            foreach (string path in new[] { "Housing", "Intact/Panel", "Dark/Frame" })
+            {
+                Transform t = lamp.Find(path);
+                if (t == null || t.parent.Find(t.name + "_N") != null) continue;
+                Vector3 size = t.localScale, at = t.localPosition;
+                t.localScale = new Vector3(size.x, size.y, bar + (path == "Housing" ? 0.06f : 0f));
+                Transform north = Object.Instantiate(t.gameObject, t.parent).transform;
+                north.name = t.name + "_N";
+                north.localPosition = at + Vector3.forward * half;
+                t.localPosition = at - Vector3.forward * half;
+            }
+        }
+
         private static void Medium(Light l)
         {
             UniversalAdditionalLightData data = l.GetUniversalAdditionalLightData();
@@ -1932,7 +1954,8 @@ namespace GlorifiedBody.Editor.Act1
                 Trim(root, $"Beam_{x:0.0}", new Vector3(x, h - beamH * 0.5f, (z0 + z1) * 0.5f), new Vector3(ribW, beamH, z1 - z0 + ribD), concrete);
                 if (ribs == 0) Moves.Add($"W14\tRib_{x:0.0}\tbeam\tno rib at this frame: a camera or a doorway on both walls");
             }
-            // The light strips between the frames, across the roof.
+            // The light strips between the frames, across the roof. Round 658 (Bruno: "the short lights strips made shorter to show off the
+            // effect"): each of the two lamps of a bay shows two short bars, so a bay reads as four bars with dark gaps from the low camera.
             for (int i = 0; i + 1 < xs.Count; i++)
             {
                 float x = (xs[i] + xs[i + 1]) * 0.5f, len = s.Depth - DemoRoom.Wall - 2f * (lean - embed) - 0.4f;
@@ -1942,6 +1965,7 @@ namespace GlorifiedBody.Editor.Act1
                     GlorifiedBody.Destruction.BreakableLight lamp = GlorifiedBody.Editor.Destruction.BreakableAssets.Lamp(lights, $"Strip_Lamp_{i}_{(f < 0 ? "S" : "N")}", at, Warm, 16f, 110f, h + 4f,
                         null, new Vector3(0.35f, 0.025f, len * 0.5f - 0.05f), strip, null);
                     Medium(lamp.Lamp);
+                    ShortBars(lamp.transform, len);
                 }
             }
             // The look of the room (round 95): the beanbags. Round 290: no plants.
