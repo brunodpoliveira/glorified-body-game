@@ -79,12 +79,6 @@ MonoBehaviour:
     height: 1.82
     outfitId: 
     role: 1
-  - id: cryo_hybrid
-    displayName: THE HYBRID
-    prefab: {fileID: 5420712810505035725, guid: 4f00a974c5cac82cc85dbc84bf18fe37, type: 3}
-    height: 2.2
-    outfitId: 
-    role: 1
   - id: heavy_armour
     displayName: Lucy (heavy armour)
     prefab: {fileID: 3580941279863716081, guid: f239c4ed7c7ee585782acd5e1418fa40, type: 3}
@@ -131,5 +125,11 @@ MonoBehaviour:
     displayName: AGENT (ORZABAL)
     prefab: {fileID: 3606758055032548870, guid: c64397765326039a3be69ffd4a1fa677, type: 3}
     height: 1.85
+    outfitId: 
+    role: 1
+  - id: cryo_hybrid
+    displayName: THE HYBRID
+    prefab: {fileID: 5420712810505035725, guid: 4f00a974c5cac82cc85dbc84bf18fe37, type: 3}
+    height: 2.2
     outfitId: 
     role: 1

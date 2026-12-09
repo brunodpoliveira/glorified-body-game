@@ -354,6 +354,7 @@ namespace GlorifiedBody.Editor.Characters
                 SetKeyword(material, "_SPECULARHIGHLIGHTS_OFF", true);
                 SetKeyword(material, "_ENVIRONMENTREFLECTIONS_OFF", true);
             }
+            if (id == HybridEyesSetup.Class) HybridEyesSetup.SetupMaterial(material); // round 642: the eye emission map
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -697,6 +698,8 @@ namespace GlorifiedBody.Editor.Characters
             // that node keeps the prefab's layer.
             int layer = LayerMask.NameToLayer(c.role == CharacterRole.Player ? "Player" : "Enemy");
             if (layer >= 0) foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            // Round 650 (Bruno: "Approve, add sprites"): the hybrid's eye anchors, glow sprites and HybridEyes.
+            if (c.id == HybridEyesSetup.Class) HybridEyesSetup.Apply(root);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);

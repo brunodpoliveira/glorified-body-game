@@ -41,7 +41,8 @@ declare -A ONE_FILE=(
   [lodge_staff]="$T53/lodge_staff/lodge_staff_t53_game.glb" # the night manager of G19
   [toll_guard]="$T55/toll_guard_t55_game.glb"    # the navy guard of R3, no vest
   # Round 294 (Bruno: "import the hybrid model into Unity and put it in"): the cryo hybrid of W16, the T54 bake (round 252).
-  [cryo_hybrid]="$HOME/MEGA/glorified/renders/selected/game_files/models/cryo_hybrid/cryo_hybrid_t54_game.glb"
+  # Round 650 (Bruno: "Approve, add sprites"): the face v3 of round 642 (teeth, tongue, black mouth, longer jaw, the eye emission map).
+  [cryo_hybrid]="$HOME/MEGA/glorified/renders/selected/game_files/models/cryo_hybrid/cryo_hybrid_t54_game_v3.glb"
   # T68 (2026-11-26, rounds 443, 455): the three men in black, one rig, each with his paint, props, lenses and coat colour.
   [agent_warspite]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_warspite_game.glb"
   [agent_erebus]="$HOME/MEGA/glorified/renders/T68_agent_base/rig/game/agent_erebus_game.glb"

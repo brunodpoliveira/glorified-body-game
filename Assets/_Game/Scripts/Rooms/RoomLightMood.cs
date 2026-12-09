@@ -65,6 +65,9 @@ namespace GlorifiedBody.Rooms
                 foreach (Renderer r in room.GetComponentsInChildren<Renderer>(true))
                 {
                     if (skip.Contains(r)) continue;
+                    // The cryo hybrid's eyes (HybridEyes, rounds 650 and 653) keep their own emission: the mood must not light
+                    // them out of W16 or after her death.
+                    if (r.GetComponentInParent<GlorifiedBody.Enemy.HybridEyes>(true) != null) continue;
                     Material[] ms = r.sharedMaterials;
                     for (int i = 0; i < ms.Length; i++)
                     {

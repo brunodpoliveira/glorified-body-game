@@ -19,6 +19,8 @@ mask_fittings on the filter, the valve and the speech disc, round 215).
                         has none (the soldier's eyepieces, the decals).
   <stem>_ms.png         Unity's metallic-smoothness map (linear): R = metal (glTF B), A = smoothness (1 - glTF G), times
                         the glTF factors. A material with no metal-rough map gets a flat 4 x 4 map from its factors.
+  <stem>_emission.png   the emissive map as delivered (sRGB), only when the material has one (round 642: the eyes of the
+                        cryo hybrid). Without one, an old <stem>_emission.png is deleted.
 <out_dir>/<class>.parts.json names the map set of each mesh node: {"parts": [{"node": <node as a name>, "stem": <stem>}]}.
 The import (CharacterImportSettings) reads the names; CreateCharacterAssets makes one material for each stem and gives
 each renderer the material of its node.
@@ -95,6 +97,13 @@ def write_maps(doc, blob, material, stem, Image):
     picture.save(stem + "_basecolor.png", optimize=True)
     if normal_data is not None:
         Image.open(io.BytesIO(normal_data)).convert("RGB").save(stem + "_normal.png", optimize=True)
+    emission_data, _ = image_of(doc, blob, material.get("emissiveTexture"))
+    if emission_data is not None:
+        Image.open(io.BytesIO(emission_data)).convert("RGB").save(stem + "_emission.png", optimize=True)
+    else:
+        for old in (stem + "_emission.png", stem + "_emission.png.meta"):
+            if os.path.exists(old):
+                os.remove(old)
     metal_factor = float(pbr.get("metallicFactor", 1.0))
     rough_factor = float(pbr.get("roughnessFactor", 1.0))
     if mr_data is not None:
@@ -115,6 +124,8 @@ def write_maps(doc, blob, material, stem, Image):
         extra.append("flat base colour from the factor")
     if normal_data is None:
         extra.append("no normal map")
+    if emission_data is not None:
+        extra.append("an emission map")
     if mr_data is None:
         extra.append(f"flat metal {metal_factor:.2f} smoothness {1 - rough_factor:.2f}")
     if cutout:
