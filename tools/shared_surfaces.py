@@ -9,6 +9,7 @@ Sources (the renders folder is the record: copy only, never move or rename an or
 1. ~/MEGA/glorified/renders/selected/game_files/textures/T_Shared_*.png: the T52 picks N1 to N20 and the GALLOP signs.
 2. ~/MEGA/glorified/renders/T52_level_textures/maps/<thing>/: the 2048 T52 maps of the reused textures R1 to R8
    (T52 README 1.1 and 3.8). The T22 originals *_1.png in selected/ are only their sources, so they stay out.
+   Round 672: the three new ceilings N28 to N30 (chapel_ceiling, ceiling_tile_dark, server_ceiling) come from there too.
 3. selected/game_files/textures/gear_decal_1.png: the T22 gear decal has no T52 map. It goes in as
    T_Shared_gear_decal_BaseColor.png (1024, as made).
 Then run SharedSurfaces.BuildAll in Unity (tools/unity.sh exec GlorifiedBody.Editor.SharedSurfaces.BuildAll).
@@ -24,7 +25,8 @@ RENDERS = os.path.expanduser("~/MEGA/glorified/renders")
 SELECTED = os.path.join(RENDERS, "selected/game_files/textures")
 T52_MAPS = os.path.join(RENDERS, "T52_level_textures/maps")
 REUSED = ["tile_black", "ceiling_grid", "granite_black", "granite_studs", "chrome", "board_concrete",
-          "panel_concrete", "asphalt"]
+          "panel_concrete", "asphalt",
+          "chapel_ceiling", "ceiling_tile_dark", "server_ceiling"]  # round 672 (N28 to N30)
 
 
 def sources():

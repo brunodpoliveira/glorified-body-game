@@ -70,6 +70,9 @@ namespace GlorifiedBody.Editor.Act1
             { "snow_frost", 3.0f },
             { "concrete_floor", 2.4f },
             { "plastic_sheeting", 2.0f }, // round 295: the rooms below the stair
+            { "chapel_ceiling", 3.6f },    // round 672: 3 x 3 coffers of 1.2 m
+            { "ceiling_tile_dark", 2.4f }, // round 672: 4 x 4 tiles of 60 cm
+            { "server_ceiling", 2.4f },    // round 672: 4 x 4 panels of 60 cm
         };
 
         /// <summary>The surfaces of a room: wall, floor, ceiling (texture things), their tints, the light.</summary>
@@ -156,51 +159,52 @@ namespace GlorifiedBody.Editor.Act1
                 case "W16":
                     return new Look { Wall = "frost_panel", Floor = "frost_floor", Ceiling = "white_panel", WallTint = new Color(0.9f, 0.96f, 1f), FloorTint = new Color(0.86f, 0.92f, 1f), Light = new Color(0.78f, 0.88f, 1f), Intensity = 12f }; // round 294: the frost of N25 to N27
                 // Round 295: the rooms below the stair, from the level manifest (T52 picks, production/level_manifest.tsv). A surface with no T52
-                // pick takes a STAND-IN (marked so here and in the manifest) until Bruno picks one (sweep item 28). The light: clean and bright
-                // (round 290, item 11), warm in the public rooms (G5, CANON round 83), cool in the staff and service rooms.
-                case "G1": // the stair landing: black granite (R3); the ceiling STAND-IN black panel
+                // pick takes a STAND-IN (marked so here and in the manifest) until Bruno picks one (sweep item 28). Round 672 (CANON): 16 of the
+                // stand-ins are the picks now (marked "the pick (round 672)"), and G4, G9 and G9b have new ceilings (N28 to N30). The light: clean
+                // and bright (round 290, item 11), warm in the public rooms (G5, CANON round 83), cool in the staff and service rooms.
+                case "G1": // the stair landing: black granite (R3); the ceiling black panel (the stand-in is the pick, round 672)
                     return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 12f, Spacing = 3.5f };
                 case "G20": // round 510: the gallery, the look of the concourse
-                case "G2": // the concourse: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel
+                case "G2": // the concourse: granite floor, red-black tint (R3), the stud panels (R4); the ceiling black panel (the stand-in is the pick, round 672)
                     return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
-                case "G3": // the donor wall: black granite (R3); the ceiling STAND-IN black panel
+                case "G3": // the donor wall: black granite (R3); the ceiling black panel (the stand-in is the pick, round 672)
                     return new Look { Wall = "granite_black", Floor = "granite_black", Ceiling = "black_panel", Light = new Color(0.82f, 0.74f, 1f), Intensity = 9f, Spacing = 5f }; // round 399: two dim lamps, the washers of the tree light the room
-                case "G4": // the chapel: dark stone blocks (N14), granite floor (R3); the ceiling STAND-IN black panel
-                    return new Look { Wall = "stone_block", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 9f, Spacing = 6f }; // round 399: 11 x 11 m, four lamps; the shaft over the altar lights the rest
-                case "G5": // the reception hall: granite floor, red-black tint (R3), the stud panels (R4); the ceiling STAND-IN black panel; warm (CANON round 83)
+                case "G4": // the chapel: dark stone blocks (N14), granite floor (R3); the ceiling black granite coffers (N28, round 672). The light well over the altar: Act1Rooms399.G4
+                    return new Look { Wall = "stone_block", Floor = "granite_black", Ceiling = "chapel_ceiling", Light = Warm, Intensity = 9f, Spacing = 6f }; // round 399: 11 x 11 m, four lamps; the shaft over the altar lights the rest
+                case "G5": // the reception hall: granite floor, red-black tint (R3), the stud panels (R4); the ceiling black panel (the stand-in is the pick, round 672); warm (CANON round 83)
                     return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", FloorTint = new Color(0.9f, 0.74f, 0.74f), Light = Warm, Intensity = 16f, Spacing = 4f };
-                case "G13b": // the main entrance: no T52 pick, STAND-INS from the public rooms (granite, stud panels, black panel)
+                case "G13b": // the main entrance: the stand-ins from the public rooms are the picks (round 672): stud panels, black granite, black panel
                     return new Look { Wall = "granite_studs", Floor = "granite_black", Ceiling = "black_panel", Light = Warm, Intensity = 14f, Spacing = 4f };
-                case "G7": // the family rooms: painted plaster (N8); the floor STAND-IN felt, the ceiling STAND-IN ceiling tile
+                case "G7": // the family rooms: painted plaster (N8); the floor felt and the ceiling tile (N22): the stand-ins are the picks (round 672)
                     return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(1f, 0.95f, 0.86f), FloorTint = new Color(0.72f, 0.66f, 0.6f), Light = Warm, Intensity = 11f };
                 case "G13": // the admissions office: felt, warm (N1), plaster (N8), the black grid (R2)
                     return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_grid", WallTint = new Color(0.94f, 0.94f, 0.9f), FloorTint = new Color(0.78f, 0.68f, 0.58f), Intensity = 12f };
-                case "G6": // the public bathrooms: black glazed tile (R1); the ceiling STAND-IN ceiling tile
+                case "G6": // the public bathrooms: black glazed tile (R1); the ceiling tile (N22, the stand-in is the pick, round 672)
                     return new Look { Wall = "tile_black", Floor = "tile_black", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.96f, 1f), Intensity = 12f };
-                case "G8": // offices and records: felt, warm (N1), plaster (N8); the ceiling STAND-IN ceiling tile
+                case "G8": // offices and records: felt, warm (N1), plaster (N8); the ceiling tile (N22, the stand-in is the pick, round 672)
                     return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(0.9f, 0.92f, 0.86f), FloorTint = new Color(0.78f, 0.68f, 0.58f), Intensity = 12f };
-                case "G11": // the staff break room: plaster (N8), the black grid (R2); the floor STAND-IN vinyl
+                case "G11": // the staff break room: plaster (N8), the black grid (R2); the floor speckled vinyl (N21, the stand-in is the pick, round 672)
                     return new Look { Wall = "painted_plaster", Floor = "vinyl_speckle", Ceiling = "ceiling_grid", WallTint = new Color(0.86f, 0.9f, 0.84f), FloorTint = new Color(0.8f, 0.82f, 0.86f), Intensity = 12f };
-                case "G15": // the staff toilets: black glazed tile (R1); the ceiling STAND-IN ceiling tile
+                case "G15": // the staff toilets: black glazed tile (R1); the ceiling tile (N22, the stand-in is the pick, round 672)
                     return new Look { Wall = "tile_black", Floor = "tile_black", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.96f, 1f), Intensity = 12f };
-                case "G9": // the security office: felt, warm (N1), plaster (N8); the ceiling STAND-IN ceiling tile. The dark room (DemoDark): its lamps light LitLayer only (Act1Lower)
-                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile", WallTint = new Color(0.78f, 0.8f, 0.86f), FloorTint = new Color(0.62f, 0.6f, 0.62f), Intensity = 11f };
-                case "G9b": // the comms closet: the server floor tiles (N16), plaster (N8); the ceiling STAND-IN ceiling tile. The dark room, as G9
-                    return new Look { Wall = "painted_plaster", Floor = "raised_floor", Ceiling = "ceiling_tile", WallTint = new Color(0.7f, 0.72f, 0.82f), Light = new Color(0.86f, 0.9f, 1f), Intensity = 12f }; // round 399: the glass and the hall of cubes behind it, Act1Rooms399.G9b
+                case "G9": // the security office: felt, warm (N1), plaster (N8); the ceiling dark slate tiles (N29, round 672). The dark room (DemoDark): its lamps light LitLayer only (Act1Lower)
+                    return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "ceiling_tile_dark", WallTint = new Color(0.78f, 0.8f, 0.86f), FloorTint = new Color(0.62f, 0.6f, 0.62f), Intensity = 11f };
+                case "G9b": // the comms closet: the server floor tiles (N16), plaster (N8); the ceiling gunmetal perforated steel (N30, round 672). The dark room, as G9
+                    return new Look { Wall = "painted_plaster", Floor = "raised_floor", Ceiling = "server_ceiling", WallTint = new Color(0.7f, 0.72f, 0.82f), Light = new Color(0.86f, 0.9f, 1f), Intensity = 12f }; // round 399: the glass and the hall of cubes behind it, Act1Rooms399.G9b
                 case "G10": // the staff cafeteria: terrazzo, tinted (N2), plaster (N8), the black grid (R2)
                     return new Look { Wall = "painted_plaster", Floor = "terrazzo", Ceiling = "ceiling_grid", WallTint = new Color(0.8f, 0.82f, 0.92f), FloorTint = new Color(0.82f, 0.82f, 0.86f), Intensity = 13f };
-                case "G12": // the conference room: felt, warm (N1), plaster (N8); the ceiling STAND-IN black panel; warm (the banker's lamps)
+                case "G12": // the conference room: felt, warm (N1), plaster (N8); the ceiling black panel (the stand-in is the pick, round 672); warm (the banker's lamps)
                     return new Look { Wall = "painted_plaster", Floor = "carpet_felt", Ceiling = "black_panel", WallTint = new Color(0.62f, 0.56f, 0.5f), FloorTint = new Color(0.7f, 0.6f, 0.5f), Light = Warm, Intensity = 10f };
                 case "G18": // the Dining Hall: terrazzo (N2), matte black panels (N6), the hexagon skylights in cast concrete (R7)
                     return new Look { Wall = "black_panel", Floor = "terrazzo", Ceiling = "panel_concrete", FloorTint = new Color(0.56f, 0.56f, 0.66f), Light = new Color(1f, 0.84f, 0.64f), Intensity = 20f, Spacing = 6f }; // round 399: the reference's light, warm pools under a blue cove (Act1Rooms399.G18)
-                case "G19": // the kitchen: white glazed tile (N12), red-brown quarry tile (N13); the ceiling STAND-IN ceiling tile
+                case "G19": // the kitchen: white glazed tile (N12), red-brown quarry tile (N13); the ceiling tile (N22, the stand-in is the pick, round 672)
                     return new Look { Wall = "tile_white", Floor = "quarry_tile", Ceiling = "ceiling_tile", Light = new Color(0.94f, 0.97f, 1f), Intensity = 14f };
                 case "G21": // round 510: the loading dock, the look of facilities
-                case "G17b": // facilities: painted block (N3), raw screed (N4); the ceiling STAND-IN cast concrete
+                case "G17b": // facilities: painted block (N3), raw screed (N4); the ceiling cast concrete (R7, the stand-in is the pick, round 672)
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.86f, 0.88f, 0.86f), Intensity = 11f };
-                case "G17": // the server room: the server floor tiles (N16), painted block (N3); the ceiling STAND-IN cast concrete
+                case "G17": // the server room: the server floor tiles (N16), painted block (N3); the ceiling cast concrete (R7, the stand-in is the pick, round 672)
                     return new Look { Wall = "concrete_block", Floor = "raised_floor", Ceiling = "panel_concrete", WallTint = new Color(0.82f, 0.84f, 0.88f), Light = new Color(0.9f, 0.94f, 1f), Intensity = 12f };
-                case "G14": // the builders' storage: bare block (N3), raw screed (N4); the ceiling STAND-IN cast concrete
+                case "G14": // the builders' storage: bare block (N3), raw screed (N4); the ceiling cast concrete (R7, the stand-in is the pick, round 672)
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.62f, 0.62f, 0.62f), Light = new Color(1f, 0.94f, 0.82f), Intensity = 10f };
                 case "G16": // the riser room: grating (N15), bare block (N3); the ceiling STAND-IN cast concrete
                     return new Look { Wall = "concrete_block", Floor = "steel_grating", Ceiling = "panel_concrete", WallTint = new Color(0.66f, 0.66f, 0.66f), Intensity = 10f };
@@ -208,7 +212,8 @@ namespace GlorifiedBody.Editor.Act1
                 case "U1": // sector C: bare dark block (N3), raw screed (N4), cast concrete panels (R7); the work lights warm
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Light = new Color(1f, 0.93f, 0.8f), Intensity = 10f, Spacing = 4.5f };
                 case "B1": // the brain sector (rounds 301 and 321): the growth (Act1Growth) fills the room; the shell behind it is the old concrete room,
-                           // seen only where the growth leaves a hole (bare block N3, screed N4, cast concrete panels R7, as the Blender model's old room)
+                           // seen only where the growth leaves a hole (bare block N3, screed N4, cast concrete panels R7, as the Blender model's old room).
+                           // The floor (screed) and the ceiling (cast concrete): the stand-ins are the picks (round 672)
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.75f, 0.75f, 0.74f), CeilingTint = new Color(0.7f, 0.7f, 0.7f), Light = new Color(1f, 0.9f, 0.86f), Intensity = 10f, Spacing = 5f };
                 case "B2": // the builders' door: bare block (N3, PROPOSED); the floor STAND-IN screed, the ceiling STAND-IN cast concrete
                     return new Look { Wall = "concrete_block", Floor = "concrete_floor", Ceiling = "panel_concrete", WallTint = new Color(0.6f, 0.6f, 0.6f), Intensity = 10f };

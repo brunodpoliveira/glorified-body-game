@@ -83,6 +83,10 @@ namespace GlorifiedBody.Editor
             S("frost_panel", 0.35f),      // white insulated panels under hoarfrost
             S("frost_floor", 0.3f),       // grey anti-slip floor dusted with frost
             S("frost_steel", 0.5f, 0.5f), // brushed steel plate under frost: half metal
+            // Round 672, three new ceilings (T52 README, N28 to N30)
+            S("chapel_ceiling", 0.35f),   // N28: black granite coffers, a soft polish (G4)
+            S("ceiling_tile_dark", 0.08f), // N29: dark slate mineral tiles in a black frame (G9)
+            S("server_ceiling", 0.3f),    // N30: gunmetal perforated steel panels, painted (G9b)
             // The reused T22 and T47 textures, their 2048 T52 maps (R1 to R8)
             S("tile_black", 0.75f),       // glazed
             S("ceiling_grid", 0.2f),
