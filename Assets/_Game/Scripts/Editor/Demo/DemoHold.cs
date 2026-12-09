@@ -168,14 +168,72 @@ namespace GlorifiedBody.Editor.Demo
                 ScriptStep.Raise(Feeding.LockFlag), // round 18: the feed starts locked
                 ScriptStep.SetShort(90f),           // round 119: the SHORT bar about 90 percent (PROPOSED)
                 ScriptStep.LockHer(),
-                ScriptStep.Play(DemoNight.WithTitle(DemoScripts.Fmv("cutscenes/01_the_wake.md", "01_the_wake", "cs01"))),
+                ScriptStep.Play(WakeOpening()),     // round 647: the title card and the black; his speech plays after the break (StevensSteps)
                 ScriptStep.FreeHer(),
                 ScriptStep.Restraint(frame),        // the frame holds her: every MK bar at zero, the Interact key frees her
                 ScriptStep.Give(DemoItems.StevensNote().itemId, "Stevens' note added to the inventory."), // 2026-11-15: the inventory exists; the map is on the printer of H9
             };
             r.Beat("H1_Wake", WakeDone, Vector3.zero, Vector3.zero, wake.ToArray()).startsBlack = true;
+            restraint.alarmSound = GlorifiedBody.Audio.Sfx.HalonHorn; // round 647: the frame alarm, once (PLACEHOLDER: the halon horn, as the alarm of the Hold in 02c)
+            restraint.readyFlag = TableauDone; // round 647: the pull waits for the tableau of the Theater (Act1Round647 builds it in the level)
+            EditorUtility.SetDirty(restraint);
+            r.Beat(StevensBeat, StevensDone, Vector3.zero, Vector3.zero, StevensSteps().ToArray());
             // The frame's camera: in front of her, a little low, the frame and the door to H2 in view.
             r.ExtraCamera("frame", new Vector3(26.0f, 1.05f, 34.2f), f + new Vector3(0f, 1.2f, 0f), 60f, f + new Vector3(-0.2f, 1.5f, 0f), new Vector3(1.4f, 3f, 1.4f));
+        }
+
+        /// <summary>The tableau of the Theater H4 seen from the frame (round 647) is over: the pull opens (UprightRestraint.readyFlag).</summary>
+        public const string TableauDone = "hold_h1_tableau";
+        /// <summary>A test or a bot freed her at once (UprightRestraint.ForceBreak): Stevens' speech does not play.</summary>
+        public const string FreedByForce = UprightRestraint.ForcedFlag;
+        public const string StevensBeat = "H1_Stevens", StevensDone = "demo_h1_stevens";
+        public const string WakeFile = "cutscenes/01_the_wake.md";
+        /// <summary>The ids of his lines (round 648, take C). New ids: no clip of the round 138 take (cs01_*) can play over the new words.</summary>
+        public const string StevensPrefix = "cs01c";
+
+        /// <summary>
+        /// Cutscene 01 in the order of round 647: it ends on S8 with no voice (the writer's file, "Needs from production" 0). The title
+        /// card, then a black card. The stills S1 to S5 and the flashbacks are not made (round 592: no cutscenes now); S6 to S8 play in the
+        /// level, as the tableau. A clip of the wake (FmvFolder/01_the_wake.webm) is the whole cutscene when it exists.
+        /// </summary>
+        public static CutsceneAsset WakeOpening()
+        {
+            CutsceneAsset wake = DemoScripts.Fmv(WakeFile, "01_the_wake", "cs01");
+            bool clip = wake.shots.Length > 0 && wake.shots.Any(sh => sh.video != null);
+            if (!clip)
+            {
+                wake.shots = new[]
+                {
+                    new CutsceneAsset.Shot { still = DemoV2.Still("cs07b_black"), seconds = 2.5f, panFrom = new Vector3(0f, 0f, 1f), panTo = new Vector3(0f, 0f, 1f), speaker = "", lineId = "", text = "" },
+                };
+                EditorUtility.SetDirty(wake);
+            }
+            return DemoNight.WithTitle(wake);
+        }
+
+        /// <summary>
+        /// Stevens' speech after the break (rounds 647 and 648, CANON): when she is free the frame alarm sounds once, then his voice on the
+        /// ceiling speaker while she stands free in the cell. Take C, whole, from the writer's file (its "## The script" holds only his
+        /// four lines). No voice is made for take C (round 592: voices later): the lines are subtitles, on ids no old clip has.
+        /// Her feet stop for the speech, as for the old cutscene. A test or a bot that frees her at once skips it (FreedByForce).
+        /// </summary>
+        public static List<ScriptStep> StevensSteps()
+        {
+            var steps = new List<ScriptStep>
+            {
+                ScriptStep.WaitFlag(Free),
+                ScriptStep.StopIfFlag(FreedByForce),
+                ScriptStep.Wait(2.2f), // the frame alarm (2 s), then the speaker
+                ScriptStep.LockHer(),
+            };
+            List<ScriptStep> lines = DemoScripts.Steps(WakeFile, StevensPrefix);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (i == lines.Count - 1 && lines.Count > 1) steps.Add(ScriptStep.Wait(0.6f)); // the radio squelch behind him, cut off hard
+                steps.Add(lines[i]);
+            }
+            steps.Add(ScriptStep.FreeHer());
+            return steps;
         }
 
         // ── H2, treatment ─────────────────────────────────────────────

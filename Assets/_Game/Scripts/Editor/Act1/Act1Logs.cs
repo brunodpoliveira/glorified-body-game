@@ -296,11 +296,7 @@ namespace GlorifiedBody.Editor.Act1
             var sign = new GameObject("Look_L4_Words");
             sign.transform.SetParent(r.Props.transform, false);
             sign.transform.SetPositionAndRotation(hit + face * 0.02f + up, Quaternion.LookRotation(-face)); // 2 cm: the board hangs a little turned
-            TextMeshPro t = SignText.Make(sign, "Words", WordsOf(p.item, 260), new Vector2(0.95f, 0.55f), SignText.Face.Arimo, new Color(0.05f, 0.09f, 0.34f), true, true, 0.055f);
-            t.alignment = TextAlignmentOptions.TopLeft;
-            Ink(t);
-            t.transform.localRotation = Quaternion.Euler(0f, 0f, 1.2f);
-            t.gameObject.isStatic = false;
+            Act1Round647.BoardText(sign, p.item); // round 647: the board's own words, the transfer time, the column CORES to the right
             Holder(p.transform); // no model of its own
             return true;
         }
@@ -515,6 +511,9 @@ namespace GlorifiedBody.Editor.Act1
         /// The text material without the outline layers: the TMP default has a cyan first outline (_OutlineColor1 0, 1, 1) that shows as a
         /// teal fringe on small text, also at width 0.
         /// </summary>
+        /// <summary>The ink of a log's words (the board of W11, Act1Round647).</summary>
+        internal static void InkText(TextMeshPro t) => Ink(t);
+
         private static void Ink(TextMeshPro t)
         {
             Material source = SignText.TextMaterial(SignText.Face.Arimo, true);

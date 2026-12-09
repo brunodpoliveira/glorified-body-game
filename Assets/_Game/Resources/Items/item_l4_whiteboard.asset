@@ -18,12 +18,19 @@ MonoBehaviour:
   drugType: 0
   colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
   description: the whiteboard.
-  logText: 'V3 SHOWCASE. RETIRE AFTER V4 TRANSFER. SCHEDULED. Under it: DE HOMEM-CRISTO,
-    L. NEXT OF KIN: DE HOMEM-CRISTO, H. (MOTHER. CONSENT ON FILE.) At the bottom:
-    FOURTH FACULTY: NOT FOR SHOWCASE. Beside it, a column: CORES: GHOST. KNIGHT.
-    WITCH. FOURTH: NOT YET NAMED. The last line is CANON (round 37). The column is
-    CANON (round 123), its place PROPOSED. Her name prints in the written form of
-    round 165: DE HOMEM-CRISTO, L., the same form as her mother''s'
+  logText: 'V3 SHOWCASE. RETIRE AFTER V4 TRANSFER. SCHEDULED, 31 DEC, 06:00.
+
+
+    DE
+    HOMEM-CRISTO, L. NEXT OF KIN: DE HOMEM-CRISTO, H. (MOTHER. CONSENT ON FILE.)
+
+
+    FOURTH
+    FACULTY: NOT FOR SHOWCASE.
+
+
+    CORES: GHOST. KNIGHT. WITCH. FOURTH: NOT YET
+    NAMED.'
   readFlag: 
   mapFloor: 
   audioClip: {fileID: 0}

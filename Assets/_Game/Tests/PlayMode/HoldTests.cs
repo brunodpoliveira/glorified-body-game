@@ -71,6 +71,9 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.AreEqual(0f, stats.Mk(k), 0.01f, $"the drain line: the {k} bar at zero");
             Assert.AreEqual(90f, stats.Short, 3f, "round 119: the SHORT bar almost full (about 90 percent, PROPOSED)");
             Assert.IsTrue(Feeding.Locked, "the feed is locked");
+            // Round 647: the tableau of the Theater first, the pull after it.
+            yield return WaitUntil(() => StoryFlags.Has(DemoFlags.Tableau), 60f);
+            Assert.IsTrue(StoryFlags.Has(DemoFlags.Tableau), "the tableau ends");
             Assert.AreSame(frame, hand.FindFocus(), "the Interact key reaches the frame");
             Vector3 start = lucy.transform.position;
             for (int i = 1; i < UprightRestraint.PressesNeeded; i++)
@@ -87,13 +90,16 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(UprightRestraint.PressesNeeded, frame.Presses, "12 presses (PROPOSED)");
             Assert.IsTrue(frame.Broken && !frame.Holding, "the frame lets go");
             Assert.IsTrue(StoryFlags.Has(DemoFlags.Free) && StoryFlags.Has(DemoFlags.Lockdown), "free, and the Hold seals");
-            Assert.IsFalse(tank.MovementLocked, "she walks");
             Assert.IsFalse(frame.drainLine.activeSelf, "the line is torn out");
             Assert.Less(frame.cage.position.y, 0.5f, "the cage lies on the floor");
             Assert.AreEqual(0f, stats.Mk(PowerKind.Blast), 0.01f, "she starts with empty bars");
             Assert.Less(Vector3.Distance(start, lucy.transform.position), 0.3f, "she stands where the frame held her");
             Assert.IsNotNull(GameObject.Find("Capsule_H1"), "the morning dose on the tray");
             Assert.AreEqual(GameObject.Find("Gate_Lockdown").GetComponentInChildren<Light>(true).gameObject.activeInHierarchy, true, "the red lamps of the airlock");
+            // Rounds 647 and 648: after the frame alarm, Stevens on the speaker (take C), she stands free in the cell; then she walks.
+            yield return WaitUntil(() => StoryFlags.Has(DemoFlags.StevensDone), 60f);
+            Assert.IsTrue(StoryFlags.Has(DemoFlags.StevensDone), "his speech ends");
+            Assert.IsFalse(tank.MovementLocked, "she walks");
         }
 
         [UnityTest]
@@ -1380,6 +1386,7 @@ namespace GlorifiedBody.Tests.PlayMode
             public const string GuardsDone = "demo_h3_guards", Alarm = "hold_h4_alarm", GlassBroken = "hold_h4_glass_broken", TapeDone = "demo_h4_tape";
             public const string TubeOut = "hold_tube_out", CardScanned = "hold_c11", VoiceUrge = "demo_h5_voice_urge", VoiceFed = "demo_h5_voice_fed";
             public const string TheaterLocked = "hold_h4_locked", TheaterRelease = "hold_h4_release";
+            public const string Tableau = "hold_h1_tableau", StevensDone = "demo_h1_stevens", Forced = "hold_free_forced"; // rounds 647 and 648
         }
 
         /// <summary>The subtitle lines on screen now, as "SPEAKER: words", added to the set.</summary>

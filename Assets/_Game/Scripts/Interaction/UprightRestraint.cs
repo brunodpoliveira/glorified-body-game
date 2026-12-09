@@ -17,6 +17,8 @@ namespace GlorifiedBody.Interaction
     public sealed class UprightRestraint : Interactable
     {
         public const int PressesNeeded = 12; // PROPOSED (cutscene 01, version 3)
+        /// <summary>Raised when a test, a bot or a start past the wake frees her at once (ForceBreak): the speech after the break does not play.</summary>
+        public const string ForcedFlag = "hold_free_forced";
 
         public string freeFlag = "hold_free";
         public string lockdownFlag = "hold_lockdown";
@@ -26,6 +28,11 @@ namespace GlorifiedBody.Interaction
         public Transform cage;
         [Tooltip("Where the cage lies after it falls.")]
         public Vector3 cageFallen;
+        [Tooltip("The pull waits for this story flag (round 647: the tableau of the Theater plays first). Empty: at once.")]
+        public string readyFlag = "";
+        [Tooltip("The frame alarm (round 647: it sounds once when she is free, then Stevens speaks). A sound key of Sfx; empty: none.")]
+        public string alarmSound = "";
+        public float alarmVolume = 0.9f;
 
         public bool Holding { get; private set; }
         /// <summary>The presses that free her this time: PressesNeeded at the wake.</summary>
@@ -36,7 +43,9 @@ namespace GlorifiedBody.Interaction
         private TankController tank;
 
         public override int Priority => 10;
-        public override bool Available => base.Available && Holding;
+        public override bool Available => base.Available && Holding && Ready;
+        /// <summary>The pull is open: no ready flag, or it is up.</summary>
+        public bool Ready => string.IsNullOrEmpty(readyFlag) || StoryFlags.Has(readyFlag);
         public override string Hint => "pull against the straps";
         public override InteractKind KindFor(Interactor who) => InteractKind.Act;
         public override string TextFor(Interactor who) => "";
@@ -79,6 +88,7 @@ namespace GlorifiedBody.Interaction
             ShowBroken();
             tank?.LockMovement(false);
             Sfx.Play(Sfx.CageFall, Point + Vector3.up * 1.6f, 1f); // the cage rings on the floor
+            if (!string.IsNullOrEmpty(alarmSound)) Sfx.Play(alarmSound, Point + Vector3.up * 2.4f, alarmVolume); // the frame alarm, once (round 647)
             StoryFlags.Raise(freeFlag);
             if (!string.IsNullOrEmpty(lockdownFlag)) StoryFlags.Raise(lockdownFlag);
             RunTelemetry.Event("restraint_broken", name);
@@ -94,6 +104,7 @@ namespace GlorifiedBody.Interaction
         /// <summary>Tests and bots: she is free at once, as after the last press.</summary>
         public void ForceBreak()
         {
+            if (Holding) StoryFlags.Raise(ForcedFlag);
             while (Holding && Presses < Needed - 1) Presses++;
             Break();
         }

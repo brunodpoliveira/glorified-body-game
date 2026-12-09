@@ -263,7 +263,26 @@ namespace GlorifiedBody.Editor.Demo
 
         public static ItemDefinition L2() => Log("l2_patient_chart", "THE PATIENT'S CHART", DemoPlan.Log("L2", "CANDIDATE 0417. STAGE: PRE-TRANSLATION. FAMILY INFORMED. DO NOT DISCUSS OUTCOME WITH CANDIDATE."));
         public static ItemDefinition L3() => Log("l3_code_silver_card", "A LAMINATED CARD", DemoPlan.Log("L3", "CODE SILVER. Non-security personnel: shelter in place. Security: respond. Patients in this facility can be confused and dangerous. Do not discuss patients outside the facility."));
-        public static ItemDefinition L4() => Log("l4_whiteboard", "THE WHITEBOARD", DemoPlan.Log("L4", "V3 SHOWCASE. RETIRE AFTER V4 TRANSFER. SCHEDULED.\n\nDE HOMEM-CRISTO, LUCIA. NEXT OF KIN: DE HOMEM-CRISTO, H. (MOTHER. CONSENT ON FILE.)\n\nFOURTH FACULTY: NOT FOR SHOWCASE."));
+        public static ItemDefinition L4() => Log("l4_whiteboard", "THE WHITEBOARD", BoardWords(DemoPlan.Log("L4", BoardFallback)));
+
+        /// <summary>The words on the whiteboard L4 (DEMO_PLAN §8, CANON rounds 37, 123, 165 and 647: the transfer time).</summary>
+        public const string BoardFallback = "V3 SHOWCASE. RETIRE AFTER V4 TRANSFER. SCHEDULED, 31 DEC, 06:00.\n\nDE HOMEM-CRISTO, L. NEXT OF KIN: DE HOMEM-CRISTO, H. (MOTHER. CONSENT ON FILE.)\n\nFOURTH FACULTY: NOT FOR SHOWCASE.\n\nCORES: GHOST. KNIGHT. WITCH. FOURTH: NOT YET NAMED.";
+
+        /// <summary>
+        /// The row L4 of §8 tells where each line stands on the board ("Under it:", "At the bottom:", "Beside it, a column:") and
+        /// carries the writer's notes in mixed case after the board's capitals (round 647 put a note in the middle). The board
+        /// words: the places become blank lines, a note in parentheses that names CANON, PROPOSED or a round goes, and the text
+        /// stops at the first sentence in mixed case. A result with a lowercase letter left in it is not the board: the fallback.
+        /// </summary>
+        public static string BoardWords(string cell)
+        {
+            string s = Regex.Replace(cell ?? "", @"\s*\((?:[^()]*\b(?:CANON|PROPOSED|round)\b[^()]*)\)", "");
+            s = Regex.Replace(s, @"\s*\b(?:Under it|At the bottom|Beside it, a column):\s*", "\n\n");
+            Match note = Regex.Match(s, @"(?<=[.)])\s+[A-Z][a-z]");
+            if (note.Success) s = s.Substring(0, note.Index);
+            s = s.Trim();
+            return s.Length == 0 || Regex.IsMatch(s, "[a-z]") ? BoardFallback : s;
+        }
         public static ItemDefinition L5() => Log("l5_security_logbook", "THE SECURITY LOGBOOK", DemoPlan.Log("L5", "01:52 SECTOR C CAMERAS OFF FOR MAINTENANCE. AUTH: STEVENS."));
         public static ItemDefinition L7() => Log("l7_session_note", "A SESSION NOTE", DemoPlan.Log("L7", "SESSION 4,211. V3 HELD THE CUP FOR NINE SECONDS WITHOUT HELP. THE WHOLE TEAM CRIED. SHE SMILED, WE THINK. THIS IS WHY WE DO IT."));
         public static ItemDefinition L8() => Log("l8_prayer_card", "A PRAYER CARD", DemoPlan.Log("L8", "Tonight we pray for the candidates in surgery, for the children of the programme, and for all who give the body so that humanity endures."));

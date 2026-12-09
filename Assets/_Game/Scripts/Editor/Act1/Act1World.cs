@@ -325,6 +325,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1ChapelCandles.World(world);
             // Round 618: the switches, the halon abort button and the UPS units are unlit as every interactable. The crates are lit.
             if (art) Act1InteractLight.World(world);
+            // Rounds 647, 648 and 656: the whiteboard's transfer time, the mother's dry bay in X1, the empty chair of G9, the wake in the new order.
+            if (art) Act1Round647.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
