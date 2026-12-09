@@ -250,7 +250,7 @@ namespace GlorifiedBody.Audio
         {
             if (clip == null) return;
             AudioSource source = Free();
-            Schedule(source, clip, loop, 0, at);
+            Schedule(source, clip, loop, 0, at, setPiece != null ? setPiece.BarSeconds : 0);
             source.volume = GameAudio.Volume(SoundChannel.Music) * DuckFactor;
             spSections.Add(new Section { Source = source, Start = at, Name = name });
             spLog.Add(new SetPieceStart(name, at));

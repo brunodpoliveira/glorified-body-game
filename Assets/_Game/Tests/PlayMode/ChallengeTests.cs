@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using GlorifiedBody.Audio;
 using GlorifiedBody.Automation;
 using GlorifiedBody.Boss;
 using GlorifiedBody.Core;
@@ -24,7 +25,8 @@ namespace GlorifiedBody.Tests.PlayMode
     /// <summary>
     /// The challenge mode (round 378, DEMO_PLAN §13b): the menu steps (map, outfit, loadout, START), the mode on Act1 (every power, no
     /// SHORT, every door open, no save), each outfit with its slots and its loadout, the clock (it starts at her first move and
-    /// stops at the end), a kill, the waves, the end at the last kill, the result on disk and the best result kept.
+    /// stops at the end), a kill, the waves, the end at the last kill, the result on disk and the best result kept. The music of a
+    /// run is the guitar track (rounds 662 and 666), in every room of the map, the Dining Hall set piece aside.
     /// The scene: Act1 (Act1World.BuildAll). Batch: tools/unity.sh test playmode ChallengeTests.
     /// </summary>
     public class ChallengeTests
@@ -143,6 +145,16 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsFalse(SaveSystem.SaveManual(1, "challenge"), "no manual save");
             Assert.IsFalse(SaveSystem.Exists(SaveSystem.CheckpointSlot) || SaveSystem.Exists(1), "no save file");
             Assert.IsTrue(ChallengeMode.MapRooms.Contains("H1") && ChallengeMode.MapRooms.Contains("G2") && ChallengeMode.MapRooms.Contains("G18"), "the Hold, the main hall and the Dining Hall are in the map");
+
+            // The guitar track (rounds 662 and 666): every act 1 key of the map plays _guitar in a run, and it plays now.
+            MusicDirector music = MusicDirector.Instance;
+            Assert.AreEqual(MusicDirector.GuitarKey, music.MusicKey, $"the run plays the guitar (her room key {music.RoomKey})");
+            foreach (string key in MusicDirector.GuitarAfterHallKeys)
+                Assert.AreEqual(MusicDirector.GuitarKey, MusicDirector.TrackKey(key, "G2"), $"the key {key} in a run");
+            yield return WaitUntil(() => music.TrackFrom == MusicDirector.GuitarKey && music.CurrentClip != null, MusicDirector.FadeSeconds + 5f);
+            Assert.AreEqual(MusicDirector.GuitarKey, music.TrackFrom, $"the guitar sounds ({music.State}, {(music.CurrentClip != null ? music.CurrentClip.name : "no clip")})");
+            Assert.IsFalse(music.CurrentIsPlaceholder);
+            Assert.AreEqual(2.0, music.CurrentBarSeconds, 1e-12, "on its own 120 BPM grid");
 
             // The pause menu: RETRY and QUIT.
             GameManager.Instance.Pause();

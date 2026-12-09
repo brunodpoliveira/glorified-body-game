@@ -9,6 +9,7 @@ using UnityEngine.TestTools;
 using GlorifiedBody.Audio;
 using GlorifiedBody.Core;
 using GlorifiedBody.Enemy;
+using GlorifiedBody.Saving;
 using GlorifiedBody.Systems;
 
 namespace GlorifiedBody.Tests.PlayMode
@@ -18,7 +19,8 @@ namespace GlorifiedBody.Tests.PlayMode
     /// G18 files: the entry starts on the next bar line of the combat track (83 BPM), the fight loop after it; the armour
     /// cue starts the armour entry on the next bar line of the set piece (165 BPM), then the armour loop; the end cue starts
     /// the end section on the next bar line, and the normal states take the music on its last bar line. Each section really
-    /// sounds from its start time. She leaves: the set piece stops. Batch: tools/unity.sh test playmode SetPieceMusicTests.
+    /// sounds from its start time. She leaves: the set piece stops. After the hall fight the guitar comes back (round 668).
+    /// Batch: tools/unity.sh test playmode SetPieceMusicTests.
     /// </summary>
     public class SetPieceMusicTests
     {
@@ -154,6 +156,102 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (AudioSource s in music.GetComponentsInChildren<AudioSource>())
                 if (s.clip != null && s.isPlaying) Assert.IsFalse(names.Contains(s.clip.name), $"{s.clip.name} still plays");
             Assert.IsNotNull(music.CurrentClip, "the room's music");
+        }
+
+        /// <summary>
+        /// The guitar after the Dining Hall fight (rounds 662, 666 and 668): an act 1 room key ("public") plays the demo track; the
+        /// set piece's last kill raises g18_fight_won; on the set piece's last bar line the state comes back as the guitar
+        /// (_guitar, 120 BPM, a 56-bar loop). Its three states lock (one length). A set piece over the guitar starts on a bar
+        /// line of the guitar's own 2 s grid. The guitar has no arc: no demo break cuts into it. U1 ends the guitar.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AfterTheHallFight_TheGuitarComesBackOnTheLastBarLine_OnItsOwnGrid_WithNoDemoArc_UntilU1()
+        {
+            MusicDirector music = MusicDirector.Instance;
+            const double GuitarBar = 2.0;
+            StoryFlags.Drop(MusicDirector.HallWonFlag);
+            StoryFlags.Drop(MusicDirector.GuitarEndFlag);
+            RoomMusic[] keys = UnityEngine.Object.FindObjectsByType<RoomMusic>(FindObjectsSortMode.None);
+            if (keys.Length == 0) keys = new[] { new GameObject("[Music]").AddComponent<RoomMusic>() };
+            foreach (RoomMusic k in keys) k.Key = "public";
+            music.EnterRoom(SceneManager.GetActiveScene());
+            Assert.AreEqual("public", music.RoomKey);
+            Assert.AreEqual("public", music.MusicKey, "before the fight is won: the act 1 key");
+
+            MusicDirector.Hold(MusicState.Combat);
+            yield return new WaitForSecondsRealtime(MusicDirector.FadeSeconds + 0.5f);
+            Assert.AreEqual(MusicDirector.DemoKey, music.TrackFrom, "the demo track before the fight is won");
+            SetPieceMusic kit = SetPieceMusic.Load("G18", 165.0);
+            MusicDirector.SetPiece(kit);
+            yield return null;
+            yield return null;
+            double entry = music.SetPieceLog[0].At;
+            yield return WaitUntilDsp(entry + 0.3);
+
+            // The last kill (RoomScore raises the flag), then the end cue.
+            StoryFlags.Raise(RoomScore.WonFlag("G18"));
+            Assert.AreEqual(MusicDirector.HallWonFlag, RoomScore.WonFlag("G18"));
+            Assert.AreEqual(MusicDirector.GuitarKey, music.MusicKey, "after the last kill: the guitar key");
+            MusicDirector.SetPieceCue(SetPieceEvent.End);
+            yield return null;
+            yield return null;
+            double done = music.SetPieceDoneAt;
+            Assert.Greater(done, 0, "the end section is scheduled");
+            yield return WaitUntilDsp(done + 0.4);
+            Assert.IsFalse(music.SetPieceActive, "the set piece is over");
+            Assert.AreEqual(MusicState.Ambient, music.State, "the room decides again: exploration");
+            Assert.AreEqual(MusicDirector.GuitarKey, music.TrackFrom, "the guitar comes back, not the demo track");
+            Assert.AreEqual("ambient", music.CurrentClip.name);
+            Assert.AreEqual(56 * 96000, music.CurrentClip.samples, "the 56-bar loop at 48 kHz");
+            Assert.AreEqual(48000, music.CurrentClip.frequency);
+            Assert.AreEqual(GuitarBar, music.CurrentBarSeconds, 1e-12, "the source keeps the guitar's bar");
+            Assert.AreEqual(done, music.CurrentStartAt, 1e-9, "it starts on the last bar line of the end section");
+            AssertPlaysFrom(music, done, "the guitar after the set piece");
+
+            // The three states are one piece: combat starts at the sample of exploration.
+            foreach (string state in new[] { "tension", "combat" })
+            {
+                int locks = music.Locks;
+                MusicDirector.Hold(state == "combat" ? MusicState.Combat : MusicState.Tension);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(state, music.CurrentClip.name);
+                Assert.AreEqual(MusicDirector.GuitarKey, music.TrackFrom);
+                Assert.AreEqual(locks + 1, music.Locks, $"{state} locks to the beat of the state before it");
+                yield return new WaitForSecondsRealtime(MusicDirector.FadeSeconds + 0.3f);
+            }
+
+            // No arc on the guitar: a demo break (83 BPM) never cuts into it.
+            int arcs = music.Arcs;
+            MusicDirector.StartArc();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(arcs, music.Arcs, "no arc on the guitar");
+            Assert.IsFalse(music.ArcActive);
+
+            // A set piece over the guitar: the entry on a bar line of the guitar's own grid.
+            double anchor = music.Anchor;
+            int samples = music.CurrentClip.samples, rate = music.CurrentClip.frequency;
+            double asked = AudioSettings.dspTime;
+            MusicDirector.SetPiece(kit);
+            yield return null;
+            yield return null;
+            double entry2 = music.SetPieceLog[0].At;
+            AssertOnLoopGrid(entry2, anchor, samples, rate, GuitarBar, "the entry on a bar line of the guitar");
+            Assert.Less(entry2 - asked, GuitarBar + MusicDirector.ScheduleLead + 0.15, "the next guitar bar line");
+            MusicDirector.Hold(null);
+            yield return null;
+
+            // U1 ends the guitar (round 668): the Crown beat's flag, and the room U1 itself.
+            Assert.AreEqual("public", MusicDirector.TrackKey("public", MusicDirector.GuitarEndRoom), "her room U1: the act 1 track");
+            StoryFlags.Raise(MusicDirector.GuitarEndFlag);
+            Assert.AreEqual("public", music.MusicKey, "after the Crown beat: the act 1 track");
+            yield return new WaitForSecondsRealtime(MusicDirector.FadeSeconds + 0.5f);
+            Assert.AreEqual(MusicDirector.DemoKey, music.TrackFrom, "the demo track again");
+            Assert.AreEqual("coda", MusicDirector.TrackKey("coda", "R1"), "the coda keeps its own key");
+            Debug.Log($"[SetPieceMusicTests] guitar: back at the end's bar line {done:0.000000}, entry over the guitar at " +
+                      $"{(entry2 - anchor) % ((double)samples / rate) / GuitarBar:0.000000} guitar bars");
+            StoryFlags.Drop(MusicDirector.HallWonFlag);
+            StoryFlags.Drop(MusicDirector.GuitarEndFlag);
         }
 
         // ── Helpers ───────────────────────────────────────────────────

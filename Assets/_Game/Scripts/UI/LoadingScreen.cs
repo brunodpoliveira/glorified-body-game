@@ -739,7 +739,11 @@ namespace GlorifiedBody.UI
             // The music of its rooms (MusicDirector.Preload at the switch then finds them loaded).
             var keys = new System.Collections.Generic.HashSet<string> { GlorifiedBody.Audio.MusicDirector.DemoKey, GlorifiedBody.Audio.MusicDirector.Placeholder };
             foreach (GlorifiedBody.Audio.RoomMusic m in FindObjectsByType<GlorifiedBody.Audio.RoomMusic>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (m != null && m.gameObject.scene == level && !string.IsNullOrEmpty(m.Key)) keys.Add(m.Key);
+                if (m != null && m.gameObject.scene == level && !string.IsNullOrEmpty(m.Key))
+                {
+                    keys.Add(m.Key);
+                    if (GlorifiedBody.Audio.MusicDirector.MayUseGuitar(m.Key)) keys.Add(GlorifiedBody.Audio.MusicDirector.GuitarKey); // rounds 662 and 668
+                }
             yield return null;
             foreach (string key in keys)
             {

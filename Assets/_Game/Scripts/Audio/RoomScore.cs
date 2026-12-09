@@ -15,6 +15,8 @@ namespace GlorifiedBody.Audio
     /// Resources/Audio/Music/_setpiece/&lt;room id&gt;/ has the files, the director plays them (MusicDirector.SetPiece): the
     /// entry on the next combat bar line, the fight loop, the armour (HeavyArrival cues it), and at the last one the end
     /// section, after which the normal states come back on its last bar line. With no files: the single track, as before.
+    /// The last kill raises the flag &lt;room id&gt;_fight_won (WonFlag), also when she left the room before it: for the Dining
+    /// Hall the guitar track starts there (rounds 662 and 668, MusicDirector.HallWonFlag).
     /// </summary>
     public sealed class RoomScore : MonoBehaviour
     {
@@ -29,6 +31,11 @@ namespace GlorifiedBody.Audio
 
         public bool Playing { get; private set; }
         public bool Ended { get; private set; }
+        /// <summary>The fight started once (she was in the room and a figure was alerted).</summary>
+        public bool Started { get; private set; }
+
+        /// <summary>The story flag that the last kill of the room's fight raises: g18_fight_won for the Dining Hall.</summary>
+        public static string WonFlag(string roomId) => (roomId ?? "").ToLowerInvariant() + "_fight_won";
 
         private float nextCheck;
         private SetPieceMusic kit;
@@ -65,6 +72,7 @@ namespace GlorifiedBody.Audio
             if (!Playing && here && alerted && alive > 0)
             {
                 Playing = true;
+                Started = true;
                 if (Kit != null) MusicDirector.SetPiece(Kit, ArmourCame());
                 else MusicDirector.Score(clip != null ? clip : Resources.Load<AudioClip>(PlaceholderMusic), fight: true);
                 RunTelemetry.Event("room_score", roomId + ":start");
@@ -77,6 +85,11 @@ namespace GlorifiedBody.Audio
                 if (Ended && Kit != null) MusicDirector.SetPieceCue(SetPieceEvent.End);
                 else MusicDirector.Hold(null);
                 RunTelemetry.Event("room_score", roomId + (Ended ? ":the last one" : ":she left"));
+            }
+            if (Started && alive == 0 && !string.IsNullOrEmpty(roomId))
+            {
+                string won = WonFlag(roomId);
+                if (!GlorifiedBody.Saving.StoryFlags.Has(won)) GlorifiedBody.Saving.StoryFlags.Raise(won);
             }
         }
 

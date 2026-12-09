@@ -29,6 +29,9 @@ namespace GlorifiedBody.Audio
     ///   the break (the song's own drop-out) starts on the next bar line of the theme, the payoff right after it, then the theme again from its bar 1. No
     ///   fade between the sections (the files have 5 ms at their ends). A fight that ends in the arc crossfades out of it.
     /// - The room tone (a hum, vents) loops under it on the SFX channel: &lt;room key&gt;/room_tone, else the placeholder.
+    /// - The guitar track (rounds 662, 666 and 668, T78 take F): the challenge maps, and act 1 from the last kill of the Dining
+    ///   Hall fight until U1, play Resources/Audio/Music/_guitar/&lt;state&gt; in place of the room's key (MusicKey, TrackKey).
+    ///   Its own tempo (120 BPM): each source keeps the bar length of its track, so a set piece starts on its bar lines.
     /// </summary>
     public sealed partial class MusicDirector : MonoBehaviour
     {
@@ -57,6 +60,41 @@ namespace GlorifiedBody.Audio
         public const int PayoffBars = 24;
         public const string BreakName = "combat_break";
         public const string PayoffName = "combat_payoff";
+
+        /// <summary>The Spanish guitar track (CANON, rounds 662 and 666: T78 take F; tools/music_guitar_import.sh). The T44 states.</summary>
+        public const string GuitarKey = "_guitar";
+        /// <summary>T78 take F: 120.00 BPM, one bar = 2.000 s = 96,000 samples at 48 kHz. The loop is 56 bars.</summary>
+        public const double GuitarBpm = 120.0;
+        /// <summary>The act 1 keys that take the guitar after the Dining Hall fight (the ground floor and the ward; not the coda).</summary>
+        public static readonly string[] GuitarAfterHallKeys = { "public", "ward" };
+        /// <summary>RoomScore raises it at the last kill of the Dining Hall fight (G18): the guitar starts (round 662).</summary>
+        public const string HallWonFlag = "g18_fight_won";
+        /// <summary>The guitar ends at U1 (round 668, Bruno: "Until U1 / the brain"): her room U1, or the Crown beat's flag.</summary>
+        public const string GuitarEndRoom = "U1";
+        public const string GuitarEndFlag = "demo_u1_crown";
+
+        /// <summary>The key of the music for a room key and her room: the guitar in a challenge run, and in act 1 after the
+        /// Dining Hall fight until U1; else the room key. A key of its own kind (the menu, a set piece, "_" keys) stays.</summary>
+        public static string TrackKey(string roomKey, string roomId)
+        {
+            if (string.IsNullOrEmpty(roomKey) || roomKey[0] == '_' || roomKey == "coda") return roomKey;
+            if (GlorifiedBody.Story.ChallengeMode.Active) return GuitarKey;
+            if (Array.IndexOf(GuitarAfterHallKeys, roomKey) < 0) return roomKey;
+            if (!GlorifiedBody.Saving.StoryFlags.Has(HallWonFlag) || GlorifiedBody.Saving.StoryFlags.Has(GuitarEndFlag) || roomId == GuitarEndRoom) return roomKey;
+            return GuitarKey;
+        }
+
+        /// <summary>The level can play the guitar (a challenge run, or an act 1 key): the loading screen and Preload load it.</summary>
+        public static bool MayUseGuitar(string roomKey) =>
+            GlorifiedBody.Story.ChallengeMode.Active || Array.IndexOf(GuitarAfterHallKeys, roomKey) >= 0;
+
+        /// <summary>The bar length of a key's track: the guitar at 120 BPM, the rest on the demo's 83 BPM.</summary>
+        public static double BarSecondsOf(string key) => key == GuitarKey ? 240.0 / GuitarBpm : BarSeconds;
+
+        /// <summary>The key of the music now: the room key through TrackKey.</summary>
+        public string MusicKey => TrackKey(RoomKey, GlorifiedBody.Rooms.RoomTracker.CurrentId);
+        /// <summary>The key the current state track came from (the room's, the demo's, the placeholder's).</summary>
+        public string TrackFrom { get; private set; } = "";
         /// <summary>A scheduled start is at least this far ahead of the DSP clock (a few audio buffers).</summary>
         public const double ScheduleLead = 0.1;
         /// <summary>A start on a known bar line may be this close to the DSP clock (one or two audio buffers).</summary>
@@ -72,6 +110,8 @@ namespace GlorifiedBody.Audio
         private readonly double[] srcStart = new double[PoolSize];
         private readonly double[] srcAnchor = new double[PoolSize];
         private readonly double[] srcEnd = new double[PoolSize];
+        /// <summary>For each pool source: the bar length of its track (s).</summary>
+        private readonly double[] srcBar = new double[PoolSize];
         /// <summary>After a set piece: the next track starts on this bar line (the end of its last section), at full level.</summary>
         private double resumeAt = -1;
         private AudioSource current;
@@ -116,6 +156,7 @@ namespace GlorifiedBody.Audio
                 pool[i] = MakeSource("Music" + (char)('A' + i));
                 srcStart[i] = -1;
                 srcEnd[i] = double.MaxValue;
+                srcBar[i] = BarSeconds;
             }
             current = pool[0];
             roomTone = gameObject.AddComponent<AudioSource>();
@@ -196,7 +237,11 @@ namespace GlorifiedBody.Audio
         {
             var keys = new HashSet<string> { DemoKey, Placeholder };
             foreach (RoomMusic m in FindObjectsByType<RoomMusic>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (!string.IsNullOrEmpty(m.Key)) keys.Add(m.Key);
+                if (!string.IsNullOrEmpty(m.Key))
+                {
+                    keys.Add(m.Key);
+                    if (MayUseGuitar(m.Key)) keys.Add(GuitarKey);
+                }
             preloaded.Clear();
             foreach (string key in keys)
                 foreach (AudioClip c in Resources.LoadAll<AudioClip>(Folder + key))
@@ -263,10 +308,12 @@ namespace GlorifiedBody.Audio
             if (!setPieceOwns && !ArcActive)
             {
                 bool placeholder = false;
-                AudioClip clip = target == MusicState.Silent ? null : target == MusicState.Score ? score : Resolve(target == MusicState.Menu ? MenuKey : RoomKey, StateKeys[(int)target], out placeholder);
+                string from = "";
+                AudioClip clip = target == MusicState.Silent ? null : target == MusicState.Score ? score : Resolve(target == MusicState.Menu ? MenuKey : MusicKey, StateKeys[(int)target], out placeholder, out from);
                 if (clip != CurrentClip || (clip == null && current.isPlaying))
                 {
-                    StartTrack(clip, dsp);
+                    StartTrack(clip, dsp, BarSecondsOf(from));
+                    TrackFrom = from;
                     CurrentIsPlaceholder = clip != null && placeholder;
                 }
                 else if (target == MusicState.Combat) TryArc(dsp);
@@ -392,14 +439,20 @@ namespace GlorifiedBody.Audio
         }
 
         /// <summary>The clip of the room for the name, else the placeholder (logged once).</summary>
-        private AudioClip Resolve(string roomKey, string name, out bool placeholder)
+        private AudioClip Resolve(string roomKey, string name, out bool placeholder) => Resolve(roomKey, name, out placeholder, out _);
+
+        /// <summary>The clip of the room for the name, else the demo's, else the placeholder (logged once); from: the key it came from.</summary>
+        private AudioClip Resolve(string roomKey, string name, out bool placeholder, out string from)
         {
             placeholder = false;
+            from = roomKey;
             AudioClip clip = string.IsNullOrEmpty(roomKey) ? null : Resources.Load<AudioClip>(Folder + roomKey + "/" + name);
             if (clip != null) return clip;
             if (name == Sfx.RoomTone) return null;
+            from = DemoKey;
             clip = Resources.Load<AudioClip>(Folder + DemoKey + "/" + name);
             if (clip != null) return clip;
+            from = Placeholder;
             placeholder = true;
             if (warned.Add(roomKey + "/" + name))
                 RunTelemetry.Event("music_placeholder", $"{roomKey}/{name}");
@@ -419,7 +472,7 @@ namespace GlorifiedBody.Audio
         public int CurrentSample => current != null && current.clip != null ? current.timeSamples : 0;
         public int Locks { get; private set; }
 
-        private void StartTrack(AudioClip clip, double dsp)
+        private void StartTrack(AudioClip clip, double dsp, double bar = 0)
         {
             if (previous != null) Release(previous);
             // After a set piece: on the bar line where its last section ends, at full level, from bar 1 (no lock, no fade).
@@ -442,7 +495,7 @@ namespace GlorifiedBody.Audio
                     start = SampleAt(anchor, at, current.clip.samples, current.clip.frequency) % clip.samples;
                     Locks++;
                 }
-                Schedule(next, clip, true, start, at);
+                Schedule(next, clip, true, start, at, bar);
                 anchor = at - (double)start / clip.frequency;
             }
             if (onBar)
@@ -550,12 +603,14 @@ namespace GlorifiedBody.Audio
             arcTheme = arcBreak = arcPayoff = arcReturn = null;
         }
 
-        /// <summary>A section of the kit: the room's own, else the demo's. No placeholder: with no kit, no arc.</summary>
+        /// <summary>A section of the kit of the key the theme came from (TrackFrom): a room's own, or the demo's. No placeholder:
+        /// with no kit, no arc. The guitar has no break and no payoff (its 56-bar loop holds its own breakdown and solo), so no arc:
+        /// a demo section at 83 BPM must never cut into a track of another tempo.</summary>
         private static AudioClip ResolveKit(string name)
         {
-            string key = Instance != null ? Instance.RoomKey : "";
-            AudioClip clip = string.IsNullOrEmpty(key) ? null : Resources.Load<AudioClip>(Folder + key + "/" + name);
-            return clip != null ? clip : Resources.Load<AudioClip>(Folder + DemoKey + "/" + name);
+            string key = Instance != null ? Instance.TrackFrom : "";
+            if (string.IsNullOrEmpty(key) || key == Placeholder) return null;
+            return Resources.Load<AudioClip>(Folder + key + "/" + name);
         }
 
         /// <summary>A source no one holds: first one that is silent, else one that plays out to its cut (not reached).</summary>
@@ -580,10 +635,11 @@ namespace GlorifiedBody.Audio
             source.Stop();
             source.clip = null;
             int i = IndexOf(source);
-            if (i >= 0) { srcStart[i] = -1; srcEnd[i] = double.MaxValue; }
+            if (i >= 0) { srcStart[i] = -1; srcEnd[i] = double.MaxValue; srcBar[i] = BarSeconds; }
         }
 
-        private void Schedule(AudioSource source, AudioClip clip, bool loop, int startSample, double at)
+        /// <summary>bar: the bar length of the clip's track (0: the demo's, BarSeconds).</summary>
+        private void Schedule(AudioSource source, AudioClip clip, bool loop, int startSample, double at, double bar = 0)
         {
             source.Stop();
             source.clip = clip;
@@ -596,6 +652,7 @@ namespace GlorifiedBody.Audio
                 srcStart[i] = at;
                 srcAnchor[i] = at - (double)startSample / clip.frequency;
                 srcEnd[i] = double.MaxValue;
+                srcBar[i] = bar > 0 ? bar : BarSeconds;
             }
         }
 
@@ -632,11 +689,14 @@ namespace GlorifiedBody.Audio
 
         private double CurrentStartAtOf(AudioSource s) { int i = IndexOf(s); return i >= 0 ? srcStart[i] : AudioSettings.dspTime; }
 
+        /// <summary>The bar length of the current source's track (tests).</summary>
+        public double CurrentBarSeconds { get { int i = IndexOf(current); return i >= 0 ? srcBar[i] : BarSeconds; } }
+
         /// <summary>The DSP time of the current source's scheduled start (tests).</summary>
         public double CurrentStartAt { get { int i = IndexOf(current); return i >= 0 ? srcStart[i] : -1; } }
 
-        /// <summary>The next bar line of the music that sounds at the DSP time earliest (the combat grid, BarSeconds); with no
-        /// music, earliest itself.</summary>
+        /// <summary>The next bar line of the music that sounds at the DSP time earliest (on the grid of its own track: the
+        /// demo's BarSeconds, the guitar's 2 s); with no music, earliest itself.</summary>
         private double NextMusicBarLine(double earliest)
         {
             int best = -1;
@@ -650,8 +710,8 @@ namespace GlorifiedBody.Audio
             if (best < 0) return earliest;
             AudioClip c = pool[best].clip;
             return pool[best].loop
-                ? NextBarLine(srcAnchor[best], earliest, c.samples, c.frequency, BarSeconds)
-                : NextBarLineOnce(srcAnchor[best], earliest, BarSeconds);
+                ? NextBarLine(srcAnchor[best], earliest, c.samples, c.frequency, srcBar[best])
+                : NextBarLineOnce(srcAnchor[best], earliest, srcBar[best]);
         }
 
         /// <summary>The first bar line at or after earliest, for a section that plays once from start.</summary>

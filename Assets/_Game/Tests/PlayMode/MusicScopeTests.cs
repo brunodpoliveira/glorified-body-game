@@ -24,7 +24,8 @@ namespace GlorifiedBody.Tests.PlayMode
     /// the room and the attached room? like if lucy is a room right next to where they're searching the song changes and
     /// the player has time to strategize"). In the demo world one alerted soldier of G2 hunts. Lucy stands in a room next
     /// door (G3, one door): Tension. Lucy stands two doors away (G7, through G13 or G5) or on the other floor (W6): Ambient.
-    /// Their guns are off, so no aim makes it Combat. Batch: tools/unity.sh test playmode MusicScopeTests.
+    /// Their guns are off, so no aim makes it Combat. The guitar track (rounds 662 and 668): the act 1 rooms play it after the
+    /// Dining Hall fight is won, until U1. Batch: tools/unity.sh test playmode MusicScopeTests.
     /// </summary>
     public class MusicScopeTests
     {
@@ -45,6 +46,8 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
             yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
+            StoryFlags.Drop(MusicDirector.HallWonFlag);
+            StoryFlags.Drop(MusicDirector.GuitarEndFlag);
             SaveSystem.Folder = null;
             yield return null;
         }
@@ -98,6 +101,50 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (kind == "next door" && !stillNear) Assert.Inconclusive("the hunter walked away: " + string.Join("; ", states));
                 Assert.AreEqual(expected, music.State, string.Join("; ", states));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheGuitar_AfterTheHallFight_InTheActOneRooms_UntilU1()
+        {
+            GameManager.Instance.LoadLevel(World);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
+            lucy.GetComponentInChildren<Health>().SetInvulnerable(true);
+            yield return WaitUntil(() =>
+            {
+                if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
+                UprightRestraint.FreeAll();
+                return StoryFlags.Has("demo_h1_wake") && !CutscenePlayer.IsPlaying && Time.timeScale > 0f;
+            }, 20f);
+            foreach (DummyShooter gun in UnityEngine.Object.FindObjectsByType<DummyShooter>(FindObjectsSortMode.None)) gun.enabled = false; // no aim: no Combat
+            MusicDirector music = MusicDirector.Instance;
+            TankController tank = lucy.GetComponent<TankController>();
+            StoryFlags.Drop(MusicDirector.HallWonFlag);
+            StoryFlags.Drop(MusicDirector.GuitarEndFlag);
+
+            // Before the hall fight is won: the act 1 track (the demo's), in a ground floor room.
+            yield return Stand(tank, "G7");
+            yield return WaitUntil(() => music.State == MusicState.Ambient && music.CurrentClip != null, 10f);
+            CollectionAssert.Contains(MusicDirector.GuitarAfterHallKeys, music.RoomKey, "G7 has an act 1 key");
+            Assert.AreEqual(MusicDirector.DemoKey, music.TrackFrom, "before the hall fight: the act 1 track");
+
+            // The last kill of the hall fight (RoomScore raises the flag): the guitar, in this room and upstairs.
+            StoryFlags.Raise(RoomScore.WonFlag("G18"));
+            yield return WaitUntil(() => music.TrackFrom == MusicDirector.GuitarKey, 3f);
+            Assert.AreEqual(MusicDirector.GuitarKey, music.TrackFrom, "after the hall fight: the guitar");
+            Assert.AreEqual("ambient", music.CurrentClip.name, "exploration");
+            Assert.AreEqual(56 * 96000, music.CurrentClip.samples, "the 56-bar loop");
+            yield return new WaitForSecondsRealtime(MusicDirector.FadeSeconds + 0.3f);
+            yield return Stand(tank, "W6");
+            yield return new WaitForSeconds(0.5f);
+            CollectionAssert.Contains(MusicDirector.GuitarAfterHallKeys, music.RoomKey, "W6 has an act 1 key");
+            Assert.AreEqual(MusicDirector.GuitarKey, music.TrackFrom, "upstairs: still the guitar");
+
+            // U1 ends it (round 668, "Until U1 / the brain"): her room U1, and the Crown beat's flag.
+            Assert.AreEqual(music.RoomKey, MusicDirector.TrackKey(music.RoomKey, MusicDirector.GuitarEndRoom), "in U1: the act 1 track");
+            StoryFlags.Raise(MusicDirector.GuitarEndFlag);
+            yield return WaitUntil(() => music.TrackFrom == MusicDirector.DemoKey, 3f);
+            Assert.AreEqual(MusicDirector.DemoKey, music.TrackFrom, "after the Crown beat: the act 1 track again");
         }
 
         private static IEnumerator Stand(TankController tank, string roomId)
