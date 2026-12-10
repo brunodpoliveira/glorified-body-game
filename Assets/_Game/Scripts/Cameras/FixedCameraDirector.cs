@@ -63,6 +63,12 @@ namespace GlorifiedBody.Cameras
             if (Instance == this) Instance = null;
         }
 
+        // Round 673: a camera that turns off for good on a story flag (FixedCamera.offAfterFlag) gives its place up when the flag goes up.
+        private bool flagsChanged;
+        private void OnEnable() => GlorifiedBody.Saving.StoryFlags.OnChanged += FlagChanged;
+        private void OnDisable() => GlorifiedBody.Saving.StoryFlags.OnChanged -= FlagChanged;
+        private void FlagChanged(string flag) => flagsChanged = true;
+
         private void Start()
         {
             if (targetCamera == null) targetCamera = Camera.main;
@@ -102,6 +108,7 @@ namespace GlorifiedBody.Cameras
             // A camera that is off in combat gives its place up when the fight starts, and takes it back when the fight is over (round 399).
             bool combat = GlorifiedBody.UI.CombatState.Now;
             if (combat != wasCombat) { wasCombat = combat; changed = true; }
+            if (flagsChanged) { flagsChanged = false; changed = true; }
             if (changed) Resolve(force: false);
         }
 
@@ -164,7 +171,7 @@ namespace GlorifiedBody.Cameras
             {
                 CameraZone zone = activeZones[i];
                 if (zone == null || zone.fixedCamera == null) continue;
-                if (zone.fixedCamera.notInCombat && GlorifiedBody.UI.CombatState.Now) continue;
+                if (zone.fixedCamera.IsOff) continue; // in combat (round 399), or for good after its flag (round 673)
                 if (best == null || zone.priority >= best.priority) best = zone;
             }
 

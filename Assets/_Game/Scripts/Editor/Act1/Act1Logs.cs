@@ -37,6 +37,7 @@ namespace GlorifiedBody.Editor.Act1
             { "L3_Card", ("laminated_card", On.Wall) }, { "L30_Release_Card", ("laminated_card", On.Wall) }, { "L13_Standing_Order", ("laminated_card", On.Flat) },
             { "L5_Logbook", ("logbook", On.Flat) }, { "L31_Reservation_Book", ("reservation_book", On.Flat) },
             { "L16_Counsel_Note", ("folder", On.Flat) }, { "L22_Evaluation", ("folder", On.Flat) }, { "L43_Ons_Schedule", ("folder", On.Flat) },
+            { Act1Round673.Register, ("folder", On.Flat) }, // round 673: the binder of the cold room register on the site desk of U1
             { "L19_Dictaphone", ("dictaphone", On.Flat) }, { "L20_Recorder", ("tape_recorder", On.Flat) }, { "L35_Recorder", ("tape_recorder", On.Flat) },
             { "L33_Chef_Note", ("paper_pinned", On.Wall) },
             { Act1ChapelDocs.Book, ("reservation_book", On.Flat) }, { Act1ChapelDocs.Notice, ("paper_pinned", On.Wall) },

@@ -26,8 +26,16 @@ namespace GlorifiedBody.Cameras
         [Min(0f)] public float shadowDistance;
         [Tooltip("Off while she fights or is hunted (round 399: the low cameras of G5). The zone under it takes over.")]
         public bool notInCombat;
+        [Tooltip("Off for good once this story flag is up (round 673: the close-up of the hybrid on the ice of W16 is off from her wake). Empty: never.")]
+        public string offAfterFlag = "";
         [Tooltip("The rooms this camera can see (Rooms.RoomSight, the builder fills it). Empty: the room cull draws her room and the rooms next door.")]
         public string[] sees = new string[0];
+
+        /// <summary>
+        /// Off now: a notInCombat camera in combat (round 399), or a camera whose offAfterFlag is up, for good (round 673: notInCombat alone
+        /// gives the camera back when the fight ends). The zone under it takes over.
+        /// </summary>
+        public bool IsOff => (notInCombat && GlorifiedBody.UI.CombatState.Now) || (!string.IsNullOrEmpty(offAfterFlag) && GlorifiedBody.Saving.StoryFlags.Has(offAfterFlag));
 
         private void OnDrawGizmos()
         {

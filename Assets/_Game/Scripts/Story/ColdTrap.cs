@@ -18,6 +18,8 @@ namespace GlorifiedBody.Story
     public sealed class ColdTrap : MonoBehaviour
     {
         public const string TrapFlag = "w16_trap", ValveFlag = "w16_valve";
+        /// <summary>Up from the hybrid's wake (Sleeper.wakeFlag, round 673): the close-up camera of W16 is off for good.</summary>
+        public const string HybridAwakeFlag = "w16_hybrid_awake";
         [Tooltip("The statue copy on its cart: the trap springs when it leaves its place.")]
         public Transform copy;
         public float springDistance = 0.4f;

@@ -27,6 +27,8 @@ namespace GlorifiedBody.Enemy
         public float damage = 6f, reach = 1.3f, strikeSeconds = 1.5f, speed = 1.4f;
         [Tooltip("The asleep look (the posed patient in the pod): hidden when it wakes.")]
         public GameObject asleepLook;
+        [Tooltip("A story flag raised when it wakes (round 673: w16_hybrid_awake turns the close-up of W16 off for good). Empty: none.")]
+        public string wakeFlag = "";
 
         public bool IsAwake { get; private set; }
         public int Strikes { get; private set; }
@@ -61,6 +63,7 @@ namespace GlorifiedBody.Enemy
         {
             if (IsAwake || (health != null && health.IsDead)) return;
             IsAwake = true;
+            if (!string.IsNullOrEmpty(wakeFlag)) GlorifiedBody.Saving.StoryFlags.Raise(wakeFlag);
             if (asleepLook != null) asleepLook.SetActive(false);
             gameObject.SetActive(true);
             WokeAt = LandedAt = transform.position;

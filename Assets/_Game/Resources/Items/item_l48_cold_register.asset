@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l48_cold_register
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l48_cold_register
+  displayName: THE REGISTER OF TRANSFERS
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the register of transfers.
+  logText: "COLD STORAGE, ROOM W16. REGISTER OF TRANSFERS.\nWALL PODS: CRYO SERIES.
+    PRIVATE CLIENTS, STORED AT THEIR OWN REQUEST UNTIL A METHOD OF REVIVAL EXISTS.
+    FEES PAID IN FULL.\nFREEZERS 1 TO 4: SAMPLES OF CLOSED STUDIES.\nBAY 2, CENTER
+    MACHINE: GENE PROJECT, FELINE LINE. OFFERED BY THE MEMORIAL TO PRIVATE CLIENTS
+    FOR ONE SEASON, THEN WITHDRAWN. ONE CLIENT: RESULT NOT AS SPECIFIED. REVERSAL
+    NOT POSSIBLE. STORED AT THE REQUEST OF THE FAMILY.\nNOTE: SEDATION DOES NOT HOLD
+    BELOW -120 \xB0C. NO FURTHER ACTION.\n(by hand, on the spine) THE DISAPPOINTMENTS
+    ROOM"
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

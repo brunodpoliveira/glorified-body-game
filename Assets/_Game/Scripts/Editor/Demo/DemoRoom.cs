@@ -465,8 +465,16 @@ namespace GlorifiedBody.Editor.Demo
         /// The foreground shots (rounds 147 and 148, Bruno: "some rooms with this type of foreground would also be nice"; DemoForeground):
         /// the thing in front is the point of the shot. Their limit is ForegroundLimit (PROPOSED, round 300, step 5).
         /// </summary>
-        public static readonly HashSet<string> ForegroundShots = new HashSet<string> { "Cam_G4_candles", "Cam_W14_low", "Cam_G3_wall", "Cam_W9_lamp", "Cam_G10_cake" };
+        public static readonly HashSet<string> ForegroundShots = new HashSet<string> { "Cam_G4_candles", "Cam_W14_low", "Cam_G3_wall", "Cam_W9_lamp", "Cam_G10_cake",
+            "Cam_W16_low_7", "Cam_W16_low_1", "Cam_W16_low_4" }; // round 673: the low cameras of W16 stress the machine and the monster
         public const float ForegroundLimit = 0.6f;
+
+        /// <summary>
+        /// The insert shots (Bruno, 2026-12-09, "Yes, move them"): a real close-up whose subject fills the frame on purpose, the frosted port of
+        /// the hybrid's tank in W16. The frame rule's fill does not apply (InsertLimit); the lens rule does. Lucy stands by the lens, out of frame.
+        /// </summary>
+        public static readonly HashSet<string> InsertShots = new HashSet<string> { "Cam_W16_closeup" };
+        public const float InsertLimit = 1.01f;
 
         /// <summary>
         /// The brain's eye of B1 (rounds 301 and 321, PROPOSED): it turns to her, up to EyeYaw degrees from its rest, and at the full turn
@@ -482,6 +490,7 @@ namespace GlorifiedBody.Editor.Demo
 
         private static float LimitOf(GlorifiedBody.Rooms.Room room, string roomId, string cameraName)
         {
+            if (cameraName != null && InsertShots.Contains(cameraName)) return InsertLimit;
             if (cameraName != null && ForegroundShots.Contains(cameraName)) return ForegroundLimit;
             if (cameraName != null && EyeShots.Contains(cameraName)) return EyeLimit;
             return IsSmall(room, roomId) ? SmallRoomLimit : FrameRuleLimit;

@@ -86,7 +86,7 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             HandTruck truck = UnityEngine.Object.FindFirstObjectByType<HandTruck>();
             Assert.IsNotNull(truck, "the hand truck of U1");
-            Assert.AreEqual("U1", truck.GetComponentInParent<Room>().id);
+            Assert.AreEqual("U0", truck.GetComponentInParent<Room>().id, "the hand truck stands in U0 since round 598 (Act1Finish.Truck)");
             Interactor who = lucy.GetComponent<Interactor>();
             PsychicStats stats = lucy.GetComponent<PsychicStats>();
             stats.RefillAll();
