@@ -1197,3 +1197,12 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   (round 655 OPEN). Saved scenes: `tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round672.Patch` (the material and tile size of
   `[Surfaces]/Face_Ceiling`, safe to run again); edit renders of the ceilings: `Act1Round672.Stills` (no game camera of G4 shows its
   ceiling). Proof: `renders/game/act1_slice/r672_ceilings/`.
+- 2026-12-10, ROUND 713, THE HYBRID FIGHT MUSIC (T80 J1 b, the play rules of round 675; `devlog-notes/2026-12-10_hybrid_fight_music.md`):
+  `tools/hybrid_music_import.sh` copies the T80 cut (170 BPM) to `Resources/Audio/Music/_setpiece/W16/` (entry, fight_loop,
+  fight_loop_muffled, end). `HybridFightMusic` goes on the W16 `ColdTrap` at each scene load (no scene edit) and plays it through
+  `MusicDirector.SetPiece`: her wake starts the entry at once (`SetPieceMusic.StartNow`), the loop follows on its bar line, the set
+  piece holds the music over the act 1 track and the violin; Lucy in W11 behind the jammed `FireDoor_W11_W16` hears the muffled twin
+  of the loop (`MusicDirector.SetPieceMuffle`, same start, 0.4 s crossfade); her death plays the end on the next bar line; Lucy out of
+  W11 and W16 fades it out; her return while the hybrid lives starts it again from the entry, muffled behind the jammed door (round
+  714, `entry_muffled`). The set piece cancel now stops the cut track that faded out (a death in the first bar played it on).
+  Proof: `HybridFightMusicTests`, `HybridFightMusicLevelTests` (PlayMode), `HybridMusicKitTests` (EditMode).
