@@ -7,7 +7,7 @@ only. It is not in the game, and it is not credited.
 ## The files
 
 - `Resources/Audio/Sfx/laser_stream/laser_stream_t71_v1b.wav`: the beam loop, 3.0 s, its seam folded (from
-  `renders/T71_laser_sfx/r4/v1b_dark_up2oct_buzz_loop.wav`). The placeholder `laser_stream_placeholder_1.wav` is gone
+  `renders/tests/T71_laser_sfx/r4/v1b_dark_up2oct_buzz_loop.wav`). The placeholder `laser_stream_placeholder_1.wav` is gone
   from the folder (it stays in git history), so `Sfx.Pick` finds only the new hum. `tools/laser_sfx_placeholder.py`
   no longer writes the hum.
 - `Resources/Audio/Sfx/laser_start/laser_start_t71_v1b.wav`: the 0.55 s power-up that sweeps up to the hum's pitch (from
