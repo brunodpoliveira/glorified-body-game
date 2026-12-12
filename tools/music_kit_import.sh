@@ -7,7 +7,7 @@
 # The T43 v4 kit (84 BPM, commit b7e4ef7) stays in the git history.
 # exploration = ambient, search = tension, combat = combat (the theme loop). Usage: tools/music_kit_import.sh
 set -euo pipefail
-SRC="${HOME}/MEGA/glorified/renders/T44_music_structure/game"
+SRC="${HOME}/MEGA/glorified/renders/tests/T44_music_structure/game"
 DST="$(git rev-parse --show-toplevel)/Assets/_Game/Resources/Audio/Music/_demo"
 mkdir -p "${DST}"
 for pair in \

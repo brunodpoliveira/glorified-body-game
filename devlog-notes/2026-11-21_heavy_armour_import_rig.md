@@ -15,7 +15,7 @@ Round 369: "rig it next, with lucy's animations".
 
 ## How it is made (`tools/heavy_armour.sh`)
 
-1. A copy of Bruno's file (`renders/T63_heavy_armour/model/heavy_armour_slabs_detail.blend`; his file is only read).
+1. A copy of Bruno's file (`renders/tests/T63_heavy_armour/model/heavy_armour_slabs_detail.blend`; his file is only read).
 2. `tools/heavy_armour_blender.py`, the T27 bake method: the TRELLIS.2 mesh (991,000 faces) goes to a bake source of
    300,000, then a 12 mm solidify, an 8 mm voxel remesh and a collapse to 9,000 triangles, new UVs, and Cycles bakes the
    base colour, the metal-rough and the normal from the full surface. The slabs: rotation and scale applied (the four
@@ -56,7 +56,7 @@ Round 369: "rig it next, with lucy's animations".
 
 ## Proof
 
-`~/MEGA/glorified/renders/T63_heavy_armour/unity_import/shots/`: `heavy_armour_{front,back,side,three_quarter}.png`,
+`~/MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots/`: `heavy_armour_{front,back,side,three_quarter}.png`,
 `heavy_armour_lineup_lucy.png` (beside Lucy, 1.70 m), `anim/` (36 frames) and `anim_strip.jpg` (rows: idle front, idle
 side, walk front, walk side, run front, run side). The static import: `static_sheet.jpg`. The rig in Blender:
 `rig_check/rig_check_sheet.jpg` (a colour for each bone, and a hard test pose).

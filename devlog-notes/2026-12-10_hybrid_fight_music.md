@@ -6,7 +6,7 @@ music of the hybrid fight, "put that in the game, and do the proper processing".
 
 ## The files
 
-`tools/hybrid_music_import.sh` copies the T80 cut (`~/MEGA/glorified/renders/T80_hybrid_fight/game/`, 170.00 BPM, 48 kHz,
+`tools/hybrid_music_import.sh` copies the T80 cut (`~/MEGA/glorified/renders/tests/T80_hybrid_fight/game/`, 170.00 BPM, 48 kHz,
 24-bit, one gain) to `Assets/_Game/Resources/Audio/Music/_setpiece/W16/`, with the names of the Dining Hall set piece:
 `entry` (8 bars, 11.29 s), `entry_muffled` (round 714), `fight_loop` (56 bars, 79.06 s), `fight_loop_muffled` (the same loop at 400 Hz low-pass,
 -6 dB), `end` (4 bars, 5.65 s). The full track stays in the renders folder. `MusicImport` sets the import (Vorbis in

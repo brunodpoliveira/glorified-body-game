@@ -1021,7 +1021,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   (`ClassPace`, 2.0 and 3.0 m/s). AFTER A MODEL SWAP: `InvectorEnemyFactory.BuildT49EnemyPrefabs` (an old enemy prefab
   keeps the old mesh; `Resources/Enemies/` is not in git). The AI body plays the vendor animator, not the class clips.
   Bot `play Tutorial Main_Menu lucy 600`: every T49 class on a treadmill. Round 185: the armour is rigged again straight
-  (`renders/T49_characters/power_armour_rerig/power_armour_t49_game.glb`, 8,974), so `CharacterImportSettings.TurnedRigs`
+  (`renders/tests/T49_characters/power_armour_rerig/power_armour_t49_game.glb`, 8,974), so `CharacterImportSettings.TurnedRigs`
   is empty; `CharacterImportSettings.Lifts` lifts its clips (-0.01: the idle stood 4.2 cm in the floor, now 2.4). THE PACE
   FROM THE BOT (round 185, Bruno: "From the bot reading"): `ApplyPace` takes the speed of the feet in play at x1 from
   `Assets/_Game/Characters/pace_from_bot.json` (`tools/characters_pace.py <lucy run> ...` adds the bot's treadmill readings
@@ -1029,9 +1029,9 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   LONG-GUN SUPPORT HAND: the T49 soldier's left arm (0.498 m, the T19 one 0.527 m) stopped 7.2 cm short of the gas
   launcher's grip; `EnemyGun.Protract` turns the left clavicle forward (at most 20 degrees, only when the straight arm is
   short). The bot `holds` logs the arm, the reach, the shoulder turn and the pump.
-  Round 184: the `guard` class is the new T49 guard (`renders/T49_characters/guard_t27/guard_t49_game.glb`, 8,999).
+  Round 184: the `guard` class is the new T49 guard (`renders/tests/T49_characters/guard_t27/guard_t49_game.glb`, 8,999).
 - 2026-11-17, THE T53 MAPS (`devlog-notes/2026-11-17_t53_maps.md`, round 215, Bruno: "import all 11"): every class takes
-  `renders/T53_texture_refine/<class>/<class>_t53_game.glb` (`tools/characters.sh` `ONE_FILE`): new 2048 maps and UVs, the
+  `renders/tests/T53_texture_refine/<class>/<class>_t53_game.glb` (`tools/characters.sh` `ONE_FILE`): new 2048 maps and UVs, the
   same rig, clips and pace. `characters_basecolor.py --maps` writes one map set for each MATERIAL (the body `<class>`, a
   part on one mesh `<class>_<node>`, a material on more meshes `<class>_<material>`) and `Models/<class>.parts.json` (node
   to stem); `CreateCharacterAssets.BuildPrefab` reads it. A material with no metal-rough map gets a flat `_ms` from its
@@ -1095,8 +1095,8 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   the soldier, guard, toll guard, lab worker, power armour and fireman wear new 3D Studio gloves with 15 finger bones a
   hand (mixamo names: Unity maps 52 Humanoid bones, so Invector's clips curl the fingers). `tools/characters_hands.py`:
   `--setup` (the class without its old gloves, the new gloves as plain objects) for Bruno's fit by hand in
-  `~/MEGA/glorified/renders/T55_hands/manual/`, then `--from` (the rig as he placed them; the file opens on idle, so a
-  glove moves from the posed hand to the rest hand). `tools/characters.sh` reads `renders/T55_hands/classes/`.
+  `~/MEGA/glorified/renders/tests/T55_hands/manual/`, then `--from` (the rig as he placed them; the file opens on idle, so a
+  glove moves from the posed hand to the rest hand). `tools/characters.sh` reads `renders/tests/T55_hands/classes/`.
   `EnemyGun.FindHandFrame` reads the hand frame from the finger bones when they exist. The pistol is the vendor size,
   0.267 m. AFTER A NEW HAND FIT: `--from`, `tools/characters.sh`,
   `CreateCharacterAssets.BuildAll`, `HoldCalibration.Build`, `BuildT49EnemyPrefabs`, the bot `holds`.
@@ -1124,7 +1124,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   `lucy_bare.controller`. Each slab and the pack are children of a bone (`heavy_armour.rig.json`), the fall-off order is
   `heavy_armour.slabs.json` (slab_15 to slab_21 are Bruno's copies, PROPOSED). `CreateCharacterAssets.BuildAll` calls
   `HeavyArmourAssets.Build` at its end (a new Lucy controller). NO GAMEPLAY HOOK: no catalog row, no outfit, no scene.
-  Tests `HeavyArmourImportTests`; proof `HeavyArmourAssets.AnimShots` (renders/T63_heavy_armour/unity_import/shots/).
+  Tests `HeavyArmourImportTests`; proof `HeavyArmourAssets.AnimShots` (renders/tests/T63_heavy_armour/unity_import/shots/).
   A BATCH EDIT-MODE RENDER DOES NOT SKIN AGAIN: set `forceMatrixRecalculationPerRender`, or the body stays at rest while
   its bone children move.
 - 2026-11-21, THE HEAVY ARMOUR RIG FIXES (round 374, `devlog-notes/2026-11-21_heavy_armour_rig_fixes_r374.md`; Bruno: "do
@@ -1145,7 +1145,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   `tools/spectacle_sfx.sh` (no sine, the attack in the mids; `tools/spectacle_sfx_bands.py` measures) into
   `Resources/Spectacle/Heavy/` (pistol and rifle LOCKED by Bruno; imported with Normalize off, PCM: `SpectacleAudioImport`);
   the rocket plays the Invector RPG takes, the grenade launcher its T50 takes (OPEN, no take pleased Bruno). Tests `SpectacleTests` (COVER TEST), bots `play CoverTest Main_Menu spectacle 900` and
-  `play Act1 Main_Menu spectacle_act1 1500`; sheets `tools/spectacle_sheets.sh`; stills `~/MEGA/glorified/renders/T64_spectacle/`.
+  `play Act1 Main_Menu spectacle_act1 1500`; sheets `tools/spectacle_sheets.sh`; stills `~/MEGA/glorified/renders/tests/T64_spectacle/`.
   Round 2 (Bruno's answers, same night): the haze is capped (2 puffs a 2 m cell) and gone 40 to 60 s after the last shot;
   every wall and column tears (`WallDamage.Tearable`: not glass, wood, boards, cloth, frames, fixtures) and no tear covers a
   sign or a note (`Attachments`); the heavy props break too, health by size (`PropBreakables.Heavy`, exceptions in
@@ -1191,7 +1191,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   barks.csv (round 638, CANON; the runner's rows stand in only when a nurse row is missing). Saved scenes: `tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round633.Patch`. Tests: `HoldTests`
   (`TheCard_TheNurseHasIt_...`, `TheCard_FireOnTheNurse_...`).
 - 2026-12-09, ROUND 672, THE STAND-IN SURFACES (Bruno: "Yes, go ahead"): three new T52 ceilings (N28 to N30, Nano Banana Pro, maps in
-  `renders/T52_level_textures/maps/`, copied by `tools/shared_surfaces.py`): `chapel_ceiling` (G4, black granite coffers, 3.6 m),
+  `renders/tests/T52_level_textures/maps/`, copied by `tools/shared_surfaces.py`): `chapel_ceiling` (G4, black granite coffers, 3.6 m),
   `ceiling_tile_dark` (G9, 2.4 m), `server_ceiling` (G9b, 2.4 m), in `SharedSurfaces.All` and `Act1Art.Tiles`, set in `Act1Art.LookOf`. The 16
   other stand-ins of the manifest are the picks (comments only). G4 keeps the light well of round 399 (white rim, lit disc); no lamp change
   (round 655 OPEN). Saved scenes: `tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round672.Patch` (the material and tile size of

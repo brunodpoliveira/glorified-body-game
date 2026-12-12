@@ -6,7 +6,7 @@ Round 447: "the cable should be a physics object".
 ## What is in the game
 
 1. **The armour gun M5 (T57)** replaces the flat M4. 16,834 triangles, 0.46 x 1.82 x 1.024 m. One material
-   `M_armour_gun` with the three 1024 maps of `renders/T57_armour_gun/textured_v3/` (BaseColor, MetallicSmoothness,
+   `M_armour_gun` with the three 1024 maps of `renders/tests/T57_armour_gun/textured_v3/` (BaseColor, MetallicSmoothness,
    Normal), and the lens `M_armour_gun_lens` with its red emission. The hold points are the same as M4. The four
    flat materials of M4 are gone. `power_armour_guns` and `power_armour` carry it.
 2. **The Guard laser rifle M4 (T66)** is new: `Art/Shared/Weapons/laser_rifle/PF_Weapon_laser_rifle.prefab`.

@@ -9,7 +9,7 @@ ultraviolet eyes of the reference (Belly, frame 55). Round 650: "Approve, add sp
 The face v3 is built on the full mesh (279k triangles), then baked to the game budget (18k triangles, 2048 maps, no UV
 overlaps). The mouth is drawn by code: 8 upper and 6 lower teeth, a tongue, a black roof, torn corners, and the lower jaw
 stretched 2.1 times. The bake also writes an emission map: black, with a small violet-white point in each eye.
-Sheet: `~/MEGA/glorified/renders/T54_hybrid_and_unique_props/T54_cryo_hybrid_face_v3.jpg` (v2 against v3).
+Sheet: `~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/T54_cryo_hybrid_face_v3.jpg` (v2 against v3).
 
 ## In the game (Unity)
 
@@ -23,7 +23,7 @@ Sheet: `~/MEGA/glorified/renders/T54_hybrid_and_unique_props/T54_cryo_hybrid_fac
 4. The proof: a bot poses her at 3.5 m and 6 m from a game camera and at the nearest camera (2.2 m), with the room lit
    and with every lamp broken (the red emergency light).
 
-Sheets: `~/MEGA/glorified/renders/T54_hybrid_and_unique_props/T54_hybrid_w16_game_lit.jpg` and
+Sheets: `~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/T54_hybrid_w16_game_lit.jpg` and
 `T54_hybrid_w16_game_broken.jpg`. The good frame for a devlog: the broken room, red light, a dark hunched figure with two
 violet eyes (hybrid_broken_close.png in `w16_game/`).
 
@@ -33,4 +33,4 @@ p95 13.4 ms; broken mean 11.4 ms (87 fps), p95 17.7 ms. The run before gave 12.7
 ## Round 653: the lights go out
 
 Bruno: "hybrid's eyes after she dies; lights go out". When she dies, the eyes fade to dark in half a second as she falls,
-and nothing lights them again. Still: `~/MEGA/glorified/renders/T54_hybrid_and_unique_props/w16_game/T54_hybrid_w16_dead_eyes_out.jpg`.
+and nothing lights them again. Still: `~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/w16_game/T54_hybrid_w16_dead_eyes_out.jpg`.

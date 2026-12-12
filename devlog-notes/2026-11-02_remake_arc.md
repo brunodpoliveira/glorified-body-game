@@ -88,7 +88,7 @@ with real logos that Bruno must delete.
 
 ## 5. T29: the Galerians fonts (2026-11-02, night)
 
-Report: `~/MEGA/glorified/production/tests/T29_fonts/RESULT.md`. Sheets: `/home/pc/MEGA/glorified/renders/T29_fonts/sheets/`.
+Report: `~/MEGA/glorified/production/tests/T29_fonts/RESULT.md`. Sheets: `/home/pc/MEGA/glorified/renders/tests/T29_fonts/sheets/`.
 
 The source is the "STAFF'S COMENTS" page of the Galerians guidebook (the typo is in the print). The page has five
 type styles. The free picks (SIL OFL), each with the way to set it:

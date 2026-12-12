@@ -87,4 +87,4 @@ The fix, with no change to the rules, the HP, the damage or the checks:
   the cable hung nearly straight from the pack, and its lowest joint was its own end. It passed in the run before. The check
   does not change.
 - The stream's green light lights the Guard green while he fires (the look of `LaserBeamFx`).
-- Stills and the film: `~/MEGA/glorified/renders/T70_guard_soldier/game/final/`.
+- Stills and the film: `~/MEGA/glorified/renders/tests/T70_guard_soldier/game/final/`.

@@ -15,7 +15,7 @@ namespace GlorifiedBody.Editor.Act1
     /// <summary>
     /// Chéri, the hospital cat, as Employee of the Month (Bruno, 2026-12-07: "add a plaque on the wall on g11 and g10: that chéri is
     /// employee of the month"): one walnut plaque with the cat's photo and two engraved brass plates in the staff cafeteria G10 and one in the
-    /// break room G11. The art: T77 (renders/T77_cheri_w2, the photo and the blank plaque on Nano Banana Pro, the words engraved in
+    /// break room G11. The art: T77 (renders/tests/T77_cheri_w2, the photo and the blank plaque on Nano Banana Pro, the words engraved in
     /// EB Garamond by production/tests/T77_cheri_w2/plaque.py). A readable sign, like the warning signs (ReadableSign): read in place, not taken, no line of hers.
     /// Each plaque hangs on the wall of the room's corkboard, beside it, at the corkboard's height: the first place along that wall
     /// with wall behind all four corners and no prop or collider in the way (Spot). So a later move of the corkboard or a new prop
@@ -276,7 +276,7 @@ namespace GlorifiedBody.Editor.Act1
 
         // ── The stills for Bruno ─────────────────────────────────────
 
-        public static string Folder => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/T77_cheri_w2/game");
+        public static string Folder => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/tests/T77_cheri_w2/game");
 
         /// <summary>
         /// For each plaque: every fixed camera of its room that sees it (in the view and no collider between), and a close view; and the

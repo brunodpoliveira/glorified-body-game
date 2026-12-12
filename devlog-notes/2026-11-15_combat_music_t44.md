@@ -7,7 +7,7 @@ kit. The record: `~/MEGA/glorified/production/tests/T44_music_structure/README.m
 ## What changed
 
 1. **The files.** `tools/music_kit_import.sh` now copies from
-   `~/MEGA/glorified/renders/T44_music_structure/game/` into `Resources/Audio/Music/_demo/`. They are WAV copies, with
+   `~/MEGA/glorified/renders/tests/T44_music_structure/game/` into `Resources/Audio/Music/_demo/`. They are WAV copies, with
    one gain for all files.
 
    | Game file | T44 file | Bars | Samples | Level | Plays |

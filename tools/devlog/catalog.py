@@ -48,10 +48,9 @@ NOTES = {
     "T15": "The 3D set and head checks. Also faces that failed: see cast_heads_vs_galerians.png.",
     "T16": "The translation look test (forearm frame, textures).",
     "T17": "Ava's demon: Seedance motion tests and keyframes.",
-    "T18": "The masked cast concept sheets (rounds 4 to 6). round5_sheet1 is approved with gloves on the nurse.",
-    "T19_characters": "Character pictures made from the approved sheets: lab worker, guard, fireman, nurse, power armour, Lucy.",
-    "tests": "The feasibility tests of 2026-10-17: T0 machine, T1 PS1 look, T2 upscale, T3 backgrounds, T7 motion, T8 voices.",
-    "tests/T3/sheets": "The background paint-over sheets Bruno judged blind (chamber, corridor).",
+    "tests/T18": "The masked cast concept sheets (rounds 4 to 6). round5_sheet1 is approved with gloves on the nurse.",
+    "tests/T19_characters": "Character pictures made from the approved sheets: lab worker, guard, fireman, nurse, power armour, Lucy.",
+    "tests": "One folder for each art, model, sound and music test (T18 to T80). Their picks are copied to selected/.",
 }
 
 

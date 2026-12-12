@@ -6,7 +6,7 @@
 # For later (round 336): the attacks of the brain sync to the anvil. The no-anvil loop and the hit are in the same folder.
 # The record: ~/MEGA/glorified/production/tests/T58_brain_music/README.md. Usage: tools/brain_music_import.sh
 set -euo pipefail
-SRC="${HOME}/MEGA/glorified/renders/T58_brain_music/game/brain_fight_loop.wav"
+SRC="${HOME}/MEGA/glorified/renders/tests/T58_brain_music/game/brain_fight_loop.wav"
 DST="$(git rev-parse --show-toplevel)/Assets/_Game/Resources/Audio/Music/_boss"
 mkdir -p "${DST}"
 cp -f "${SRC}" "${DST}/brain_fight.wav"

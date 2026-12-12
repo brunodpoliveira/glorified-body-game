@@ -360,12 +360,12 @@ namespace GlorifiedBody.Editor.Props
         /// and a three-quarter view, 512 px, under a sun and a flat ambient, on a grey floor (a wall behind a wall prop,
         /// a ceiling over a ceiling prop); then the line-up of every prop at its true size beside a 1.70 m figure (Lucy's
         /// height), with the label places in lineup.json. Nothing is saved: an unsaved scene.
-        /// Output: ~/MEGA/glorified/renders/T51_stock_props/unity_import/shots/.
+        /// Output: ~/MEGA/glorified/renders/tests/T51_stock_props/unity_import/shots/.
         /// </summary>
-        [MenuItem("GlorifiedBody/Checks/Stock Props Sheet (shots in renders/T51_stock_props/unity_import/shots)", priority = 63)]
+        [MenuItem("GlorifiedBody/Checks/Stock Props Sheet (shots in renders/tests/T51_stock_props/unity_import/shots)", priority = 63)]
         public static void Sheet()
         {
-            string outDir = AutomationArgs.Get("-gbPropShots", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/T51_stock_props/unity_import/shots"));
+            string outDir = AutomationArgs.Get("-gbPropShots", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/tests/T51_stock_props/unity_import/shots"));
             Directory.CreateDirectory(outDir);
             Manifest manifest = Load();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

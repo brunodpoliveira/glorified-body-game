@@ -6,7 +6,7 @@ windows" (round 491); "the glass is built on those" (round 492).
 
 ## What is built
 
-- The decal: T73 A, the spider web, made by `~/MEGA/glorified/renders/T73_glass_crack/crack_decal.py` from a copy of the G5
+- The decal: T73 A, the spider web, made by `~/MEGA/glorified/renders/tests/T73_glass_crack/crack_decal.py` from a copy of the G5
   foyer panel texture (`T_Shared_painted_steel_BaseColor`: the panels carry painted steel, not glass). In the game:
   `Art/Shared/Decals/T_Shared_glass_crack.png` (1024, clamped, mip maps that keep the coverage of the thin lines) and
   `Resources/Decals/M_GlassCrack.mat` (URP Lit, see-through, two-sided, queue 3010).

@@ -7,7 +7,7 @@
 # 1. Blender (the kit wrapper, a RAM cap): tools/weapon_textured_fbx.py reads <prefix>_textured.blend of
 #    ~/MEGA/glorified/renders/<test>/textured_v3/ (the mesh with its "atlas" UVs, the points as empties) and writes
 #    Assets/_Game/Art/Shared/Weapons/<thing>/SM_Shared_<thing>.fbx. The laser rifle also writes its cable link
-#    (renders/T66_laser_rifle/model_m4/laser_rifle_cable_link.glb) as SM_Shared_laser_rifle_cable_link.fbx.
+#    (renders/tests/T66_laser_rifle/model_m4/laser_rifle_cable_link.glb) as SM_Shared_laser_rifle_cable_link.fbx.
 # 2. The three maps (1024, from texture_weapon.py) as T_Shared_<thing>_BaseColor / _MetallicSmoothness / _Normal.png.
 #    They must be the same files as the picks in renders/selected/game_files/models/<group>/ (checked).
 # 3. python3: the entry <thing> in weapons_manifest.json: the atlas material with the maps, the flat lens (the armour
@@ -77,14 +77,14 @@ for m in rec["materials"]:
 pts = rec["points_m"]
 if thing == "armour_gun":
     entry = {"thing": "armour_gun", "code": "T57", "group": "armour_gun", "bespoke": True,
-             "source": "~/MEGA/glorified/renders/T57_armour_gun/textured_v3/armour_gun_textured.blend (M5, round 453)",
+             "source": "~/MEGA/glorified/renders/tests/T57_armour_gun/textured_v3/armour_gun_textured.blend (M5, round 453)",
              "note": "power_armour_guns and power_armour (round 274): the stacked-barrel pod, 3 x 3 barrels, 1.8 m. M5 (rounds 451 "
                      "and 453): the small parts and the Nano Banana Pro swatch textures of T67 (bright worn edges, dark creases, real metal). "
                      "The hold points of M4 (round 451: they do not move). The grip: the middle of the pistol grip. The support point: "
                      "the middle of the upright fore grip. The lens keeps its red emission."}
 else:
     entry = {"thing": "laser_rifle", "code": "T66", "group": "laser_rifle", "bespoke": True,
-             "source": "~/MEGA/glorified/renders/T66_laser_rifle/textured_v3/laser_rifle_textured.blend (M4, round 453)",
+             "source": "~/MEGA/glorified/renders/tests/T66_laser_rifle/textured_v3/laser_rifle_textured.blend (M4, round 453)",
              "note": "The Guard laser rifle of act 2 (T66 M4, round 453): a boxy olive bullpup, the half-round lens (round 447), "
                      "no magazine. The grip: the middle of the pistol grip. The support point: under the handguard. The muzzle: the "
                      "mouth of the lens hood (the stream starts here). The cable point: the plug on the butt. The cable is a chain "

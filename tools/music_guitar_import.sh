@@ -7,7 +7,7 @@
 # The record: ~/MEGA/glorified/production/tests/T78_radio_and_guitar/README.md (the cut: scripts/cut_guitar.py).
 # exploration = ambient, search = tension, combat = combat. Usage: tools/music_guitar_import.sh
 set -euo pipefail
-SRC="${HOME}/MEGA/glorified/renders/T78_radio_and_guitar/game"
+SRC="${HOME}/MEGA/glorified/renders/tests/T78_radio_and_guitar/game"
 DST="$(git rev-parse --show-toplevel)/Assets/_Game/Resources/Audio/Music/_guitar"
 mkdir -p "${DST}"
 for pair in \

@@ -4,7 +4,7 @@
 # (Resources/Audio/Music/_menu/menu). WAV copy, no re-encode (Editor/MusicImport.cs sets the import).
 # The record: ~/MEGA/glorified/production/tests/T45_menu_music/README.md. Usage: tools/menu_music_import.sh
 set -euo pipefail
-SRC="${HOME}/MEGA/glorified/renders/T45_menu_music/menu_carol_d_loop.wav"
+SRC="${HOME}/MEGA/glorified/renders/tests/T45_menu_music/menu_carol_d_loop.wav"
 DST="$(git rev-parse --show-toplevel)/Assets/_Game/Resources/Audio/Music/_menu"
 mkdir -p "${DST}"
 cp -f "${SRC}" "${DST}/menu.wav"

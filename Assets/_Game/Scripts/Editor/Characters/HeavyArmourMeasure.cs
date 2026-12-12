@@ -412,13 +412,13 @@ namespace GlorifiedBody.Editor.Characters
 
         /// <summary>
         /// The measures and the close shots of the current prefab: -gbTag names the folder
-        /// (~/MEGA/glorified/renders/T63_heavy_armour/unity_import/shots/&lt;tag&gt;/): measures.json, belly_close.png,
+        /// (~/MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots/&lt;tag&gt;/): measures.json, belly_close.png,
         /// shoulder_close.png.
         /// </summary>
         public static void Report()
         {
             string tag = AutomationArgs.Get("-gbTag", "after");
-            string outDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/T63_heavy_armour/unity_import/shots", tag);
+            string outDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots", tag);
             Directory.CreateDirectory(outDir);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HeavyArmourAssets.PrefabPath);
             Result r = Measure(prefab);

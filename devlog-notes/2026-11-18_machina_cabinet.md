@@ -29,7 +29,7 @@ There is nothing more to wire. The prefab holds the stock cabinet P84a (nested),
 ## How it is built
 
 - The clip: `Assets/_Game/Screens/machina_attract.webm` (VP8 and Vorbis, 960x720, 24 fps, 5.9 MB). The Linux editor has
-  no H.264. The source: `~/MEGA/glorified/renders/T56_med_arcade_video/full/machina_attract_30s_b.mp4`. It is our own
+  no H.264. The source: `~/MEGA/glorified/renders/tests/T56_med_arcade_video/full/machina_attract_30s_b.mp4`. It is our own
   art: route 4 (our fighter pictures only) and our own panel. No Get Medieval picture went into it.
 - `ArcadeCabinetSetup.Build` (menu GlorifiedBody > Props) builds the prefab. It finds the CRT on the mesh: the triangles
   whose three UV corners sit on the bright part of the emission map. The CRT is 0.52 x 0.40 m, its centre is 1.21 m

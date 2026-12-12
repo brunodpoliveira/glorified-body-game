@@ -2,7 +2,7 @@
 
 Run: kit/run_blender.sh -b <work copy>.blend -P tools/heavy_armour_blender.py -- <out_dir> [BASE_TRIS] [SLAB_RATIO] [RES]
 
-The input is a COPY of ~/MEGA/glorified/renders/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (Bruno's file,
+The input is a COPY of ~/MEGA/glorified/renders/tests/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (Bruno's file,
 never saved here). The method of the T27 bake (production/tests/T27_baked_characters/guard_bake.py): the full mesh stays
 the source, the game mesh is a decimated copy with new UVs, Cycles bakes the maps from the full mesh onto it.
 1. The 21 slabs get their own names (slab_01 ... slab_21, the fall-off order, PROPOSED). The rotation and the scale go
@@ -484,7 +484,7 @@ by_name = {o.name: o for o in game}
 for r in records:
     r["tris"] = tris(by_name[r["name"]])
 summary = {
-    "source": "renders/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (round 367 slabs, round 368 pack)",
+    "source": "renders/tests/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (round 367 slabs, round 368 pack)",
     "note": "order = the fall-off order (PROPOSED). center_blender: the origin of the slab in Blender (z up, the front at -y).",
     "base": {"name": "heavy_armour_base", "tris": tris(base)},
     "pack": {"name": "power_pack", "tris": tris(by_name["power_pack"])},

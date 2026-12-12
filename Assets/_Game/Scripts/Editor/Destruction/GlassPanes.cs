@@ -25,7 +25,7 @@ namespace GlorifiedBody.Editor.Destruction
     /// </summary>
     public static class GlassPanes
     {
-        public const string SourceTexture = "~/MEGA/glorified/renders/T73_glass_crack/decals/T_Shared_glass_crack_A2.png"; // round 501: A, bold
+        public const string SourceTexture = "~/MEGA/glorified/renders/tests/T73_glass_crack/decals/T_Shared_glass_crack_A2.png"; // round 501: A, bold
         public const string CrackTexturePath = "Assets/_Game/Art/Shared/Decals/T_Shared_glass_crack.png";
         public const string CrackMaterialPath = "Assets/_Game/Resources/" + GlassPane.CrackMaterialResource + ".mat";
         public const string OuterWindowRow = "Outer_Window", OuterWindowCrackedRow = "Outer_Window_Cracked";

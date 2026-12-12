@@ -1,6 +1,6 @@
 # Devlog notes, the cast into the engine (2026-10-21)
 
-The nine T19 characters (`~/MEGA/glorified/renders/T19_characters/models/`) are in the training room: Lucy in the
+The nine T19 characters (`~/MEGA/glorified/renders/tests/T19_characters/models/`) are in the training room: Lucy in the
 nude outfit on the tank controls, the guard and the soldier as the two dummies, the other six along the north
 wall for the look. Bruno's go of 2026-10-21, with his heights, and "put them all in the room now to test
 materials". The look test (step 4) comes next, with this cast in it.

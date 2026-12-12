@@ -1,6 +1,6 @@
 """The H1 restraint frame v2 (T54, round 240) in parts for the break-free beat (round 283): the drain line tears out, the
 straps let go one by one and the cage falls, so each is an object of its own. Reads
-renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame.glb (only read) and writes
+renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame.glb (only read) and writes
 restraint_frame_parts.glb beside it: restraint_frame, filter_display, sign_plate (as built), restraint_cage (the half cage,
 its stem top and the earth lead), restraint_drain (the braided drain line), restraint_strap_1..3 (the straps and their
 buckles, from the top). The parts are the loose parts of the frame mesh, sorted by their bounds (Blender: z up, the front
@@ -11,7 +11,7 @@ import os
 import bmesh
 import bpy
 
-SRC = os.path.expanduser('~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame.glb')
+SRC = os.path.expanduser('~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame.glb')
 OUT = SRC.replace('restraint_frame.glb', 'restraint_frame_parts.glb')
 STRAPS = (1.40, 0.98, 0.48)
 

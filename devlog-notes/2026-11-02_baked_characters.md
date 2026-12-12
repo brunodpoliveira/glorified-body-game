@@ -5,7 +5,7 @@ baked in; Lucy gets the most faces, on a female base body from outside with our 
 scratches, above 2,500 faces. Full meshes stay for cutscenes.
 
 Full report: `~/MEGA/glorified/production/tests/T27_baked_characters/RESULT.md`.
-Sheets and Unity shots: `/home/pc/MEGA/glorified/renders/T27_baked_characters/` (`sheets/`, `unity/`).
+Sheets and Unity shots: `/home/pc/MEGA/glorified/renders/tests/T27_baked_characters/` (`sheets/`, `unity/`).
 
 ## What is in the project (new files only, nothing old changed, not committed)
 

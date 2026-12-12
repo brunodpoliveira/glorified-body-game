@@ -14,7 +14,7 @@ Bruno: "Fix it now".
 - `tools/characters_hands.py --from` moves each glove from the posed hand to the rest hand. For that step it sets the
   armature to the rest position (`pose_position = "REST"`) and does not set it back.
 - The glTF export samples each clip through the pose. In the rest position, every sample is the rest pose. So every clip
-  of the six `renders/T55_hands/classes/<class>_t55_game.glb` files had 2 keys a channel and no motion (0 of 159 channels
+  of the six `renders/tests/T55_hands/classes/<class>_t55_game.glb` files had 2 keys a channel and no motion (0 of 159 channels
   moved). The FBX files of commit 1e99433 came from these GLB files: the clips in the game were frozen too.
 
 ## The fix

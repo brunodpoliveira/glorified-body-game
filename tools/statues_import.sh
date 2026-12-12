@@ -19,7 +19,7 @@
 # GB_STATUES_SKIP_UNITY=1 stops after step 1.
 set -u
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
-BAKE="$HOME/MEGA/glorified/renders/T62_statues/studio"
+BAKE="$HOME/MEGA/glorified/renders/tests/T62_statues/studio"
 ASSETS="$TOP/Assets/_Game/Art/Shared/Statues"
 RUNNER="${GB_BLENDER_RUNNER:-$HOME/MEGA/glorified/production/kit/run_blender.sh}"
 LOG="$TOP/runs/statues_blender.log"

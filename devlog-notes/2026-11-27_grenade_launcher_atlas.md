@@ -7,7 +7,7 @@ Round 476 found it: the imported grenade launcher (W4b, the gun of `soldier_gren
 
 - `tools/weapon_atlas.sh grenade_launcher` (Blender through the kit wrapper, then Unity):
   1. The stock FBX, its 33 maps and its manifest entry go to the record,
-     `~/MEGA/glorified/renders/T51_stock_props/unity_weapons/grenade_launcher/atlas/stock/`.
+     `~/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons/grenade_launcher/atlas/stock/`.
   2. `tools/weapon_atlas.py` packs the 334 UV islands of the 11 materials into one square (no turn, one scale for all:
      0.944 of the old texel density). It copies each map into the atlas with a Cycles emission bake (no light).
      The seams do not change, so the vertex count stays (4,584 in Blender).
@@ -29,7 +29,7 @@ Triangles 4,646 before and after. The hold points and the size did not move (les
 
 ## Proof
 
-- Sheet: `~/MEGA/glorified/renders/T51_stock_props/unity_weapons/grenade_launcher/atlas/grenade_launcher_atlas_sheet.png`
+- Sheet: `~/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons/grenade_launcher/atlas/grenade_launcher_atlas_sheet.png`
   (before, after, difference x4; the mean pixel difference on the gun is 1.2 to 3.0 of 255).
 - The holds bot (`play AiTest Main_Menu holds 300`): every soldier_grenades step passes. 127 of 129 in all; the 2 fails
   are the power armour walk frames (not touched here).

@@ -423,7 +423,7 @@
      "M_Shared_grenade_launcher_material_006",
      "M_Shared_grenade_launcher_material_007"
     ],
-    "record": "~/MEGA/glorified/renders/T51_stock_props/unity_weapons/grenade_launcher/atlas/stock",
+    "record": "~/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons/grenade_launcher/atlas/stock",
     "note": "Round 481: the stock materials baked into one atlas by tools/weapon_atlas.sh (the same mesh, size and points)."
    }
   },
@@ -793,7 +793,7 @@
    "code": "T57",
    "group": "armour_gun",
    "bespoke": true,
-   "source": "~/MEGA/glorified/renders/T57_armour_gun/textured_v3/armour_gun_textured.blend (M5, round 453)",
+   "source": "~/MEGA/glorified/renders/tests/T57_armour_gun/textured_v3/armour_gun_textured.blend (M5, round 453)",
    "note": "power_armour_guns and power_armour (round 274): the stacked-barrel pod, 3 x 3 barrels, 1.8 m. M5 (rounds 451 and 453): the small parts and the Nano Banana Pro swatch textures of T67 (bright worn edges, dark creases, real metal). The hold points of M4 (round 451: they do not move). The grip: the middle of the pistol grip. The support point: the middle of the upright fore grip. The lens keeps its red emission.",
    "fbx": "armour_gun/SM_Shared_armour_gun.fbx",
    "mount": "floor",
@@ -1052,7 +1052,7 @@
    "code": "T66",
    "group": "laser_rifle",
    "bespoke": true,
-   "source": "~/MEGA/glorified/renders/T66_laser_rifle/textured_v3/laser_rifle_textured.blend (M4, round 453)",
+   "source": "~/MEGA/glorified/renders/tests/T66_laser_rifle/textured_v3/laser_rifle_textured.blend (M4, round 453)",
    "note": "The Guard laser rifle of act 2 (T66 M4, round 453): a boxy olive bullpup, the half-round lens (round 447), no magazine. The grip: the middle of the pistol grip. The support point: under the handguard. The muzzle: the mouth of the lens hood (the stream starts here). The cable point: the plug on the butt. The cable is a chain of the 6 cm link (round 447: a physics object), GunCable in the game; the far end on a PLACEHOLDER battery pack.",
    "cable_link": "laser_rifle/SM_Shared_laser_rifle_cable_link.fbx",
    "cable_material": {

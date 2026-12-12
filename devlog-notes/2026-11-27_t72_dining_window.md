@@ -20,7 +20,7 @@ Bruno: "it has a honeycomb viewing window that it Is not implemented as of now".
 - The hall: six brass up-lights (three on the south wall west of the window, three on the west wall), a trimmed tree in the stock
   planter in the corner east of the window (pot solid to 1.1 m).
 - Textures: `Art/Rooms/G18/T_G18_lawn`, `_gravel`, `_hedge` (made in code), `_garden_backdrop`. Source:
-  `~/MEGA/glorified/renders/T72_dining_window/`.
+  `~/MEGA/glorified/renders/tests/T72_dining_window/`.
 
 ## Lessons
 

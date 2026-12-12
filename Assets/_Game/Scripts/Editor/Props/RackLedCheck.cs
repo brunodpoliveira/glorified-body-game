@@ -16,7 +16,7 @@ namespace GlorifiedBody.Editor.Props
     {
         public static void Shots()
         {
-            string outDir = AutomationArgs.Get("-gbPropShots", Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/T51_stock_props/unity_import/shots"));
+            string outDir = AutomationArgs.Get("-gbPropShots", Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/tests/T51_stock_props/unity_import/shots"));
             Directory.CreateDirectory(outDir);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.ambientLight = new Color(0.3f, 0.3f, 0.32f);

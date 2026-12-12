@@ -497,13 +497,13 @@ namespace GlorifiedBody.Editor.Characters
         /// <summary>
         /// The proof shots: front, back, side and three-quarter at 768 x 1024, and a line-up beside Lucy (lucy_bare, 1.70 m),
         /// under a sun and a flat ambient on a grey floor. Nothing is saved: an unsaved scene.
-        /// Output: -gbShots, default ~/MEGA/glorified/renders/T63_heavy_armour/unity_import/shots/.
+        /// Output: -gbShots, default ~/MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots/.
         /// </summary>
         [MenuItem("GlorifiedBody/Checks/Heavy Armour Shots", priority = 64)]
         public static void Shots()
         {
             string outDir = AutomationArgs.Get("-gbShots", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "MEGA/glorified/renders/T63_heavy_armour/unity_import/shots"));
+                "MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots"));
             Directory.CreateDirectory(outDir);
             (Camera cam, Light sun) = Stage();
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
@@ -561,7 +561,7 @@ namespace GlorifiedBody.Editor.Characters
         public static void AnimShots()
         {
             string outDir = AutomationArgs.Get("-gbShots", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "MEGA/glorified/renders/T63_heavy_armour/unity_import/shots/anim"));
+                "MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots/anim"));
             Directory.CreateDirectory(outDir);
             (Camera cam, Light sun) = Stage();
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);

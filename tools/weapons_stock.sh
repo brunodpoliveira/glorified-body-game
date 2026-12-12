@@ -15,8 +15,8 @@
 # Some models carry the Sketchfab NoAI mark (W6c, the scalpel): never send a T51 model or a shot of one to an AI tool.
 set -u
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
-DOWNLOADS="$HOME/MEGA/glorified/renders/T51_stock_props/downloads"
-WORK="$HOME/MEGA/glorified/renders/T51_stock_props/unity_weapons"
+DOWNLOADS="$HOME/MEGA/glorified/renders/tests/T51_stock_props/downloads"
+WORK="$HOME/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons"
 ASSETS="$TOP/Assets/_Game/Art/Shared/Weapons"
 RUNNER="${GB_BLENDER_RUNNER:-$HOME/MEGA/glorified/production/kit/run_blender.sh}"
 mkdir -p "$WORK" "$ASSETS"

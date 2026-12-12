@@ -10,14 +10,14 @@
 #    tools/props_stock_credits.py, CREDITS.md (every CC-BY credit) in the same folder.
 # 3. Unity (through tools/unity.sh, one batch slot): GlorifiedBody.Editor.Props.StockProps.BuildAll, the import
 #    settings, the materials and the prefabs. Then StockProps.Sheet renders the check shots and
-#    tools/props_stock_sheet.py makes ~/MEGA/glorified/renders/T51_stock_props/unity_props_sheet.png.
+#    tools/props_stock_sheet.py makes ~/MEGA/glorified/renders/tests/T51_stock_props/unity_props_sheet.png.
 # GB_PROPS_SKIP_UNITY=1 stops after step 2.
 # The source files are only read (the renders folder is the record). Some models carry the Sketchfab NoAI mark: never
 # send a T51 model or a shot of one to an AI tool.
 set -u
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
-DOWNLOADS="$HOME/MEGA/glorified/renders/T51_stock_props/downloads"
-WORK="$HOME/MEGA/glorified/renders/T51_stock_props/unity_import"
+DOWNLOADS="$HOME/MEGA/glorified/renders/tests/T51_stock_props/downloads"
+WORK="$HOME/MEGA/glorified/renders/tests/T51_stock_props/unity_import"
 ASSETS="$TOP/Assets/_Game/Art/Shared/Props"
 RUNNER="${GB_BLENDER_RUNNER:-$HOME/MEGA/glorified/production/kit/run_blender.sh}"
 mkdir -p "$WORK" "$ASSETS"
@@ -34,4 +34,4 @@ cd "$TOP" || exit 1
 tools/unity.sh exec GlorifiedBody.Editor.Props.StockProps.BuildAll || exit 1
 tools/unity.sh exec GlorifiedBody.Editor.Props.StockProps.Sheet || exit 1
 python3 -I "$TOP/tools/props_stock_sheet.py" "$WORK/shots" "$ASSETS/props_manifest.json" \
-  "$HOME/MEGA/glorified/renders/T51_stock_props/unity_props_sheet.png"
+  "$HOME/MEGA/glorified/renders/tests/T51_stock_props/unity_props_sheet.png"

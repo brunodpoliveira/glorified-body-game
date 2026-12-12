@@ -5,7 +5,7 @@
 # The record: ~/MEGA/glorified/production/tests/T44_music_structure/README.md, the last section.
 # Usage: tools/setpiece_import.sh
 set -euo pipefail
-SRC="${HOME}/MEGA/glorified/renders/T44_music_structure/game_setpiece"
+SRC="${HOME}/MEGA/glorified/renders/tests/T44_music_structure/game_setpiece"
 DST="$(git rev-parse --show-toplevel)/Assets/_Game/Resources/Audio/Music/_setpiece/G18"
 mkdir -p "${DST}"
 for pair in \

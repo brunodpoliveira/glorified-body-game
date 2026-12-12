@@ -17,7 +17,7 @@ namespace GlorifiedBody.Editor.UI
     {
         public static void Run()
         {
-            string outDir = AutomationArgs.Get("-gbShots", Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/T46_main_menu/credits"));
+            string outDir = AutomationArgs.Get("-gbShots", Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/tests/T46_main_menu/credits"));
             Directory.CreateDirectory(outDir);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = new GameObject("Cam").AddComponent<Camera>();

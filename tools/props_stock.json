@@ -1,7 +1,7 @@
 {
  "_about": [
   "The T51 stock props (~/MEGA/glorified/production/tests/T51_stock_props/README.md), read by tools/props_stock.sh.",
-  "One row for each prop. code: the T51 pick. src: the file in renders/T51_stock_props/downloads/<code>/.",
+  "One row for each prop. code: the T51 pick. src: the file in renders/tests/T51_stock_props/downloads/<code>/.",
   "group: the folder under Assets/_Game/Art/Shared/Props/ and the base name of the materials and textures.",
   "keep: keep only the mesh objects whose name holds one of these words (a file with more than one item).",
   "keep_parts: keep only the loose parts whose centre passes the test, axis and limit in the source units.",
@@ -134,7 +134,7 @@
   {
    "thing": "wall_phone",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/office_phone/office_phone_wall.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/office_phone/office_phone_wall.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -185,7 +185,7 @@
   {
    "thing": "gurney",
    "code": "P19a",
-   "path": "~/MEGA/glorified/renders/T51_stock_props/derived/gurney_empty/gurney_empty.glb",
+   "path": "~/MEGA/glorified/renders/tests/T51_stock_props/derived/gurney_empty/gurney_empty.glb",
    "scale": [
     "max",
     1.8
@@ -526,7 +526,7 @@
    "paint": [
     {
      "stem": "fern",
-     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+     "alpha_image": "~/MEGA/glorified/renders/tests/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
     }
    ],
    "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
@@ -543,7 +543,7 @@
    "paint": [
     {
      "stem": "fern",
-     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+     "alpha_image": "~/MEGA/glorified/renders/tests/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
     }
    ],
    "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
@@ -560,7 +560,7 @@
    "paint": [
     {
      "stem": "fern",
-     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+     "alpha_image": "~/MEGA/glorified/renders/tests/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
     }
    ],
    "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
@@ -577,7 +577,7 @@
    "paint": [
     {
      "stem": "fern",
-     "alpha_image": "~/MEGA/glorified/renders/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
+     "alpha_image": "~/MEGA/glorified/renders/tests/T51_stock_props/downloads/P46a/textures/fern_02_alpha_1k.png"
     }
    ],
    "note": "T51 round 233: the alpha map from Poly Haven, added by the paint step (the 1k glTF does not name it)"
@@ -825,7 +825,7 @@
   {
    "thing": "desk_phone",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/office_phone/office_phone_desk.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/office_phone/office_phone_desk.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1081,7 +1081,7 @@
   {
    "thing": "server_rack",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/server_rack/server_rack.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/server_rack/server_rack.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1091,7 +1091,7 @@
      "stem": "server_rack_rack_led",
      "unity_shader": "GlorifiedBody/RackLed",
      "extra": {
-      "_MaskMap": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/textures/rack/rack_led_mask.png"
+      "_MaskMap": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/textures/rack/rack_led_mask.png"
      },
      "keep_uv2": true
     }
@@ -1646,7 +1646,7 @@
    "thing": "key_board",
    "code": "T54",
    "group": "key_board",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/key_board/key_board.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/key_board/key_board.glb",
    "own": true,
    "keep": [
     "key_board"
@@ -1660,7 +1660,7 @@
    "thing": "duty_key",
    "code": "T54",
    "group": "key_board",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/key_board/key_board.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/key_board/key_board.glb",
    "own": true,
    "keep": [
     "duty_key"
@@ -1673,7 +1673,7 @@
   {
    "thing": "speakerphone",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/speakerphone/speakerphone.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/speakerphone/speakerphone.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1683,7 +1683,7 @@
    "thing": "restraint_frame",
    "code": "T54",
    "group": "restraint_frame",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
    "own": true,
    "keep": [
     "restraint_frame",
@@ -1699,7 +1699,7 @@
    "thing": "restraint_cage",
    "code": "T54",
    "group": "restraint_frame",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
    "own": true,
    "keep": [
     "restraint_cage"
@@ -1713,7 +1713,7 @@
    "thing": "restraint_drain",
    "code": "T54",
    "group": "restraint_frame",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
    "own": true,
    "keep": [
     "restraint_drain"
@@ -1727,7 +1727,7 @@
    "thing": "restraint_strap_1",
    "code": "T54",
    "group": "restraint_frame",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
    "own": true,
    "keep": [
     "restraint_strap_1"
@@ -1741,7 +1741,7 @@
    "thing": "restraint_strap_2",
    "code": "T54",
    "group": "restraint_frame",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
    "own": true,
    "keep": [
     "restraint_strap_2"
@@ -1755,7 +1755,7 @@
    "thing": "restraint_strap_3",
    "code": "T54",
    "group": "restraint_frame",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/restraint_frame_v2/restraint_frame_parts.glb",
    "own": true,
    "keep": [
     "restraint_strap_3"
@@ -1768,7 +1768,7 @@
   {
    "thing": "collar_computer",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/studio/collar_computer/collar_computer_game.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/studio/collar_computer/collar_computer_game.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1777,7 +1777,7 @@
   {
    "thing": "save_machine",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/save_machine_v2/save_machine.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/save_machine_v2/save_machine.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1786,7 +1786,7 @@
   {
    "thing": "security_card",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/security_card/security_card.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/security_card/security_card.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1796,7 +1796,7 @@
    "thing": "sign_2x1",
    "code": "T54",
    "group": "signs",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/signs/sign_2x1.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/signs/sign_2x1.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1806,7 +1806,7 @@
    "thing": "sign_3x1",
    "code": "T54",
    "group": "signs",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/signs/sign_3x1.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/signs/sign_3x1.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1816,7 +1816,7 @@
    "thing": "sign_gear",
    "code": "T54",
    "group": "signs",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/signs/sign_gear.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/signs/sign_gear.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1825,7 +1825,7 @@
   {
    "thing": "planter",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/planter/planter.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/planter/planter.glb",
    "own": true,
    "turn": 0,
    "scale": 1,
@@ -1834,7 +1834,7 @@
   {
    "thing": "chapel_altar",
    "code": "T54",
-   "path": "~/MEGA/glorified/renders/T54_hybrid_and_unique_props/props/chapel_altar/chapel_altar.glb",
+   "path": "~/MEGA/glorified/renders/tests/T54_hybrid_and_unique_props/props/chapel_altar/chapel_altar.glb",
    "own": true,
    "turn": 0,
    "scale": 1,

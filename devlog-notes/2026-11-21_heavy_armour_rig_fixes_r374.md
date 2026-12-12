@@ -3,7 +3,7 @@
 Bruno's words (RULINGS.md round 374): "do the fixes and test them. run no bake probes".
 
 The numbers come from `HeavyArmourMeasure` (the suit plays its controller in an edit-mode Animator), before and after:
-`~/MEGA/glorified/renders/T63_heavy_armour/unity_import/shots/{before,after}/measures.json`.
+`~/MEGA/glorified/renders/tests/T63_heavy_armour/unity_import/shots/{before,after}/measures.json`.
 
 | Fault | Fix | Before | After |
 |---|---|---|---|

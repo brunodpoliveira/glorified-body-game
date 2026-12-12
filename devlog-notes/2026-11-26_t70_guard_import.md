@@ -2,7 +2,7 @@
 
 Bruno's words: "create the guard soldier, bake it, rig it, then import it and have it hold the laser rifle"; "just import
 it with the old olive drab texture, import the version with fixed hose model"; then "Yes, import it" (round 468, the
-radio version). The model: `~/MEGA/glorified/renders/T70_guard_soldier/final_radio/` (T70,
+radio version). The model: `~/MEGA/glorified/renders/tests/T70_guard_soldier/final_radio/` (T70,
 `~/MEGA/glorified/production/tests/T70_guard_soldier/README.md`). Numbers PROPOSED.
 
 ## What I chose
@@ -67,7 +67,7 @@ The Guard bot (`Automation/GuardPlaythrough.cs`, new):
 3. His brain on, she is 12.5 m in front of him. He moves 2.6 m with Invector's locomotion. The rifle stays in his hands,
    and the cable stays on the pack (0.1 % stretch).
 
-Stills for Bruno: `~/MEGA/glorified/renders/T70_guard_soldier/game/` (`T70_game_sheet.jpg` and the 13 shots of the last run).
+Stills for Bruno: `~/MEGA/glorified/renders/tests/T70_guard_soldier/game/` (`T70_game_sheet.jpg` and the 13 shots of the last run).
 
 ## Open
 
@@ -90,7 +90,7 @@ map at 1.0 on empty texels).
   line meets his chest. The bot takes the game still and a close still with each map of `GB_GLOSS_DIR`, on the renderer's
   own material copy (the asset does not change). `GB_GLOSS_CAMS` picks the cameras, and `GB_GLOSS_ASSET=1` keeps the
   asset's map. In the first room it also takes the upper back with the pack and the hose hidden (the hole check).
-  Sheet: `~/MEGA/glorified/renders/T70_guard_soldier/game/gloss/T70_gloss_sheet.jpg`.
+  Sheet: `~/MEGA/glorified/renders/tests/T70_guard_soldier/game/gloss/T70_gloss_sheet.jpg`.
 - Bruno's pick: "C, by material. And close the gaps". Map C keeps the faceplate, the tubes and the gloves plastic (median
   0.44) and makes the armour, the cloth and the helmet matte (median 0.19). The production chat closed the holes in the
   blend (the 9.4 cm hole in the upper back, the gap beside the hose, the sliver beside the radio: 26 cap triangles; 17
@@ -124,7 +124,7 @@ Bruno: "Yes, fix the aim". In the aim the Guard's right forearm went 3.2 cm into
 - `soldier_laser_cable_drop` failed once in the fit run: the rifle fell 0.17 m above the floor (on his foot or the body),
   so the cable's lowest joint was its own end and did not sag. In the check run the same drop passed (the lowest joint
   0.08 m, the lower end 0.11 m). That is the place the rifle falls, not a fault of the cable. The check does not change.
-- Stills: `~/MEGA/glorified/renders/T70_guard_soldier/game/T70_game_aim_fixed_side.png` and `_front.png`.
+- Stills: `~/MEGA/glorified/renders/tests/T70_guard_soldier/game/T70_game_aim_fixed_side.png` and `_front.png`.
 
 ## The Guard in the demo rooms (the same night)
 
@@ -139,7 +139,7 @@ for the laser and do final testing with this model + gun".
   the pack) with no change to the scene. The bystander (Guard_Bystander, guard_pistol, passive) stays a security guard:
   he is the target of the left strand.
 - The Guard bot takes the room's game camera (Cam_L1) first, with the Guard on his own spawn (step room_game_camera).
-- Sheet: `~/MEGA/glorified/renders/T70_guard_soldier/game/rooms/T70_rooms_sheet.jpg`.
+- Sheet: `~/MEGA/glorified/renders/tests/T70_guard_soldier/game/rooms/T70_rooms_sheet.jpg`.
 
 | Run | What | Result |
 |---|---|---|
@@ -248,7 +248,7 @@ Bruno: "Yes, try again later". The second try.
 | `20261127-025138-play-262155` | the Guard bot | 10 of 10 | | |
 
 - The holds bot now has 16 steps for soldier_laser (the new `rest_lean` information and `walk_frames`).
-- Stills (run 261373): `~/MEGA/glorified/renders/T70_guard_soldier/game/T70_game_walk_fixed_rest_side.png`, `_rest_front`,
+- Stills (run 261373): `~/MEGA/glorified/renders/tests/T70_guard_soldier/game/T70_game_walk_fixed_rest_side.png`, `_rest_front`,
   `_sprint_side`, `_strike_side`. The new low ready holds the rifle a little higher and more ahead, clear of the vest.
 
 
@@ -269,7 +269,7 @@ Bruno: "the materials still look a bit wonky"; "just take a look at it if materi
 ## The base colour painted (2026-11-27, night)
 
 Bruno: "Yes, paint them out"; "save this texture first just in case you screw up".
-- The backup: `~/MEGA/glorified/renders/T70_guard_soldier/backup_before_paint_20261127/` (the olive base colour, the
+- The backup: `~/MEGA/glorified/renders/tests/T70_guard_soldier/backup_before_paint_20261127/` (the olive base colour, the
   blend, the game glb, the game texture). The old texture is also in git (commit fc593287).
 - `production/tests/T70_guard_soldier/scripts/uv_place.py` gives each texel its place on the body. `paint_out.py` then:
   fills the bake holes (1.9 % of the body, pure black), gives the olive parts one olive tint (15 % of their own stays),

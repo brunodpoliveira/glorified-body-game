@@ -114,7 +114,7 @@ With new models: the numbers follow the arm's length and the bind pose, but this
 Bruno:
 
 ```text
-/home/pc/MEGA/glorified/renders/T27_baked_characters/guard
+/home/pc/MEGA/glorified/renders/tests/T27_baked_characters/guard
 has the files of a baked character; check if our fixes hold
 ```
 

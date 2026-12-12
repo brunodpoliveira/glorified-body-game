@@ -1,5 +1,5 @@
 {
- "source": "renders/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (round 367 slabs, round 368 pack)",
+ "source": "renders/tests/T63_heavy_armour/model/heavy_armour_slabs_detail.blend (round 367 slabs, round 368 pack)",
  "note": "order = the fall-off order (PROPOSED). center_blender: the origin of the slab in Blender (z up, the front at -y).",
  "base": {
   "name": "heavy_armour_base",

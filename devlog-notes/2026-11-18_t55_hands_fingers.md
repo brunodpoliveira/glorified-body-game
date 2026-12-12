@@ -28,7 +28,7 @@ has four separate fingers and a separate thumb.
 
 1. `--setup`: the class without its old gloves (the vertices over half on a hand bone, but a piece that starts farther
    than `--keep-from` from the wrist stays: the hose of the lab worker), with the two new gloves as plain objects.
-   Bruno fitted the gloves by hand in these files (`~/MEGA/glorified/renders/T55_hands/manual/`).
+   Bruno fitted the gloves by hand in these files (`~/MEGA/glorified/renders/tests/T55_hands/manual/`).
 2. `--from`: the rig of the gloves as Bruno placed them.
    - The file opens on the clip idle at frame 1, so Bruno fitted to the posed hand. Each glove moves from its posed
      hand bone to the same bone at rest.
@@ -44,7 +44,7 @@ has four separate fingers and a separate thumb.
      hand: his own fit put the gun 4 to 5 cm under the palm of the glove, and the curl bent his fingers back. The fit is
      copied in the own frame of the hand (the line of the hand, the thumb line, the back of the hand), because the two rigs give
      their hand bones different rolls.
-3. `tools/characters.sh` reads `renders/T55_hands/classes/<class>_t55_game.glb` for the six classes.
+3. `tools/characters.sh` reads `renders/tests/T55_hands/classes/<class>_t55_game.glb` for the six classes.
 
 Dropped tries, for the record. The nearest two bones of any finger as weights: the curl tore the web. A
 squeeze, a stretch and a cut of the new cuff at the old sleeve (a step, a crumpled rim, a gap). The 3D Studio glove has

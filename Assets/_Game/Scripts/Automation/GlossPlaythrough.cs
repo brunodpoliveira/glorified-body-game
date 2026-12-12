@@ -76,7 +76,7 @@ namespace GlorifiedBody.Automation
             string shots = Path.Combine(BotArgs.RunDir, "shots");
             Directory.CreateDirectory(shots);
             string dir = Environment.GetEnvironmentVariable("GB_GLOSS_DIR");
-            if (string.IsNullOrEmpty(dir)) dir = Path.Combine(Environment.GetEnvironmentVariable("HOME") ?? "", "MEGA/glorified/renders/T70_guard_soldier/game/gloss");
+            if (string.IsNullOrEmpty(dir)) dir = Path.Combine(Environment.GetEnvironmentVariable("HOME") ?? "", "MEGA/glorified/renders/tests/T70_guard_soldier/game/gloss");
             // GB_GLOSS_ASSET=1: no swap, the body keeps the map of its asset (the check after Bruno's pick).
             bool assetOnly = Environment.GetEnvironmentVariable("GB_GLOSS_ASSET") == "1";
             string[] maps = assetOnly ? new[] { "asset" } : Maps;

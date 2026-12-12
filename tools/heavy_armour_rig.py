@@ -42,7 +42,7 @@ def slice_centre(zlo, zhi, side, xmin, xmax=9.0, y=None):
 
 
 # --- 1. the joints (Blender: z up, the suit faces -y, its left at +x). The heights from the orthographic views of
-# renders/T63_heavy_armour/unity_import (a 10 cm grid): the crotch at 1.05, the knee seam at 0.70, the ankle at 0.14,
+# renders/tests/T63_heavy_armour/unity_import (a 10 cm grid): the crotch at 1.05, the knee seam at 0.70, the ankle at 0.14,
 # the waist ring at 1.50, the neck ring at 2.12, the shoulder cap at 1.93, the elbow ring at 1.52, the wrist at 1.00.
 Z = {"hips": 1.12, "upleg": 1.06, "knee": 0.70, "ankle": 0.14, "spine": 1.28, "spine1": 1.50, "spine2": 1.74,
      "neck": 2.12, "head": 2.22, "head_top": 2.47, "clavicle": 1.93, "shoulder": 1.93, "elbow": 1.52, "wrist": 1.00,

@@ -8,7 +8,7 @@
 # (Editor/MusicImport.cs sets the import). The full track (hybrid_full.wav) is the reference only: it does not go in.
 # Usage: tools/hybrid_music_import.sh
 set -euo pipefail
-SRC="${HOME}/MEGA/glorified/renders/T80_hybrid_fight/game"
+SRC="${HOME}/MEGA/glorified/renders/tests/T80_hybrid_fight/game"
 DST="$(git rev-parse --show-toplevel)/Assets/_Game/Resources/Audio/Music/_setpiece/W16"
 mkdir -p "${DST}"
 for pair in \

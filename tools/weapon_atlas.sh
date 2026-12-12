@@ -4,7 +4,7 @@
 #
 #   tools/weapon_atlas.sh [thing ...]      (no argument: every weapon with "atlas" in tools/weapons_stock.json)
 #
-# For each weapon (WORK = ~/MEGA/glorified/renders/T51_stock_props/unity_weapons/<thing>/atlas):
+# For each weapon (WORK = ~/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons/<thing>/atlas):
 # 1. The record of the stock import: when the FBX in Assets is not the last atlas FBX (a new tools/weapons_stock.sh
 #    run wrote it), the FBX, its maps and its manifest entry go to WORK/stock/. The bake reads only WORK/stock/.
 #    The old materials and maps stay in Assets as the record too; the prefab does not use them.
@@ -18,7 +18,7 @@
 set -u
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
 ASSETS="$TOP/Assets/_Game/Art/Shared/Weapons"
-WORKS="$HOME/MEGA/glorified/renders/T51_stock_props/unity_weapons"
+WORKS="$HOME/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons"
 RUNNER="${GB_BLENDER_RUNNER:-$HOME/MEGA/glorified/production/kit/run_blender.sh}"
 THINGS=("$@")
 if [ ${#THINGS[@]} -eq 0 ]; then
@@ -74,7 +74,7 @@ entry = dict(stock)
 entry["materials"] = [{"name": rec["material"], "stem": f"{thing}_atlas", "maps": rec["maps"], "warnings": [], "tiling": [1.0, 1.0],
                        "color": [1, 1, 1, 1], "alpha_mode": "opaque", "alpha": 1.0, "metallic": 1.0, "smoothness": 1.0, "bump_scale": 1.0}]
 entry["atlas"] = {"size": rec["size"], "island_scale": rec["island_scale"], "from_materials": rec["from_materials"],
-                  "record": f"~/MEGA/glorified/renders/T51_stock_props/unity_weapons/{thing}/atlas/stock",
+                  "record": f"~/MEGA/glorified/renders/tests/T51_stock_props/unity_weapons/{thing}/atlas/stock",
                   "note": "Round 481: the stock materials baked into one atlas by tools/weapon_atlas.sh (the same mesh, size and points)."}
 manifest = json.load(open(manifest_file))
 manifest["props"] = [entry if p["thing"] == thing else p for p in manifest["props"]]

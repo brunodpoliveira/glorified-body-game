@@ -18,7 +18,7 @@ note `~/MEGA/glorified/research/gunfight_spectacle_matrix_fear.md` (F.E.A.R.: ch
 a haze that hangs after a fight; the flash for one or two frames at a random turn; the gun sound in three layers with its
 tail; blood that stays in its own pool).
 
-All numbers are PROPOSED. The stills and their README: `~/MEGA/glorified/renders/T64_spectacle/`.
+All numbers are PROPOSED. The stills and their README: `~/MEGA/glorified/renders/tests/T64_spectacle/`.
 
 ## One switch, no rebuild
 
@@ -99,9 +99,9 @@ shotgun and launchers 1.6, rocket 1.9):
    game. `Editor/Spectacle/SpectacleAudioImport.cs` imports `Resources/Spectacle/Heavy/` with Normalize off and as PCM.
 
 `SpectacleFx.Heavy` swaps the clip by name (`Resources/Spectacle/Heavy/`, `Heavy/Hall/`): one shot is still one sound
-(Bruno, 2025-10-25); a clip with no heavy copy (the rocket, the launcher) plays as before at gain 1 (the rocket at RocketGain). Every clip: `renders/T64_spectacle/sfx_levels.tsv` (peak, RMS, the band shares, the tail tone, the
+(Bruno, 2025-10-25); a clip with no heavy copy (the rocket, the launcher) plays as before at gain 1 (the rocket at RocketGain). Every clip: `renders/tests/T64_spectacle/sfx_levels.tsv` (peak, RMS, the band shares, the tail tone, the
 tail RMS). The guns already play at an 8 m full-volume distance (`GameAudio.LoudMinDistance`): not changed. NOT HEARD by
-me: Bruno listens to `renders/T64_spectacle/sfx/`.
+me: Bruno listens to `renders/tests/T64_spectacle/sfx/`.
 
 ## Item 1: the walls, the columns, the breaks
 
@@ -177,7 +177,7 @@ not tried).
 | `Item11_AnImportedChairAndTable_Break_WithTheirOwnMaterial` | 4 made; a bullet: chair 25 to 13; the grenade breaks the chair (15 pieces), the table (24 pieces, the model's material) and the movable hall chair (its collider, body and debris gone); the fridge (health 239): 34 after one grenade in front of it, broken after two |
 | `Item5_TheWave_HitsBothSides_ShakesAndScours` | before T64: the table and the screen beside the line 15 to 15, 90 to 90, the crate 0.00 m; T64: the table broken, the screen 90 to 53, the crate thrown 1.43 m, the pillar scoured |
 
-The bots (stills in `renders/T64_spectacle/`): `play CoverTest Main_Menu spectacle 1100` (run 20261126-000742, CLEAN: the
+The bots (stills in `renders/tests/T64_spectacle/`): `play CoverTest Main_Menu spectacle 1100` (run 20261126-000742, CLEAN: the
 burst's haze 74 puffs, at most 2 in a cell, 74 alive at 15 s, 17 at 45 s, none at 62 s) and `play Act1 Main_Menu
 spectacle_act1 1500` (CLEAN: 183 imported props breakable, 61 heavy, 69 movable; in G13 4 monitors and 3 office chairs
 break; in G11 the fridge, health 269, is at 58 after one grenade and breaks after two). The first level load in Act 1
