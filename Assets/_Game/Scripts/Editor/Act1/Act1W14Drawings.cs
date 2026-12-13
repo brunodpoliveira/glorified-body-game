@@ -97,7 +97,8 @@ namespace GlorifiedBody.Editor.Act1
                 Object.DestroyImmediate(sheet.GetComponent<Collider>());
                 sheet.transform.SetParent(props, false);
                 float tilt = (float)(rng.NextDouble() * 6.0 - 3.0); // pinned by hand
-                sheet.transform.SetPositionAndRotation(root.TransformPoint(new Vector3(x, y, wallZ)), root.rotation * Quaternion.Euler(0f, 0f, tilt));
+                // 2026-12-13: a cube's -z face shows its texture turned 180 degrees (the drawings hung upside down until then): a half turn round z.
+                sheet.transform.SetPositionAndRotation(root.TransformPoint(new Vector3(x, y, wallZ)), root.rotation * Quaternion.Euler(0f, 0f, 180f + tilt));
                 sheet.transform.localScale = new Vector3(size.x, size.y, 0.002f);
                 sheet.GetComponent<Renderer>().sharedMaterial = Paper(n);
                 sheet.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

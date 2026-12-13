@@ -313,6 +313,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1Round598.World(world);
             // Rounds 599 to 602: the six crayon drawings of the day room W14 (examined, not taken).
             if (art) Act1W14Drawings.World(world);
+            // 2026-12-13 (Bruno: the code "painted onto the wall itself in a large and more obvious way"): 867 / 5309 in the bay east of the crayon code, examined and scanned (C12).
+            if (art) Act1W14WallCode.World(world);
             // 2026-12-07 (Bruno): Chéri's Employee of the Month plaques in G10 and G11, beside the corkboards.
             if (art) Act1CheriPlaques.World(world);
             // Round 598: the four one-way shortcut doors SC1 to SC4, their pull stations, and every fire door lever unlit (2026-12-07).
