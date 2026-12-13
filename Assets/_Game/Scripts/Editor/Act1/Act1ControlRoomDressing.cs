@@ -19,7 +19,8 @@ namespace GlorifiedBody.Editor.Act1
     ///    junction boxes (P109f) under the gallery glass and on the solid wall, two fan units (P109d) high on the solid wall. The wall
     ///    panel P109c (2.4 m) and the duct P109e are on the north wall already; the block P109a stays out (it filled the frame of Cam_H7_02).
     /// 3. The night shift's things on the consoles: mugs and clipboards on the ledges, binders (the stock folders stood up) and desk phones on the tops,
-    ///    and two office chairs pushed back from the consoles. Clean, nothing glows (rounds 452 and 293).
+    ///    and two office chairs pushed back from the consoles. Clean, nothing glows (rounds 452 and 293). The chairs are movers (round 399:
+///    the chairs of every room move; Bruno, 2026-12-12: "movable chairs"), small, so they make no hole in the NavMesh (NavMovers).
     /// The flight to H8 (the west end of the row to the fire door at x 4) and the fight in the middle of the room keep their floor:
     /// nothing new stands south of z 26.3 but the chairs and the wall things.
     /// Called by Act1GalleryConsoles (World and Patch) after the row.
@@ -148,7 +149,7 @@ namespace GlorifiedBody.Editor.Act1
                 }
             }
 
-            // Two office chairs pushed back from the consoles, turned as their users left them: solid.
+            // Two office chairs pushed back from the consoles, turned as their users left them: movers mk_orzabal lifts (ChairsMove).
             int chairs = 0;
             GameObject Named(string n) => consoles.FirstOrDefault(c => c.name == n);
             foreach ((GameObject c, float dx, float dz, float yaw) in new[] { (Named(BayName + "_1"), 0.3f, -1.05f, 205f), (Named(Act1GalleryConsoles.ModelName + "_4"), -0.25f, -1.1f, 160f) })
@@ -157,9 +158,7 @@ namespace GlorifiedBody.Editor.Act1
                 Bounds b = Act1Audit.Bounds(c);
                 GameObject chair = On(c, "office_chair", "Look_Office_Chair_" + chairs, new Vector3(b.center.x + dx, floorY, b.min.z + dz), yaw);
                 if (chair == null) continue;
-                Bounds cb = Act1Audit.Bounds(chair);
-                cb.Expand(new Vector3(-0.1f, 0f, -0.1f));
-                Solid(group, "Solid_Office_Chair_" + chairs, cb, true);
+                Mover(group.transform, chair);
                 chairs++;
             }
             things -= chairs;
@@ -169,6 +168,43 @@ namespace GlorifiedBody.Editor.Act1
                     if (r.GetComponent<MeshFilter>() != null && r.bounds.size.y < 0.4f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Act1PlayFixes.Unhide(made.SelectMany(g => g.GetComponentsInChildren<Renderer>(true)));
             return $"H7 lived in: {bays.Count} more bays P113b at x {bank.min.x:0.00} to {bank.max.x:0.00}; {greebles} greebles P109b, P109d, P109f on the south wall; {things} things on the consoles; {chairs} chairs pushed back";
+        }
+
+        /// <summary>
+        /// The office chairs of H7 on a saved scene become movers (Bruno, 2026-12-12: the "movable chairs" of the gallery cut holes in the NavMesh).
+        /// Each had a static box with a carve (Solid_Office_Chair_n) and a collider of its own in the bake. Now each is one root
+        /// (Office_Chair_n) with the model under it, one box, a body, the lock point and the save (Act1Finish.Dynamic). Returns the number made.
+        /// </summary>
+        public static int ChairsMove(GameObject world)
+        {
+            int n = 0;
+            foreach (Room h7 in world.GetComponentsInChildren<Room>(true).Where(r => r.id == "H7"))
+            {
+                Transform group = h7.transform.Find("[Props]/" + GroupName);
+                if (group == null) continue;
+                foreach (Transform model in group.Cast<Transform>().Where(t => t.name.StartsWith("Look_Office_Chair_")).ToList())
+                {
+                    Transform solid = group.Find(model.name.Replace("Look_", "Solid_"));
+                    if (solid != null) Object.DestroyImmediate(solid.gameObject);
+                    Mover(group, model.gameObject);
+                    n++;
+                }
+            }
+            Debug.Log($"[Act1ControlRoomDressing] {n} office chairs of H7 made movers");
+            return n;
+        }
+
+        /// <summary>A chair model under its own mover root (Office_Chair_n), at the middle of what it shows.</summary>
+        private static GameObject Mover(Transform group, GameObject model)
+        {
+            Bounds b = Act1Audit.Bounds(model);
+            var root = new GameObject(model.name.Replace("Look_", ""));
+            root.transform.SetParent(group, false);
+            root.transform.position = b.center;
+            model.transform.SetParent(root.transform, true);
+            Act1Finish.Dynamic(root, b.size, 6f);
+            EditorUtility.SetDirty(root);
+            return root;
         }
 
         /// <summary>The stock folder (it lies flat) stood up on its long edge, its thin side along x: a binder on a shelf or a top.</summary>

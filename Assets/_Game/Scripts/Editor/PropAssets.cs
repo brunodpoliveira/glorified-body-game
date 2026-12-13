@@ -54,7 +54,8 @@ namespace GlorifiedBody.Editor
             obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
             obstacle.center = centre;
             obstacle.size = size;
-            obstacle.carving = true;
+            // A small mover (a chair, a crate) makes no hole: the figures steer round it (NavMovers, Bruno 2026-12-12).
+            obstacle.carving = !(NavMovers.Moves(obj) && NavMovers.Small(obj));
             obstacle.carveOnlyStationary = true;
         }
 

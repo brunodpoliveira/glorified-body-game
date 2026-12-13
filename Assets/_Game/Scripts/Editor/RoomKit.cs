@@ -57,6 +57,10 @@ namespace GlorifiedBody.Editor
             surface.layerMask = LayerMask.GetMask("Default");
             AssetDatabase.DeleteAsset(assetPath);
             NavAgentSettings.Ensure(); // the desk is no step
+            // A thing that moves (a chair mk_orzabal lifts, a crate, a body) is out of the bake and carves where it stands (Bruno,
+            // 2026-12-12: the chairs of H7 left holes in the NavMesh). NavMovers marks every one before the bake.
+            int movers = NavMovers.Fix(room);
+            if (movers > 0) Debug.Log($"[RoomKit] {movers} movers set by the rule (out of the bake, a small one steers, a big one carves): {assetPath}");
             // A leaf the NavMesh runs under (a NavMeshModifier with ignoreFromBuild: the shutter of R2, the sheet of G5, the wall of B1)
             // is out of the bake for sure: its colliders are off while it bakes (sweep 2026-11-20: in the whole build the shutter of R2
             // was baked in, and the walk found no way from R2 to R3).

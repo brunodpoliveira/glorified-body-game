@@ -29836,7 +29836,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -29984,7 +29984,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.18853635, y: 0.29882243, z: 0.15799102}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -32403,7 +32403,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -40136,7 +40136,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.5, z: 0.5}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -56559,7 +56559,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -79726,7 +79726,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.5, z: 0.5}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -80386,7 +80386,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -83733,7 +83733,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -91159,7 +91159,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -97238,7 +97238,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -126660,7 +126660,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -143123,7 +143123,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.15799057, y: 0.29882243, z: 0.1885368}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -230739,7 +230739,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.15799057, y: 0.29882243, z: 0.1885368}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -234027,7 +234027,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -236410,7 +236410,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.31736976, y: 0.5030179, z: 0.26595277}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -240070,96 +240070,6 @@ Transform:
   - {fileID: 1654840614}
   m_Father: {fileID: 534369334}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &260871657
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 260871658}
-  - component: {fileID: 260871661}
-  - component: {fileID: 260871660}
-  - component: {fileID: 260871659}
-  m_Layer: 0
-  m_Name: Solid_Office_Chair_1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &260871658
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 260871657}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 6.1500006, y: 0.48499998, z: 26.149698}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1483819870}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &260871659
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 260871657}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
-  m_OverrideArea: 0
-  m_Area: 0
-  m_OverrideGenerateLinks: 0
-  m_GenerateLinks: 0
-  m_IgnoreFromBuild: 1
-  m_ApplyToChildren: 1
-  m_AffectedAgents: ffffffff
---- !u!208 &260871660
-NavMeshObstacle:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 260871657}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Shape: 1
-  m_Extents: {x: 0.42027062, y: 0.48499998, z: 0.43205565}
-  m_MoveThreshold: 0.1
-  m_Carve: 1
-  m_CarveOnlyStationary: 1
-  m_Center: {x: 0, y: 0, z: 0}
-  m_TimeToStationary: 0.5
---- !u!65 &260871661
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 260871657}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.84054124, y: 0.96999997, z: 0.8641113}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &260910121
 GameObject:
   m_ObjectHideFlags: 0
@@ -255322,19 +255232,19 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1483819870}
+    m_TransformParent: {fileID: 831995013}
     m_Modifications:
     - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 6.1500006
-      objectReference: {fileID: 0}
-    - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
-      propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.48499998
+      objectReference: {fileID: 0}
+    - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 26.149698
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -255372,7 +255282,8 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 6530461394225147486, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -361509,7 +361420,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.1885368, y: 0.29882243, z: 0.15799102}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -395086,7 +394997,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -408468,7 +408379,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -432353,7 +432264,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -435844,19 +435755,19 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1483819870}
+    m_TransformParent: {fileID: 1625123524}
     m_Modifications:
     - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6.8999996
-      objectReference: {fileID: 0}
-    - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
-      propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.48499998
+      objectReference: {fileID: 0}
+    - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 26.1997
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 407788591114504745, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -435894,7 +435805,8 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 6530461394225147486, guid: 02cba5a878cbc3901ba4ad812f63f44a, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -457685,7 +457597,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -460076,7 +459988,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -481407,7 +481319,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -512719,7 +512631,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -564798,7 +564710,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -583270,7 +583182,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595098, y: 0.5030178, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -606855,7 +606767,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595098, y: 0.5030178, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -676527,7 +676439,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -747103,7 +747015,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.48499998, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -751643,7 +751555,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -764441,6 +764353,161 @@ Transform:
   - {fileID: 1540915068}
   m_Father: {fileID: 1157449037}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &831995012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 831995013}
+  - component: {fileID: 831995019}
+  - component: {fileID: 831995018}
+  - component: {fileID: 831995017}
+  - component: {fileID: 831995016}
+  - component: {fileID: 831995015}
+  - component: {fileID: 831995014}
+  m_Layer: 0
+  m_Name: Office_Chair_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &831995013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6.1500006, y: 0.48499998, z: 26.149698}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 275911560}
+  m_Father: {fileID: 1483819870}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!208 &831995014
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.4420544, y: 0.48499998, z: 0.45313233}
+  m_MoveThreshold: 0.1
+  m_Carve: 0
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 0, z: 0}
+  m_TimeToStationary: 0.5
+--- !u!114 &831995015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
+--- !u!114 &831995016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5f896ae62bf7ccada3edb9cb93533c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.MovableProp
+--- !u!114 &831995017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e81b1ff13cd2e70fe889f57ea2d6e85f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Combat.LockOnTargetable
+  lockPoint: {fileID: 0}
+  displayPoint: {fileID: 0}
+  fallbackHeight: 0
+  selectable: 1
+  isProp: 1
+  heavy: 0
+  unbreakable: 0
+  shockImmune: 0
+  civilian: 0
+  preferred: 0
+--- !u!54 &831995018
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  serializedVersion: 5
+  m_Mass: 6
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 3
+--- !u!65 &831995019
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831995012}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.8841088, y: 0.96999997, z: 0.90626466}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &832089477
 GameObject:
   m_ObjectHideFlags: 0
@@ -812209,7 +812276,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -830207,7 +830274,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -845469,7 +845536,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -881907,7 +881974,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595098, y: 0.5030178, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -895760,7 +895827,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -906000,7 +906067,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.35848114, y: 0.4849999, z: 0.33994606}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -939278,7 +939345,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -986910,7 +986977,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1032261,7 +1032328,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1080983,7 +1081050,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1092044,7 +1092111,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1206074,7 +1206141,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1213019,7 +1213086,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1286045,7 +1286112,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 4.0000005
+      value: -0.505
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1286053,11 +1286120,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 26.349699
+      value: 23.405
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.00000004371139
+      value: 0.99999934
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalRotation.x
@@ -1286065,7 +1286132,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 1
+      value: -0.0011591236
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalRotation.z
@@ -1286077,7 +1286144,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: -360.133
       objectReference: {fileID: 0}
     - target: {fileID: 1235882707455246379, guid: 28e9c963d90a86f3a8b86b0a62b8a689, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -1298073,6 +1298140,7 @@ GameObject:
   - component: {fileID: 1405379466}
   - component: {fileID: 1405379465}
   - component: {fileID: 1405379464}
+  - component: {fileID: 1405379468}
   m_Layer: 0
   m_Name: Hand_Truck
   m_TagString: Untagged
@@ -1298165,6 +1298233,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.5, y: 1.2, z: 0.45}
   m_Center: {x: 0, y: 0.6, z: 0}
+--- !u!208 &1405379468
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1405379462}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.30750084, y: 0.62119865, z: 0.27999878}
+  m_MoveThreshold: 0.1
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: -0.0000019073486, y: 0.62119865, z: 0}
+  m_TimeToStationary: 0.5
 --- !u!1 &1405451440
 GameObject:
   m_ObjectHideFlags: 0
@@ -1330314,7 +1330398,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595098, y: 0.5030178, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1351176,7 +1351260,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1362256,10 +1362340,8 @@ Transform:
   - {fileID: 1684823282}
   - {fileID: 1686275534}
   - {fileID: 1923576964}
-  - {fileID: 479545482}
-  - {fileID: 1740776950}
-  - {fileID: 275911560}
-  - {fileID: 260871658}
+  - {fileID: 1625123524}
+  - {fileID: 831995013}
   m_Father: {fileID: 1369096221}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1483825641
@@ -1367117,7 +1367199,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1394332,7 +1394414,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1395531,7 +1395613,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1406089,7 +1406171,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.15799057, y: 0.29882243, z: 0.1885368}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1415632,7 +1415714,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1457192,7 +1457274,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1476726,7 +1476808,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994785, y: 0.48499998, z: 0.35848293}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1492685,6 +1492767,161 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1624858582}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1625123523
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1625123524}
+  - component: {fileID: 1625123530}
+  - component: {fileID: 1625123529}
+  - component: {fileID: 1625123528}
+  - component: {fileID: 1625123527}
+  - component: {fileID: 1625123526}
+  - component: {fileID: 1625123525}
+  m_Layer: 0
+  m_Name: Office_Chair_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1625123524
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.8999996, y: 0.48499998, z: 26.1997}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 479545482}
+  m_Father: {fileID: 1483819870}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!208 &1625123525
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.45959845, y: 0.48499998, z: 0.46856388}
+  m_MoveThreshold: 0.1
+  m_Carve: 0
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 0, z: 0}
+  m_TimeToStationary: 0.5
+--- !u!114 &1625123526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
+--- !u!114 &1625123527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5f896ae62bf7ccada3edb9cb93533c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.MovableProp
+--- !u!114 &1625123528
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e81b1ff13cd2e70fe889f57ea2d6e85f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Combat.LockOnTargetable
+  lockPoint: {fileID: 0}
+  displayPoint: {fileID: 0}
+  fallbackHeight: 0
+  selectable: 1
+  isProp: 1
+  heavy: 0
+  unbreakable: 0
+  shockImmune: 0
+  civilian: 0
+  preferred: 0
+--- !u!54 &1625123529
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  serializedVersion: 5
+  m_Mass: 6
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 3
+--- !u!65 &1625123530
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625123523}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.9191969, y: 0.96999997, z: 0.93712777}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!43 &1625127593
 Mesh:
   m_ObjectHideFlags: 0
@@ -1511740,7 +1511977,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.15799102, y: 0.29882243, z: 0.1885368}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1533641,7 +1533878,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1576575,7 +1576812,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1595608,96 +1595845,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1740419351}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1740776949
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1740776950}
-  - component: {fileID: 1740776953}
-  - component: {fileID: 1740776952}
-  - component: {fileID: 1740776951}
-  m_Layer: 0
-  m_Name: Solid_Office_Chair_0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1740776950
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1740776949}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -6.8999996, y: 0.48499998, z: 26.1997}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1483819870}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1740776951
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1740776949}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
-  m_OverrideArea: 0
-  m_Area: 0
-  m_OverrideGenerateLinks: 0
-  m_GenerateLinks: 0
-  m_IgnoreFromBuild: 1
-  m_ApplyToChildren: 1
-  m_AffectedAgents: ffffffff
---- !u!208 &1740776952
-NavMeshObstacle:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1740776949}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Shape: 1
-  m_Extents: {x: 0.4389345, y: 0.48499998, z: 0.4484722}
-  m_MoveThreshold: 0.1
-  m_Carve: 1
-  m_CarveOnlyStationary: 1
-  m_Center: {x: 0, y: 0, z: 0}
-  m_TimeToStationary: 0.5
---- !u!65 &1740776953
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1740776949}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.877869, y: 0.96999997, z: 0.8969444}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1740820338
 GameObject:
   m_ObjectHideFlags: 0
@@ -1609714,7 +1609861,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1612367,7 +1612514,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1642723,7 +1642870,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.15799102, y: 0.29882243, z: 0.1885368}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1736042,7 +1736189,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.5, z: 0.5}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1740312,7 +1740459,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1750172,7 +1750319,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1789214,7 +1789361,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595098, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1808690,7 +1808837,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.22, y: 0.44, z: 0.24}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1816380,7 +1816527,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595098, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1828977,7 +1829124,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.33994606, y: 0.4849999, z: 0.35848114}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1836982,7 +1837129,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.5, z: 0.5}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1845788,7 +1845935,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.26595277, y: 0.5030179, z: 0.31736976}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
@@ -1876620,7 +1876767,7 @@ Transform:
   m_GameObject: {fileID: 2059091256}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.0071999994}
+  m_LocalPosition: {x: -2.305, y: 0, z: -7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1943773,7 +1943920,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.15799102, y: 0.29882243, z: 0.1885368}
   m_MoveThreshold: 0.1
-  m_Carve: 1
+  m_Carve: 0
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
