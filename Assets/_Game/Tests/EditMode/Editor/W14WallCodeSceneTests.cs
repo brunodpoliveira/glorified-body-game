@@ -15,7 +15,8 @@ namespace GlorifiedBody.Tests.EditMode
     /// scene: the paint is in W14 on the north wall at its size, Lucy's comment and the scan C12 are on it, and the W14 cameras show it
     /// (in frame and not hidden by the ribs, the pads or the props: a sample grid of 8 x 8 points on the paint). The camera of the floor
     /// in front of the doorway from W2 (the camera as she comes in) must see all of it. The scan C13 on the code terminal of W13 points
-    /// back at the wall (round 727). Nothing is saved.
+    /// back at the wall (round 727). Round 728: the paint is the only copy of the code in W14 (no drawing 2, no crayon code), in both
+    /// saved scenes. Nothing is saved.
     /// Batch: tools/unity.sh test editmode "W14WallCodeSceneTests"
     /// </summary>
     public class W14WallCodeSceneTests
@@ -104,22 +105,61 @@ namespace GlorifiedBody.Tests.EditMode
             Debug.Log($"[W14WallCode] the camera at the doorway from W2: {entry.name}");
             Assert.IsTrue(seen.ContainsKey(entry), "the doorway camera is a W14 camera");
             Assert.GreaterOrEqual(seen[entry].part, 0.99f, $"{entry.name} (she comes in) shows all the paint");
-            // Large in the frame: 75 px at 720p or more (each row of digits over 30 px), and three times the small crayon numbers or more.
+            // Large in the frame: 75 px at 720p or more (each row of digits over 30 px; the small crayon numbers of round 292 were about 17 px).
             Assert.GreaterOrEqual(seen[entry].px, 75f, $"{entry.name}: the paint is large in the frame (two rows of digits)");
-            Renderer crayon = w14.transform.Find("[Props]/Sign_Code")?.GetComponentInChildren<Renderer>();
-            if (crayon != null)
-            {
-                var cam = new GameObject("[TestCam2]").AddComponent<Camera>();
-                cam.aspect = 16f / 9f;
-                cam.fieldOfView = entry.fieldOfView;
-                cam.transform.SetPositionAndRotation(entry.transform.position, entry.transform.rotation);
-                Bounds b = crayon.bounds;
-                float small = Mathf.Abs(cam.WorldToViewportPoint(b.center + Vector3.up * b.extents.y).y - cam.WorldToViewportPoint(b.center - Vector3.up * b.extents.y).y) * 720f;
-                Object.DestroyImmediate(cam.gameObject);
-                Debug.Log($"[W14WallCode] {entry.name}: the paint {seen[entry].px:0} px high, the crayon numbers {small:0} px high");
-                Assert.GreaterOrEqual(seen[entry].px, small * 3f, "three times the height of the crayon numbers or more");
-            }
             Assert.GreaterOrEqual(seen.Count(k => k.Value.part >= 0.8f), 3, "three W14 cameras or more show most of the paint");
+        }
+
+        /// <summary>
+        /// Round 728 (Bruno, 2026-12-13: "remove the paper illustration with the 8675309 clue; keep only the large painted one ( i also see a
+        /// smal faintedo ne, delete it aw well)"): in W14 only the paint shows the code. No drawing 2 (the door with the red dot and the
+        /// code), no crayon code Sign_Code, no other text, texture, material, comment or caption with the digits; the five other drawings
+        /// stay. Both saved scenes (Act1 and the ward slice).
+        /// </summary>
+        [TestCase(Act1World.ScenePath)]
+        [TestCase(Act1World.WardScenePath)]
+        public void W14_ShowsTheCode_OnlyInThePaint(string path)
+        {
+            if (!System.IO.File.Exists(path)) Assert.Ignore("no scene " + path);
+            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            Room w14 = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.id == "W14");
+            Transform paint = w14.transform.Find("[Props]/" + Act1W14WallCode.Name);
+            Assert.IsNotNull(paint, "the large paint stays");
+            var found = new List<string>();
+            var names = new[] { "8675309", "w14_code_crayon", "red_dot", "drawing_2" };
+            bool Code(string s)
+            {
+                if (string.IsNullOrEmpty(s)) return false;
+                string flat = s.Replace(" ", "").Replace("-", "").ToLowerInvariant();
+                return names.Any(flat.Contains);
+            }
+            foreach (Transform t in w14.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == paint || t.IsChildOf(paint)) continue;
+                if (t.name == Act1W14Drawings.CrayonCode || t.name.StartsWith($"{Act1W14Drawings.Prefix}{Act1W14Drawings.Removed}_") || Code(t.name))
+                    found.Add("object " + t.name);
+                foreach (Renderer r in t.GetComponents<Renderer>())
+                    foreach (Material m in r.sharedMaterials.Where(m => m != null))
+                    {
+                        if (Code(m.name)) found.Add($"{t.name}: material {m.name}");
+                        Texture tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : m.mainTexture;
+                        if (tex != null && Code(tex.name)) found.Add($"{t.name}: texture {tex.name}");
+                    }
+                foreach (Component c in t.GetComponents<Component>().Where(c => c != null))
+                {
+                    var text = c.GetType().GetProperty("text", typeof(string));
+                    if (text != null && text.CanRead && Code(text.GetValue(c) as string)) found.Add($"{t.name}: {c.GetType().Name} text");
+                }
+                Examinable look = t.GetComponent<Examinable>();
+                if (look != null && Code(look.comment)) found.Add($"{t.name}: the examine line");
+                Scannable scan = t.GetComponent<Scannable>();
+                if (scan != null && Code(scan.caption)) found.Add($"{t.name}: the scan caption");
+            }
+            Assert.IsEmpty(found, "W14 shows the code only in the large paint: " + string.Join("; ", found));
+            Transform props = w14.transform.Find("[Props]");
+            foreach (int n in new[] { 1, 3, 4, 5, 6 })
+                Assert.IsNotNull(props.Find($"{Act1W14Drawings.Prefix}{n}_{Act1W14Drawings.Name(n)}"), $"drawing {n} stays");
+            Debug.Log($"[W14WallCode] {System.IO.Path.GetFileNameWithoutExtension(path)}: the code only in {paint.name}");
         }
 
         [Test]

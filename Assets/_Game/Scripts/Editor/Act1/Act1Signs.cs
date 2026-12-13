@@ -98,7 +98,7 @@ namespace GlorifiedBody.Editor.Act1
             Code("Sign_Winter_Menu", null, "BRAND", Plate.Brass, fix: true),
             Own("Sign_Lodge", null, "BRAND", "G18_lodge", Surface.Brass, 2.0f, 0.6f),
             // HAND
-            Own("Sign_Code", "W14", "HAND", "W14_code_crayon", Surface.Paper, 1.1f, 0.25f, decal: true),
+            Own("Sign_Code", "W14", "HAND", "W14_code_crayon", Surface.Paper, 1.1f, 0.25f, decal: true), // round 728: removed later in the build (Act1W14Drawings)
             Own("IT_Note", null, "HAND", "G8_it_note", Surface.Paper, 0.4f, 0.278f, decal: true, fix: true),
             Own("Sign_Banner", null, "HAND", "G10_banner", Surface.Paper, 2.2f, 0.934f, decal: true),
             Own("Sign_Leftovers", null, "HAND", "G10_pizza_notes", Surface.Paper, 0.7f, 0.289f, decal: true, fix: true),

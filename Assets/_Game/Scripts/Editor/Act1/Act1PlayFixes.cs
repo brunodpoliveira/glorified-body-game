@@ -122,7 +122,8 @@ namespace GlorifiedBody.Editor.Act1
             int frames = Mathf.Max(4, Mathf.RoundToInt(width / 1.75f));
             var ribs = Enumerable.Range(0, frames).Select(i => r.x + width * (i + 0.5f) / frames).ToList();
             Transform code = props.Find("Sign_Code");
-            float codeX = code != null ? code.position.x - o.x : (r.x + r.z) * 0.5f;
+            // Round 728: Sign_Code leaves W14 at the end of the build (Act1W14Drawings); a run again keeps the TV in its bay (Act1W14WallCode.CodeX).
+            float codeX = code != null ? code.position.x - o.x : Act1W14WallCode.CodeX(w14);
             int east = ribs.FindIndex(x => x > codeX); // the rib east of the code
             int west = Mathf.Max(1, (east < 0 ? ribs.Count : east) - 1); // the rib west of the code
             float bayX = (ribs[west - 1] + ribs[west]) * 0.5f;

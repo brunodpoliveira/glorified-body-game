@@ -30,6 +30,8 @@ namespace GlorifiedBody.Automation
     {
         public const string SceneName = "AiTest";
         public const int ShotWidth = 1920, ShotHeight = 1080;
+        /// <summary>The longest load the bot waits for, in seconds of real time.</summary>
+        public const float LoadCap = 120f;
 
         [Serializable]
         private class Step
@@ -86,8 +88,18 @@ namespace GlorifiedBody.Automation
             yield return BotClock.Wait(1f);
             GameManager gm = GameManager.Instance;
             if (gm != null) gm.LoadLevel(SceneName); else SceneManager.LoadScene(SceneName);
-            float t0 = BotClock.Now;
-            while (SceneManager.GetActiveScene().name != SceneName && BotClock.Now - t0 < 30f) yield return null;
+            // The load ends: the loading screen holds the game time at 0 until its last step (LoadingScreen.Busy), so a fixed wait
+            // after the scene switch counted load time as fight time (2026-12-13: soldiers_engage failed on every load over about
+            // 3.5 s). The cap is 120 s of real time; a load that does not end is a clear failure.
+            float t0 = Time.realtimeSinceStartup;
+            while ((LoadingScreen.Busy || SceneManager.GetActiveScene().name != SceneName) && Time.realtimeSinceStartup - t0 < LoadCap)
+                yield return null;
+            float loadSeconds = Time.realtimeSinceStartup - t0;
+            bool loadEnded = !LoadingScreen.Busy && SceneManager.GetActiveScene().name == SceneName;
+            Record("ai_load_end", loadEnded, loadEnded
+                ? $"load {loadSeconds:0.0} s"
+                : $"the load did not end in {LoadCap:0} s: scene={SceneManager.GetActiveScene().name} busy={LoadingScreen.Busy} step={LoadingScreen.Step}");
+            if (!loadEnded) { Finish(); yield break; }
             yield return BotClock.Wait(0.5f);
 
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");

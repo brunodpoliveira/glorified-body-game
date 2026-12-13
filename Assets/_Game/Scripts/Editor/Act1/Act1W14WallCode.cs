@@ -15,8 +15,9 @@ namespace GlorifiedBody.Editor.Act1
     /// The code painted large on the north wall of the day room W14 (Bruno, 2026-12-13: "the 8675309 clue is too well-hidden. it needs
     /// to be painted onto the wall itself in a large and more obvious way in the kid room; it'll be able to be scanned and commented upon
     /// by lucy as well"). Thick poster paint in a small child's hand, 867 over 5309, each row climbing a little to the right, drips under
-    /// some digits. It fills the bay of the roof frames east of the crayon code (Sign_Code under drawing 2, the door with the red dot: they
-    /// stay), the bay straight in front of Cam_W14_03, the camera that holds her as she comes in from W2; every W14 camera shows the bay.
+    /// some digits. It fills the bay of the roof frames east of the bay of the old crayon code (CodeX), the bay straight in front of
+    /// Cam_W14_03, the camera that holds her as she comes in from W2; every W14 camera shows the bay. Since round 728 it is the only copy of
+    /// the code in W14: drawing 2 (the door with the red dot) and the small crayon code Sign_Code left (Act1W14Drawings).
     /// The texture: renders/tests/T82_w14_wall_code (an RFab Nano Banana Pro take, the digits set in rows by T82's compose.py).
     /// The paint is an Examinable (Lucy's comment: the row W14_Wall_Code of the writers' game/examine.csv, CANON round 727) and a Scannable.
     /// The two scans point at each other (CANON, round 727): the scan C12 of the paint shows the security post W13 with the terminal where the
@@ -103,15 +104,35 @@ namespace GlorifiedBody.Editor.Act1
             return $"the scan {TerminalScanNumber} on {terminal.name} at {terminal.transform.position:F2}";
         }
 
-        /// <summary>The x (room frame) of the middle of the bay east of the crayon code: the bays lie between the ribs of Act1Art.DayRoom.</summary>
-        public static float BayX(Room w14)
+        /// <summary>The ribs of the roof frames of W14 (Act1Art.DayRoom: a frame each 1.75 m), x in the room frame, west to east.</summary>
+        public static List<float> Ribs(Room w14)
         {
             Vector4 r = w14.rect;
             float width = r.z - r.x;
             int frames = Mathf.Max(4, Mathf.RoundToInt(width / 1.75f));
-            var ribs = Enumerable.Range(0, frames).Select(i => r.x + width * (i + 0.5f) / frames).ToList();
-            Transform code = w14.transform.Find("[Props]/Sign_Code");
-            float codeX = code != null ? w14.transform.InverseTransformPoint(code.position).x : ribs[frames - 3];
+            return Enumerable.Range(0, frames).Select(i => r.x + width * (i + 0.5f) / frames).ToList();
+        }
+
+        /// <summary>
+        /// The x (room frame) of the bay of the crayon code: Sign_Code when the build still has it (Act1Details.DayRoomCode puts it between
+        /// two ribs), else the bay it had, the third from the east (round 728: it left the game; the TV in the bay west of it and the paint
+        /// in the bay east of it keep their places when a patch runs again).
+        /// </summary>
+        public static float CodeX(Room w14, bool ignoreSign = false)
+        {
+            List<float> ribs = Ribs(w14);
+            Transform code = ignoreSign ? null : w14.transform.Find("[Props]/" + Act1W14Drawings.CrayonCode);
+            if (code != null) return w14.transform.InverseTransformPoint(code.position).x;
+            int west = Mathf.Max(0, ribs.Count - 3);
+            return (ribs[west] + ribs[west + 1]) * 0.5f;
+        }
+
+        /// <summary>The x (room frame) of the middle of the bay east of the crayon code's bay: the bays lie between the ribs of Act1Art.DayRoom.</summary>
+        public static float BayX(Room w14)
+        {
+            List<float> ribs = Ribs(w14);
+            int frames = ribs.Count;
+            float codeX = CodeX(w14);
             int west = Mathf.Max(0, ribs.FindLastIndex(x => x <= codeX)); // the rib west of the crayon code
             int bay = west + 1 < frames - 1 ? west + 1 : west - 1;          // the next bay east (the last bay: the one west)
             return (ribs[bay] + ribs[bay + 1]) * 0.5f;
@@ -150,7 +171,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorUtility.SetDirty(scan);
 
             // Nothing else hangs in the bay (the drawings, the TV).
-            var near = props.Cast<Transform>().Where(t => t != paint.transform && (t.name.StartsWith(Act1W14Drawings.Prefix) || t.name == "TV" || t.name == "Sign_Code"))
+            var near = props.Cast<Transform>().Where(t => t != paint.transform && (t.name.StartsWith(Act1W14Drawings.Prefix) || t.name == "TV" || t.name == Act1W14Drawings.CrayonCode))
                 .Where(t => Mathf.Abs(root.InverseTransformPoint(t.position).x - x) < Size.x * 0.5f + 0.15f).Select(t => t.name).ToList();
             if (near.Count > 0) Debug.LogWarning("[Act1W14WallCode] in the bay of the paint: " + string.Join(", ", near));
             Act1Art.Changes.Add($"W14\t{Name}\tthe code 867 / 5309 painted large in the bay x {x:0.00}, {Size.x:0.00} x {Size.y:0.00} m from {Foot:0.00} m; examined ({ExamineType}) and scanned ({ScanNumber})".Replace(',', '.'));

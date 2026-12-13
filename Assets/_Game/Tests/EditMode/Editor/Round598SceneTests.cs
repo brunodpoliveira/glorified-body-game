@@ -12,7 +12,7 @@ namespace GlorifiedBody.Tests.EditMode
 {
     /// <summary>
     /// Rounds 598 to 602 on the saved Act1 scene: the G8 squad behind its flag and its watcher, L13 on the launcher case behind the firemen's
-    /// flag, the hand truck in U0 in front of the steel door (not in its doorway, not in U1), the six W14 drawings (examined, not taken).
+    /// flag, the hand truck in U0 in front of the steel door (not in its doorway, not in U1), the five W14 drawings (examined, not taken; drawing 2 left in round 728).
     /// </summary>
     public class Round598SceneTests
     {
@@ -62,7 +62,10 @@ namespace GlorifiedBody.Tests.EditMode
 
             Transform w14 = Get("W14").transform.Find("[Props]");
             foreach (string old in Act1W14Drawings.Old) Assert.IsNull(w14.Find(old), "the greybox box goes: " + old);
-            for (int n = 1; n <= 6; n++)
+            // Round 728: drawing 2 (the door with the red dot and the code) left; drawings 1, 3, 4, 5 and 6 keep their numbers.
+            Assert.IsFalse(w14.Cast<Transform>().Any(t => t.name.StartsWith($"{Act1W14Drawings.Prefix}{Act1W14Drawings.Removed}_")), "no drawing 2 (round 728)");
+            CollectionAssert.AreEquivalent(new[] { 1, 3, 4, 5, 6 }, Act1W14Drawings.Drawings.Select(d => d.n).ToArray(), "the five drawings");
+            foreach (int n in Act1W14Drawings.Drawings.Select(d => d.n))
             {
                 Transform d = w14.Find($"{Act1W14Drawings.Prefix}{n}_{Act1W14Drawings.Name(n)}");
                 Assert.IsNotNull(d, "drawing " + n);
