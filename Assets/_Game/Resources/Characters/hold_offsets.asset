@@ -47,11 +47,13 @@ MonoBehaviour:
     - {x: -0.427567, y: 0.8542135, z: -0.28771347, w: -0.06875167}
     - {x: 0.091300786, y: 0.2669619, z: -0.6489239, w: 0.706607}
     - {x: -0.0052603562, y: -0.10140616, z: -0.08071698, w: 0.9915513}
-    restFitted: 0
-    restAim: {x: 0, y: 0, z: 0}
-    restWrist: {x: 0, y: 0, z: 0}
-    restElbow: {x: 0, y: 0, z: 0}
-    restLeftElbow: {x: 0, y: 0, z: 0}
+    restFitted: 1
+    restAim: {x: 11.187848, y: 11.686113, z: 1.3166726}
+    restWrist: {x: -0.17953826, y: -0.618885, z: 0.65}
+    restElbow: {x: 0.07261779, y: -0.9973599, z: 0.21083722}
+    restLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.7}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 5, y: -60.01702, z: -0.010057819}
@@ -64,9 +66,9 @@ MonoBehaviour:
       elbow: {x: 0.61855537, y: -0.7857412, z: -0.27675095}
       leftElbow: {x: 0.06277506, y: -0.9980277, z: -0.17589061}
     aimFitted: 0
-    aimShift: {x: 0, y: 0, z: 0}
-    aimElbow: {x: 0, y: 0, z: 0}
-    aimLeftElbow: {x: 0, y: 0, z: 0}
+    aimShift: {x: 0.07971955, y: -0.12, z: 0.028879547}
+    aimElbow: {x: 0.9091287, y: -0.41651526, z: -0.40953577}
+    aimLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.9}
     tuneGripOffset: {x: 0, y: 0, z: 0}
     tuneGripEuler: {x: 0, y: 0, z: 0}
     tuneLeftOffset: {x: 0, y: 0, z: 0}
@@ -138,6 +140,8 @@ MonoBehaviour:
     restWrist: {x: 0, y: 0, z: 0}
     restElbow: {x: 0, y: 0, z: 0}
     restLeftElbow: {x: 0, y: 0, z: 0}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 0
     strikeUp:
       aim: {x: 0, y: 0, z: 0}
@@ -238,6 +242,8 @@ MonoBehaviour:
     restWrist: {x: -0.20994931, y: -0.72368765, z: 0.5057106}
     restElbow: {x: 0.26790088, y: -0.9634465, z: -0.35062942}
     restLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.7}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 0
     strikeUp:
       aim: {x: 0, y: 0, z: 0}
@@ -314,6 +320,8 @@ MonoBehaviour:
     restWrist: {x: -0.38255, y: -0.6194061, z: 0.28821546}
     restElbow: {x: 0.322056, y: -0.9467206, z: -0.18839182}
     restLeftElbow: {x: 0.25881904, y: -0.9659258, z: 0.21490721}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 0
     strikeUp:
       aim: {x: 0, y: 0, z: 0}
@@ -370,11 +378,13 @@ MonoBehaviour:
     - {x: -0.42156512, y: 0.8480076, z: -0.30635178, w: -0.09651188}
     - {x: 0.14524318, y: 0.30345353, z: -0.63630444, w: 0.6942169}
     - {x: 0.15559234, y: 0.2846601, z: -0.15801065, w: 0.9326266}
-    restFitted: 0
-    restAim: {x: 0, y: 0, z: 0}
-    restWrist: {x: 0, y: 0, z: 0}
-    restElbow: {x: 0, y: 0, z: 0}
-    restLeftElbow: {x: 0, y: 0, z: 0}
+    restFitted: 1
+    restAim: {x: 13.1918745, y: 12.899378, z: 0.33211833}
+    restWrist: {x: -0.2334934, y: -0.63877726, z: 0.65}
+    restElbow: {x: 0.16171229, y: -0.9868379, z: 0.12673193}
+    restLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.7}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 5, y: -60.00092, z: -0.0022752024}
@@ -387,9 +397,9 @@ MonoBehaviour:
       elbow: {x: 0.8808891, y: -0.47332263, z: 0.41010806}
       leftElbow: {x: -0.5775993, y: -0.8163205, z: 0.091326214}
     aimFitted: 0
-    aimShift: {x: 0, y: 0, z: 0}
-    aimElbow: {x: 0, y: 0, z: 0}
-    aimLeftElbow: {x: 0, y: 0, z: 0}
+    aimShift: {x: 0.08230576, y: -0.12, z: 0.0444468}
+    aimElbow: {x: 0.9075747, y: -0.41989058, z: 0.23542781}
+    aimLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.9}
     tuneGripOffset: {x: 0, y: 0, z: 0}
     tuneGripEuler: {x: 0, y: 0, z: 0}
     tuneLeftOffset: {x: 0, y: 0, z: 0}
@@ -451,6 +461,8 @@ MonoBehaviour:
     restWrist: {x: -0.11954703, y: -0.65801746, z: 0.18476465}
     restElbow: {x: 0.9828305, y: -0.18451072, z: -0.55247295}
     restLeftElbow: {x: 0.25881904, y: -0.9659258, z: 0.4}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 11.045785, y: -61.770298, z: -0.62999886}
@@ -527,6 +539,8 @@ MonoBehaviour:
     restWrist: {x: -0.16116035, y: -0.562877, z: 0.3899219}
     restElbow: {x: 0.9848077, y: -0.17364822, z: 0.3}
     restLeftElbow: {x: 0.25881904, y: -0.9659258, z: 0.4}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 16.1903, y: -62.086105, z: -1.9564996}
@@ -603,6 +617,8 @@ MonoBehaviour:
     restWrist: {x: -0.27743244, y: -0.63895917, z: 0.3259949}
     restElbow: {x: 0.9432479, y: -0.33208933, z: -0.39865926}
     restLeftElbow: {x: 0.25881904, y: -0.9659258, z: 0.4}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 9.307469, y: -62.067146, z: -0.21572763}
@@ -679,6 +695,8 @@ MonoBehaviour:
     restWrist: {x: -0.16346107, y: -0.512203, z: 0.24581909}
     restElbow: {x: 0.9347313, y: -0.35535523, z: -0.34366825}
     restLeftElbow: {x: 0.25881904, y: -0.9659258, z: 0.4}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 20.086786, y: -56.30178, z: 7.9000654}
@@ -735,11 +753,13 @@ MonoBehaviour:
     - {x: 0.328559, y: 0.19869883, z: -0.395733, w: 0.8342441}
     - {x: 0.25735062, y: 0.30009824, z: -0.6065883, w: 0.68975526}
     - {x: -0.058534868, y: -0.2698323, z: -0.19039893, w: 0.94207877}
-    restFitted: 0
-    restAim: {x: 0, y: 0, z: 0}
-    restWrist: {x: 0, y: 0, z: 0}
-    restElbow: {x: 0, y: 0, z: 0}
-    restLeftElbow: {x: 0, y: 0, z: 0}
+    restFitted: 1
+    restAim: {x: 20.23412, y: 10.263041, z: -10.396954}
+    restWrist: {x: -0.3270469, y: -0.61837864, z: 0.65}
+    restElbow: {x: 0.52315706, y: -0.8522363, z: 0.21484227}
+    restLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.7}
+    restTilts: 0
+    restLeanZero: 0
     strikeFitted: 1
     strikeUp:
       aim: {x: 5, y: -59.979534, z: -0.008088516}
@@ -752,9 +772,9 @@ MonoBehaviour:
       elbow: {x: 0.9997443, y: -0.022612032, z: 0.2104153}
       leftElbow: {x: -0.68043333, y: -0.73281, z: -0.30647242}
     aimFitted: 0
-    aimShift: {x: 0, y: 0, z: 0}
-    aimElbow: {x: 0, y: 0, z: 0}
-    aimLeftElbow: {x: 0, y: 0, z: 0}
+    aimShift: {x: 0.011585887, y: -0.12, z: -0.0009958129}
+    aimElbow: {x: 0.73215586, y: -0.68113714, z: 0.3111985}
+    aimLeftElbow: {x: 0.25881904, y: -0.9659258, z: -0.9}
     tuneGripOffset: {x: 0, y: 0, z: 0}
     tuneGripEuler: {x: 0, y: 0, z: 0}
     tuneLeftOffset: {x: 0, y: 0, z: 0}

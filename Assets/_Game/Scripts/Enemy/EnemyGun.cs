@@ -16,8 +16,9 @@ namespace GlorifiedBody.Enemy
     /// sound, the shot animation. The weapon (DummyShooter.WeaponKind) picks the sound set and the vendor
     /// animator's weapon set (upperBodyId, shotId). A melee strike plays the vendor attack and a swing or hit sound.
     /// A knife (2026-10-27) uses the same hand: its tip is the muzzle, it has no flash, and its strike comes down
-    /// from over the shoulder. The armed lab worker holds its pistol in both hands (twoHanded) and the gun shakes
-    /// (shakeDegrees): no fighter, a scientist with a gun.
+    /// from over the shoulder. Every pistol is in both hands (twoHanded; Bruno, 2026-12-13: "have them hold the pistol with both
+    /// hands"), but a shield guard's: his left arm carries the shield. The armed lab worker's gun also shakes (shakeDegrees): no
+    /// fighter, a scientist with a gun.
     /// </summary>
     [RequireComponent(typeof(DummyShooter))]
     [DefaultExecutionOrder(30)] // after Tremble (20): a shaking hand carries its gun (the armed lab worker)
@@ -60,7 +61,9 @@ namespace GlorifiedBody.Enemy
         /// <summary>The strike's progress: 0 at the swing's start, 1 at its end (more after it, under 0 before the first).</summary>
         public float SwingPhase => (Time.time - swingStart) / SwingSeconds;
         private bool hasUpperBody, hasAiming, hasCanAim, hasShotId, hasShoot, hasWeakAttack;
-        private Transform leftGrip, leftUpper, leftLower, leftHand, leftClavicle;
+        private Transform gunGrip, leftUpper, leftLower, leftHand, leftClavicle;
+        /// <summary>The fore grip in use now: the gun's leftHandIK, none while the baton is out (a baton is a one-hand stick).</summary>
+        private Transform leftGrip => gunGrip != null && !BatonShown ? gunGrip : null;
         private Transform rightUpper, rightLower, rightKnuckle, leftKnuckle;
         private Vector3 stockLocal; // the butt of a long gun, in the gun's space
         private bool shouldered;
@@ -84,8 +87,12 @@ namespace GlorifiedBody.Enemy
         public bool TwoHanded => twoHanded;
         /// <summary>A gun (or the baton) is in his right hand now: not dropped (the choke keeps that hand off the throat).</summary>
         public bool InHand => gun != null && !Dropped;
-        /// <summary>True when the left hand holds the gun (its leftHandIK): the long guns and the two-hand pistol.</summary>
+        /// <summary>True when the left hand holds the gun (its leftHandIK): the long guns and the two-hand pistol (not with the baton out).</summary>
         public bool HasLeftGrip => leftGrip != null;
+        /// <summary>The pistol in both hands (every pistol but a shield guard's, Bruno 2026-12-13), with the gun in his hand now.</summary>
+        public bool PistolBothHands => pistolHeld && twoHanded && leftGrip != null;
+        /// <summary>The left hand's share on the gun in the last frame: 1 on it, 0 off it (a two-hand pistol in the strike), -1 with no fore grip.</summary>
+        public float LeftOnGun { get; private set; } = -1f;
         /// <summary>The escort (round 160): the left hand leaves the gun for this point (the civilian's shoulder). Null: the hand on the gun.</summary>
         public Vector3? FreeHandTo { get; set; }
         public float ShakeDegrees => shakeDegrees;
@@ -111,7 +118,12 @@ namespace GlorifiedBody.Enemy
             return true;
         }
 
-        /// <summary>The armed lab worker's hold: both hands on the pistol, and the gun shakes by up to the degrees.</summary>
+        /// <summary>The hold before 2026-12-13 (one hand on the pistol, but the lab worker's), for the before stills of the gun-hold audit
+        /// (GB_AUDIT_ONE_HAND=1). Read when a figure wakes. Never set in the game.</summary>
+        public static bool OneHandPistols;
+
+        /// <summary>The armed lab worker's hold: both hands on the pistol, and the gun shakes by up to the degrees. Since 2026-12-13 every
+        /// pistol without a shield is in both hands (Awake), whatever this says.</summary>
         public void SetHold(bool bothHands, float shake)
         {
             twoHanded = bothHands;
@@ -167,10 +179,15 @@ namespace GlorifiedBody.Enemy
                             ParticleSystem.MainModule main = ps.main;
                             main.loop = false;
                         }
-            // A long gun is held with both hands: the left hand goes to the vendor's grip point on the gun.
+            // A long gun is held with both hands: the left hand goes to the vendor's grip point on the gun. So is every pistol (Bruno,
+            // 2026-12-13: "the enemy holding only a pistol keeps its other arm drooped in a weird way. have them hold the pistol with both
+            // hands"), but behind a shield: the shield rides the left forearm. The factory strips the vendor's leftHandIK from a one-hand
+            // pistol, so it comes back here at the vendor's place.
             if (animator != null && animator.isHuman && gun != null)
             {
-                if (upperBodyId != 1 || twoHanded) leftGrip = FindDeep(gun, "leftHandIK");
+                bool pistol = upperBodyId == 1 && shooter.WeaponKind == DummyShooter.Weapon.Pistol;
+                if (pistol && !TryGetComponent(out EnemyShield _) && !OneHandPistols) twoHanded = true;
+                if (upperBodyId != 1 || twoHanded) gunGrip = FindDeep(gun, "leftHandIK") ?? (pistol ? VendorSupport(gun) : null);
                 leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
                 leftClavicle = animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
                 leftLower = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
@@ -240,6 +257,32 @@ namespace GlorifiedBody.Enemy
                 if (found != null) return found;
             }
             return null;
+        }
+
+        // The vendor handgun's leftHandIK (the armed lab worker's prefab keeps it): under the vendor's "renderer" node of the gun root.
+        private static readonly Vector3 VendorRendererAt = new Vector3(0.0020980153f, 0.030404275f, 0.09840278f);
+        private static readonly Quaternion VendorRendererTurn = new Quaternion(-0.000009927588f, 0.000010444437f, 0.0227466f, 0.99974126f);
+        private static readonly Vector3 VendorSupportAt = new Vector3(-0.084f, -0.0697f, -0.1474f);
+        private static readonly Quaternion VendorSupportTurn = new Quaternion(0.36345816f, 0.44498092f, 0.716249f, -0.3960778f);
+
+        /// <summary>The vendor handgun's leftHandIK on a pistol that lost it (InvectorEnemyFactory.BuildGun strips it from a one-hand pistol).</summary>
+        private static Transform VendorSupport(Transform gunRoot)
+        {
+            Transform under = FindDeep(gunRoot, "renderer");
+            var support = new GameObject("leftHandIK").transform;
+            if (under != null)
+            {
+                support.SetParent(under, false);
+                support.localPosition = VendorSupportAt;
+                support.localRotation = VendorSupportTurn;
+            }
+            else
+            {
+                support.SetParent(gunRoot, false);
+                support.localPosition = VendorRendererAt + VendorRendererTurn * VendorSupportAt;
+                support.localRotation = VendorRendererTurn * VendorSupportTurn;
+            }
+            return support;
         }
 
         /// <summary>The butt of the gun: the rear end of its meshes along the barrel, at the meshes' middle.</summary>
@@ -468,8 +511,9 @@ namespace GlorifiedBody.Enemy
             PoseGun();
             if (slapping) SlapArm();
             // The left hand against its place on a two-hand gun, after the slap's arm (the slap tests: off when armed, back after).
-            LeftGripGap = leftGrip != null && hold != null && leftHand != null && gun != null && !Dropped
-                ? Vector3.Distance(leftHand.position, leftGrip.position + gun.rotation * (hold.leftOffset + hold.tuneLeftOffset)) : -1f;
+            // A two-hand pistol's left hand leaves the gun by design in the strike (the pistol whip): no gap then.
+            LeftGripGap = leftGrip != null && hold != null && leftHand != null && gun != null && !Dropped && !(PistolBothHands && LeftOnGun < 1f)
+                ? Vector3.Distance(leftHand.position, LeftWristAt) : -1f;
             if (gun != null && hand != null) RightHandOnGun = gun.InverseTransformPoint(hand.position);
         }
 
@@ -480,6 +524,286 @@ namespace GlorifiedBody.Enemy
         public float LeftGripGap { get; private set; } = -1f;
         /// <summary>The fore grip of a two-hand gun (the vendor's leftHandIK point), or null.</summary>
         public Transform ForeGrip => leftGrip;
+        /// <summary>Where the left wrist goes on the fore grip now (leftHandIK and the grip's left offset); the wrist itself without a fore grip.</summary>
+        public Vector3 LeftWristAt => leftGrip == null || gun == null ? (leftHand != null ? leftHand.position : transform.position)
+            : SharedCup ? gun.position + gun.rotation * (CupWrist + hold.tuneLeftOffset)
+            : leftGrip.position + gun.rotation * (hold != null ? hold.leftOffset + hold.tuneLeftOffset : Vector3.zero);
+
+        // ── The pistol in both hands (Bruno, 2026-12-13) ─────────────────
+
+        /// <summary>
+        /// A two-hand pistol whose grip has no support hand of its own (HoldCalibration measures the lab worker's cup only): the left hand
+        /// takes the lab worker's cup in the gun's axes (the audit's CUP lines, 2026-12-13). The wrist sits left of, under and behind the
+        /// grip; the palm on the grip's left side and the right hand's fingers, the fingers round the front of them. The hand turns by its
+        /// own frame (FindHandFrame), so it fits any rig. PROPOSED.
+        /// </summary>
+        private bool SharedCup => PistolBothHands && hold != null && (hold.leftFingers == null || hold.leftFingers.Length == 0);
+        /// <summary>The left hand takes the shared cup now (SharedCup): the holds bot measures it against LeftWristAt and LeftHandGoal.</summary>
+        public bool SharedSupportCup => SharedCup;
+        /// <summary>The weight of the aim's arms now: 0 at the low ready, 1 in the aim (the raise blends them in a fifth of a second).</summary>
+        public float RaiseWeight => clipWeight;
+        /// <summary>The left elbow from the left shoulder now in his frame (right, up, ahead), metres, and the side the reach was given (the bot).</summary>
+        public string LeftElbowNow
+        {
+            get
+            {
+                if (leftUpper == null || leftLower == null) return "";
+                Vector3 e = Quaternion.Inverse(transform.rotation) * (leftLower.position - leftUpper.position);
+                Vector3 h = leftHintNow.HasValue ? Quaternion.Inverse(transform.rotation) * leftHintNow.Value : Vector3.zero;
+                Vector3 w = leftHand != null ? Quaternion.Inverse(transform.rotation) * (leftHand.position - leftUpper.position) : Vector3.zero;
+                return string.Format(System.Globalization.CultureInfo.InvariantCulture, "left elbow ({0:0.000}, {1:0.000}, {2:0.000}) m, wrist ({6:0.000}, {7:0.000}, {8:0.000}) m, hint ({3:0.00}, {4:0.00}, {5:0.00})", e.x, e.y, e.z, h.x, h.y, h.z, w.x, w.y, w.z);
+            }
+        }
+        /// <summary>The left hand's turn on the gun now (the shared cup or the grip's own), or the hand's own turn with no fore grip.</summary>
+        public Quaternion LeftHandGoal => leftGrip != null && gun != null && hold != null ? LeftHandTurn() : (leftHand != null ? leftHand.rotation : Quaternion.identity);
+        // The lab worker's cup as the audit measured it (2026-12-13, every pose the same): x right, y up, z the barrel.
+        private static readonly Vector3 CupWrist = new Vector3(-0.052f, 0.041f, -0.055f); // metres from the gun root, PROPOSED
+        private static readonly Vector3 CupFingers = new Vector3(0f, -0.37f, 0.93f);      // the left fingers' line, PROPOSED
+        private static readonly Vector3 CupPalm = new Vector3(1f, 0f, 0f);                // out of the left palm, to the gun, PROPOSED
+
+        /// <summary>The left hand's turn on the gun now: the grip's own (HoldOffsets.leftEuler), or the shared cup by the hand's frame.</summary>
+        // The cup's roll and pitch come in late in the raise (the weight to the 4th power): with the arm near its full reach on the way
+        // down, the rolled forearm went into the guard's vest (2026-12-13).
+        private Quaternion LeftHandTurn()
+        {
+            if (!SharedCup) return LeftHandTurn(0f, 0f);
+            float w = clipWeight * clipWeight * clipWeight * clipWeight;
+            return LeftHandTurn(cupRoll * w, cupPitch * w);
+        }
+
+        /// <summary>
+        /// The left hand's turn. The shared cup can roll about the fingers' line and pitch about the palm's normal, both through the wrist
+        /// (the wrist keeps its place; the palm's middle moves at most PalmLength times the pitch's sine): CupAim's search.
+        /// </summary>
+        private Quaternion LeftHandTurn(float roll, float pitch)
+        {
+            if (SharedCup && handFrames)
+            {
+                Vector3 fingers = gun.rotation * CupFingers, palm = gun.rotation * CupPalm;
+                Quaternion cup = Quaternion.LookRotation(fingers, Vector3.ProjectOnPlane(palm, fingers)) * Quaternion.Inverse(leftHandFrame);
+                if (roll != 0f) cup = Quaternion.AngleAxis(roll, fingers) * cup;
+                if (pitch != 0f) cup = Quaternion.AngleAxis(pitch, Quaternion.AngleAxis(roll, fingers) * palm) * cup;
+                return cup;
+            }
+            return hold.LeftHand(leftGrip.rotation);
+        }
+
+        private const int CupSteps = 48;            // places of the elbow on its circle
+        private const float CupElbowDrop = 0.2f;     // the elbow at least this much of the arm's length under the shoulder, PROPOSED
+        private const float CupRollStep = 5f, CupRollMost = 45f; // degrees: the cup's roll about the fingers' line, PROPOSED
+        private const float CupPitchLow = -30f, CupPitchHigh = 15f; // degrees: the cup's pitch about the palm's normal (minus: the fingers up), PROPOSED
+        private const float CupElbowIn = 0.10f;      // m (a 1.8 m man): the elbow at most this much inward of the shoulder, so the forearm keeps off the chest, PROPOSED
+        private const float CupSideBend = 22f;       // degrees: the wrist's bend in the palm's plane on the way (CupElbowMove), PROPOSED
+        private const float CupFlex = 40f;           // degrees: the wrist's bend out of the palm's plane on the way, PROPOSED
+        private const float CupTwist = 50f;          // degrees: the palm's roll from the arm's plane on the way, PROPOSED
+        private const float CupWayUp = 1f;           // the upward push of the elbow's hint on the way (the hint is one unit long), PROPOSED
+        private const float CupWayOut = 1f;          // the outward push (to his left) of the elbow's hint on the way, PROPOSED
+        private const float CupMuscle = 0.8f;        // the arm's muscles of the cup at most this much of their human limit, PROPOSED
+        private const float CupBend = 38f;           // degrees: the wrist's bend of the cup at most (the holds bot allows 50), PROPOSED
+        private static readonly string[] CupMuscleNames = { "Left Forearm Twist In-Out", "Left Hand In-Out", "Left Hand Down-Up", "Left Arm Twist In-Out" };
+
+        private HumanArm cupArm;
+        private bool cupArmTried;
+        private HumanPoseHandler cupPoseHandler;
+        private HumanPose cupHumanPose;
+        private int[] cupMuscles;
+        private int cupStep = -1, cupProbe;
+        private float cupRoll, cupPitch, cupTuck;
+        private readonly float[] cupRead = new float[4];
+        private Vector3? leftHintNow; // the left elbow's side of this frame's LeftOnGrip (LevelRoll reaches again with it)
+
+        /// <summary>The shared cup's arm now, for the holds bot: the elbow's place, the hand's roll and the muscles it read.</summary>
+        public string CupElbowLog { get; private set; } = "";
+
+        /// <summary>The elbow's circle about the shoulder-to-wrist line: its middle, its radius and two lines across it (e1 down).</summary>
+        private bool CupCircle(Vector3 wrist, out Vector3 centre, out Vector3 e1, out Vector3 e2, out float height, out Vector3 wristAt)
+        {
+            centre = e1 = e2 = wristAt = Vector3.zero;
+            height = 0f;
+            Vector3 s = leftUpper.position;
+            float l1 = Vector3.Distance(s, leftLower.position), l2 = Vector3.Distance(leftLower.position, leftHand.position);
+            Vector3 to = wrist - s;
+            if (to.sqrMagnitude < 1e-8f || l1 < 1e-4f || l2 < 1e-4f) return false;
+            Vector3 dir = to.normalized;
+            float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.001f, l1 + l2 - 0.001f);
+            float along = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
+            height = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - along * along));
+            e1 = Vector3.ProjectOnPlane(-Vector3.up, dir);
+            if (e1.sqrMagnitude < 1e-6f) e1 = Vector3.ProjectOnPlane(transform.forward, dir);
+            e1.Normalize();
+            e2 = Vector3.Cross(dir, e1);
+            centre = s + dir * along;
+            wristAt = s + dir * d;
+            return true;
+        }
+
+        private static Vector3 CupSide(int step, Vector3 e1, Vector3 e2)
+        {
+            float a = step * Mathf.PI * 2f / CupSteps;
+            return Mathf.Cos(a) * e1 + Mathf.Sin(a) * e2;
+        }
+
+        /// <summary>
+        /// The first place of the cup's elbow: the forearm near the line of the cupped fingers, the elbow under the shoulder (the search
+        /// in the aim, CupAim, goes on from it). Returns the elbow's side from the shoulder, the hint of a reach.
+        /// </summary>
+        private Vector3 CupElbow(Vector3 wrist)
+        {
+            if (!CupCircle(wrist, out Vector3 centre, out Vector3 e1, out Vector3 e2, out float height, out Vector3 wristAt)) return -Vector3.up;
+            if (cupStep < 0)
+            {
+                Vector3 s = leftUpper.position, fingers = (gun.rotation * CupFingers).normalized;
+                Vector3 inward = Vector3.ProjectOnPlane(rightUpper.position - s, Vector3.up).normalized;
+                float most = s.y - CupElbowDrop * LeftArm, best = float.MaxValue;
+                for (int i = 0; i < CupSteps; i++)
+                {
+                    Vector3 elbow = centre + CupSide(i, e1, e2) * height;
+                    float cost = Vector3.Angle(wristAt - elbow, fingers) + 400f * Mathf.Max(0f, elbow.y - most)
+                        + 400f * Mathf.Max(0f, Vector3.Dot(elbow - s, inward) - CupElbowIn * LeftArm / 0.55f);
+                    if (cost < best) { best = cost; cupStep = i; }
+                }
+            }
+            return (centre + CupSide(cupStep, e1, e2) * height - leftUpper.position).normalized;
+        }
+
+        /// <summary>
+        /// The cup's elbow on the way between the low ready and the aim, for the wrist of this frame (no search state): of the places on
+        /// the elbow's circle, the one with the forearm near the cupped fingers' line, the wrist's bends and the forearm's twist in their
+        /// ranges (a model of the muscles), the elbow under the shoulder. The aim's elbow (CupAim) on the way put the guard's left forearm
+        /// 0.04 to 0.08 m into his vest at a third of the raise (2026-12-13).
+        /// </summary>
+        private Vector3 CupElbowMove(Vector3 wrist)
+        {
+            if (!CupCircle(wrist, out Vector3 centre, out Vector3 e1, out Vector3 e2, out float height, out Vector3 wristAt)) return -Vector3.up;
+            Vector3 s = leftUpper.position;
+            Vector3 fingers = (gun.rotation * CupFingers).normalized, palm = (gun.rotation * CupPalm).normalized;
+            float most = s.y - CupElbowDrop * LeftArm, best = float.MaxValue;
+            Vector3 bestOff = e1;
+            for (int i = 0; i < CupSteps; i++)
+            {
+                Vector3 off = CupSide(i, e1, e2), elbow = centre + off * height;
+                Vector3 fore = (wristAt - elbow).normalized, upperDir = (elbow - s).normalized;
+                float side = Vector3.Angle(Vector3.ProjectOnPlane(fore, palm), Vector3.ProjectOnPlane(fingers, palm));
+                float flex = Mathf.Abs(Mathf.Asin(Mathf.Clamp(Vector3.Dot(fingers, palm), -1f, 1f)) - Mathf.Asin(Mathf.Clamp(Vector3.Dot(fore, palm), -1f, 1f))) * Mathf.Rad2Deg;
+                Vector3 plane = Vector3.Cross(fore, upperDir); // across the arm's plane, to the body's middle for the left arm
+                float twist = plane.sqrMagnitude > 1e-6f ? Vector3.Angle(Vector3.ProjectOnPlane(palm, fore), plane) : 0f;
+                float cost = 0.1f * Vector3.Angle(fore, fingers) + 3f * Mathf.Max(0f, side - CupSideBend) + Mathf.Max(0f, flex - CupFlex)
+                    + 2f * Mathf.Max(0f, twist - CupTwist) + 400f * Mathf.Max(0f, elbow.y - most);
+                if (cost < best) { best = cost; bestOff = off; }
+            }
+            return (centre + bestOff * height - s).normalized;
+        }
+
+        /// <summary>
+        /// The shared cup in the aim (2026-12-13): the left arm on the elbow's hinge (HumanArm.PoseOnHinge), its elbow on its circle and the
+        /// hand rolled about the fingers' line, searched against the Humanoid muscles Unity reads from the pose (HumanPoseHandler): the
+        /// forearm's twist, the wrist's two bends and the upper arm's twist inside CupMuscle of their human limits, the wrist's bend under
+        /// CupBend, the elbow under the shoulder. One place next to the one in use is tried each frame and kept when it is better, so the
+        /// arm follows the aim. A fixed elbow (down and out) bent the wrist 69 to 76 degrees (Hand In-Out 2.1 to 2.3); the elbow in the
+        /// fingers' line kept the wrist straight but twisted the forearm past its limit (1.17). False: no arm or no muscles (the reach).
+        /// </summary>
+        private bool CupAim(Vector3 wrist)
+        {
+            if (!cupArmTried)
+            {
+                cupArmTried = true;
+                cupArm = HumanArm.Of(animator, true);
+                if (cupArm != null && animator.avatar != null)
+                {
+                    cupMuscles = new int[CupMuscleNames.Length];
+                    for (int i = 0; i < cupMuscles.Length; i++) cupMuscles[i] = System.Array.IndexOf(HumanTrait.MuscleName, CupMuscleNames[i]);
+                    if (System.Array.IndexOf(cupMuscles, -1) >= 0) cupArm = null;
+                    else { cupPoseHandler = new HumanPoseHandler(animator.avatar, animator.transform); cupHumanPose = new HumanPose(); }
+                }
+            }
+            if (cupArm == null || cupPoseHandler == null) return false;
+            if (!CupCircle(wrist, out Vector3 centre, out Vector3 e1, out Vector3 e2, out float height, out _)) return false;
+            if (cupStep < 0) CupElbow(wrist);
+            float now = CupTry(wrist, centre, e1, e2, height, cupStep, cupRoll, cupPitch);
+            int step = cupStep;
+            float roll = cupRoll, pitch = cupPitch;
+            int k = cupProbe++ % 6, far = (cupProbe / 6) % 2 == 1 ? 3 : 1; // near and far tries in turn: the far ones leave a dip
+            switch (k)
+            {
+                case 0: step = (cupStep + far) % CupSteps; break;
+                case 1: step = (cupStep + CupSteps - far) % CupSteps; break;
+                case 2: roll = Mathf.Min(cupRoll + CupRollStep * far, CupRollMost); break;
+                case 3: roll = Mathf.Max(cupRoll - CupRollStep * far, -CupRollMost); break;
+                case 4: pitch = Mathf.Min(cupPitch + CupRollStep * far, CupPitchHigh); break;
+                default: pitch = Mathf.Max(cupPitch - CupRollStep * far, CupPitchLow); break;
+            }
+            if (step != cupStep || roll != cupRoll || pitch != cupPitch)
+            {
+                if (CupTry(wrist, centre, e1, e2, height, step, roll, pitch) < now - 1e-4f) { cupStep = step; cupRoll = roll; cupPitch = pitch; }
+                else CupTry(wrist, centre, e1, e2, height, cupStep, cupRoll, cupPitch);
+            }
+            CupElbowLog = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "cup: elbow step {0} of {1} ({8:0.000} m inward of the shoulder), hand roll {2:0} pitch {3:0} deg; Forearm Twist {4:0.00}, Hand In-Out {5:0.00}, Hand Down-Up {6:0.00}, Arm Twist {7:0.00}",
+                cupStep, CupSteps, cupRoll, cupPitch, cupRead[0], cupRead[1], cupRead[2], cupRead[3], cupTuck);
+            leftHintNow = (centre + CupSide(cupStep, e1, e2) * height - leftUpper.position).normalized;
+            return true;
+        }
+
+        /// <summary>
+        /// Poses the cup's arm at a place of the elbow and a roll and pitch of the hand; returns its cost: the muscles over CupMuscle, the
+        /// wrist's bend over CupBend, the elbow over its line under the shoulder or inward of the shoulder past CupElbowIn.
+        /// </summary>
+        private float CupTry(Vector3 wrist, Vector3 centre, Vector3 e1, Vector3 e2, float height, int step, float roll, float pitch)
+        {
+            Vector3 elbow = centre + CupSide(step, e1, e2) * height;
+            cupArm.PoseOnHinge(wrist, elbow - leftUpper.position, LeftHandTurn(roll, pitch));
+            cupPoseHandler.GetHumanPose(ref cupHumanPose);
+            float cost = 0f;
+            for (int i = 0; i < cupMuscles.Length; i++)
+            {
+                float v = cupHumanPose.muscles[cupMuscles[i]];
+                cupRead[i] = v;
+                float over = Mathf.Max(0f, Mathf.Abs(v) - CupMuscle) / 0.1f;
+                cost += (i == 1 ? 3f : 1f) * over * over; // the wrist's side bend the most (Bruno's "bent unnaturally")
+            }
+            float bend = leftKnuckle != null ? Vector3.Angle(leftHand.position - leftLower.position, leftKnuckle.position - leftHand.position) : 0f;
+            float overBend = Mathf.Max(0f, bend - CupBend) / 3f;
+            float high = Mathf.Max(0f, leftLower.position.y - (leftUpper.position.y - CupElbowDrop * LeftArm)) / 0.01f;
+            Vector3 inward = Vector3.ProjectOnPlane(rightUpper.position - leftUpper.position, Vector3.up).normalized;
+            cupTuck = Vector3.Dot(leftLower.position - leftUpper.position, inward);
+            float tuck = Mathf.Max(0f, cupTuck - CupElbowIn * LeftArm / 0.55f) / 0.01f;
+            return cost + overBend * overBend + high * high + tuck * tuck + 0.002f * (Mathf.Abs(roll) + Mathf.Abs(pitch)) + 0.0005f * bend;
+        }
+
+        /// <summary>
+        /// The raise to the aim, by its weight: the cup's arm turned from the reach toward the hinge's (the same elbow and wrist), so the
+        /// upper arm's roll does not jump when CupAim takes over.
+        /// </summary>
+        private void CupOnHinge(Vector3 wrist, Vector3 side, float weight)
+        {
+            if (!cupArmTried || cupArm == null) return;
+            Quaternion turn = LeftHandTurn(), upper0 = leftUpper.rotation, lower0 = leftLower.rotation;
+            cupArm.PoseOnHinge(wrist, side, turn);
+            Vector3 elbowAt = leftLower.position, wristAt = leftHand.position;
+            leftUpper.rotation = Quaternion.Slerp(upper0, leftUpper.rotation, weight);
+            leftLower.rotation = Quaternion.Slerp(lower0, leftLower.rotation, weight);
+            // The blend of two arms is not an arm on the gun: the elbow and the wrist go back to the hinge's places by the smallest swing
+            // of each bone (the blend keeps its roll). In the lowering the wrist was up to 0.15 m off the cup (the audit, 2026-12-13).
+            Vector3 s = leftUpper.position;
+            leftUpper.rotation = Quaternion.FromToRotation(leftLower.position - s, elbowAt - s) * leftUpper.rotation;
+            leftLower.rotation = Quaternion.FromToRotation(leftHand.position - leftLower.position, wristAt - leftLower.position) * leftLower.rotation;
+            leftHand.rotation = turn;
+        }
+
+        private void OnDestroy() => cupPoseHandler?.Dispose();
+
+        /// <summary>
+        /// The left hand of a held gun: on its fore grip, or (a one-hand gun) on the shield or down at his side. A two-hand pistol's left
+        /// hand leaves the gun for the strike (a pistol whip is one hand) and comes back after it, by the strike's weight.
+        /// </summary>
+        private void LeftHandOn(Vector3 flatForward, Vector3 right)
+        {
+            if (leftGrip == null) { LeftOnGun = -1f; SupportHandOff(flatForward, right); return; }
+            float on = PistolBothHands ? 1f - Mathf.SmoothStep(0f, 1f, strikeWeight) : 1f;
+            LeftOnGun = on;
+            if (on < 1f) SupportHandOff(flatForward, right);
+            if (on > 0f) LeftOnGrip(on);
+        }
 
         private void PoseGun()
         {
@@ -569,8 +893,9 @@ namespace GlorifiedBody.Enemy
             Point(aim);
             LastAim = aim.normalized;
             gun.position = upperBodyId == 1 ? Palm : hand.position + aim.normalized * gripForward;
-            if (leftGrip != null && !HandsFree) Reach(leftUpper, leftLower, leftHand, null, leftGrip.position, -transform.up - transform.right * 0.3f, Vector3.zero);
-            else if (hold != null && leftGrip == null && !HandsFree) SupportHandOff(flatForward, Vector3.Cross(Vector3.up, flatForward)); // the strike: the shield stays on the arm
+            // The strike: a long gun's left hand stays on it; a pistol's goes to his side (the pistol whip is one hand), the shield stays on the arm.
+            if (leftGrip != null && !HandsFree && !PistolBothHands) Reach(leftUpper, leftLower, leftHand, null, leftGrip.position, -transform.up - transform.right * 0.3f, Vector3.zero);
+            else if (hold != null && (leftGrip == null || PistolBothHands) && !HandsFree) SupportHandOff(flatForward, Vector3.Cross(Vector3.up, flatForward));
             FreeHand();
         }
 
@@ -606,7 +931,11 @@ namespace GlorifiedBody.Enemy
             HoldOffsets.HoldPose pose = HoldOffsets.HoldPose.Lerp(hold.strikeUp, hold.strikeDown, down);
             PoseArms(pose, 1f - weight, hand.localRotation);
             strikeLeftElbow = pose.leftElbow;
-            if (leftGrip != null) LeftOnGrip();
+            if (leftGrip != null)
+            {
+                Vector3 ahead = flat.sqrMagnitude > 1e-6f ? flat.normalized : transform.forward;
+                LeftHandOn(ahead, Vector3.Cross(Vector3.up, ahead));
+            }
             SpreadTwists();
             LastAim = muzzle.forward;
             StrikeElbow = 0f;
@@ -918,8 +1247,7 @@ namespace GlorifiedBody.Enemy
             LastAim = muzzle.forward;
             RightGap = 0f;
             RightElbowLift = rightLower.position.y - rightUpper.position.y;
-            if (leftGrip != null) LeftOnGrip();
-            else SupportHandOff(flatForward, right);
+            LeftHandOn(flatForward, right);
             SpreadTwists();
         }
 
@@ -1120,11 +1448,15 @@ namespace GlorifiedBody.Enemy
             gun.RotateAround(hand.position, barrel, -back);
             hand.rotation = Quaternion.AngleAxis(-back, barrel) * hand.rotation;
             // The fore-grip moved with the gun: the left hand goes back on it (the shotgun's left palm was 13 to 16 cm off after the turn).
-            if (leftGrip != null && hold != null && leftHand != null && leftUpper != null && leftLower != null && !HandsFree)
+            if (leftGrip != null && hold != null && leftHand != null && leftUpper != null && leftLower != null && !HandsFree && FreeHandTo == null && LeftOnGun != 0f)
             {
-                Vector3 wrist = leftGrip.position + gun.rotation * (hold.leftOffset + hold.tuneLeftOffset);
-                Reach(leftUpper, leftLower, leftHand, null, wrist, -transform.up - transform.right * 0.3f, Vector3.zero);
-                leftHand.rotation = hold.LeftHand(leftGrip.rotation);
+                Vector3 wrist = LeftWristAt;
+                // The shared cup: the elbow of this frame's LeftOnGrip (the fitted low ready, or CupElbow in the aim).
+                Vector3 hint = SharedCup && leftHintNow.HasValue ? leftHintNow.Value : -transform.up - transform.right * 0.3f;
+                Reach(leftUpper, leftLower, leftHand, null, wrist, hint, Vector3.zero);
+                leftHand.rotation = LeftHandTurn();
+                if (SharedCup && clipWeight > 0f && StrikeElbow <= 0f && !Escorting) CupOnHinge(wrist, hint, clipWeight);
+                if (SharedCup && !hold.aimFitted && clipWeight >= 1f && StrikeElbow <= 0f && !Escorting) CupAim(wrist);
             }
         }
 
@@ -1184,16 +1516,20 @@ namespace GlorifiedBody.Enemy
             else aimSpine.rotation = turn * aimSpine.rotation;
         }
 
-        /// <summary>vIKSolver puts the left wrist on leftHandIK, the hand turned as the vBot's (HoldOffsets.leftEuler).</summary>
-        private void LeftOnGrip()
+        /// <summary>
+        /// vIKSolver puts the left wrist on leftHandIK, the hand turned as the vBot's (HoldOffsets.leftEuler); a two-hand pistol with no
+        /// support grip of its own takes the shared cup (SharedCup). The weight blends from the arm's pose now (1: on the gun).
+        /// </summary>
+        private void LeftOnGrip(float weight = 1f)
         {
             if (FreeHandTo != null) return; // the escort's hand is on the civilian (FreeHand)
-            Vector3 target = leftGrip.position + gun.rotation * (hold.leftOffset + hold.tuneLeftOffset);
+            Vector3 target = LeftWristAt;
             LeftArm = Vector3.Distance(leftUpper.position, leftLower.position) + Vector3.Distance(leftLower.position, leftHand.position);
             LeftReach = Vector3.Distance(leftUpper.position, target);
-            LeftShoulderTurn = Protract(leftClavicle, leftUpper, LeftArm, target);
+            float protract = Protract(leftClavicle, leftUpper, LeftArm, Vector3.Lerp(leftHand.position, target, weight));
+            LeftShoulderTurn = protract;
             if (leftIK == null) leftIK = new vIKSolver(animator, AvatarIKGoal.LeftHand);
-            leftIK.SetIKWeight(1f);
+            leftIK.SetIKWeight(weight);
             Vector3? hint = null; // the side of the elbow from the shoulder
             if (hold.aimFitted && clipWeight >= 1f && !Escorting)
                 hint = InBarrel(hold.aimLeftElbow).normalized;
@@ -1205,7 +1541,19 @@ namespace GlorifiedBody.Enemy
                 Vector3 whole = leftHand.position - leftUpper.position;
                 Vector3 clip = Vector3.Cross(whole, Vector3.Cross(whole, leftHand.position - leftLower.position));
                 if (hold.aimFitted) clip = InBarrel(hold.aimLeftElbow);
+                // The shared cup: the elbow of the way (CupElbowMove), toward the aim's (CupAim moves it) late in the raise.
+                else if (SharedCup) clip = Vector3.Slerp(CupElbowMove(target), CupElbow(target), clipWeight * clipWeight);
                 hint = clip.sqrMagnitude > 1e-10f ? Vector3.Slerp(rest.normalized, clip.normalized, clipWeight) : rest.normalized;
+                // The shared cup on the way: the elbow up off the shoulder-to-wrist line, so the forearm passes over the belly (the guard's
+                // left forearm was 0.04 to 0.08 m in his vest at a sixth to a third of the raise, the wrist 0.36 m ahead and 0.33 m down,
+                // 2026-12-13). Nothing at the low ready and in the aim.
+                // Early in the raise the push is out to his left, later it is up: the elbow up at a twelfth of the raise put the forearm's
+                // wrist end in the vest (0.08 m), the elbow down and back put its middle in it (0.035 m).
+                if (SharedCup)
+                {
+                    float way = Mathf.Min(1f, 8f * clipWeight * (1f - clipWeight));
+                    hint = (hint.Value + Vector3.up * (CupWayUp * way * way) - fRight * (CupWayOut * Mathf.Min(1f, 16f * clipWeight * (1f - clipWeight)))).normalized;
+                }
             }
             if (StrikeElbow > 0f)
             {
@@ -1216,13 +1564,23 @@ namespace GlorifiedBody.Enemy
                 Vector3 strike = (fRight * strikeLeftElbow.x + Vector3.up * strikeLeftElbow.y + fForward * strikeLeftElbow.z).normalized;
                 hint = hint.HasValue && StrikeElbow < 1f ? Vector3.Slerp(hint.Value, strike, StrikeElbow) : strike;
             }
-            if (hint.HasValue) leftIK.SetIKHintPosition(leftUpper.position + hint.Value);
-            leftIK.SetIKPosition(target);
-            leftIK.SetIKRotation(hold.LeftHand(leftGrip.rotation));
+            // The pistol with no fitted elbow: the elbow where the forearm runs on in the line of the cupped fingers (CupElbow). The
+            // first try put it down and out to his left: the forearm came up under the gun and the wrist bent 69 to 76 degrees.
+            if (!hint.HasValue && SharedCup) hint = CupElbow(target);
+            bool cupAim = SharedCup && !hold.aimFitted && weight >= 1f && clipWeight >= 1f && StrikeElbow <= 0f && !Escorting && CupAim(target);
+            if (!cupAim)
+            {
+                if (hint.HasValue) leftIK.SetIKHintPosition(leftUpper.position + hint.Value);
+                leftHintNow = hint;
+                leftIK.SetIKPosition(target);
+                leftIK.SetIKRotation(LeftHandTurn());
+                // The raise of the shared cup, by its weight: the upper arm turns toward the hinge's roll of the aim (CupOnHinge).
+                if (SharedCup && hint.HasValue && weight >= 1f && clipWeight > 0f && StrikeElbow <= 0f && !Escorting) CupOnHinge(target, hint.Value, clipWeight);
+            }
             // The fingers round the fore-end (HoldCalibration.SupportGrip): the palm under it, the fingers up its right side.
             if (leftFingerBones != null)
                 for (int i = 0; i < leftFingerBones.Length; i++)
-                    if (leftFingerBones[i] != null) leftFingerBones[i].localRotation = hold.leftFingers[i];
+                    if (leftFingerBones[i] != null) leftFingerBones[i].localRotation = Quaternion.Slerp(leftFingerBones[i].localRotation, hold.leftFingers[i], weight);
             LeftGap = Vector3.Distance(leftHand.position, target);
             LeftGripAlong = Vector3.Dot(leftGrip.position - gun.position, muzzle.forward);
         }

@@ -45,7 +45,8 @@ namespace GlorifiedBody.Enemy
         {
             string log = "";
             if (leftGrip != null && !fitStrikeOnly) { RunFit(Fit.Rest); log = FitLog; }
-            if (shooter.CanMelee && !shooter.Slaps)
+            // A two-hand pistol (2026-12-13) keeps its one-hand strike (the pistol whip): a fit of the low ready does not search it again.
+            if (shooter.CanMelee && !shooter.Slaps && (fitStrikeOnly || !(PistolBothHands && hold.strikeFitted)))
             {
                 RunFit(Fit.Up); log += " | " + FitLog;
                 RunFit(Fit.Down); log += " | " + FitLog;
@@ -61,7 +62,8 @@ namespace GlorifiedBody.Enemy
             bool aim = mode == Fit.Aim;
             var low = (float[])(aim ? AimLow : mode == Fit.Up ? UpLow : mode == Fit.Down ? DownLow : RestLow).Clone();
             var high = (float[])(aim ? AimHigh : mode == Fit.Up ? UpHigh : mode == Fit.Down ? DownHigh : RestHigh).Clone();
-            if (leftGrip == null) { low[3] = 0f; high[3] = 0.3f; low[0] = -25f; high[0] = 5f; } // one hand: clear of the shield
+            bool oneHand = leftGrip == null || (PistolBothHands && (mode == Fit.Up || mode == Fit.Down)); // the pistol whip is one hand
+            if (oneHand) { low[3] = 0f; high[3] = 0.3f; low[0] = -25f; high[0] = 5f; } // one hand: clear of the shield
             if (aim) hold.aimFitted = true; else if (mode == Fit.Rest) hold.restFitted = true;
             var baseTurns = new Quaternion[HoldOffsets.KnifeBones.Length];
             var bones = new Transform[baseTurns.Length];
@@ -150,7 +152,7 @@ namespace GlorifiedBody.Enemy
         private float FitCost(Fit mode, float bound, out string parts)
         {
             parts = "";
-            bool aim = mode == Fit.Aim, strike = mode == Fit.Up || mode == Fit.Down, two = leftGrip != null;
+            bool aim = mode == Fit.Aim, strike = mode == Fit.Up || mode == Fit.Down, two = leftGrip != null && !(strike && PistolBothHands);
             HoldOffsets.HoldPose blow = mode == Fit.Up ? hold.strikeUp : hold.strikeDown;
             if (aim) AimArms();
             else if (strike) { PoseArms(blow, 0f, hand.localRotation); strikeLeftElbow = blow.leftElbow; StrikeElbow = 1f; }

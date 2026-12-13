@@ -74,7 +74,7 @@ namespace GlorifiedBody.Automation
                 MaxLean = Mathf.Max(MaxLean, lean);
                 Frames++;
                 if (LastDepth > Limit) Over++;
-                if (LastDepth > WorstDepth) { WorstDepth = LastDepth; Worst = $"{LastDepth:0.000} m{LastDeepest} at {LastLean}"; }
+                if (LastDepth > WorstDepth) { WorstDepth = LastDepth; Worst = $"{LastDepth:0.000} m{LastDeepest} at {LastLean}, the raise {Gun.RaiseWeight:0.00}, the gun's roll {Gun.Roll:0} deg, {Gun.LeftElbowNow}, reach {Gun.LeftReach:0.000} of {Gun.LeftArm:0.000} m"; }
             }
         }
 
@@ -916,7 +916,7 @@ namespace GlorifiedBody.Automation
                 Transform lower = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
                 Transform hand = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
                 Transform knuckle = animator.GetBoneTransform(side == "Right" ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
-                for (int i = 1; i <= 4; i++) points.Add((side + " forearm", Vector3.Lerp(lower.position, hand.position, i / 4f)));
+                for (int i = 1; i <= 4; i++) points.Add((side + $" forearm {i}/4", Vector3.Lerp(lower.position, hand.position, i / 4f)));
                 if (knuckle != null) points.Add((side + " knuckles", knuckle.position));
             }
             float worst = 0f;
@@ -1018,9 +1018,13 @@ namespace GlorifiedBody.Automation
             Transform leftIK = FindDeep(model, "leftHandIK");
             if (leftIK != null && gun.FreeHandTo == null)
             {
-                float turnLeft = Quaternion.Angle(left.rotation, entry.LeftHand(leftIK.rotation));
-                float gapLeft = Vector3.Distance(left.position, leftIK.position + model.rotation * (entry.leftOffset + entry.tuneLeftOffset));
-                text.Append($"; left hand {turnLeft:0.0} deg from the grip on leftHandIK, wrist {gapLeft:0.000} m off it");
+                // A two-hand pistol with no support grip of its own (EnemyGun.SharedCup, 2026-12-13) puts the left hand in the lab worker's
+                // cup, not on leftHandIK and the class's leftOffset and leftEuler (never measured for its pistol): the hand against the cup.
+                bool cup = gun.SharedSupportCup;
+                float turnLeft = Quaternion.Angle(left.rotation, cup ? gun.LeftHandGoal : entry.LeftHand(leftIK.rotation));
+                float gapLeft = Vector3.Distance(left.position, cup ? gun.LeftWristAt : leftIK.position + model.rotation * (entry.leftOffset + entry.tuneLeftOffset));
+                text.Append($"; left hand {turnLeft:0.0} deg from {(cup ? "the shared cup" : "the grip on leftHandIK")}, wrist {gapLeft:0.000} m off it");
+                if (cup) text.Append($" ({gun.CupElbowLog})");
                 Transform li = animator.GetBoneTransform(HumanBodyBones.LeftIndexProximal), lm = animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal), ll = animator.GetBoneTransform(HumanBodyBones.LeftLittleProximal);
                 if (li != null && lm != null && ll != null)
                 {

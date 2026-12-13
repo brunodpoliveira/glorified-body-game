@@ -38,6 +38,12 @@ namespace GlorifiedBody.Tests.PlayMode
     /// the support point (info); the barrel against the line to the aim point (aim and shot); the barrel's pitch; the gun's roll
     /// about the barrel (its up against the world up). A FAULT: a hand more than 6 cm off its place, the barrel more than 15 degrees
     /// off the aim line, a roll over 30 degrees, or a pose that moves in a stop of the world.
+    /// THE PISTOL IN BOTH HANDS (Bruno, 2026-12-13: "the enemy holding only a pistol keeps its other arm drooped in a weird way. have
+    /// them hold the pistol with both hands"): a pistol holder with no shield, no baton out, not in a melee wind-up or strike, and not
+    /// leading a civilian, has his left palm within CupLimit of his right palm. A still with the left hand off the pistol fails the
+    /// test (not only in strict mode), and so does a pose with more than CupFrames such frames. Each still also has a view from the
+    /// game's own fixed camera that sees him best (view "game", with his box on that frame in stills.jsonl). GB_AUDIT_ONE_HAND=1 gives
+    /// the hold before that ruling (EnemyGun.OneHandPistols), for the before stills: then the pistol kinds fail, as they should.
     /// The test fails when a kind does not spawn or a pose has no still; GB_AUDIT_STRICT=1 also fails on a fault. GB_AUDIT_KINDS
     /// (commas) limits the kinds. Output: persistentDataPath/bot_run/gun_holds_audit/ (stills.jsonl, frames_*.csv, *.png).
     /// Batch: tools/unity.sh test playmode GunHoldAuditTests.
@@ -45,6 +51,10 @@ namespace GlorifiedBody.Tests.PlayMode
     public class GunHoldAuditTests
     {
         public const float HandLimit = 0.06f, AimLimit = 15f, RollLimit = 30f;
+        /// <summary>The most the left palm may be from the right palm on a two-hand pistol, metres (the cup: about 4 to 9 cm), PROPOSED.</summary>
+        public const float CupLimit = 0.12f;
+        /// <summary>The most frames of one pose with the left hand off a two-hand pistol (the blend back after a strike), PROPOSED.</summary>
+        public const int CupFrames = 6;
         private static readonly CultureInfo IC = CultureInfo.InvariantCulture;
         private static string OutDir => Path.Combine(Application.persistentDataPath, "bot_run", "gun_holds_audit");
         private const int ShotWidth = 800, ShotHeight = 600;
@@ -59,6 +69,7 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             Time.timeScale = 1f;
             problems.Clear();
+            EnemyGun.OneHandPistols = Environment.GetEnvironmentVariable("GB_AUDIT_ONE_HAND") == "1";
             SaveSystem.Folder = Path.Combine(Application.temporaryCachePath, "gb_gunhold_audit");
             if (Directory.Exists(SaveSystem.Folder)) Directory.Delete(SaveSystem.Folder, true);
             Directory.CreateDirectory(OutDir);
@@ -84,6 +95,7 @@ namespace GlorifiedBody.Tests.PlayMode
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
+            EnemyGun.OneHandPistols = false;
             if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
             yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
         }
@@ -381,6 +393,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return Frames(0.4f);
 
             c.probe.Summary();
+            foreach (KeyValuePair<string, int> off in c.probe.CupOff)
+                if (off.Value > CupFrames) problems.Add($"{tag}: the left hand off the pistol in {off.Value} frames of {off.Key}");
             foreach (string pose in new[] { "idle" }) if (!c.poses.Contains(pose)) problems.Add($"{tag}: no still of {pose}");
             if (ranged) foreach (string pose in new[] { "aim", "shot" }) if (!c.poses.Contains(pose)) problems.Add($"{tag}: no still of {pose}");
             c.probe.Close();
@@ -546,6 +560,9 @@ namespace GlorifiedBody.Tests.PlayMode
             else faultStills++;
             Probe.Sample s = c.probe.Last;
             if (!string.IsNullOrEmpty(extraFault)) s.faults = string.IsNullOrEmpty(s.faults) ? extraFault : s.faults + "; " + extraFault;
+            if (s.cupCheck && s.lCup > CupLimit && !pose.StartsWith("fault_", StringComparison.Ordinal))
+                problems.Add(string.Format(IC, "{0} {1}: the left hand {2:0.0} cm off the pistol", c.tag, pose, s.lCup * 100f));
+            if (c.shooter.WeaponKind == DummyShooter.Weapon.Pistol) Debug.Log($"[GunHoldAudit] CUP {c.tag} {pose}: {c.probe.CupText()}");
             Transform chestBone = c.animator.GetBoneTransform(HumanBodyBones.UpperChest) ?? c.animator.GetBoneTransform(HumanBodyBones.Chest) ?? c.body.transform;
             Vector3 chest = chestBone.position;
             Vector3 gunAt = c.gun.Model != null && !c.gun.Dropped ? c.gun.Model.position : c.animator.GetBoneTransform(HumanBodyBones.RightHand).position;
@@ -585,11 +602,87 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (!ok) problems.Add($"{c.tag}: the still {file} did not render");
                 files.Add(file + (clear ? "" : " (view blocked)"));
             }
+            string gameView = GameView(c, pose, out string gameCam, out Rect box);
+            if (gameView != null) files.Add(gameView);
             foreach (Renderer rr in twins) if (rr != null) rr.enabled = true;
-            string line = c.probe.Json(s, c.tag, pose, files, why);
+            string line = c.probe.Json(s, c.tag, pose, files, why, gameCam, box);
             File.AppendAllText(Path.Combine(OutDir, "stills.jsonl"), line + "\n");
             Debug.Log($"[GunHoldAudit] STILL {c.tag} {pose}: {s.Text()}{(why != null ? " (first fault frame: " + why + ")" : "")}");
             yield return null;
+        }
+
+        /// <summary>
+        /// The figure as the player sees him: of the game's fixed cameras (FixedCamera) that have his chest, hips and both hands in view
+        /// with a clear line (any collider but his and hers), the one where he is tallest on the frame and most from his front, rendered through the game's own camera (its grade) at twice
+        /// 1280 x 720, so a crop of him still reads. Returns the file name, or null with no such camera. The box is his body on that
+        /// frame, in pixels from the top left.
+        /// </summary>
+        private string GameView(Ctx c, string pose, out string camName, out Rect box)
+        {
+            camName = null;
+            box = default;
+            Camera main = Camera.main;
+            if (main == null || c.body == null) return null;
+            Transform chestBone = c.animator.GetBoneTransform(HumanBodyBones.UpperChest) ?? c.animator.GetBoneTransform(HumanBodyBones.Chest) ?? c.body.transform;
+            Vector3 chest = chestBone.position;
+            const int w = 2560, h = 1440;
+            float aspect = (float)w / h;
+            GlorifiedBody.Cameras.FixedCamera best = null;
+            float bestSize = 0f;
+            Transform hips = c.animator.GetBoneTransform(HumanBodyBones.Hips), lHand = c.animator.GetBoneTransform(HumanBodyBones.LeftHand), rHand = c.animator.GetBoneTransform(HumanBodyBones.RightHand);
+            foreach (GlorifiedBody.Cameras.FixedCamera fc in UnityEngine.Object.FindObjectsByType<GlorifiedBody.Cameras.FixedCamera>(FindObjectsSortMode.None))
+            {
+                Vector3 to = chest - fc.transform.position;
+                float d = to.magnitude;
+                if (d < 1.5f || d > 22f) continue;
+                Vector3 local = Quaternion.Inverse(fc.transform.rotation) * to;
+                if (local.z <= 0.1f) continue;
+                float vHalf = fc.fieldOfView * 0.5f * Mathf.Deg2Rad, hHalf = Mathf.Atan(Mathf.Tan(vHalf) * aspect);
+                if (Mathf.Abs(Mathf.Atan2(local.y, local.z)) > vHalf * 0.85f || Mathf.Abs(Mathf.Atan2(local.x, local.z)) > hHalf * 0.85f) continue;
+                bool seen = true;
+                foreach (Transform t in new[] { chestBone, hips, lHand, rHand })
+                    if (t != null && !OpenLine(fc.transform.position, t.position, c.body.transform)) seen = false;
+                if (!seen) continue;
+                // His height on the frame (in frame heights), more from his front: a camera behind him does not show the hands.
+                float front = Vector3.Dot(Vector3.ProjectOnPlane(-to, Vector3.up).normalized, Vector3.ProjectOnPlane(c.body.transform.forward, Vector3.up).normalized);
+                if (front < -0.2f) continue;
+                float size = c.height / (d * Mathf.Tan(vHalf)) * (0.6f + 0.4f * front);
+                if (size <= bestSize) continue;
+                best = fc;
+                bestSize = size;
+            }
+            if (best == null) return null;
+            camName = best.cameraName;
+            Vector3 p0 = main.transform.position;
+            Quaternion r0 = main.transform.rotation;
+            float fov0 = main.fieldOfView;
+            try
+            {
+                main.transform.SetPositionAndRotation(best.transform.position, best.transform.rotation);
+                main.fieldOfView = best.fieldOfView;
+                main.aspect = (float)w / h; // the still's aspect: the batch screen is 4:3, so the box missed the figure
+                var bounds = new Bounds(chest, Vector3.zero);
+                foreach (SkinnedMeshRenderer r in c.body.GetComponentsInChildren<SkinnedMeshRenderer>()) bounds.Encapsulate(r.bounds);
+                if (c.gun.Model != null) bounds.Encapsulate(c.gun.Model.position);
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    Vector3 v = main.WorldToViewportPoint(corner);
+                    x0 = Mathf.Min(x0, v.x * w); x1 = Mathf.Max(x1, v.x * w);
+                    y0 = Mathf.Min(y0, (1f - v.y) * h); y1 = Mathf.Max(y1, (1f - v.y) * h);
+                }
+                box = Rect.MinMaxRect(x0, y0, x1, y1);
+                string file = $"{c.tag}_{pose}_game.png";
+                if (!ShotRenderer.Render(main, Path.Combine(OutDir, file), w, h, true)) { problems.Add($"{c.tag}: the game still {file} did not render"); return null; }
+                return file;
+            }
+            finally
+            {
+                main.transform.SetPositionAndRotation(p0, r0);
+                main.fieldOfView = fov0;
+                main.ResetAspect();
+            }
         }
 
         /// <summary>
@@ -624,6 +717,14 @@ namespace GlorifiedBody.Tests.PlayMode
             c.probe.label = was;
         }
 
+        /// <summary>No collider of any layer between the points (triggers aside), but the figure's and hers.</summary>
+        private bool OpenLine(Vector3 from, Vector3 to, Transform figure)
+        {
+            foreach (RaycastHit h in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to) - 0.05f, ~0, QueryTriggerInteraction.Ignore))
+                if (!h.transform.IsChildOf(figure) && !h.transform.IsChildOf(lucy.transform)) return false;
+            return true;
+        }
+
         private bool ClearLine(Vector3 from, Vector3 to, Transform figure)
         {
             if (Physics.CheckSphere(from, 0.12f, Obstacles, QueryTriggerInteraction.Ignore)) return false;
@@ -640,21 +741,27 @@ namespace GlorifiedBody.Tests.PlayMode
             public struct Sample
             {
                 public int frame;
-                public float time, speed, rGap, rOff, lPalm, lWrist, err, pitch, roll, drift, driftAngle, gunUp, palmUp, gunToHandY;
-                public bool aimCheck, valid;
+                public float time, speed, rGap, rOff, lPalm, lWrist, err, pitch, roll, drift, driftAngle, gunUp, palmUp, gunToHandY, lCup;
+                public bool aimCheck, valid, cupCheck;
                 public string state, attack, phase, faults;
 
                 public string Text() => string.Format(IC,
-                    "{0} {1} {2} {3:0.0} m/s; right palm off its grip place {16} cm (to the grip point {4} cm), left palm to support {5} cm, left wrist to IK {6} cm, barrel off aim {7} deg{8}, pitch {9:0} deg, roll {10} deg, drift from PlaceGun {11} cm / {12} deg, gun root {13:0.00} m over the floor, palm {14:0.00} m{15}",
+                    "{0} {1} {2} {3:0.0} m/s; right palm off its grip place {16} cm (to the grip point {4} cm), left palm to support {5} cm, left wrist to IK {6} cm, left palm to right palm {17} cm{18}, barrel off aim {7} deg{8}, pitch {9:0} deg, roll {10} deg, drift from PlaceGun {11} cm / {12} deg, gun root {13:0.00} m over the floor, palm {14:0.00} m{15}",
                     state, attack, phase, speed, Cm(rGap), Cm(lPalm), Cm(lWrist), Num(err), aimCheck ? "" : " (not checked)", pitch, Num(roll), Cm(drift), Num(driftAngle), gunUp, palmUp,
-                    string.IsNullOrEmpty(faults) ? ": OK" : ": FAULT " + faults, Cm(rOff));
+                    string.IsNullOrEmpty(faults) ? ": OK" : ": FAULT " + faults, Cm(rOff), Cm(lCup), cupCheck ? " (two-hand pistol)" : "");
             }
 
             public string label = "spawn";
             public Sample Last;
             public float Speed, SmoothSpeed;
             public string PendingFault;
+            /// <summary>The frames of each pose with the left hand off a two-hand pistol.</summary>
+            public readonly Dictionary<string, int> CupOff = new Dictionary<string, int>();
             private Ctx c;
+            private Health health;
+            private IRagdollBody ragdoll;
+            private bool pistolBothHands;
+            private Transform lIndex, lLittle;
             private StreamWriter csv;
             private Transform hand, knuckle, lower, lHand, lKnuckle, lLower;
             private Vector3 lastPlace;
@@ -674,9 +781,15 @@ namespace GlorifiedBody.Tests.PlayMode
                 lHand = a.GetBoneTransform(HumanBodyBones.LeftHand);
                 lKnuckle = a.GetBoneTransform(HumanBodyBones.LeftMiddleProximal);
                 lLower = a.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                lIndex = a.GetBoneTransform(HumanBodyBones.LeftIndexProximal);
+                lLittle = a.GetBoneTransform(HumanBodyBones.LeftLittleProximal);
+                health = c.body.GetComponent<Health>();
+                ragdoll = c.body.GetComponent<IRagdollBody>();
+                // Every pistol holder holds it in both hands, but a shield guard: his left arm carries the shield.
+                pistolBothHands = c.shooter.WeaponKind == DummyShooter.Weapon.Pistol && c.body.GetComponent<EnemyShield>() == null;
                 lastPlace = transform.position;
                 csv = new StreamWriter(csvPath, false);
-                csv.WriteLine("kind,label,frame,time,state,attack,phase,speed,right_palm_to_grip_m,right_palm_off_fit_m,left_palm_to_support_m,left_wrist_to_ik_m,barrel_off_aim_deg,aim_checked,pitch_deg,roll_deg,drift_m,drift_deg,gun_over_floor_m,palm_over_floor_m,faults");
+                csv.WriteLine("kind,label,frame,time,state,attack,phase,speed,right_palm_to_grip_m,right_palm_off_fit_m,left_palm_to_support_m,left_wrist_to_ik_m,barrel_off_aim_deg,aim_checked,pitch_deg,roll_deg,drift_m,drift_deg,gun_over_floor_m,palm_over_floor_m,faults,left_palm_to_right_palm_m,cup_checked");
             }
 
             private static Vector3 Palm(Transform h, Transform k, Transform l)
@@ -702,10 +815,11 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (!worst.TryGetValue(label, out float[] w)) { w = new float[7]; worst[label] = w; order.Add(label); }
                 w[0]++;
                 if (!string.IsNullOrEmpty(Last.faults)) w[1]++;
+                if (Last.cupCheck && Last.lCup > CupLimit) CupOff[label] = (CupOff.TryGetValue(label, out int n) ? n : 0) + 1;
                 w[2] = Max(w[2], float.IsNaN(Last.rOff) ? Last.rGap : Last.rOff); w[3] = Max(w[3], Last.lPalm); w[4] = Last.aimCheck ? Max(w[4], Last.err) : w[4]; w[5] = Max(w[5], Mathf.Abs(Last.roll)); w[6] = Max(w[6], Last.drift);
                 csv?.WriteLine(string.Join(",", c.tag, label, Last.frame.ToString(IC), Last.time.ToString("0.000", IC), Last.state, Last.attack, Last.phase, Last.speed.ToString("0.00", IC),
                     F(Last.rGap), F(Last.rOff), F(Last.lPalm), F(Last.lWrist), F(Last.err), Last.aimCheck ? "1" : "0", F(Last.pitch), F(Last.roll), F(Last.drift), F(Last.driftAngle),
-                    F(Last.gunUp), F(Last.palmUp), "\"" + Last.faults + "\""));
+                    F(Last.gunUp), F(Last.palmUp), "\"" + Last.faults + "\"", F(Last.lCup), Last.cupCheck ? "1" : "0"));
                 if (!string.IsNullOrEmpty(Last.faults) && faulted.Add(label) && PendingFault == null) PendingFault = Last.faults;
             }
 
@@ -716,7 +830,7 @@ namespace GlorifiedBody.Tests.PlayMode
                     frame = Time.frameCount, time = Time.time, speed = Speed,
                     state = c.shooter.Current.ToString(), attack = c.shooter.CurrentAttack.ToString(), phase = c.brain != null ? c.brain.Current.ToString() : "-",
                     rGap = float.NaN, rOff = float.NaN, lPalm = float.NaN, lWrist = float.NaN, err = float.NaN, pitch = float.NaN, roll = float.NaN, drift = float.NaN, driftAngle = float.NaN,
-                    gunUp = float.NaN, palmUp = float.NaN, faults = "",
+                    gunUp = float.NaN, palmUp = float.NaN, lCup = float.NaN, faults = "",
                 };
                 EnemyGun gun = c.gun;
                 bool aiming = c.shooter.HoldsSlot && c.shooter.CurrentAttack != DummyShooter.Attack.Melee;
@@ -733,11 +847,20 @@ namespace GlorifiedBody.Tests.PlayMode
                 s.gunUp = grip.y - floor;
                 s.palmUp = palm.y - floor;
                 bool slapping = c.shooter.Slaps && c.shooter.HoldsSlot && c.shooter.CurrentAttack == DummyShooter.Attack.Melee;
+                // The pistol in both hands: the left palm on the right hand. Not in a strike (the pistol whip is one hand: the wind-up, the
+                // swing and its way back), with the baton out, leading a civilian, or with the body limp.
+                if (pistolBothHands && lHand != null && lLower != null)
+                {
+                    s.lCup = Vector3.Distance(Palm(lHand, lKnuckle, lLower), palm);
+                    bool striking = (c.shooter.HoldsSlot && c.shooter.CurrentAttack == DummyShooter.Attack.Melee) || (gun.SwingPhase >= 0f && gun.SwingPhase < 2f)
+                        || label.StartsWith("melee", StringComparison.Ordinal);
+                    bool limp = (health != null && health.IsDead) || (ragdoll != null && ragdoll.IsRagdolled);
+                    s.cupCheck = !striking && !limp && !gun.BatonShown && gun.FreeHandTo == null;
+                }
                 if (gun.HasLeftGrip && lHand != null && lLower != null && gun.ForeGrip != null)
                 {
                     s.lPalm = Vector3.Distance(Palm(lHand, lKnuckle, lLower), gun.ForeGrip.position);
-                    HoldOffsets.Entry e = gun.HoldEntry;
-                    if (e != null) s.lWrist = Vector3.Distance(lHand.position, gun.ForeGrip.position + model.rotation * (e.leftOffset + e.tuneLeftOffset));
+                    if (gun.HoldEntry != null) s.lWrist = Vector3.Distance(lHand.position, gun.LeftWristAt);
                 }
                 Vector3 barrel;
                 bool stick = Knife || gun.BatonShown;
@@ -769,14 +892,16 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (right > HandLimit) f.Add(string.Format(IC, "right hand {0:0.0} cm off its grip", right * 100f));
                 // The left hand: the wrist off its IK target on the fore grip (the fit's place), else the palm off the support point.
                 float left = !float.IsNaN(s.lWrist) ? s.lWrist : s.lPalm;
-                if (!float.IsNaN(left) && !slapping && left > HandLimit) f.Add(string.Format(IC, "left hand {0:0.0} cm off the fore grip", left * 100f));
+                bool pistolStrike = pistolBothHands && !s.cupCheck; // the pistol whip, the baton, the escort: the left hand is off the gun by design
+                if (!float.IsNaN(left) && !slapping && !pistolStrike && left > HandLimit) f.Add(string.Format(IC, "left hand {0:0.0} cm off the fore grip", left * 100f));
+                if (s.cupCheck && s.lCup > CupLimit) f.Add(string.Format(IC, "left hand {0:0.0} cm off the pistol", s.lCup * 100f));
                 if (s.aimCheck && s.err > AimLimit) f.Add(string.Format(IC, "barrel {0:0} deg off the aim", s.err));
                 if (!float.IsNaN(s.roll) && Mathf.Abs(s.roll) > RollLimit) f.Add(string.Format(IC, "roll {0:0} deg", s.roll));
                 s.faults = string.Join("; ", f);
                 return s;
             }
 
-            internal string Json(Sample s, string tag, string pose, List<string> files, string why)
+            internal string Json(Sample s, string tag, string pose, List<string> files, string why, string gameCam, Rect box)
             {
                 var b = new StringBuilder("{");
                 void Str(string k, string v) => b.Append('"').Append(k).Append("\":\"").Append((v ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"")).Append("\",");
@@ -785,9 +910,25 @@ namespace GlorifiedBody.Tests.PlayMode
                 Val("frame", s.frame); Val("time", s.time); Val("speed", s.speed); Val("right_palm_to_grip_m", s.rGap); Val("right_palm_off_fit_m", s.rOff); Val("left_palm_to_support_m", s.lPalm);
                 Val("left_wrist_to_ik_m", s.lWrist); Val("barrel_off_aim_deg", s.err); b.Append("\"aim_checked\":").Append(s.aimCheck ? "true" : "false").Append(',');
                 Val("pitch_deg", s.pitch); Val("roll_deg", s.roll); Val("drift_m", s.drift); Val("drift_deg", s.driftAngle); Val("gun_over_floor_m", s.gunUp); Val("palm_over_floor_m", s.palmUp);
+                Val("left_palm_to_right_palm_m", s.lCup); b.Append("\"cup_checked\":").Append(s.cupCheck ? "true" : "false").Append(',');
+                Str("game_camera", gameCam);
+                if (gameCam != null) b.Append(string.Format(IC, "\"game_box\":[{0:0},{1:0},{2:0},{3:0}],", box.xMin, box.yMin, box.xMax, box.yMax));
                 Str("faults", s.faults); Str("first_fault", why);
                 b.Append("\"files\":[").Append(string.Join(",", files.Select(x => "\"" + x + "\""))).Append("]}");
                 return b.ToString();
+            }
+
+            /// <summary>The left hand in the gun's own axes now (x right, y up, z the barrel; cm and directions): the wrist, the fingers, the palm.</summary>
+            internal string CupText()
+            {
+                Transform model = c.gun != null ? c.gun.Model : null;
+                if (model == null || lHand == null || lKnuckle == null || lIndex == null || lLittle == null) return "no hand frame";
+                Quaternion toGun = Quaternion.Inverse(model.rotation);
+                Vector3 along = (lKnuckle.position - lHand.position).normalized, across = lIndex.position - lLittle.position;
+                Vector3 palmOut = Vector3.Cross(across, along).normalized; // the left hand: out of the palm (EnemyGun.FindHandFrame)
+                Vector3 wrist = toGun * (lHand.position - model.position);
+                return string.Format(IC, "wrist ({0:0.0}, {1:0.0}, {2:0.0}) cm, fingers ({3:0.00}, {4:0.00}, {5:0.00}), palm ({6:0.00}, {7:0.00}, {8:0.00}); left palm to right palm {9} cm",
+                    wrist.x * 100f, wrist.y * 100f, wrist.z * 100f, (toGun * along).x, (toGun * along).y, (toGun * along).z, (toGun * palmOut).x, (toGun * palmOut).y, (toGun * palmOut).z, Cm(Last.lCup));
             }
 
             internal void Summary()
@@ -795,8 +936,8 @@ namespace GlorifiedBody.Tests.PlayMode
                 foreach (string l in order)
                 {
                     float[] w = worst[l];
-                    Debug.Log(string.Format(IC, "[GunHoldAudit] FRAMES {0} {1}: {2} frames, {3} with a fault; the worst: right hand off its grip {4} cm, left palm to support {5} cm, barrel off aim {6} deg, roll {7} deg, drift {8} cm",
-                        c.tag, l, w[0], w[1], Cm(w[2]), Cm(w[3]), Num(w[4]), Num(w[5]), Cm(w[6])));
+                    Debug.Log(string.Format(IC, "[GunHoldAudit] FRAMES {0} {1}: {2} frames, {3} with a fault; the worst: right hand off its grip {4} cm, left palm to support {5} cm, barrel off aim {6} deg, roll {7} deg, drift {8} cm; the left hand off the pistol in {9} frames",
+                        c.tag, l, w[0], w[1], Cm(w[2]), Cm(w[3]), Num(w[4]), Num(w[5]), Cm(w[6]), CupOff.TryGetValue(l, out int off) ? off : 0));
                 }
             }
 
