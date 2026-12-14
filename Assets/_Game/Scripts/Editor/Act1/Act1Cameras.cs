@@ -857,6 +857,175 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>
+        /// Round 739 (G22, two cameras, no new camera, no frame rule exception): the poses of the two cameras of a room searched together, with
+        /// one split of the room into two zones. A pose pair passes when each camera frames every floor point of its side of the split, each
+        /// pose keeps the frame rule (its limit less FrameMargin), a clear lens, its place in the room and off a tall thing, and the pair makes
+        /// no new flip (the 180 rule), keeps every exit that the room's cameras show now, and leaves no floor point of the room out of frame.
+        /// The search: each camera within 1 m of its place (0.25 m steps, 0.3 m lower too), its turn within 90 degrees (7.5 degree steps), its
+        /// pitch from pitchMin to pitchMax (4 degree steps), fov 62, 72 or 84; the split along x or z in 0.25 m steps. The zones of the two
+        /// cameras in the room are replaced by the two zones of the split (the same names, Zone_&lt;room&gt;_00 and _01, priority 1). Needs the sight
+        /// proxies and the room in DemoRoom.FrameRule, as ExitsAndFrames. Returns the log lines; on no pass, the room is as it was.
+        /// </summary>
+        public static List<string> TwoCameraRoom(GameObject world, Room room, float pitchMin = 22f, float pitchMax = 46f)
+        {
+            var lines = new List<string>();
+            int solid = 1 << LayerMask.NameToLayer("Default");
+            Physics.SyncTransforms();
+            FixedCamera[] cams = room.GetComponentsInChildren<FixedCamera>(true).Where(c => !c.followPlayerYaw).OrderBy(c => c.name, System.StringComparer.Ordinal).ToArray();
+            if (cams.Length != 2) { lines.Add($"{room.id}: {cams.Length} cameras, not 2: no change"); return lines; }
+            GameObject camRoot = MenuLoopSetup.EnsureChild(room.gameObject, "[Cameras]");
+            List<CameraZone> oldZones = Object.FindObjectsByType<CameraZone>(FindObjectsSortMode.None)
+                .Where(z => cams.Contains(z.fixedCamera) && z.GetComponent<BoxCollider>() != null && z.transform.IsChildOf(room.transform)).ToList();
+            if (oldZones.Count == 0) { lines.Add($"{room.id}: no zones of its cameras: no change"); return lines; }
+            Bounds box = oldZones[0].GetComponent<BoxCollider>().bounds;
+            foreach (CameraZone z in oldZones) box.Encapsulate(z.GetComponent<BoxCollider>().bounds);
+            float fy = room.transform.position.y;
+            List<Vector3> pts = Points(solid).Where(p => Mathf.Abs(p.y - fy) < 1.5f && RoomSight.InFootprint(room, p, 0f) && box.Contains(new Vector3(p.x, box.center.y, p.z))).ToList();
+            int n = pts.Count;
+            if (n == 0 || n > 128) { lines.Add($"{room.id}: {n} floor points: no change"); return lines; }
+            int missed0 = Missed(solid).Count(m => pts.Any(p => (p - m.p).sqrMagnitude < 0.01f));
+            if (missed0 == 0) { lines.Add($"{room.id}: every floor point is in frame: no change"); return lines; }
+            (ulong a, ulong b) Bit(int i) => i < 64 ? (1UL << i, 0UL) : (0UL, 1UL << (i - 64));
+            bool Sub((ulong a, ulong b) x, (ulong a, ulong b) y) => (x.a & ~y.a) == 0 && (x.b & ~y.b) == 0;
+
+            // The candidates of each camera, with the points each one frames.
+            var cand = new List<(Vector3 p, Quaternion q, float f, float cost, (ulong a, ulong b) m)>[2];
+            for (int k = 0; k < 2; k++)
+            {
+                Transform t = cams[k].transform;
+                Vector3 o = t.position;
+                float yaw0 = t.eulerAngles.y, pitch0 = Mathf.DeltaAngle(0f, t.eulerAngles.x), f0 = cams[k].fieldOfView;
+                bool inside = RoomSight.InFootprint(room, o, -0.05f);
+                var list = new List<(Vector3, Quaternion, float, float, (ulong, ulong))>();
+                for (float dx = -1f; dx <= 1.01f; dx += 0.25f)
+                    for (float dz = -1f; dz <= 1.01f; dz += 0.25f)
+                    {
+                        float d = Mathf.Sqrt(dx * dx + dz * dz);
+                        if (d > 1.01f) continue;
+                        foreach (float dy in new[] { 0f, -0.3f })
+                        {
+                            Vector3 p = o + new Vector3(dx, dy, dz);
+                            if (inside && !RoomSight.InFootprint(room, p, -0.3f)) continue;
+                            for (float dyaw = -90f; dyaw <= 90.01f; dyaw += 7.5f)
+                                for (float pitch = pitchMin; pitch <= pitchMax + 0.01f; pitch += 4f)
+                                    foreach (float f in new[] { 62f, 72f, 84f })
+                                    {
+                                        Quaternion q = Quaternion.Euler(pitch, yaw0 + dyaw, 0f);
+                                        ulong ma = 0, mb = 0;
+                                        for (int i = 0; i < n; i++)
+                                            if (CameraCoverage.Sees(p, q, f, pts[i], CameraCoverage.GameRoomNear, solid)) { var bt = Bit(i); ma |= bt.a; mb |= bt.b; }
+                                        if (ma == 0 && mb == 0) continue;
+                                        list.Add((p, q, f, d + Mathf.Abs(dy) + Mathf.Abs(pitch - pitch0) / 10f + Mathf.Abs(dyaw) / 10f + (Mathf.Abs(f - f0) > 0.5f ? 0.15f : 0f), (ma, mb)));
+                                    }
+                        }
+                    }
+                cand[k] = list.OrderBy(c => c.Item4).ToList();
+                lines.Add($"{room.id}: {cams[k].name}: {cand[k].Count} poses frame a point of the room ({n} points)");
+            }
+
+            // The checks of one pose that need no other camera, kept for each pose tried.
+            var okCache = new Dictionary<(int, int), bool>();
+            bool PoseOk(int k, int i)
+            {
+                if (okCache.TryGetValue((k, i), out bool ok)) return ok;
+                var c = cand[k][i];
+                float limit = DemoRoom.LimitOf(room.id, cams[k].name) - FrameMargin;
+                bool tall0 = DemoRoom.OverATallThing(cams[k].transform.position, solid);
+                ok = (tall0 || !DemoRoom.OverATallThing(c.p, solid)) && DemoRoom.ClearLens(c.p, c.q, c.f) && DemoRoom.Fill(room.id, c.p, c.q, c.f, solid, limit) < limit;
+                okCache[(k, i)] = ok;
+                return ok;
+            }
+
+            // The splits: along x or along z, each side to either camera.
+            var splits = new List<(int axis, float at, int west)>();
+            for (int axis = 0; axis < 2; axis++)
+            {
+                float lo = axis == 0 ? box.min.x : box.min.z, hi = axis == 0 ? box.max.x : box.max.z;
+                for (float s = lo + 0.5f; s <= hi - 0.49f; s += 0.25f) { splits.Add((axis, s, 0)); splits.Add((axis, s, 1)); }
+            }
+            var pairs = new List<(float cost, int i0, int i1, (int axis, float at, int west) split)>();
+            foreach (var sp in splits)
+            {
+                // Side "low" (x or z under the split) to camera sp.west, the other side to the other camera.
+                ulong la = 0, lb = 0, ha = 0, hb = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    var bt = Bit(i);
+                    bool low = (sp.axis == 0 ? pts[i].x : pts[i].z) < sp.at;
+                    if (low) { la |= bt.a; lb |= bt.b; } else { ha |= bt.a; hb |= bt.b; }
+                }
+                if ((la == 0 && lb == 0) || (ha == 0 && hb == 0)) continue;
+                var need = new (ulong a, ulong b)[2];
+                need[sp.west] = (la, lb); need[1 - sp.west] = (ha, hb);
+                var best = new List<int>[2];
+                for (int k = 0; k < 2; k++)
+                {
+                    best[k] = new List<int>();
+                    for (int i = 0; i < cand[k].Count && best[k].Count < 3; i++)
+                        if (Sub(need[k], cand[k][i].m) && PoseOk(k, i)) best[k].Add(i);
+                }
+                foreach (int i0 in best[0]) foreach (int i1 in best[1]) pairs.Add((cand[0][i0].cost + cand[1][i1].cost, i0, i1, sp));
+            }
+            lines.Add($"{room.id}: {splits.Count} splits, {pairs.Count} pose pairs pass the frame, the lens and the frame rule");
+            if (pairs.Count == 0) return lines;
+
+            // The joint checks, the cheapest pair first: the zones of the split, no new flip, the exits kept, no point out of frame.
+            var keepPose = cams.Select(c => (c.transform.position, c.transform.rotation, c.fieldOfView)).ToArray();
+            var keepZones = oldZones.Select(z => (z.name, z.transform.position, z.GetComponent<BoxCollider>().size, z.GetComponent<BoxCollider>().center, z.fixedCamera, z.priority)).ToList();
+            int flips0 = FlipsNow(solid);
+            var exits = new List<(Room r, Room.Exit e)>();
+            foreach (Room r in world.GetComponentsInChildren<Room>(true))
+                foreach (Room.Exit e in r.exits)
+                    if ((r == room || e.to == room.id) && ExitShows(world, r, e, solid)) exits.Add((r, e));
+            foreach (CameraZone z in oldZones) Object.DestroyImmediate(z.gameObject);
+            void Zones((int axis, float at, int west) sp)
+            {
+                foreach (Transform ch in camRoot.transform.Cast<Transform>().ToList())
+                    if (ch.name.StartsWith("Zone_" + room.id + "_0") && ch.GetComponent<CameraZone>() != null) Object.DestroyImmediate(ch.gameObject);
+                Bounds low = box, high = box;
+                if (sp.axis == 0) { low.SetMinMax(box.min, new Vector3(sp.at, box.max.y, box.max.z)); high.SetMinMax(new Vector3(sp.at, box.min.y, box.min.z), box.max); }
+                else { low.SetMinMax(box.min, new Vector3(box.max.x, box.max.y, sp.at)); high.SetMinMax(new Vector3(box.min.x, box.min.y, sp.at), box.max); }
+                Bounds b0 = sp.west == 0 ? low : high, b1 = sp.west == 0 ? high : low;
+                MenuLoopSetup.EnsureCameraZone(camRoot, $"Zone_{room.id}_00", b0.center, b0.size, cams[0], 1);
+                MenuLoopSetup.EnsureCameraZone(camRoot, $"Zone_{room.id}_01", b1.center, b1.size, cams[1], 1);
+                Physics.SyncTransforms();
+            }
+            int tried = 0;
+            foreach (var pr in pairs.OrderBy(x => x.cost))
+            {
+                if (++tried > FlipTries) break;
+                var c0 = cand[0][pr.i0]; var c1 = cand[1][pr.i1];
+                Set(room.gameObject, cams[0], c0.p, c0.q, c0.f);
+                Set(room.gameObject, cams[1], c1.p, c1.q, c1.f);
+                Zones(pr.split);
+                int flips = FlipsNow(solid);
+                int lost = exits.Count(x => !ExitShows(world, x.r, x.e, solid));
+                int missed = Missed(solid).Count(m => pts.Any(p => (p - m.p).sqrMagnitude < 0.01f));
+                string poses = $"{cams[0].name} {DemoRoom.PoseText(cams[0])} fill {DemoRoom.Fill(room.id, c0.p, c0.q, c0.f, solid):P0}, {cams[1].name} {DemoRoom.PoseText(cams[1])} fill {DemoRoom.Fill(room.id, c1.p, c1.q, c1.f, solid):P0}, split {(pr.split.axis == 0 ? "x" : "z")} {pr.split.at:0.00}";
+                if (flips > flips0 || lost > 0 || missed > 0)
+                {
+                    lines.Add($"{room.id}: try {tried}: {poses}: {flips - flips0} more flip steps, {lost} exits lost, {missed} points out of frame");
+                    continue;
+                }
+                Moves.Add($"two camera room {room.id}: {poses}");
+                lines.Add($"{room.id}: PASS at try {tried}: {poses}; points out of frame {missed0} to 0, {exits.Count} exits kept, flips {flips0} to {flips}");
+                return lines;
+            }
+            // No pair passes: the room as it was.
+            for (int k = 0; k < 2; k++) Set(room.gameObject, cams[k], keepPose[k].Item1, keepPose[k].Item2, keepPose[k].Item3);
+            foreach (Transform ch in camRoot.transform.Cast<Transform>().ToList())
+                if (ch.name.StartsWith("Zone_" + room.id + "_0") && ch.GetComponent<CameraZone>() != null) Object.DestroyImmediate(ch.gameObject);
+            foreach (var z in keepZones)
+            {
+                MenuLoopSetup.EnsureCameraZone(camRoot, z.name, z.position, z.size, z.fixedCamera, z.priority);
+                camRoot.transform.Find(z.name).GetComponent<BoxCollider>().center = z.center;
+            }
+            Physics.SyncTransforms();
+            lines.Add($"{room.id}: NOT FIXED: no pose pair of the {tried - 1} tried passes; the room is as it was ({missed0} points out of frame)");
+            return lines;
+        }
+
+        /// <summary>
         /// The nearest pose of the camera (up to radius m on the level, yawSpan degrees of turn, -10 to 20 degrees of tilt, four lenses) that
         /// shows the exit (when one is given), frames every floor point it owns in keep, shows every exit in exits, keeps the frame rule with
         /// a margin, the lens clear, the room and no tall thing under it, and makes no new flip. Applied when found.

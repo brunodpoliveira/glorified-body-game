@@ -47,7 +47,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
         private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
         private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W8b", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
-            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R1b", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17", "G20", "W18", "G21", "U0" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10), the four pace rooms (round 510)
+            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R1b", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17", "G20", "W18", "G21", "U0", "G22", "G23", "G24" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10), the four pace rooms (round 510), the bathrooms G22 and G23 and the clinic G24 (round 610)
         private static readonly string[] MainWay = { "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12", "S1", "G1", "G20", "G2", "G5", "G9", "G5", "U0", "U1" }; // round 510: the gallery G20 between G1 and G2, the dust tunnel U0 between G5 and U1
 
         [UnitySetUp]
@@ -737,7 +737,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator H1_StartsTheStory_TheFeedLocked_TheShortNearlyFull_StevensSpeaks()
+        public IEnumerator H1_StartsTheStory_TheFeedLocked_TheShortNearlyFull_StevensWaitsForThePull()
         {
             yield return LoadWorld();
             // The wake is an FMV slot (Bruno, 2026-11-02): the game opens on it (2026-11-04).
@@ -747,9 +747,20 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(Feeding.Locked, "round 18: the feed starts locked");
             PsychicStats stats = GameObject.FindGameObjectWithTag("Player").GetComponent<PsychicStats>();
             Assert.Greater(stats.Short, PsychicStats.MaxShort * 0.8f, "round 8: she starts nearly full on the SHORT");
-            // The card RAVEN is the first shot (round 104), then the wake's lines.
-            yield return WaitUntil(() => CutscenePlayer.ShotIndex >= 1 && GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "STEVENS"), 10f);
-            Assert.IsTrue(GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "STEVENS"), "Stevens on the speaker (cutscene 01: the FMV slot shows his lines)");
+            // The card RAVEN is the first shot (round 104). Round 647 CANON ("she pulls first", 9e0dfabc): Stevens speaks after she
+            // breaks free of the frame, so no line of his shows in cutscene 01 (as Round647Tests).
+            bool stevens = false;
+            int shot = CutscenePlayer.ShotIndex;
+            float t0 = Time.realtimeSinceStartup;
+            while (CutscenePlayer.IsPlaying && CutscenePlayer.Current == "01_the_wake" && Time.realtimeSinceStartup - t0 < 10f)
+            {
+                stevens |= GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "STEVENS");
+                shot = Mathf.Max(shot, CutscenePlayer.ShotIndex);
+                if (shot >= 1 && Time.realtimeSinceStartup - t0 > 3f) break;
+                yield return null;
+            }
+            Assert.GreaterOrEqual(shot, 1, "the wake goes on past the card RAVEN");
+            Assert.IsFalse(stevens, "round 647: no line of Stevens in cutscene 01; he speaks after the pull");
             Assert.IsNotNull(GameObject.Find("L1_Printout"), "the printout on the printer");
             Assert.AreEqual("H9", GameObject.Find("L1_Printout").GetComponentInParent<GlorifiedBody.Rooms.Room>().id, "round 118: the printer of the office H9");
         }
@@ -1274,7 +1285,12 @@ namespace GlorifiedBody.Tests.PlayMode
         {
             yield return ToTheChoice();
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
-            lucy.GetComponent<TankController>().Teleport(new Vector3(67.4f, 0f, 21f), 90f); // the back door
+            // The back door: the point of the choice step itself. Round 729 moved the coda rooms away from the hospital, and the point
+            // went from plan metres into world metres with them (Act1World.CodaOffset), so the test reads it from the scene.
+            ScriptStep choice = UnityEngine.Object.FindObjectsByType<ScriptedSequence>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .SelectMany(s => s.steps).FirstOrDefault(st => st.kind == StepKind.Choice && st.otherFlag == "demo_r1_leave");
+            Assert.IsNotNull(choice, "the R1 choice step");
+            lucy.GetComponent<TankController>().Teleport(choice.point + Vector3.left * 0.2f, 90f);
             yield return WaitUntil(() => StoryFlags.Has("demo_r1_leave"), 3f);
             Assert.IsTrue(StoryFlags.Has("demo_r1_leave"), "her walk to the back door picks branch B");
             yield return null; // the sequence takes the prompt away on its next frame
@@ -1597,7 +1613,9 @@ namespace GlorifiedBody.Tests.PlayMode
             SoldierBrain[] all = UnityEngine.Object.FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None);
             foreach ((string who, Vector3 start) in new[]
             {
-                ("Guard_A", new Vector3(1.5f, 0f, 3f)),
+                // W5, the south corridor (z -9 to 11). Bruno, 2026-12-14: "start her farther". The W5 props of T86 gave him a cower spot
+                // 4.00 m from the old start (1.5, 0, 3), inside his 4 m line range, so he spoke before the test came near.
+                ("Guard_A", new Vector3(1.5f, 0f, 7f)),
                 ("Scientist_B", new Vector3(12.5f, 0f, 26f)), // the gallery H7 since the Hold (round 118)
             })
             {
@@ -1628,14 +1646,28 @@ namespace GlorifiedBody.Tests.PlayMode
                 string[] lines = rows.OrderByDescending(r => r.first).Select(r => r.line).ToArray();
                 Assert.IsTrue(rows.Any(r => r.first), who + ": a 'plays first' row for " + voice.Personality);
                 int before = Bark.CountOf(figure.gameObject);
+                int dropped0 = Bark.Dropped;
+                // Round 736: who else speaks while she comes near (the two-voice rule: two voices at most, one of each archetype).
+                var heard = new List<string>();
+                float heardFrom = Time.time;
+                Action<GameObject, string> listen = (speaker, said) => heard.Add($"{Time.time - heardFrom:0.0}s {speaker.name} ({Bark.ArchetypeOf(speaker)})");
+                Bark.Spoken += listen;
                 if (startFar)
                 {
                     yield return new WaitForSeconds(1f);
                     Assert.AreEqual(before, Bark.CountOf(figure.gameObject), who + ": she is far, he says nothing");
                 }
+                bool couldSpeak = Bark.CanSpeak(figure.gameObject);
+                int voices0 = Bark.Speaking;
                 tank.Teleport(at + Vector3.forward * 1.5f, 180f);
                 yield return new WaitForSeconds(0.5f);
-                Assert.AreEqual(before + 1, Bark.CountOf(figure.gameObject), who + ": she comes near, he speaks");
+                // His state, for a failure: a cowering figure measures the 4 m to TargetPosition (the team's last sighting while she is hidden).
+                string state = $" (phase {figure.Current}, alerted {figure.Alerted}, team {(figure.Team != null ? (figure.Team.HerHidden ? "hidden, last seen " + figure.Team.LastSeen.ToString("F1") : "sees her") : "none")}, "
+                    + $"target {figure.TargetPosition:F1}, her {lucy.transform.position:F1}, him {figure.transform.position:F1}, same room {GlorifiedBody.Rooms.Room.Same(figure.transform.position, lucy.transform.position)}, "
+                    + $"lines dropped by the two-voice rule since she came {Bark.Dropped - dropped0}, voices now {Bark.Speaking}, his archetype {Bark.ArchetypeOf(figure.gameObject)}, heard: {string.Join(", ", heard)}, when she came: voices {voices0}, he could speak {couldSpeak})";
+                Bark.Spoken -= listen;
+                Debug.Log("[DemoTests] " + who + " near:" + state);
+                Assert.AreEqual(before + 1, Bark.CountOf(figure.gameObject), who + ": she comes near, he speaks" + state);
                 Assert.AreEqual(lines[0], figure.GetComponent<Bark>().Shown, who + ": the plainest line first");
                 yield return new WaitForSeconds(6.5f);
                 Assert.AreEqual(before + 2, Bark.CountOf(figure.gameObject), who + ": another line after the gap");
@@ -1700,6 +1732,80 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(middle, out _, 0.2f, UnityEngine.AI.NavMesh.AllAreas), "the way opens");
         }
 
+        /// <summary>
+        /// The filters of SoldierBrain.TryCoverSpot in its order, with its numbers (round 736: the log of a fight with no cover). Each
+        /// count is the spots left after that filter. The side is the flank slot of FlankBoard (a flanker looks 50 degrees round it).
+        /// </summary>
+        private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        private static string CoverFilters(SoldierBrain b, Vector3 her)
+        {
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            float preferred = (float)typeof(SoldierBrain).GetField("preferredRange", flags).GetValue(b);
+            bool back = b.Team != null && b.Team.FallingBack;
+            float nearest = Mathf.Max(b.Team == null ? 3f : back ? 7f : 3f, b.Gun.MinAttackDistance + 0.6f);
+            float farthest = Mathf.Min(b.Gun.Range, preferred + 4f);
+            Vector3? side = null;
+            if (b.Style == SoldierBrain.Approach.Flank && FlankBoard.SlotOf(b).HasValue && FlankBoard.Axis.HasValue)
+                side = Quaternion.Euler(0f, FlankBoard.SlotOf(b).Value, 0f) * FlankBoard.Axis.Value;
+            Vector3 chest = her + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+            int usable = 0, height = 0, leaves = 0, ranged = 0, facing = 0, sided = 0, walkable = 0;
+            var options = new List<(float cost, CoverSpot spot)>();
+            foreach (CoverSpot o in CoverMap.Spots)
+            {
+                if (!o.Usable || (o.Owner != null && o.Owner != b)) continue;
+                usable++;
+                Vector3 fire = o.FirePoint;
+                if (Mathf.Abs(fire.y - b.transform.position.y) > 1.5f) continue;
+                height++;
+                if (b.Team != null && Flat(fire - b.transform.position).magnitude < 1.5f) continue;
+                leaves++;
+                Vector3 away = Flat(fire - her);
+                float range = away.magnitude;
+                if (range < nearest || range > farthest) continue;
+                ranged++;
+                if (Vector3.Dot(o.Facing, -away / range) < 0.5f) continue;
+                facing++;
+                if (side.HasValue && Vector3.Angle(side.Value, away) > 50f) continue;
+                sided++;
+                float cost = Flat(b.transform.position - fire).magnitude;
+                if (cost > 14f) continue;
+                walkable++;
+                options.Add((cost + (o.Low ? 0f : 3f), o));
+            }
+            options.Sort((x, y) => x.cost.CompareTo(y.cost));
+            int blockers = LayerMask.GetMask("Default");
+            int free = 0, tried = 0, line = 0, hide = 0, path = 0, clear = 0;
+            foreach ((float cost, CoverSpot o) in options)
+            {
+                if (!CoverMap.Free(o, b)) continue;
+                free++;
+                if (++tried > 12) break;
+                if (Physics.Linecast(o.FirePoint + Vector3.up * GlorifiedBody.Characters.Body.MuzzleHeight, chest, blockers, QueryTriggerInteraction.Ignore)) continue;
+                line++;
+                float hideHeight = o.Low ? 0.7f : GlorifiedBody.Characters.Body.ChestHeight;
+                if (!Physics.Linecast(o.Position + Vector3.up * hideHeight, chest, blockers, QueryTriggerInteraction.Ignore)) continue;
+                hide++;
+                var np = new UnityEngine.AI.NavMeshPath();
+                if (!UnityEngine.AI.NavMesh.CalculatePath(b.transform.position, o.FirePoint, UnityEngine.AI.NavMesh.AllAreas, np) || np.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) continue;
+                path++;
+                bool passes = false;
+                for (int i = 0; i + 1 < np.corners.Length && !passes; i++)
+                {
+                    Vector3 seg = Flat(np.corners[i + 1] - np.corners[i]);
+                    float len = seg.magnitude;
+                    if (len < 0.01f) continue;
+                    Vector3 from = Flat(her - np.corners[i]);
+                    float along = Mathf.Clamp(Vector3.Dot(from, seg / len), 0f, len);
+                    passes = (from - seg / len * along).sqrMagnitude < 9f;
+                }
+                if (!passes) clear++;
+            }
+            return $"range {nearest:0.0} to {farthest:0.0} m (preferred {preferred:0.0}, falling back {back}), side {(side.HasValue ? FlankBoard.SlotOf(b).Value.ToString("0") + " deg" : "any")}; " +
+                   $"usable {usable}, height {height}, a bound leaves {leaves}, in range {ranged}, facing her {facing}, on his side {sided}, within 14 m {walkable}; " +
+                   $"free {free}, of the 12 tried: a line to fire {line}, hidden {hide}, a full path {path}, a path clear of her by 3 m {clear}";
+        }
+
         [UnityTest]
         public IEnumerator ASoldier_TakesCover_HidesBetweenShots_StandsToFire_AndLeavesWhenSheGetsPast()
         {
@@ -1720,12 +1826,21 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(4, pairs.Length, "the fireteam of G2");
             SoldierBrain ducking = null;
             float t0 = Time.time;
+            var everCover = new Dictionary<SoldierBrain, string>();
+            var everPhases = pairs.ToDictionary(b => b, b => new HashSet<string>());
             while (ducking == null && Time.time - t0 < 40f)
             {
                 stats.AddShort(-PsychicStats.MaxShort);
+                foreach (SoldierBrain b in pairs)
+                {
+                    everPhases[b].Add(b.Current.ToString());
+                    if (b.HeldCover != null && !everCover.ContainsKey(b)) everCover[b] = $"{(b.HeldCover.Low ? "low" : "corner")} at {Time.time - t0:0.0} s";
+                }
                 ducking = pairs.FirstOrDefault(b => b.Current == SoldierBrain.Phase.Duck && b.GetComponent<GlorifiedBody.Combat.IFrontGuard>() == null);
                 if (ducking == null) yield return null;
             }
+            foreach (SoldierBrain b in pairs) Debug.Log($"[DemoTests] TryCoverSpot now for {b.name} ({b.Current}, at {Flat(b.transform.position - lucy.transform.position).magnitude:0.0} m from her): " + CoverFilters(b, lucy.transform.position));
+            Debug.Log("[DemoTests] the pairs in the wait: " + string.Join("; ", pairs.Select(b => $"{b.name} moves {b.Moves}, phases {string.Join("/", everPhases[b])}, cover {(everCover.TryGetValue(b, out string c) ? c : "never")}, flank slot {FlankBoard.SlotOf(b)?.ToString() ?? "none"}")));
             Debug.Log($"[DemoTests] after {Time.time - t0:0.0} s: " + string.Join("; ", pairs.Select(b => $"{b.name} {b.Current} cover={(b.HeldCover == null ? "none" : (b.HeldCover.Low ? "low " : "corner ") + (b.Cover != null ? b.Cover.name : "solid"))} ducks={b.Ducks}")));
             Debug.Log("[DemoTests] the hall's squad then: " + string.Join("; ", UnityEngine.Object.FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None).Where(b => !b.name.StartsWith("Soldier_Pair"))
                 .Select(b => $"{b.name} {b.Current} alerted={b.Alerted} postHeld={b.PostHeld} team={(b.Team != null ? b.Team.GetHashCode().ToString() : "none")} room={GlorifiedBody.Rooms.Room.At(b.transform.position + Vector3.up * 0.1f)?.id}"))
@@ -1763,6 +1878,7 @@ namespace GlorifiedBody.Tests.PlayMode
                         if (UnityEngine.AI.NavMesh.CalculatePath(b.transform.position, fire, UnityEngine.AI.NavMesh.AllAreas, np) && np.status == UnityEngine.AI.NavMeshPathStatus.PathComplete) walk++;
                     }
                     Debug.Log($"[DemoTests] cover for {b.name} at {b.transform.position} (her {lucy.transform.position}): {CoverMap.Spots.Count} spots, {near} within 14 m, {ranged} in range, {facing} facing her, {fireClear} with a line to fire, {hidden} that hide him, {walk} on a full path; style {b.Style}, team {b.Team != null}, gun range {b.Gun.Range:0.0}");
+                    Debug.Log($"[DemoTests] TryCoverSpot for {b.name}: " + CoverFilters(b, lucy.transform.position));
                 }
             }
             Assert.IsNotNull(ducking, "a soldier takes cover in the fight, and hides between shots");
@@ -2336,6 +2452,7 @@ namespace GlorifiedBody.Tests.PlayMode
         private static readonly string[] HoldBox = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5" };
 
         [UnityTest]
+        [Timeout(360000)] // every camera of the level: 173 s at 17:46, then 223 s at a load of about 10 (2026-12-14, T84)
         public IEnumerator TheCull_DrawsOnlyTheRoomsTheCameraSees_AndHers()
         {
             // Bruno, 2026-11-07: "cull rendering to what the player can see; this is easy due to the fixed camera angles".
@@ -2440,6 +2557,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(360000)] // every camera of the level: 170 s at 14:53, then 210 s and 197 s at a load of 8 to 11 (2026-12-14); the default 180 s cut it
         public IEnumerator NoCamera_SeesAnotherRoom_ExceptThroughADoorway()
         {
             // Bruno, 2026-11-07: "in some areas the walls are not fully built, so i can see through scenarion; ... auto build

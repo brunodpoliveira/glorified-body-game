@@ -433,7 +433,7 @@ MonoBehaviour:
       label: A PRAYER CARD
     - kind: 2
       path: '[World]/[G4]/[Props]/L45_Book_Of_Intentions'
-      position: {x: 42.53857, y: -24.073954}
+      position: {x: 40.2282, y: -15.4664345}
       label: THE BOOK OF INTENTIONS
     - kind: 2
       path: '[World]/[G4]/[Props]/L46_Chapel_Notice'
@@ -665,6 +665,14 @@ MonoBehaviour:
       path: '[World]/[U1]/[Props]/Capsule_Short_U1'
       position: {x: 36.5, y: -61.6}
       label: SHORT CAPSULE
+    - kind: 2
+      path: '[World]/[U1]/[Props]/L48_Cold_Register'
+      position: {x: 34.592693, y: -63.42458}
+      label: THE REGISTER OF TRANSFERS
+    - kind: 2
+      path: '[World]/[U1]/[Props]/L49_Unit_One_Review'
+      position: {x: 34.112694, y: -63.42458}
+      label: S.A.'S MEMO
     - kind: 3
       path: '[World]/[U1]/[Props]/Save_U1'
       position: {x: 27.5, y: -54}
@@ -940,23 +948,23 @@ MonoBehaviour:
     areas:
     - serializedVersion: 2
       x: 72.5
-      y: -31
+      y: -131
       width: 12
       height: 10
     - serializedVersion: 2
       x: 72.65
-      y: -30.85
+      y: -130.85
       width: 11.699997
-      height: 9.700001
+      height: 9.700005
     exits: []
     marks:
     - kind: 1
       path: '[World]/[X1]/[Props]/Sunglasses'
-      position: {x: 81.4, y: -27.25}
+      position: {x: 81.4, y: -127.25}
       label: SUNGLASSES
     - kind: 1
       path: '[World]/[X1]/[Props]/Tin_Unknown'
-      position: {x: 81.4, y: -26.95}
+      position: {x: 81.4, y: -126.95}
       label: EDGAR CAPSULE
   - scene: R1
     world: Act1
@@ -966,22 +974,22 @@ MonoBehaviour:
     areas:
     - serializedVersion: 2
       x: 72.5
-      y: -11
+      y: -111
       width: 8
       height: 6
     - serializedVersion: 2
       x: 72.65
-      y: -10.85
+      y: -110.85
       width: 7.699997
-      height: 5.700001
+      height: 5.699997
     exits:
     - path: R1/R2
-      position: {x: 80.5, y: -10}
+      position: {x: 80.5, y: -110}
       targetScene: R2
     marks:
     - kind: 2
       path: '[World]/[R1]/[Props]/L12_Till_Sheet'
-      position: {x: 76.35213, y: -6.3999996}
+      position: {x: 76.35213, y: -106.4}
       label: A SHEET ON THE TILL
   - scene: R2
     world: Act1
@@ -991,25 +999,25 @@ MonoBehaviour:
     areas:
     - serializedVersion: 2
       x: 80.5
-      y: -13
+      y: -113
       width: 8
       height: 8
     - serializedVersion: 2
       x: 80.65
-      y: -12.85
+      y: -112.85
       width: 7.699997
-      height: 7.700001
+      height: 7.699997
     exits:
     - path: R2/R1
-      position: {x: 80.5, y: -10}
+      position: {x: 80.5, y: -110}
       targetScene: R1
     - path: R2/R3
-      position: {x: 88.5, y: -11}
+      position: {x: 88.5, y: -111}
       targetScene: R3
     marks:
     - kind: 3
       path: '[World]/[R2]/[Props]/Save_R2'
-      position: {x: 81.1, y: -12}
+      position: {x: 81.1, y: -112}
       label: SAVE
   - scene: R3
     world: Act1
@@ -1019,26 +1027,26 @@ MonoBehaviour:
     areas:
     - serializedVersion: 2
       x: 88.5
-      y: -13
+      y: -113
       width: 10
       height: 8
     - serializedVersion: 2
       x: 88.65
-      y: -12.85
+      y: -112.85
       width: 9.699997
-      height: 7.700001
+      height: 7.699997
     exits:
     - path: R3/R2
-      position: {x: 88.5, y: -11}
+      position: {x: 88.5, y: -111}
       targetScene: R2
     marks:
     - kind: 1
       path: '[World]/[R3]/[Props]/Capsule_R3_A'
-      position: {x: 89.3, y: -12.4}
+      position: {x: 89.3, y: -112.4}
       label: WARSPITE CAPSULE
     - kind: 1
       path: '[World]/[R3]/[Props]/Capsule_R3_B'
-      position: {x: 90.1, y: -12.4}
+      position: {x: 90.1, y: -112.4}
       label: EDGAR CAPSULE
   - scene: B1
     world: Act1
@@ -2301,7 +2309,7 @@ MonoBehaviour:
     areas:
     - serializedVersion: 2
       x: 72.5
-      y: -20
+      y: -120
       width: 8
       height: 9
     exits: []

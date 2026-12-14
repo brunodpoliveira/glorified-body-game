@@ -612,14 +612,18 @@ namespace GlorifiedBody.Automation
             int beats = 0, figures = 0, doors = 0;
             foreach (GlorifiedBody.Story.ScriptedSequence seq in FindObjectsByType<GlorifiedBody.Story.ScriptedSequence>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (!string.IsNullOrEmpty(seq.doneFlag) && !StoryFlags.Has(seq.doneFlag)) { StoryFlags.Raise(seq.doneFlag); beats++; }
-            foreach (string flag in new[] { "hold_tube_out", "hold_airlock_open", "hold_h2_runner_out", "hold_h3_open", "hold_h4_release", "g18_breaker_on", "w8_disc_in", "w8_w9_released" }) StoryFlags.Raise(flag); // g18_breaker_on: the shutters of the Dining Hall stay up (round 570); the chair of W8 runs and its door to W9 is open (round 569)
+            foreach (string flag in new[] { "hold_tube_out", "hold_airlock_open", "hold_h2_runner_out", "hold_h3_open", "hold_h4_release", "sector_c_released" }) StoryFlags.Raise(flag); // sector_c_released: the sheet of sector C goes (Gate_Sheeting)
+            foreach (string flag in GlorifiedBody.Story.Act1WalkMode.GateFlags) StoryFlags.Raise(flag); // the W8 disc and the W9 door, the G18 breaker, the end of the H7 flight, the U0 to U1 steel door (as the walk mode)
+            // The flight of H7 (round 570) jams FireDoor_H7_H8 again on hold_h7_flight_shut when she walks in: it stops before the doors open.
+            int flights = 0;
+            foreach (GlorifiedBody.Story.RoomFlight f in FindObjectsByType<GlorifiedBody.Story.RoomFlight>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { if (f.enabled) flights++; f.enabled = false; }
             foreach (NavMeshAgent agent in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 if (agent.transform != lucy && !agent.transform.IsChildOf(lucy)) { agent.gameObject.SetActive(false); figures++; }
             foreach (FireDoor d in FindObjectsByType<FireDoor>(FindObjectsSortMode.None)) { d.Open("bot", true); doors++; }
             foreach (LockedDoor d in FindObjectsByType<LockedDoor>(FindObjectsSortMode.None)) { d.Open(true); doors++; }
             foreach (GlassDoor d in FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) { d.Open(true); doors++; }
             Physics.SyncTransforms();
-            Record("clear_the_way", true, $"{beats} beats marked done, {figures} figures off, {doors} doors open");
+            Record("clear_the_way", true, $"{beats} beats marked done, {figures} figures off, {flights} flights off, {doors} doors open");
         }
 
         /// <summary>The corners of the NavMesh path to the doorway, through it, and on to the goal.</summary>

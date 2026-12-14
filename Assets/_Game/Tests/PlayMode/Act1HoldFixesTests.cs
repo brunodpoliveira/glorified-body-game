@@ -233,7 +233,8 @@ namespace GlorifiedBody.Tests.PlayMode
             float over = f.center.y - glass.max.y;
             Debug.Log($"[Act1HoldFixesTests] the floor sign: {over * 1000f:0.0} mm over the glass floor");
             Assert.That(over, Is.InRange(0.0005f, 0.004f), "the floor sign lies on the glass, not under it");
-            var bars = h5.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Floor_Frame_") && r.enabled && r.gameObject.activeInHierarchy).ToList();
+            // The bars on or off, as Shown() counts them: the sight bake of round 672 turns the H5 renderers off while she is in H1.
+            var bars = h5.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Floor_Frame_") && r.gameObject.activeInHierarchy && r.bounds.size.sqrMagnitude > 1e-8f).ToList();
             Assert.Greater(bars.Count, 0, "the floor frame is there");
             foreach (Renderer bar in bars)
             {

@@ -110,7 +110,8 @@ namespace GlorifiedBody.Tests.PlayMode
             SceneManager.LoadScene("Main_Menu");
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Main_Menu" && GameManager.Instance != null && GameManager.Instance.IsInMenu, 10f);
             GameManager.Instance.LoadLevel("Act1");
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Act1" && GameManager.Instance.IsPlaying, 30f);
+            // 90 s, as Act1Tests and DiningHallTests (round 553): Act1 loads in 35 to 80 s on a busy PC (round 736: 30 s failed here).
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Act1" && GameManager.Instance.IsPlaying, 90f);
             Assert.AreEqual("Act1", SceneManager.GetActiveScene().name);
             yield return WaitUntil(() => CutscenePlayer.IsPlaying && CutscenePlayer.ShotIndex >= 0, 10f);
             CutscenePlayer.Skip();

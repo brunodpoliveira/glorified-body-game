@@ -86,7 +86,8 @@ namespace GlorifiedBody.Story
                 foreach (MonoBehaviour b in root.GetComponentsInChildren<MonoBehaviour>(true))
                 {
                     if (b is ScriptedSequence || b is ScriptTrigger || b is GlorifiedBody.Interaction.FireAlarm || b is GlorifiedBody.Interaction.LostProp
-                        || b is CodeRotation || b is FirstFeed || b is ColdTrap || b is GlorifiedBody.Interaction.FuseLock) // round 295: the trap and the fuse room wait
+                        || b is CodeRotation || b is FirstFeed || b is ColdTrap || b is GlorifiedBody.Interaction.FuseLock // round 295: the trap and the fuse room wait
+                        || b is RoomFlight || b is HallLock) // 2026-12-05: the H7 flight jams its fire door again, the G18 lock drops the shutters
                     {
                         if (b.enabled) stopped++;
                         b.enabled = false;
@@ -110,13 +111,26 @@ namespace GlorifiedBody.Story
         }
 
         /// <summary>
+        /// The flags that open the gates of the level: the tube of the Hold out (DemoHold.TubeOut); the W8 chair has its disc and the
+        /// steel door W8 to W9 (Gate_W9_Door) is gone (round 569); the G18 breaker is on, so its shutters stay up (round 570); the H7
+        /// flight is over (round 570: RoomFlight jams FireDoor_H7_H8 on hold_h7_flight_shut); the U0 to U1 steel door of the art
+        /// puzzle is open (Act1ArtPuzzleLock, rounds 583 to 586: it waits for demo_g5_plinths, DemoPublic.PlinthsFlag).
+        /// </summary>
+        public static readonly string[] GateFlags =
+        {
+            "hold_tube_out", "w8_disc_in", "w8_w9_released", "g18_breaker_on", "hold_h7_flight_shut", "hold_h7_fled", "demo_g5_plinths",
+        };
+
+        /// <summary>
         /// Every door of the level open (the walk mode, and the challenge mode of round 378): the tube of the Hold out, every fire door,
         /// locked door and glass door open, and the gates of the puzzles below the stair gone. Returns how many.
+        /// The flags of the gates go up first, then the doors open: a flag that jams a fire door (hold_h7_flight_shut) shuts it before
+        /// the loop opens it again.
         /// </summary>
         public static int OpenDoors()
         {
             int doors = 0;
-            GlorifiedBody.Saving.StoryFlags.Raise("hold_tube_out"); // the tube out: she walks over the gap (DemoHold.TubeOut)
+            foreach (string flag in GateFlags) GlorifiedBody.Saving.StoryFlags.Raise(flag);
             foreach (GlorifiedBody.Interaction.FireDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.FireDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open("walk", true); doors++; }
             foreach (GlorifiedBody.Interaction.LockedDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.LockedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); doors++; }
             foreach (GlorifiedBody.Interaction.GlassDoor d in Object.FindObjectsByType<GlorifiedBody.Interaction.GlassDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.Open(true); doors++; }

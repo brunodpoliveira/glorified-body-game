@@ -38,7 +38,10 @@ namespace GlorifiedBody.Enemy
         public const float AheadMost = 0.8f, AheadAgain = 0.65f; // m: the civilian waits this far ahead of him, and walks again this near (his hand's reach, 2026-12-13)
         public const float MostWait = 1.5f;       // s: the civilian waits for him no longer than this
         public const float BackSurface = 0.15f;   // m from the civilian's chest bone to its back
-        public const float GoToSeconds = 5f, LeadSeconds = 16f, CooldownSeconds = 20f;
+        // Round 736: the lead had 16 s. Since the hand stays on the civilian (2026-12-13: it waits for him past AheadMost), a lead to
+        // the safe spot takes 12 to 15 s (5 measured runs: 12.1 to 14.8 s), so a slow one ran out of time and the civilian
+        // was not delivered (the escort test, 1 run in 3). 24 s gives the lead room.
+        public const float GoToSeconds = 5f, LeadSeconds = 24f, CooldownSeconds = 20f;
         public const float CoverReach = 15f;     // m: a teammate this near covers him
 
         public Step Current { get; private set; }

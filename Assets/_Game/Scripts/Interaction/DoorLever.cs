@@ -21,13 +21,17 @@ namespace GlorifiedBody.Interaction
 
         public override string Hint => door != null && door.Current == FireDoor.State.Jammed ? "open the fire door" : "jam the fire door";
 
-        public override InteractKind KindFor(Interactor who) => Refused() ? InteractKind.Message : InteractKind.Act;
+        /// <summary>The words when the lock holds the lever (round 729; approved in round 736, the dialogue agent may polish them).</summary>
+        public const string HeldWords = "The lever will not move. The shutters hold it.";
 
-        public override string TextFor(Interactor who) => Refused() ? "Something is in the way." : "";
+        public override InteractKind KindFor(Interactor who) => Held() || Refused() ? InteractKind.Message : InteractKind.Act;
+
+        public override string TextFor(Interactor who) => Held() ? HeldWords : Refused() ? "Something is in the way." : "";
 
         public override string Confirm(Interactor who)
         {
             if (door == null) return "none:" + name;
+            if (Held()) return "held:" + door.name;
             if (door.Current == FireDoor.State.Jammed)
             {
                 door.Open("lucy");
@@ -35,6 +39,8 @@ namespace GlorifiedBody.Interaction
             }
             return door.Jam("lucy") ? "jammed:" + door.name : "blocked:" + door.name;
         }
+
+        private bool Held() => door != null && door.LeverHeld;
 
         private bool Refused() => door != null && door.Current == FireDoor.State.Open && door.Blocked();
 

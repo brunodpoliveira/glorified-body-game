@@ -89,6 +89,10 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             Assert.AreEqual(10f, Room.Of("G2").rect.x, 0.05f, "the concourse starts at x 10 (it gave its west 5 m to the gallery)");
             Assert.AreEqual(-21f, Room.Of("U1").rect.w, 0.05f, "sector C moved 5 m south");
+            // The steel door U0 to U1 of the art puzzle (Act1ArtPuzzleLock, rounds 583 to 586) stays shut until the copies stand in
+            // order (demo_g5_plinths, DemoPublic.PlinthsFlag): the flag opens it for the path check, and the carve follows the leaf.
+            StoryFlags.Raise("demo_g5_plinths");
+            for (int i = 0; i < 10; i++) yield return null;
             foreach ((string a, string b) in new[] { ("G1", "G20"), ("G20", "G2"), ("G20", "G18"), ("G18", "G21"), ("U0", "U1"), ("G20", "G13b") })
             {
                 Assert.IsTrue(NavPath(Room.Of(a), Room.Of(b), out float m), $"a path from {a} to {b}");

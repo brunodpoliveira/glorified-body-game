@@ -820,17 +820,24 @@ namespace GlorifiedBody.Tests.PlayMode
 
             // The gurney goes first, south of the surgery table, through the theater door, the scrub room, the guard post, into the airlock.
             var rooms = new System.Collections.Generic.List<string> { "H4" };
+            // Round 736: the airlock door (1.6 m, at z 35.5) takes the 2 m gurney only end on. It turns end on to the line from her to it
+            // (TelekinesisLift.AlignLong), so before the door she turns (the turn keys) until it lies due west of her, on the door's line.
+            // Before, she stood south-east of it after the corner (in 1 run of 2): it went to the door at about 40 degrees, its corner
+            // caught the jamb at (9.3, 35.3), and it stayed in H3.
             var way = new[]
             {
                 new Vector3(10.6f, 0f, 43.0f), new Vector3(12f, 0f, 42.9f), new Vector3(12f, 0f, 41.2f),
-                new Vector3(12f, 0f, 39.3f), new Vector3(12f, 0f, 37.0f), new Vector3(12f, 0f, 35.0f), new Vector3(10.6f, 0f, 34.9f),
-                new Vector3(9.4f, 0f, 35.5f), new Vector3(6.8f, 0f, 35.5f),
+                new Vector3(12f, 0f, 39.3f), new Vector3(12f, 0f, 37.0f), new Vector3(12f, 0f, 35.0f), new Vector3(10.6f, 0f, 35.5f),
+                new Vector3(6.8f, 0f, 35.5f),
             };
             float t0 = Time.time;
             foreach (Vector3 point in way)
             {
-                yield return CarryAlong(pad, lucy.transform, gurney, point, 25f, rooms);
-                Debug.Log($"[HoldTests] the carry out: the gurney at {gurney.position:0.00} (for {point:0.0}), in {RoomOfThing(gurney.position)}; she at {lucy.transform.position:0.00}, in {RoomOfThing(lucy.transform.position)}, carries {powers.Carrying}, {Time.time - t0:0.0} s");
+                bool door = point.x < 10f;
+                if (door) yield return LineUpBehind(pad, lucy.transform, gurney, Vector3.left, 8f);
+                yield return CarryAlong(pad, lucy.transform, gurney, point, 25f, rooms, 0.35f, door ? Vector3.left : (Vector3?)null);
+                Vector3 bearing = Flat(gurney.position - lucy.transform.position);
+                Debug.Log($"[HoldTests] the carry out: the gurney at {gurney.position:0.00} (for {point:0.0}), yaw {gurney.eulerAngles.y:0}, in {RoomOfThing(gurney.position)}; she at {lucy.transform.position:0.00}, in {RoomOfThing(lucy.transform.position)}, it lies {Vector3.SignedAngle(Vector3.left, bearing, Vector3.up):0} degrees off west of her, {bearing.magnitude:0.00} m, carries {powers.Carrying}, {Time.time - t0:0.0} s");
                 Assert.IsTrue(powers.Carrying, $"she still carries it at {point}");
             }
             pad.SetHeld(InputManager.GameAction.Forward, false);
@@ -905,17 +912,26 @@ namespace GlorifiedBody.Tests.PlayMode
         /// when it is more than 1.7 m from her and she faces it. Her walk takes the thing along too (round 640), so the mouse takes that
         /// part back: the thing keeps to its line.
         /// </summary>
-        private static IEnumerator CarryAlong(VirtualPad pad, Transform her, Transform thing, Vector3 point, float seconds, System.Collections.Generic.List<string> rooms)
+        /// <param name="way">The way of a leg through a door: it ends when the thing is past the point that way (the mouse runs a little
+        /// ahead of a thing a jamb holds, and when the jamb lets go it overshoots; a pull back would catch the jamb again).</param>
+        private static IEnumerator CarryAlong(VirtualPad pad, Transform her, Transform thing, Vector3 point, float seconds, System.Collections.Generic.List<string> rooms, float near = 0.35f, Vector3? way = null)
         {
             TankController tank = her.GetComponent<TankController>();
-            float t0 = Time.time;
+            float t0 = Time.time, nextNote = 0f;
+            var trail = new System.Collections.Generic.List<string>();
+            bool reached = false;
             while (Time.time - t0 < seconds)
             {
                 Vector3 left = Flat(point - thing.position);
-                if (left.magnitude < 0.35f) break;
+                if (left.magnitude < near || (way.HasValue && Vector3.Dot(left, way.Value) < near)) { reached = true; break; }
                 Vector3 toThing = Flat(thing.position - her.position);
                 Vector3 facing = Flat(her.forward).normalized;
                 bool walk = toThing.magnitude > 1.7f && Vector3.Dot(facing, toThing.normalized) > 0.8f;
+                if (Time.time >= nextNote)
+                {
+                    nextNote = Time.time + 1f;
+                    trail.Add($"{Time.time - t0:0}s the thing {thing.position.x:0.00},{thing.position.z:0.00} yaw {thing.eulerAngles.y:0}, she {her.position.x:0.00},{her.position.z:0.00} {toThing.magnitude:0.00} m from it, walk {walk}");
+                }
                 pad.SetHeld(InputManager.GameAction.Forward, walk);
                 float dt = Mathf.Max(Time.deltaTime, 0.005f);
                 Vector3 want = left.normalized * Mathf.Min(left.magnitude, 1.4f * dt);
@@ -927,6 +943,33 @@ namespace GlorifiedBody.Tests.PlayMode
             }
             pad.SetHeld(InputManager.GameAction.Forward, false);
             pad.Look = Vector2.zero;
+            if (!reached) Debug.Log($"[HoldTests] the carry to {point:0.0} took all {seconds:0} s: " + string.Join(" | ", trail));
+        }
+
+        /// <summary>
+        /// The turn keys until the carried thing lies this way from her (within 6 degrees), as a player lines a stretcher up with a
+        /// door: the thing turns with her (StaysWhenSheTurns), then turns end on to her (AlignLong) when it is far enough from her.
+        /// </summary>
+        private static IEnumerator LineUpBehind(VirtualPad pad, Transform her, Transform thing, Vector3 way, float seconds)
+        {
+            float t0 = Time.time;
+            while (Time.time - t0 < seconds)
+            {
+                Vector3 bearing = Flat(thing.position - her.position);
+                float off = Vector3.SignedAngle(bearing, way, Vector3.up); // > 0: the thing must go clockwise round her
+                pad.SetHeld(InputManager.GameAction.TurnRight, off > 6f);
+                pad.SetHeld(InputManager.GameAction.TurnLeft, off < -6f);
+                // The thing a little off her, so it turns end on (AlignLong holds its turn nearer than half its length and 0.3 m).
+                MouseStep(pad, bearing.magnitude < 1.6f ? way.normalized * 0.8f * Mathf.Max(Time.deltaTime, 0.005f) : Vector3.zero);
+                if (Mathf.Abs(off) <= 6f && bearing.magnitude >= 1.6f) break;
+                yield return null;
+            }
+            pad.SetHeld(InputManager.GameAction.TurnRight, false);
+            pad.SetHeld(InputManager.GameAction.TurnLeft, false);
+            pad.Look = Vector2.zero;
+            yield return new WaitForSeconds(0.6f); // AlignLong turns it end on (120 degrees a second at most)
+            Vector3 b = Flat(thing.position - her.position);
+            Debug.Log($"[HoldTests] the line-up: {Time.time - t0:0.0} s, the thing {Vector3.SignedAngle(b, way, Vector3.up):0} degrees off the way, {b.magnitude:0.00} m from her, yaw {thing.eulerAngles.y:0}");
         }
 
         /// <summary>What turned the renderers of a thing off (the cull of RoomTracker, the baked sight of the camera), for the log.</summary>

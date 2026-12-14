@@ -418,7 +418,7 @@ namespace GlorifiedBody.Tests.PlayMode
             LockOnTargetable crate = GameObject.Find("Prop_Crate_1").GetComponent<LockOnTargetable>();
             Assert.IsTrue(crate.IsProp, "the crate is a prop");
             Material material = crate.GetComponent<Renderer>().sharedMaterial;
-            Assert.AreEqual("Universal Render Pipeline/Unlit", material.shader.name, "a throwable object is unlit (Bruno, 2026-10-22)");
+            Assert.AreEqual("Universal Render Pipeline/Lit", material.shader.name, "a physics prop takes the room light (round 618 item 2: it replaces the unlit throwables of 2026-10-22)");
             Assert.IsNotNull(material.GetTexture("_BaseMap"), "the crate face texture");
             Assert.Less(Vector3.Distance(player.transform.position, crate.GetLockPoint()),
                 Vector3.Distance(player.transform.position, dummyA.GetLockPoint()), "the crate is nearer than the dummy");

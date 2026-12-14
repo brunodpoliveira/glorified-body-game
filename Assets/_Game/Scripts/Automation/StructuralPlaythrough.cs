@@ -152,9 +152,9 @@ namespace GlorifiedBody.Automation
 
                 if (gm != null) gm.LoadLevel(level);
                 else SceneManager.LoadScene(level);
-                yield return WaitForScene(level, 30f);
-                Record("start", SceneManager.GetActiveScene().name == level, level);
-                if (SceneManager.GetActiveScene().name != level) { Finish(); yield break; }
+                yield return WaitForScene(level);
+                Record("start", BotLoad.Ended, BotLoad.Detail);
+                if (!BotLoad.Ended) { Finish(); yield break; }
             }
             else
             {
@@ -395,10 +395,13 @@ namespace GlorifiedBody.Automation
             if (arrow && edgeHud.Canvas != null) yield return OverlayShot.Capture(edgeHud.Canvas, "hud_edge_arrow.png", 0.05f);
             Record("edge_arrow", shooterHidden && arrow, $"hidden={shooterHidden} arrows={edgeHud?.ActiveThreatArrows} shooter={edgeShooter?.Current}");
 
+            // The middle of the room (0, 1, 0) is in no camera zone. Since round 399 (ae6a37a6) the camera stays when she is in no
+            // zone, so Cam_SouthWest stays (before, the director cut to the default Cam_Wide there).
             tank.Teleport(new Vector3(0f, 1f, 0f), 0f);
-            yield return WaitUntilReal(() => director.CurrentName == "Cam_Wide", 1.5f);
+            yield return WaitReal(1.5f);
             string camC = director.CurrentName;
-            Record("camera_cut", camA == "Cam_NorthEast" && camB == "Cam_SouthWest" && camC == "Cam_Wide", $"{camA} > {camB} > {camC}");
+            Record("camera_cut", camA == "Cam_NorthEast" && camB == "Cam_SouthWest" && camC == "Cam_SouthWest",
+                $"{camA} > {camB} > {camC} (in no zone at the middle of the room: the camera stays, round 399)");
             yield return Linger(1.5f);
             EndClip();
 
@@ -622,11 +625,8 @@ namespace GlorifiedBody.Automation
             return player;
         }
 
-        private static IEnumerator WaitForScene(string sceneName, float timeout)
-        {
-            float t0 = Time.unscaledTime;
-            while (SceneManager.GetActiveScene().name != sceneName && Time.unscaledTime - t0 < timeout) yield return null;
-        }
+        /// <summary>The end of the load (BotLoad, 2026-12-13): the scene and !LoadingScreen.Busy, in real time, 120 s cap.</summary>
+        private static IEnumerator WaitForScene(string sceneName) => BotLoad.WaitForLevel(sceneName);
 
         private static IEnumerator WaitUntilReal(Func<bool> condition, float timeout)
         {

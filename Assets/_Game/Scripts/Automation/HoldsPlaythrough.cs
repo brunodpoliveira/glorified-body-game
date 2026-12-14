@@ -388,7 +388,9 @@ namespace GlorifiedBody.Automation
                         if (probe != null)
                             // Every frame of the move against the same limit as the Arms check (2026-11-27): one reading after the
                             // shots landed on any phase of his run, so a forearm through the chest on a few frames passed or failed by chance.
-                            Record($"{kind}_walk_frames", probe.Frames > 0 && probe.Over == 0, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            // Round 730 (Bruno: "armour clipping is fine"): the power armour's plates overlap, so its depth is recorded and
+                            // does not fail (the same exemption as the Arms check).
+                            Record($"{kind}_walk_frames", probe.Frames > 0 && (probe.Over == 0 || kind.StartsWith("power_armour")), string.Format(System.Globalization.CultureInfo.InvariantCulture,
                                 "{0} frames of the move after the lowered gun, {1} over {2:0.000} m; the deepest {3}; the lean ahead {4:0} to {5:0} deg; " +
                                 "the check's reading (frame {6}): {7:0.000} m{8} at {9}; the end of frame {10} (after every LateUpdate): {11:0.000} m{12}",
                                 probe.Frames, probe.Over, probe.Limit, probe.Worst, probe.MinLean, probe.MaxLean,

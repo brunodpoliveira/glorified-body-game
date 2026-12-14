@@ -63,6 +63,17 @@ namespace GlorifiedBody.Editor.Act1
         public const float Width = 1.6f;
         public static string DoorName(string from, string to) => $"FireDoor_{from}_{to}";
 
+        /// <summary>
+        /// SC2 in the dining hall lock (round 729, Bruno: "SC2 in the Dining Hall lock: shut until breaker"): its lever refuses while the
+        /// shutters of G18 are down and the breaker DB-G18 is off (FireDoor.leverHoldFlag). The other shortcuts do not wait.
+        /// </summary>
+        public static void Hold(FireDoor door, string id)
+        {
+            door.leverHoldFlag = id == "SC2" ? Act1DiningShutters.DownFlag : "";
+            door.leverClearFlag = id == "SC2" ? Act1DiningShutters.UpFlag : "";
+            EditorUtility.SetDirty(door);
+        }
+
         /// <summary>The shared part of the wall of two rooms, in world metres: the wall line, the start and the end along it.</summary>
         public static (float line, float a, float b) Shared(Room from, Room to, char side)
         {
@@ -225,6 +236,7 @@ namespace GlorifiedBody.Editor.Act1
                 DemoRoom.Grey(0.34f), DemoRoom.Grey(0.5f), DemoRoom.Colour("fire_band", new Color(0.55f, 0.12f, 0.1f)), DemoRoom.Grey(0.12f),
                 DemoRoom.Colour("fire_lever", new Color(0.85f, 0.15f, 0.1f)), DemoRoom.Colour("jam_bar", new Color(0.8f, 0.66f, 0.18f)),
                 startsJammed: true, leverSide: -1, canBreak: false);
+            Hold(door, id);
             string lever = LeverInside(door, from, mouth, alongX);
             if (lever != "") log.Add(lever);
             log.Add(FinalLevers(door));

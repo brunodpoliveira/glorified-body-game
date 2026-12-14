@@ -63,6 +63,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(NavMesh.SamplePosition(lab.transform.position + new Vector3(3f, 0f, 0f), out NavMeshHit near, 1.5f, NavMesh.AllAreas));
             soldier.GetComponent<NavMeshAgent>().Warp(near.position); // within his reach of the civilian
             yield return null;
+            // Round 736: the escort's own events (escort_*: the choice, the lead, the stop and its reason), for the log of a failure.
+            var events = new List<string>();
+            float tEvents = Time.time;
+            Action<string, string> note = (evName, evDetail) => { if (evName.StartsWith("escort") || evName == "civilian_care") events.Add($"{Time.time - tEvents:0.0}s {evName} {evDetail}"); };
+            GlorifiedBody.DebugTools.RunTelemetry.OnEvent += note;
             foreach (SoldierBrain b in UnityEngine.Object.FindObjectsByType<SoldierBrain>(FindObjectsSortMode.None)) b.Alert("test", false);
             float startGap = Flat(lab.transform.position, lucy.transform.position);
             yield return WaitUntil(() => escort.Escorts > 0 && escort.Civilian != null && escort.Civilian.gameObject == lab, 10f);
@@ -88,11 +93,22 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.Less(facing, 60f, "he faces her");
                 Assert.Less(between, 0.3f, "he stays between her and the civilian");
             }
-            yield return WaitUntil(() => !escort.Active, 20f);
+            float tLead = Time.time, nextNote = 0f;
+            while (escort.Active && Time.time - tLead < CivilianEscort.LeadSeconds + 4f) // the game's own time for the lead, and a margin
+            {
+                if (Time.time >= nextNote)
+                {
+                    nextNote = Time.time + 1f;
+                    events.Add($"{Time.time - tEvents:0.0}s the civilian {Flat(lab.transform.position, lucy.transform.position):0.0} m from her, {Flat(lab.transform.position, soldier.transform.position):0.00} m from him, {lab.GetComponent<NavMeshAgent>().velocity.magnitude:0.0} m/s");
+                }
+                yield return null;
+            }
+            GlorifiedBody.DebugTools.RunTelemetry.OnEvent -= note;
             float endGap = Flat(lab.transform.position, lucy.transform.position);
-            Debug.Log($"[CivilianEscortTests] the escort: delivered {escort.Delivered}, the civilian from {startGap:0.0} m to {endGap:0.0} m from her, his lines {Bark.CountOf(soldier)}");
+            string told = string.Join("; ", events);
+            Debug.Log($"[CivilianEscortTests] the escort: delivered {escort.Delivered}, the civilian from {startGap:0.0} m to {endGap:0.0} m from her, his lines {Bark.CountOf(soldier)}; the events: {told}");
             Assert.IsFalse(escort.Active, "it ends");
-            Assert.AreEqual(1, escort.Delivered, "the civilian is safe");
+            Assert.AreEqual(1, escort.Delivered, "the civilian is safe; the events: " + told);
             Assert.Greater(endGap, startGap + 2.5f, "further from her");
             Assert.AreNotEqual(CivilianBrain.Phase.Care, lab.GetComponent<CivilianBrain>().Current, "the civilian is free again");
             Assert.AreNotEqual(SoldierBrain.Phase.Care, soldier.GetComponent<SoldierBrain>().Current, "he goes back to the fight");

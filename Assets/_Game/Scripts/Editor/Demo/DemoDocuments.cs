@@ -38,6 +38,7 @@ namespace GlorifiedBody.Editor.Demo
             ["note_w15_handbook"] = (false, -1095f),     // three years ago, PROPOSED: a page of the staff handbook
             ["l13_standing_order"] = (false, -1095f),    // three years ago, PROPOSED: after the tower fire
             ["l22_evaluation"] = (false, -730f),         // two years ago, PROPOSED: unit one against culture six
+            ["l49_unit_one_review"] = (false, -700f),    // S.A.'s memo, after the evaluation L22, before L23 (round 730)
             ["l23_growth_study"] = (false, -550f),       // 18 months ago, PROPOSED: after the evaluation, before Azoth runs the floors
             ["l14_union_letter"] = (false, -400f),       // 13 months ago, PROPOSED: "since then", after the standing order
             ["l3_code_silver_card"] = (false, -365f),    // a year ago, PROPOSED: a standing card
@@ -48,6 +49,7 @@ namespace GlorifiedBody.Editor.Demo
             ["l38_v1_end_of_support"] = (false, -119f),  // 2 Sep: DATE 09/02
             ["l19_incident_review"] = (false, -60f),     // 31 Oct, PROPOSED: the six-day hold of V4 unit two, before her chart's six days
             ["l47_delivery_note"] = (false, -59f),       // 1 Nov: DATE 11/01, the delivery note of the four copies (L47, round 639)
+            ["l48_cold_register"] = (false, -30f),       // the register of transfers of W16, dated by its last entry (round 730)
             ["l25_winter_schedule"] = (false, -29f),     // 1 Dec, PROPOSED: before the 25th
             ["l15_facilities_memo"] = (false, -28f),     // 2 Dec: DATE 12/02
             ["l21_facilities_notice"] = (false, -27f),   // 3 Dec, PROPOSED: "starting Monday" (7 Dec), "its December"

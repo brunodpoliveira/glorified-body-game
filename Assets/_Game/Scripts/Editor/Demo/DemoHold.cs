@@ -661,6 +661,14 @@ namespace GlorifiedBody.Editor.Demo
         // ── H5, the airlock ───────────────────────────────────────────
 
         public const string SoftlockHerSpot = "Softlock_Her_Spot", SoftlockGurneySpot = "Softlock_Gurney_Spot", SoftlockCheckpoint = "Checkpoint_H5_Airlock";
+
+        /// <summary>
+        /// The softlock spots on the axis of the glass door (z 35.5, the middle of the 2.1 m tube mouth): the gurney end on to the door,
+        /// she behind it. The lift turns a long box toward the line from her to it (TelekinesisLift.AlignLong): with her beside the gurney
+        /// (the old spots, she at z 35.15 and the gurney at z 36.45) it turned 45 degrees on the way to the door and its corner caught the
+        /// end of the north wall of the tube (T84, 2026-12-13). The places of round 736.
+        /// </summary>
+        public static readonly Vector3 SoftlockHerAt = new Vector3(7.2f, 0f, 35.5f), SoftlockGurneyAt = new Vector3(5.4f, 0f, 35.5f);
         public const string SpareCapsule = "Capsule_H5_Orzabal";
 
         /// <summary>The floor sign at the gap, its two lines (DEMO_PLAN §7, CANON round 314).</summary>
@@ -704,11 +712,11 @@ namespace GlorifiedBody.Editor.Demo
             SmallLine(sign, gapWords.Length > 1 ? gapWords[1] : "");
             sign.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.left); // flat on the floor, the words read from the airlock
             // The softlock restore (DEMO_PLAN §10.6 item 2; Wire gives the spots to the gurney's HoldSoftlock): she stands in the airlock
-            // facing the glass door, the gurney beside her at the edge of the gap (cutscene 02c, S9). PROPOSED places.
+            // facing the glass door, the gurney in front of her at the edge of the gap (cutscene 02c, S9): SoftlockHerAt.
             GameObject herSpot = MenuLoopSetup.EnsureChild(r.Story, SoftlockHerSpot);
-            herSpot.transform.SetPositionAndRotation(new Vector3(5.9f, 0f, 35.15f), Quaternion.Euler(0f, 270f, 0f));
+            herSpot.transform.SetPositionAndRotation(SoftlockHerAt, Quaternion.Euler(0f, 270f, 0f));
             GameObject gurneySpot = MenuLoopSetup.EnsureChild(r.Story, SoftlockGurneySpot);
-            gurneySpot.transform.SetPositionAndRotation(new Vector3(5.85f, 0f, 36.45f), Quaternion.Euler(0f, 90f, 0f));
+            gurneySpot.transform.SetPositionAndRotation(SoftlockGurneyAt, Quaternion.Euler(0f, 90f, 0f));
             // The softlock checkpoint (CANON, round 307: in H5; PROPOSED: it saves when the card opens the glass door). A checkpoint box
             // over the floor at the door, shown by the door's flag: she stands in it as the door opens, so it saves at once. It writes
             // only the checkpoint slot (round 317, SaveSystem.SaveCheckpoint). A load starts her at her restore spot.

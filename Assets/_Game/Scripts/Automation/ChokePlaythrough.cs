@@ -250,7 +250,10 @@ namespace GlorifiedBody.Automation
             string detail = $"{body.name} {choke.LegPattern}/{choke.Temperament}: upright>={upright:0.00} hand to throat {nearHand:0.000} m, "
                             + $"foot kick {footHigh - footLow:0.00} m, arms {string.Join(" ", actions)}";
             bool handOk = nearHand < 0.22f || actions.All(a => !a.Contains("Clutch") && !a.Contains("Pry"));
-            Record(name, upright > 0.85f && handOk && footHigh - footLow > 0.03f, detail);
+            // The legs move: the foot kick is over 0.03 m, or over 0.01 m for the Dangle (its twitch is Perlin noise cubed on a seed
+            // that is not fixed, so in some holds the hanging legs move only a little; the other patterns kick).
+            float kickMin = choke.LegPattern == ChokeHold.Legs.Dangle ? 0.01f : 0.03f;
+            Record(name, upright > 0.85f && handOk && footHigh - footLow > kickMin, detail + $" (kick limit {kickMin:0.00} m)");
         }
 
         private void Shot(string moment, Vector3 from, Vector3 at)

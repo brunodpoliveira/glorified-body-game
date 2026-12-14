@@ -17,6 +17,13 @@ namespace GlorifiedBody.Tests.EditMode
     public class Act1FrameRuleTests
     {
         /// <summary>
+        /// The cameras Bruno kept as they are, by name, with the fill he accepted. Round 736: Cam_W3_00 "keep it": the W3 door face,
+        /// Curtain_W3 and the drug cabinet fill 17 % of its frame (limit 15 %), and a turn made the frame worse (T84). Its own limit is
+        /// 18 %, so a frame that gets worse than the accepted one still fails. No other camera is in this list.
+        /// </summary>
+        private static readonly Dictionary<string, float> Accepted = new Dictionary<string, float> { ["Cam_W3_00"] = 0.18f };
+
+        /// <summary>
         /// For every camera of every room on both floors, no near wall, wall top or thing fills a large part of the frame
         /// (CameraCoverage.FrameFill, with the room and the sight proxies): a thing nearer than 2 m that is not the room's floor, or in front of
         /// the near plane; a standing face nearer than 2.5 m; a standing face nearer than 4 m that the ray grazes (a side wall seen along its length); a standing face nearer
@@ -45,6 +52,11 @@ namespace GlorifiedBody.Tests.EditMode
                     float floorY = own.id == "S1" ? float.NaN : own.BaseY; // the stair: its ramp and landing are floor at any height
                     Transform t = cam.transform;
                     float limit = GlorifiedBody.Editor.Demo.DemoRoom.LimitOf(own, cam.name);
+                    if (Accepted.TryGetValue(cam.name, out float kept) && kept > limit)
+                    {
+                        Debug.Log($"[Act1FrameRuleTests] {cam.name} ({own.id}): kept by Bruno (round 736), the limit {kept:P0} in place of {limit:P0}");
+                        limit = kept;
+                    }
                     if (cam.followPlayerYaw)
                     {
                         // The brain's eye: every frame it turns to, the worst of them.
@@ -64,7 +76,7 @@ namespace GlorifiedBody.Tests.EditMode
                     }
                     float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, floorY, own);
                     worst = Mathf.Max(worst, fill);
-                    if (limit > GlorifiedBody.Editor.Demo.DemoRoom.FrameRuleLimit) Debug.Log($"[Act1FrameRuleTests] {cam.name} ({own.id}): fill {fill:P0}, the limit of {(limit == GlorifiedBody.Editor.Demo.DemoRoom.SmallRoomLimit ? "a small room" : "a foreground shot")} {limit:P0}");
+                    if (limit > GlorifiedBody.Editor.Demo.DemoRoom.FrameRuleLimit) Debug.Log($"[Act1FrameRuleTests] {cam.name} ({own.id}): fill {fill:P0}, the limit of {(Accepted.ContainsKey(cam.name) ? "a camera kept by Bruno" : limit == GlorifiedBody.Editor.Demo.DemoRoom.SmallRoomLimit ? "a small room" : "a foreground shot")} {limit:P0}");
                     if (fill >= limit) failures.Add($"{cam.name} ({own.id}): a near wall or thing fills {fill:P0} of the frame (limit {limit:P0})");
                 }
             }

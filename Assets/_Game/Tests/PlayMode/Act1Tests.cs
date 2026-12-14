@@ -37,7 +37,8 @@ namespace GlorifiedBody.Tests.PlayMode
             // Round 295 (CANON: "act1 dot unity to point towards the whole level"): floor 1, sector C, the brain, the car park, the coda.
             "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16",
             "G17", "G17b", "G18", "G19", "U1", "B1", "B2", "X1", "R1", "R1b", "R2", "R3", // R1b: the forecourt (2026-12-07)
-            "G20", "W18", "G21", "U0" }; // the four pace rooms (round 510)
+            "G20", "W18", "G21", "U0", // the four pace rooms (round 510)
+            "G22", "G23", "G24" }; // round 610: the two bathrooms off G18 and the clinic off G13b
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -116,6 +117,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(360000)] // every camera of the level: 170 s at 14:53, then 210 s and 197 s at a load of 8 to 11 (2026-12-14); the default 180 s cut it
         public IEnumerator NoCamera_SeesAnotherRoom_ExceptThroughADoorway()
         {
             yield return LoadWorld();
@@ -171,6 +173,7 @@ namespace GlorifiedBody.Tests.PlayMode
             foreach (GlassDoor d in UnityEngine.Object.FindObjectsByType<GlassDoor>(FindObjectsSortMode.None)) d.Open(true);
             StoryFlags.Raise("sector_c_released"); // the sheeted door G5 to U1 (DemoPublic.Released, round 295)
             StoryFlags.Raise("w8_w9_released"); // the keypad door W8 to W9 (Act1InductionRoom, round 569)
+            StoryFlags.Raise("demo_g5_plinths"); // the steel door U0 to U1 of the art puzzle (Act1ArtPuzzleLock, rounds 583 to 586: DemoPublic.PlinthsFlag)
             for (int i = 0; i < 10; i++) yield return null; // the carving follows the leaves
             var failures = new List<string>();
             float total = 0f;

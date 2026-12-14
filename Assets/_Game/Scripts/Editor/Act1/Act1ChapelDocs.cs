@@ -21,7 +21,7 @@ namespace GlorifiedBody.Editor.Act1
     /// (a reservation book, a pinned page), turned to the altar.
     /// The places: from the way in (the exit of G4), round the ring in steps, the first place where nothing stands (no collider in the
     /// lectern's foot or in the reader's space before it, no small renderer through the page or the lectern, and no doorway: the way in
-    /// and the shortcut door SC3 from G16 stay clear).
+    /// and the shortcut door SC3 from G16 stay clear), and no fixed camera in the lectern or behind it at its lens (LensFault, T84).
     /// In the build (Act1World, after Act1G7Poster) and on the saved scenes with no rebuild (safe to run again):
     /// tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1ChapelDocs.Patch. The stills: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1ChapelDocs.Stills.
     /// </summary>
@@ -108,13 +108,40 @@ namespace GlorifiedBody.Editor.Act1
             return Vector3.Angle(WayIn(room, c), Level(p - c));
         }
 
+        /// <summary>
+        /// The notice first on the side +1, the lectern on the other side; with no place for the lectern, the sides change (T84,
+        /// 2026-12-13: at -22 degrees the low lens of Cam_G4_shaft stands at the wall, and the pews take the rest of the ring).
+        /// </summary>
         public static string Build(Room room)
+        {
+            string first = Build(room, 1f);
+            if (!first.Contains("NO PLACE FOR THE LECTERN")) return first;
+            string second = Build(room, -1f);
+            if (!second.Contains("NO PLACE FOR THE LECTERN")) return "the notice on the side -1 (no place for the lectern with the notice on +1): " + second;
+            // No place clear of the lenses: the old place search (a fault for Bruno to rule on, never a room with no documents).
+            LensRule = false;
+            try { return "LENS RULE NOT MET, no place clear of the lenses on either side; the place search with no lens rule: " + Build(room, 1f); }
+            finally { LensRule = true; }
+        }
+
+        /// <summary>The place search keeps the lectern clear of the lenses (LensFault). Off only for the last try of Build.</summary>
+        public static bool LensRule = true;
+
+        private static string Build(Room room, float noticeFirst)
         {
             Transform props = room.transform.Find("[Props]");
             if (props == null) return "no [Props]";
-            foreach (Transform t in props.Cast<Transform>().Where(t => t.name == Book || t.name == Notice || t.name == Lectern).ToList())
-                Object.DestroyImmediate(t.gameObject);
+            // The old ones go out of the search (off), and stay when no place is found (T84: a failed search left the chapel with no documents).
+            List<GameObject> old = props.Cast<Transform>().Where(t => t.name == Book || t.name == Notice || t.name == Lectern).Select(t => t.gameObject).ToList();
+            var wasOn = old.Where(g => g.activeSelf).ToList();
+            foreach (GameObject g in old) g.SetActive(false);
             Physics.SyncTransforms();
+            string Keep(string why)
+            {
+                foreach (GameObject g in wasOn) g.SetActive(true);
+                Physics.SyncTransforms();
+                return why + (old.Count > 0 ? $"; the {old.Count} old ones stay" : "");
+            }
             Vector3 c = Middle(room), way = WayIn(room, c);
             Renderer[] small = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
                 .Where(r => r.enabled && Act1CheriPlaques.Small(r) && r.GetComponentInParent<ParticleSystem>() == null).ToArray();
@@ -124,7 +151,7 @@ namespace GlorifiedBody.Editor.Act1
             float side = 0f, noticeStep = 0f;
             Vector3 noticeAt = Vector3.zero;
             for (float step = Gap + 4f; step <= 80f && side == 0f; step += 2f)
-                foreach (float s in new[] { 1f, -1f })
+                foreach (float s in new[] { noticeFirst, -noticeFirst })
                 {
                     Vector3 d = Quaternion.AngleAxis(s * step, Vector3.up) * way;
                     Vector3 at = c + d * (WallRadius - 0.03f) + Vector3.up * NoticeHeight;
@@ -136,14 +163,18 @@ namespace GlorifiedBody.Editor.Act1
                     log.Add($"notice at {s * step:0}° from the way in");
                     break;
                 }
-            if (side == 0f) return string.Join("; ", log) + "; NO PLACE FOR THE NOTICE";
+            if (side == 0f) return Keep(string.Join("; ", log) + "; NO PLACE FOR THE NOTICE");
 
             // The lectern: on the other side of the way in, its foot against the wall, its reader's space clear.
             GameObject lectern = null;
             var no = new List<string>();
-            foreach (float s in new[] { -side, side })
-                for (float step = s == side ? noticeStep + 15f : Gap + 8f; step <= 120f && lectern == null; step += 3f)
+            // T84: 1 degree steps, the nearest free place to the way in on either side (the lectern's side from Gap + 4, the notice's side
+            // 15 degrees past the notice), round the ring to the far side (the lens of Cam_G4_shaft is by the wall at -22 degrees, and
+            // the pews take the ring from 26 to 120 degrees). The search puts the lectern L45 at 141 degrees by the far wall (round 736).
+            for (float step = Gap + 4f; step <= 178f && lectern == null; step += 1f)
+                foreach (float s in new[] { -side, side })
                 {
+                    if (lectern != null || (s == side && step < noticeStep + 15f)) continue;
                     Vector3 d = Quaternion.AngleAxis(s * step, Vector3.up) * way;
                     string door = Doorway(room, c, d, 0.4f);
                     if (door != null) { no.Add($"{s * step:0}° {door}"); continue; }
@@ -157,7 +188,8 @@ namespace GlorifiedBody.Editor.Act1
                     }
                     if (lectern == null) no.Add($"{s * step:0}° {why}");
                 }
-            if (lectern == null) return string.Join("; ", log) + "; NO PLACE FOR THE LECTERN: " + string.Join(", ", no);
+            if (lectern == null) return Keep(string.Join("; ", log) + "; NO PLACE FOR THE LECTERN: " + string.Join(", ", no));
+            foreach (GameObject g in old) Object.DestroyImmediate(g);
 
             Vector3 top = Top(lectern, out float slope);
             var fresh = new List<ItemPickup>();
@@ -204,13 +236,50 @@ namespace GlorifiedBody.Editor.Act1
             Vector3 readerAt = c + d * (front - ReaderSpace * 0.5f) + Vector3.up * 0.95f;
             bool inPlace = Clear(mid, half, turn, small, m.transform, out string a);
             bool reader = inPlace && Clear(readerAt, new Vector3(0.3f, 0.8f, ReaderSpace * 0.5f), Quaternion.LookRotation(d), small, m.transform, out a);
-            if (!inPlace || !reader)
+            string lens = inPlace && reader && LensRule ? LensFault(m) : null;
+            if (!inPlace || !reader || lens != null)
             {
-                why = (inPlace ? "reader: " : "place: ") + a;
+                why = lens != null ? "lens: " + lens : (inPlace ? "reader: " : "place: ") + a;
                 Object.DestroyImmediate(m);
                 return null;
             }
             return m;
+        }
+
+        /// <summary>The share of a lens frustum that a thing may fill when it stands within LensNear of the lens (T84).</summary>
+        public const float LensFill = 0.1f, LensNear = 2f, LensSpare = 0.1f;
+
+        /// <summary>
+        /// T84 (2026-12-13: Cam_G4_shaft stood inside the lectern): the reason a thing in this place is in the way of a fixed camera, or
+        /// null. No lens within CameraCoverage.LensClearance (0.35 m) plus LensSpare of its colliders, and within LensNear (2 m) of the lens
+        /// it fills at most LensFill of the frame (a grid of 12 x 7 rays: a ray counts when the first thing it hits is the thing).
+        /// </summary>
+        public static string LensFault(GameObject thing)
+        {
+            Physics.SyncTransforms();
+            Collider[] own = thing.GetComponentsInChildren<Collider>().Where(x => x.enabled && !x.isTrigger).ToArray();
+            if (own.Length == 0) return null;
+            Bounds b = own[0].bounds;
+            foreach (Collider x in own) b.Encapsulate(x.bounds);
+            foreach (FixedCamera fc in Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Vector3 lens = fc.transform.position;
+                if (b.SqrDistance(lens) > LensNear * LensNear * 4f) continue;
+                float near = own.Min(x => Vector3.Distance(x.ClosestPoint(lens), lens));
+                if (near < GlorifiedBody.Automation.CameraCoverage.LensClearance + LensSpare) return $"{fc.name} {near:0.00} m from it";
+                if (near > LensNear) continue;
+                float tanV = Mathf.Tan(fc.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * GlorifiedBody.Automation.CameraCoverage.Aspect;
+                int hits = 0, total = 0;
+                for (int i = 0; i < 12; i++)
+                    for (int j = 0; j < 7; j++)
+                    {
+                        Vector3 dir = fc.transform.rotation * new Vector3(((i + 0.5f) / 12f * 2f - 1f) * tanH, ((j + 0.5f) / 7f * 2f - 1f) * tanV, 1f);
+                        total++;
+                        if (Physics.Raycast(lens, dir.normalized, out RaycastHit hit, LensNear + 1f, ~0, QueryTriggerInteraction.Ignore) && own.Contains(hit.collider)) hits++;
+                    }
+                if (hits > LensFill * total) return $"{fc.name} {near:0.00} m from it, it fills {(float)hits / total:P0} of the frame";
+            }
+            return null;
         }
 
         /// <summary>True when no collider (but the floor and triggers) and no small renderer is in the box.</summary>

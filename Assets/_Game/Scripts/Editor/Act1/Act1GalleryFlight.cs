@@ -39,13 +39,17 @@ namespace GlorifiedBody.Editor.Act1
             ("Scientist_Flee_4", new Vector3(1.2f, 0f, 26.95f), 0f, 0),
         };
 
-        /// <summary>Where each one runs in H8: clear of the cot, the sink, the save machine and the doorway.</summary>
+        /// <summary>
+        /// Where each one runs in H8: clear of the cot, the sink, the save machine and the doorway. T84 (2026-12-13): Spot_4 was at
+        /// (3.4, 21.9), 1.1 m from the doorway and on the way of the others: a body there held the door open, and the others jammed at it.
+        /// Now it is in the north-east corner, 2.1 m from the doorway (the fourth one is the nearest to the door: it goes first, RoomFlight).
+        /// </summary>
         public static readonly Vector3[] Spots =
         {
             new Vector3(3.1f, 0f, 20.7f),
             new Vector3(4.9f, 0f, 20.2f),
             new Vector3(5.5f, 0f, 21.5f),
-            new Vector3(3.4f, 0f, 21.9f),
+            new Vector3(6.0f, 0f, 22.2f),
         };
 
         public static string Apply(IEnumerable<Room> rooms)

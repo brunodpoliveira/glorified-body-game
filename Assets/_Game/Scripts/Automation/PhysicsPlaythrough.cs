@@ -86,6 +86,9 @@ namespace GlorifiedBody.Automation
             yield return BotClock.Wait(1f);
             GameManager gm = GameManager.Instance;
             if (gm != null) gm.LoadLevel(SceneName); else SceneManager.LoadScene(SceneName);
+            // The end of the load (BotLoad, 2026-12-13): the scene and !LoadingScreen.Busy, in real time, 120 s cap.
+            yield return BotLoad.WaitForLevel(SceneName, Record, "physics_load_end");
+            if (!BotLoad.Ended) { Finish(); yield break; }
             yield return Until(() => SceneManager.GetActiveScene().name == SceneName && gm != null && gm.IsPlaying, 30f);
             yield return BotClock.Wait(1f);
             string shots = Path.Combine(BotArgs.RunDir, "shots");

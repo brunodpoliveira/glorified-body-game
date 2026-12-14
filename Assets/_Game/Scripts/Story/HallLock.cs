@@ -19,8 +19,8 @@ namespace GlorifiedBody.Story
     public sealed class HallLock : MonoBehaviour
     {
         public string roomId = "G18";
-        [Tooltip("The rooms the lock holds her in (the hall and the dock off it, G21).")]
-        public string[] lockedRooms = { "G18", "G21" };
+        [Tooltip("The rooms the lock holds her in (the hall, the dock off it, G21, and the two rooms off the hall, G22 and G23: round 729).")]
+        public string[] lockedRooms = { "G18", "G21", "G22", "G23" };
         public RollerShutter[] shutters = new RollerShutter[0];
         public string downFlag = "g18_shutters_down";
         public string upFlag = "g18_breaker_on";

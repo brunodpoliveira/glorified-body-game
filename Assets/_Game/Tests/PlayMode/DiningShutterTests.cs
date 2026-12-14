@@ -24,13 +24,33 @@ namespace GlorifiedBody.Tests.PlayMode
     /// the soldiers of the public floor alerted: she walks in from G2 and the shutters drop behind her; no soldier from outside comes into
     /// the hall while they are down; she cannot walk out through G2 or G19, and the NavMesh has no way out; a save and a load in the locked
     /// hall keep it locked; she climbs the stair on her own feet and throws the breaker on the mezzanine; the shutters go up, the way is
-    /// open, the soldiers of the hall still fight, and a save and a load keep the shutters up. Prints "[DiningShutterTests]" with the numbers.
+    /// open, the soldiers of the hall still fight, and a save and a load keep the shutters up. Round 729: the lever of SC2 (G18 to G10)
+    /// refuses while the shutters are down and works after the breaker, and the bathrooms G22 and G23 are in the lock (no valve there).
+    /// Prints "[DiningShutterTests]" with the numbers.
     /// Batch: tools/unity.sh test playmode DiningShutterTests
     /// </summary>
     public class DiningShutterTests
     {
         private const string Down = "g18_shutters_down", Up = "g18_breaker_on";
-        private static readonly string[] Inside = { "G18", "G21" };
+        private static readonly string[] Inside = { "G18", "G21", "G22", "G23" }; // HallLock.lockedRooms: the bathrooms off the hall too (round 729)
+        private const string Sc2 = "FireDoor_G18_G10"; // the shortcut SC2 (round 598): shut until the breaker (round 729)
+
+        /// <summary>The lever of SC2 on the G18 side.</summary>
+        private static DoorLever Sc2Lever() => Object.FindObjectsByType<DoorLever>(FindObjectsSortMode.None).FirstOrDefault(l => l.door != null && l.door.name == Sc2);
+
+        /// <summary>She stands in a room of the lock for valveSeconds and more: the valve does not fire (round 729: the bathrooms G22 and G23).</summary>
+        private static IEnumerator StandIn(string id, HallLock hall, List<string> log)
+        {
+            Room r = Room.Of(id);
+            Assert.IsNotNull(r, id);
+            Vector3 at = NavMesh.SamplePosition(r.Centre, out NavMeshHit h, 3f, NavMesh.AllAreas) ? h.position : r.Centre;
+            Tank.Teleport(at, 0f);
+            yield return new WaitForSeconds(hall.valveSeconds + 1.5f);
+            log.Add($"{id}: she in {RoomTracker.CurrentId}, valved {hall.Valved}, up {StoryFlags.Has(Up)}");
+            Assert.AreEqual(id, RoomTracker.CurrentId, "she stands in " + id);
+            Assert.IsFalse(hall.Valved, $"in {id} with the shutters down the valve does not fire (HallLock.lockedRooms, round 729)");
+            Assert.IsFalse(StoryFlags.Has(Up), "the shutters stay down");
+        }
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -75,11 +95,18 @@ namespace GlorifiedBody.Tests.PlayMode
             HoldSoftlockTests.Pad.Stop();
         }
 
-        private static NavMeshPathStatus Way(Vector3 a, Vector3 b)
+        private static NavMeshPathStatus Way(Vector3 a, Vector3 b) => Way(a, b, out _);
+
+        /// <summary>The NavMesh way from a to b, and the rooms its corners pass through (the log of a way out).</summary>
+        private static NavMeshPathStatus Way(Vector3 a, Vector3 b, out string rooms)
         {
+            rooms = "-";
             if (!NavMesh.SamplePosition(a, out NavMeshHit ha, 1.5f, NavMesh.AllAreas) || !NavMesh.SamplePosition(b, out NavMeshHit hb, 1.5f, NavMesh.AllAreas)) return NavMeshPathStatus.PathInvalid;
             var path = new NavMeshPath();
             NavMesh.CalculatePath(ha.position, hb.position, NavMesh.AllAreas, path);
+            var seq = new List<string>();
+            foreach (Vector3 c in path.corners) { string r = RoomOf(c); if (seq.Count == 0 || seq[seq.Count - 1] != r) seq.Add(r); }
+            rooms = string.Join(" > ", seq) + $" ({path.corners.Length} corners)";
             return path.status;
         }
 
@@ -127,6 +154,17 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return HoldSoftlockTests.WaitUntil(() => shutters.All(s => s.Settled), 3f);
             Debug.Log($"[DiningShutterTests] the drop {Time.time - t0:0.0} s after she came in, {hall.Moved} figures moved out of a doorway");
             Assert.IsTrue(shutters.All(s => s.IsDown && s.block.enabled && s.carve.enabled), "both down and solid");
+            // Round 729 (a): the lever of SC2 refuses while the shutters are down and the breaker is off.
+            CollectionAssert.AreEquivalent(new[] { "G18", "G21", "G22", "G23" }, hall.lockedRooms, "the lock holds the hall, the dock and the two bathrooms");
+            DoorLever sc2 = Sc2Lever();
+            Assert.IsNotNull(sc2, "the lever of SC2 (" + Sc2 + ")");
+            Interactor her = Her().GetComponent<Interactor>();
+            FireDoor.State sc2Before = sc2.door.Current;
+            Assert.IsTrue(sc2.door.LeverHeld, "SC2 is held while the shutters are down");
+            Assert.AreEqual(InteractKind.Message, sc2.KindFor(her), "the SC2 lever gives a message, not an act");
+            Assert.AreEqual("held:" + Sc2, sc2.Confirm(her), "the SC2 lever refuses");
+            Assert.AreEqual(sc2Before, sc2.door.Current, "SC2 does not move");
+            Debug.Log($"[DiningShutterTests] SC2 in the lock: {sc2.KindFor(her)} '{sc2.TextFor(her)}', the door {sc2.door.Current}");
             Round569Stills.From(G18(42.5f, 2.6f, 5.5f), G18(35.3f, 1.2f, 3f), "g18_1_shutters_down");
 
             // 3. She cannot leave: she walks into the G2 shutter and the G19 shutter, and the NavMesh has no way out.
@@ -139,12 +177,18 @@ namespace GlorifiedBody.Tests.PlayMode
             float g19z = Her().transform.position.z - G18(0f, 0f, 0f).z;
             Assert.AreEqual("G18", RoomTracker.CurrentId, "the G19 shutter holds her in");
             yield return new WaitForSeconds(0.5f);
-            NavMeshPathStatus toG2 = Way(G18(37f, 0f, 3f), mouth + Vector3.left * 2.5f), toG19 = Way(G18(41f, 0f, 1.5f), G18(41f, 0f, -1.5f));
-            Debug.Log($"[DiningShutterTests] she stops {g2x:0.00} m inside the G2 doorway and at plan z {g19z:0.00} at G19; the NavMesh to G2 {toG2}, to G19 {toG19}");
+            NavMeshPathStatus toG2 = Way(G18(37f, 0f, 3f), mouth + Vector3.left * 2.5f, out string viaG2), toG19 = Way(G18(41f, 0f, 1.5f), G18(41f, 0f, -1.5f), out string viaG19);
+            Debug.Log($"[DiningShutterTests] she stops {g2x:0.00} m inside the G2 doorway and at plan z {g19z:0.00} at G19; the NavMesh to G2 {toG2} ({viaG2}), to G19 {toG19} ({viaG19})");
             Assert.Greater(g2x, 0.1f, "she stays inside the G2 doorway");
             Assert.Greater(g19z, 0.2f, "she stays inside the G19 doorway");
-            Assert.AreNotEqual(NavMeshPathStatus.PathComplete, toG2, "no way out to G2 for a figure");
-            Assert.AreNotEqual(NavMeshPathStatus.PathComplete, toG19, "no way out to G19 for a figure");
+            // A fire door does not cut the NavMesh: a figure walks to the leaf and stops there (FireDoor.CatchDepth). So a way out
+            // through SC2 (G18 to G10, round 598) is shut while SC2 is jammed and no kick breaks it.
+            FireDoor sc2Door = Sc2Lever()?.door;
+            bool sc2Shut = sc2Door != null && sc2Door.Current == FireDoor.State.Jammed && !sc2Door.canBreak;
+            bool BySc2(string via) => via.StartsWith("G18 > G10");
+            Debug.Log($"[DiningShutterTests] SC2 jammed and unbreakable: {sc2Shut}");
+            Assert.IsTrue(toG2 != NavMeshPathStatus.PathComplete || (sc2Shut && BySc2(viaG2)), "no way out to G2 for a figure: " + viaG2);
+            Assert.IsTrue(toG19 != NavMeshPathStatus.PathComplete || (sc2Shut && BySc2(viaG19)), "no way out to G19 for a figure: " + viaG19);
 
             // 4. The flood: 20 s in the middle of the hall, the floor's soldiers on her, none of them comes in.
             Tank.Teleport(G18(43f, 0f, 6.5f), 270f);
@@ -165,6 +209,14 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[DiningShutterTests] the flood: {seen.Count} soldiers from outside on her for 20 s, the nearest {nearest:0.0} m from the G2 shutter, frames in the hall {cameIn}");
             Assert.AreEqual(0, cameIn, "no soldier from outside comes into the hall while the shutters are down");
             Assert.IsFalse(hall.Valved, "the safety valve did not open it");
+
+            // 4b. Round 729 (c): she stands in the bathrooms off the hall with the shutters down: the valve stays shut.
+            var valveLog = new List<string>();
+            yield return StandIn("G22", hall, valveLog);
+            yield return StandIn("G23", hall, valveLog);
+            Debug.Log("[DiningShutterTests] the bathrooms: " + string.Join("; ", valveLog));
+            Tank.Teleport(G18(43f, 0f, 6.5f), 270f);
+            yield return HoldSoftlockTests.WaitUntil(() => RoomTracker.CurrentId == "G18", 3f);
 
             // 5. A save and a load in the locked hall: still locked, at once.
             yield return Reload(1, 270f);
@@ -200,6 +252,16 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return HoldSoftlockTests.WaitUntil(() => shutters.All(s => !s.IsDown && s.Settled), 5f);
             Assert.IsTrue(shutters.All(s => !s.IsDown && !s.block.enabled && !s.carve.enabled), "both up, the doorways open");
             Assert.IsFalse(breaker.Available, "the breaker is spent");
+            // Round 729 (b): the breaker is on, the lever of SC2 works.
+            DoorLever lever = Sc2Lever();
+            Interactor me = Her().GetComponent<Interactor>();
+            FireDoor.State before = lever.door.Current;
+            Assert.IsFalse(lever.door.LeverHeld, "SC2 is free after the breaker");
+            Assert.AreEqual(InteractKind.Act, lever.KindFor(me), "the SC2 lever acts");
+            string pulled = lever.Confirm(me);
+            Debug.Log($"[DiningShutterTests] SC2 after the breaker: {pulled}, the door {before} to {lever.door.Current}");
+            Assert.IsTrue(pulled == "opened:" + Sc2 || pulled == "jammed:" + Sc2, "the SC2 lever works: " + pulled);
+            Assert.AreNotEqual(before, lever.door.Current, "SC2 moves");
 
             // 7. After: the way is open, she walks out to G2, and the hall still fights.
             yield return new WaitForSeconds(1f);

@@ -312,6 +312,24 @@ namespace GlorifiedBody.Editor.Destruction
             }
         }
 
+        /// <summary>
+        /// Round 729 (Bruno: "destructible"): the panes of the R1 shop front (Act1Forecourt, Front_Glass_*) and the two glass leaves of
+        /// the G13b slides (Act1Round610: R399_R610_slides_pane_*_Model from the old Mesh399 build, R610_slides_pane_* from GlassPanes.Make) are destructible panes of round 500. A leaf's pane is its child: it slides
+        /// with the leaf. As the builders make them (GlassPanes.Make). Returns the panes it set.
+        /// </summary>
+        public static int CodaAndSlides()
+        {
+            int n = 0;
+            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t =>
+                         (t.name.StartsWith("Front_Glass_") && t.parent != null && t.GetComponentInParent<GlorifiedBody.Rooms.Room>(true) is GlorifiedBody.Rooms.Room r && r.id == "R1")
+                         || t.name.StartsWith("R399_R610_slides_pane_") || t.name == "R610_slides_pane_W" || t.name == "R610_slides_pane_E").ToArray())
+            {
+                Fit(t.gameObject, GlassPane.Kind.Destructible);
+                n++;
+            }
+            return n;
+        }
+
         /// <summary>The patch in the open scene. Returns the panes it set.</summary>
         public static int PatchOpenScene()
         {
@@ -352,6 +370,7 @@ namespace GlorifiedBody.Editor.Destruction
             // DemoHold: the side panes of the booth, the glass leaf of the airlock door (H5).
             foreach (Transform t in all.Where(t => t != null && (t.name == "Booth_Glass_W" || t.name == "Booth_Glass_E") && Glassy(t))) { HoldGlass(t.gameObject); n++; }
             foreach (Transform t in all.Where(t => t != null && t.name == "Leaf" && t.TryGetComponent(out Renderer r) && r.sharedMaterial != null && r.sharedMaterial.name.Contains("airlock_glass"))) { HoldGlass(t.gameObject); n++; }
+            n += CodaAndSlides();
             // Act1ColdRoom: the pod windows of W16, the ring's centre from the pods themselves.
             Transform[] pods = all.Where(t => t != null && t.name.StartsWith("Look_Cryo_Pod_")).ToArray();
             if (pods.Length > 0)

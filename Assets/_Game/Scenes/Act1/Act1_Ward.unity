@@ -335658,6 +335658,7 @@ MonoBehaviour:
   leftRoom: {fileID: 1833135959}
   sequence: {fileID: 0}
   group: {fileID: 2015245138}
+  groupIn: {fileID: 0}
   then: 1
   radioSpeaker: CONTROL
   radioId: r733_control_w9
@@ -352860,6 +352861,7 @@ MonoBehaviour:
   leftRoom: {fileID: 0}
   sequence: {fileID: 1043350179}
   group: {fileID: 0}
+  groupIn: {fileID: 0}
   then: 0
   radioSpeaker: 
   radioId: 
@@ -358890,6 +358892,7 @@ MonoBehaviour:
   leftRoom: {fileID: 0}
   sequence: {fileID: 1043350179}
   group: {fileID: 0}
+  groupIn: {fileID: 0}
   then: 0
   radioSpeaker: 
   radioId: 
@@ -570322,6 +570325,7 @@ MonoBehaviour:
   leftRoom: {fileID: 0}
   sequence: {fileID: 0}
   group: {fileID: 2015245138}
+  groupIn: {fileID: 0}
   then: 0
   radioSpeaker: 
   radioId: 

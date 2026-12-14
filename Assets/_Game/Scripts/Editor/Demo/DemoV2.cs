@@ -267,10 +267,13 @@ namespace GlorifiedBody.Editor.Demo
             r.Prop("Hot_Counter", new Vector3(37.3f, 0f, -2.5f), new Vector3(1.2f, 1f, 4f), 0.55f);
             for (int i = 0; i < 4; i++) r.Prop($"Tray_{i}", new Vector3(37.3f, 1f, -4f + i), new Vector3(0.4f, 0.03f, 0.3f), 0.65f);
             // One row of two tables in the middle: the aisles around them are 1.2 m or more (the NavMesh agent is 0.5 m).
+            // Round 736: the chairs on the south side only. The north aisle is the way from the G2 door to the fire door SC2 of G18 (x 35.9),
+            // and a chair makes no NavMesh hole (round 720): a walk along the tables pushed the north chairs east into the SC2 doorway, and
+            // they stopped her there (the act1walk bot, legs 44 and 105, T84).
             foreach ((string tag, float x) in new[] { ("A", 31.5f), ("B", 34.3f) })
             {
                 Table(r, "Table_" + tag, new Vector3(x, 0f, -2.5f), 1.6f, 0.8f);
-                foreach ((string side, float dx, float dz) in new[] { ("NW", -0.4f, 0.95f), ("NE", 0.4f, 0.95f), ("SW", -0.4f, -0.95f), ("SE", 0.4f, -0.95f) })
+                foreach ((string side, float dx, float dz) in new[] { ("SW", -0.4f, -0.95f), ("SE", 0.4f, -0.95f) })
                     r.Prop($"Chair_{tag}_{side}", new Vector3(x + dx, 0f, -2.5f + dz), new Vector3(0.4f, 0.45f, 0.4f), 0.2f);
             }
             r.Prop("Side_Counter", new Vector3(30.5f, 0f, -4.7f), new Vector3(3f, 0.9f, 0.6f), 0.25f);

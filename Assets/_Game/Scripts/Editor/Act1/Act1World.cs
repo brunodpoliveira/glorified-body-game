@@ -27,6 +27,18 @@ namespace GlorifiedBody.Editor.Act1
     /// </summary>
     public static class Act1World
     {
+        /// <summary>
+        /// The shift of the coda rooms X1, R1, R1b, R2 and R3 after the move down (round 729, Bruno: "move the rooms away"): with the land
+        /// of the forecourt (Act1Forecourt) they stood over the rooms of the ground floor in world space, so the sight scan of their
+        /// cameras met the hospital (and the hospital's met them). She comes to the coda by a cut (DemoBrain.B2, DemoCoda), so no doorway
+        /// joins them. Act1OldFailures.CodaMove moved the rooms of the saved scenes by it (2026-12-13). The coda faces south (the forecourt, the
+        /// road, the backdrop), so it moves south, away from the hospital.
+        /// </summary>
+        public static readonly Vector3 CodaOffset = new Vector3(0f, 0f, -100f); // 30 m south of the hospital: the coda box with the land was z -51.6 to 5.6, the rooms of the hospital reach z -64
+
+        /// <summary>The coda rooms (round 729): they stand on their own map floor.</summary>
+        public static readonly string[] CodaRooms = { "X1", "R1", "R1b", "R2", "R3" };
+
         public const string SceneName = "Act1";
         public const string Folder = MenuLoopSetup.ScenesFolder + "/Act1";
         /// <summary>The whole level (round 295, CANON: "act1 dot unity to point towards the whole level"): floor 2, the stair, floor 1, sector C, the brain, the car park, the coda.</summary>
@@ -175,6 +187,16 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Cameras.Check(Act1Cameras.Owners(lower.Values), "floor 1");
                 GlorifiedBody.Automation.CameraCoverage.DropSightProxies(); // the rooms move: the proxies would stay behind
                 foreach (DemoRoom r in lower.Values) r.Root.transform.position += DemoWorld.Floor1Offset;
+                // Round 729 (Bruno: "move the rooms away"): the coda rooms stand apart from the hospital (she comes to them by a cut).
+                foreach (DemoRoom r in lower.Values)
+                {
+                    if (!CodaRooms.Contains(r.Spec.Id)) continue;
+                    r.Root.transform.position += CodaOffset;
+                    // The points of the coda's scripts (the back door of the R1 choice) were in plan metres: they move with the room.
+                    foreach (GlorifiedBody.Story.ScriptedSequence sq in r.Root.GetComponentsInChildren<GlorifiedBody.Story.ScriptedSequence>(true))
+                        foreach (GlorifiedBody.Story.ScriptStep st in sq.steps)
+                            if (st.point != Vector3.zero) st.point += DemoWorld.Floor1Offset + CodaOffset;
+                }
                 Physics.SyncTransforms();
             }
 

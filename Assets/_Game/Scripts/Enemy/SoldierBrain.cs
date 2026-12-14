@@ -132,6 +132,7 @@ namespace GlorifiedBody.Enemy
         private const float CoverMinRange = 3f;      // m from her: closer is no cover; a soldier with a melee attack closes to strike (round 385; it was 2.5)
         private const float CoverExtraRange = 4f;    // m beyond the preferred range
         private const float CoverSearch = 14f;       // m he walks for cover at most
+        private const float FlankCoverWide = 90f;    // degrees round his side a flanker looks for cover when none lies within 50 (round 736), PROPOSED
         private const float CoverWalkSeconds = 6f;   // s the walk to cover may take
         private const float CoverFacing = 0.5f;      // the thing lies within 60 degrees of his line to her
         private const float CoverHolds = 0.3f;       // it still counts until she stands past 72 degrees
@@ -1192,6 +1193,12 @@ namespace GlorifiedBody.Enemy
             Vector3? coverDir = style == Approach.Flank ? side : style == Approach.HeadOn ? away : (Vector3?)null;
             float coverTolerance = style == Approach.Flank ? 50f : 30f;
             if (TryCoverSpot(target, chest, coverDir, coverTolerance, out Vector3 covered)) return Note(covered, target);
+            // Round 736: a flanker with no cover within 50 degrees of his side looks on the whole half of the circle round it. In the
+            // fight in G2 the 50 degrees left 1 to 3 of about 14 spots that face her, and the walk to most of them passed her: the
+            // first duck of the four came after 12 to 30 s, or not in 40 s (DemoTests.ASoldier_TakesCover, the baseline and T84).
+            // Only out of her view: a flanker keeps off her front (FlankingTests: at most a third of his spots in her view; with the
+            // spots in her view too, 8 of 18 were).
+            if (style == Approach.Flank && TryCoverSpot(target, chest, coverDir, FlankCoverWide, out covered, outOfHerView: true)) return Note(covered, target);
             // The directions to try: a flanker around his side, a guard around his own line, the others a random side.
             float[] turns;
             Vector3 from;
@@ -1441,7 +1448,7 @@ namespace GlorifiedBody.Enemy
         /// nearest free spot with the thing between him and her, inside the range of his gun, a clear line from where he fires,
         /// and no line from where he hides. Numbers PROPOSED.
         /// </summary>
-        private bool TryCoverSpot(Vector3 target, Vector3 chest, Vector3? side, float tolerance, out Vector3 spot)
+        private bool TryCoverSpot(Vector3 target, Vector3 chest, Vector3? side, float tolerance, out Vector3 spot, bool outOfHerView = false)
         {
             spot = Vector3.zero;
             if (RankOf == EnemyMorale.Rank.Heavy) return false; // the power armour stands 2.6 m tall
@@ -1462,7 +1469,9 @@ namespace GlorifiedBody.Enemy
                 if (side.HasValue && Vector3.Angle(side.Value, away) > tolerance) continue; // on his side or on his line only
                 float cost = Flat(transform.position, fire);
                 if (cost > CoverSearch) continue;
-                if (Style == Approach.Flank && InHerView(fire, target)) cost += FrontCost;
+                bool seen = InHerView(fire, target);
+                if (outOfHerView && seen) continue;
+                if (Style == Approach.Flank && seen) cost += FrontCost;
                 if (!option.Low) cost += CornerCost;
                 options.Add((cost, option));
             }

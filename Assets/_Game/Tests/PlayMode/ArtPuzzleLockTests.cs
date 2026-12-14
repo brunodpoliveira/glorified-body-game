@@ -176,7 +176,14 @@ namespace GlorifiedBody.Tests.PlayMode
             Debug.Log($"[ArtPuzzleLock] right order: cutscene {played}, warmth {warmAtCut:0.00}, lamp {own} to {lamp.color}, SHORT {shortBefore:0} to a peak of {shortPeak:0.0} ({stats.Short:0.0} now), drawer open {drawer.IsOpen} " +
                       $"slide {drawer.slider.localPosition.z:0.00}, pills [{string.Join(", ", pills)}], NavMesh to U1 {openWay}");
             Assert.AreEqual(reward.warmShare, warmAtCut, 0.02f, "the lamps go warm before the memory");
-            Assert.Greater(lamp.color.r - lamp.color.b, own.r - own.b + 0.1f, "warmer");
+            // Round 729 (Bruno, "keep it that way"): the foyer lamps are PublicGold (1, 0.5, 0.08) since the zone light (416b8a7b), so
+            // the blend toward reward.warm (1, 0.78, 0.55) makes them paler, not "warmer". The check: the lamp colour moves toward
+            // reward.warm by the blend, and the change is visible.
+            Color blended = Color.Lerp(own, reward.warm, reward.warmShare);
+            Vector3 Rgb(Color c) => new Vector3(c.r, c.g, c.b);
+            Assert.Less(Vector3.Distance(Rgb(lamp.color), Rgb(blended)), 0.03f, $"the lamp blends toward reward.warm by {reward.warmShare:0.00}: {own} to {lamp.color}, expected {blended}");
+            Assert.Greater(Vector3.Distance(Rgb(lamp.color), Rgb(own)), 0.1f, "a visible change of the lamp colour");
+            Assert.Less(Vector3.Distance(Rgb(lamp.color), Rgb(reward.warm)), Vector3.Distance(Rgb(own), Rgb(reward.warm)), "nearer reward.warm than before");
             Assert.AreEqual(shortBefore + reward.shortGain, shortPeak, 0.5f, "the memory costs SHORT +10");
             Assert.IsFalse(Shows(ShutGate), "the shut leaf is gone");
             Assert.IsTrue(Shows(OpenGate), "the leaf stands open");
@@ -255,29 +262,57 @@ namespace GlorifiedBody.Tests.PlayMode
             float t0 = Time.time;
             while (Time.time - t0 < 240f && next < way.Count && Room.At(copy.position + Vector3.up * 0.1f)?.id != "G1")
             {
-                // Her place: 1.6 m behind the copy on its way, facing it.
+                // Her place: 1.6 m behind the copy on its way, facing it, on the NavMesh under the copy (not at the copy's height: a
+                // copy set down on the stair stands over a lower floor than the one she lifted it from).
                 Vector3 ahead = Flat(way[next] - copy.position);
-                Vector3 stand = copy.position - (ahead.sqrMagnitude > 0.01f ? ahead.normalized : lucy.transform.forward) * 1.6f;
+                NavUnder(Bottom(copy), out Vector3 under);
+                Vector3 stand = under - (ahead.sqrMagnitude > 0.01f ? ahead.normalized : lucy.transform.forward) * 1.6f;
                 if (NavMesh.SamplePosition(stand, out NavMeshHit standHit, 1.5f, NavMesh.AllAreas)) stand = standHit.position;
                 yield return WalkTo(lucy.transform, pad, stand, 60f, () => false);
                 tank.Teleport(lucy.transform.position, Quaternion.LookRotation(Flat(copy.position - lucy.transform.position)).eulerAngles.y); // the turn on the spot
                 yield return new WaitForSeconds(0.3f);
                 stats.FillMk(PowerKind.Telekinesis); // the MK of each lift is in the log; the bar refills here
-                pad.Tap(InputManager.GameAction.Carry);
-                yield return HoldSoftlockTests.WaitUntil(() => powers.Carrying, 2f);
-                Assert.IsTrue(powers.Carrying && powers.HeldLift != null && powers.HeldLift.transform == copy, $"lift {lifts + 1}: she lifts the small Modesty: {powers.LastResult}");
+                // The lift: she locks the copy (the carry lifts the locked prop first, as a player does with the switch key: a chair of
+                // W11 stands nearer). A second try when the press did not lift the copy: she puts down what she holds first.
+                for (int attempt = 0; attempt < 2 && !(powers.Carrying && powers.HeldLift != null && powers.HeldLift.transform == copy); attempt++)
+                {
+                    if (powers.Carrying)
+                    {
+                        Debug.Log($"[ArtPuzzleLock] lift {lifts + 1}: she holds {powers.HeldLift?.name ?? "-"}, not the copy: she puts it down and locks the copy");
+                        pad.Tap(InputManager.GameAction.Carry);
+                        yield return HoldSoftlockTests.WaitUntil(() => !powers.Carrying, 2f);
+                        yield return new WaitForSeconds(1.5f); // the dropped prop lands: the next press waits for its lift to end
+                    }
+                    lucy.GetComponent<LockOnController>().SetTarget(copy.GetComponentInParent<GlorifiedBody.Combat.LockOnTargetable>() ?? copy.GetComponentInChildren<GlorifiedBody.Combat.LockOnTargetable>());
+                    pad.Tap(InputManager.GameAction.Carry);
+                    yield return HoldSoftlockTests.WaitUntil(() => powers.Carrying, 2f);
+                }
+                Assert.IsTrue(powers.Carrying && powers.HeldLift != null && powers.HeldLift.transform == copy,
+                    $"lift {lifts + 1}: she lifts the small Modesty: {powers.LastResult}, holds {(powers.HeldLift != null ? powers.HeldLift.name : "-")}, " +
+                    $"she at {lucy.transform.position:0.0}, the copy at {copy.position:0.0}, {Vector3.Distance(lucy.transform.position, copy.position):0.0} m");
                 lifts++;
                 yield return new WaitForSeconds(PsychicPowers.CarryRise + 0.2f);
-                // The steer (the mouse, as UpdateHeld sends it): along the corners, until she cannot reach farther or it stops.
-                float stuckSince = Time.time;
-                Vector3 last = copy.position;
+                // The steer (the mouse, as UpdateHeld sends it): along the corners, until she cannot reach farther or it stops. The copy
+                // follows the ramp down: it keeps about 0.8 m over the NavMesh under it (over a hole in the NavMesh, the NavMesh just
+                // ahead). A lift keeps the floor it started on, so over the stair the copy goes down only so far: more than 1 m over the
+                // NavMesh, it goes no farther ahead; when it stays that high for 1 s, the lift ends, and it goes back to the last place
+                // where it was low enough and is set down there (the relay: she walks down after it and lifts it again).
+                float stuckSince = Time.time, lowSince = Time.time + (lifts == 1 ? 1.5f : 0f); // the first lift: 2.5 s to come off the base and go down
+                Vector3 last = copy.position, low = copy.position;
+                bool lowSet = false;
                 while (next < way.Count && Time.time - t0 < 240f)
                 {
                     Vector3 target = way[next];
                     if (Flat(target - copy.position).magnitude < 0.4f) { next++; continue; }
                     if (Flat(copy.position - lucy.transform.position).magnitude > reach - 1f) break; // the copy at the end of her reach: set it down here
                     Vector3 step = Vector3.ClampMagnitude(Flat(target - copy.position), 3f * Time.deltaTime);
-                    float down = Mathf.Clamp(target.y - copy.position.y + 0.8f, -1f, 1f) * Time.deltaTime; // keep it about 0.8 m over the way
+                    Vector3 foot = Bottom(copy);
+                    bool found = NavUnder(foot, out Vector3 floorNow) || NavUnder(foot + Flat(target - copy.position).normalized * 0.5f, out floorNow);
+                    float over = found ? foot.y - floorNow.y : 0.8f;
+                    if (found && over <= SetDownOver) { low = copy.position; lowSet = true; lowSince = Time.time; }
+                    else if (found && Time.time - lowSince > 1f) break; // too high for 1 s: this lift goes no lower
+                    if (found && over > SetDownOver && lowSet) step = Vector3.zero; // too high: no farther ahead until it is lower
+                    float down = Mathf.Clamp((0.8f - over) * 2f, -2f, 2f) * Time.deltaTime; // keep it about 0.8 m over the NavMesh under it
                     powers.HeldLift.SteerBy(step, down, reach);
                     yield return null;
                     if (Vector3.Distance(copy.position, last) > 0.05f) { last = copy.position; stuckSince = Time.time; }
@@ -285,12 +320,25 @@ namespace GlorifiedBody.Tests.PlayMode
                     string r = Room.At(copy.position + Vector3.up * 0.1f)?.id;
                     if (r != null && rooms[rooms.Count - 1] != r) rooms.Add(r);
                 }
+                // Set it down only under 1 m over the NavMesh: a copy left higher goes back to the last place where it was low enough
+                // (in this lift; the first lift off the base has none).
+                float back = Time.time;
+                while (lowSet && Time.time - back < 3f)
+                {
+                    Vector3 foot1 = Bottom(copy);
+                    if (!NavUnder(foot1, out Vector3 under1) || foot1.y - under1.y <= SetDownOver) break;
+                    float high = foot1.y - under1.y;
+                    powers.HeldLift.SteerBy(Vector3.ClampMagnitude(Flat(low - copy.position), 2f * Time.deltaTime), Mathf.Clamp((0.8f - high) * 2f, -2f, 2f) * Time.deltaTime, reach);
+                    yield return null;
+                }
+                Vector3 foot2 = Bottom(copy);
+                float setDownOver = NavUnder(foot2, out Vector3 f2) ? foot2.y - f2.y : -1f;
                 pad.Tap(InputManager.GameAction.Carry);
                 yield return HoldSoftlockTests.WaitUntil(() => !powers.Carrying, 2f);
                 yield return new WaitForSeconds(1.2f);
                 string at = Room.At(copy.position + Vector3.up * 0.1f)?.id;
                 if (at != null && rooms[rooms.Count - 1] != at) rooms.Add(at);
-                Debug.Log($"[ArtPuzzleLock] carry lift {lifts}: the copy in {at ?? "-"} at {copy.position:0.0}, corner {next} of {way.Count}, upright {Vector3.Angle(copy.up, Vector3.up):0} deg");
+                Debug.Log($"[ArtPuzzleLock] carry lift {lifts}: set down {setDownOver:0.00} m over the NavMesh, the copy in {at ?? "-"} at {copy.position:0.0}, corner {next} of {way.Count}, upright {Vector3.Angle(copy.up, Vector3.up):0} deg");
                 if (lifts > 30) break;
             }
             string end = Room.At(copy.position + Vector3.up * 0.1f)?.id ?? "-";
@@ -301,6 +349,38 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        /// <summary>The lowest point of the copy's solid colliders, under the middle of their bounds (a copy that fell over too).</summary>
+        private static Vector3 Bottom(Transform copy)
+        {
+            Bounds b = default;
+            bool any = false;
+            foreach (Collider c in copy.GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger || !c.enabled) continue;
+                if (!any) { b = c.bounds; any = true; } else b.Encapsulate(c.bounds);
+            }
+            return any ? new Vector3(b.center.x, b.min.y, b.center.z) : copy.position;
+        }
+
+        /// <summary>The carry sets the copy down only when its lowest point is this high or less over the NavMesh under it (m).</summary>
+        private const float SetDownOver = 1f;
+
+        /// <summary>
+        /// The NavMesh under a point: the highest NavMesh point at or below it, within 0.6 m on the floor plan (the copy's own place
+        /// may have no NavMesh). Searches 8 m down. False when there is none.
+        /// </summary>
+        private static bool NavUnder(Vector3 p, out Vector3 floor)
+        {
+            for (float dy = 0f; dy <= 8f; dy += 0.3f)
+                if (NavMesh.SamplePosition(p + Vector3.down * dy, out NavMeshHit h, 0.4f, NavMesh.AllAreas) && h.position.y <= p.y + 0.1f && Planar(h.position, p) < 0.6f)
+                {
+                    floor = h.position;
+                    return true;
+                }
+            floor = p;
+            return false;
+        }
 
         /// <summary>A walk on the NavMesh with the tank keys (Act1ClipsPlaythrough.WalkTo): she turns to each corner, then walks. Stops when stop() is true.</summary>
         private static IEnumerator WalkTo(Transform lucy, VirtualPad pad, Vector3 goal, float max, System.Func<bool> stop)

@@ -90,8 +90,8 @@ namespace GlorifiedBody.Automation
         {
             GameManager gm = GameManager.Instance;
             if (gm != null) gm.LoadLevel(SceneName); else SceneManager.LoadScene(SceneName);
-            float t0 = BotClock.Now;
-            while (SceneManager.GetActiveScene().name != SceneName && BotClock.Now - t0 < 30f) yield return null;
+            // The end of the load (BotLoad, 2026-12-13): the scene and !LoadingScreen.Busy, in real time, 120 s cap.
+            yield return BotLoad.WaitForLevel(SceneName, Record, "cover_load_end");
             yield return BotClock.Wait(0.5f);
         }
 
@@ -227,8 +227,7 @@ namespace GlorifiedBody.Automation
             // She leaves and comes back: the room is still broken.
             int broken = Breakable.All.Count(b => b.IsBroken);
             GameManager.Instance.LoadLevel("TrainingRoom");
-            wait = BotClock.Now;
-            while (SceneManager.GetActiveScene().name != "TrainingRoom" && BotClock.Now - wait < 20f) yield return null;
+            yield return BotLoad.WaitForLevel("TrainingRoom", Record, "cover_load_end_training"); // the end of the load (BotLoad, 2026-12-13)
             yield return BotClock.Wait(1f);
             yield return Load();
             yield return BotClock.Wait(0.5f);

@@ -98,8 +98,9 @@ namespace GlorifiedBody.Automation
             {
                 if (gm != null) gm.LoadLevel(level); else SceneManager.LoadScene(level);
             }
-            float t0 = BotClock.Now;
-            while (SceneManager.GetActiveScene().name != level && BotClock.Now - t0 < 60f) yield return null;
+            // The end of the load (BotLoad, 2026-12-13): the scene and !LoadingScreen.Busy, in real time, 120 s cap.
+            yield return BotLoad.WaitForLevel(level, Record, "lucy_load_end");
+            if (!BotLoad.Ended) { Finish(); yield break; }
             yield return BotClock.Wait(1.5f);
             if (GlorifiedBody.Story.CutscenePlayer.IsPlaying) GlorifiedBody.Story.CutscenePlayer.Skip();
             yield return BotClock.Wait(0.5f);

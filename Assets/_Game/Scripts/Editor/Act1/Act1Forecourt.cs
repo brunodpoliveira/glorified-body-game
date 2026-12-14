@@ -270,6 +270,7 @@ namespace GlorifiedBody.Editor.Act1
             GameObject shell = MenuLoopSetup.EnsureChild(root, "[Room]");
             MenuLoopSetup.EnsureChild(shell, "[Surfaces]");
             foreach (string g in new[] { "[Props]", "[Figures]", "[Story]", "[Music]", "[Cameras]", "[Lights]" }) MenuLoopSetup.EnsureChild(root, g);
+            Ceiling(room);
             // The music of the shop (the coda piece, round 309).
             GlorifiedBody.Audio.RoomMusic src = r1.GetComponentInChildren<GlorifiedBody.Audio.RoomMusic>(true);
             GlorifiedBody.Audio.RoomMusic key = MenuLoopSetup.EnsureComponent<GlorifiedBody.Audio.RoomMusic>(root.transform.Find("[Music]").gameObject);
@@ -277,6 +278,26 @@ namespace GlorifiedBody.Editor.Act1
             EditorUtility.SetDirty(key);
             EditorUtility.SetDirty(room);
             return room;
+        }
+
+        /// <summary>
+        /// The ceiling of the sight scan (T84, 2026-12-13: DemoTests.NoCamera_SeesAnotherRoom found "R1b: no ceiling"): a box over the
+        /// room's plan at the room's height, its renderer off (the forecourt is open to the sky) and no collider, as Act1TollYard does for
+        /// R3. RoomSight stops a ray at it. Again on a room that has one: the old box goes first.
+        /// </summary>
+        internal static GameObject Ceiling(Room room)
+        {
+            Transform shell = room.transform.Find("[Room]");
+            if (shell == null) return null;
+            for (Transform old = shell.Find("Ceiling"); old != null; old = shell.Find("Ceiling")) Object.DestroyImmediate(old.gameObject);
+            Vector3 o = room.transform.position;
+            Vector3 under = new Vector3(o.x + (room.rect.x + room.rect.z) * 0.5f, RoomSight.CeilingY(room), o.z + (room.rect.y + room.rect.w) * 0.5f);
+            // DemoRoom.Ceiling (RoomKit.Box) takes a point in the frame of the shell.
+            GameObject ceiling = DemoRoom.Ceiling(shell.gameObject, shell.InverseTransformPoint(under), new Vector2(room.rect.z - room.rect.x + DemoRoom.Wall, room.rect.w - room.rect.y + DemoRoom.Wall));
+            ceiling.GetComponent<Renderer>().enabled = false;
+            ceiling.isStatic = false;
+            EditorUtility.SetDirty(ceiling);
+            return ceiling;
         }
 
         private static void AddExit(Room room, string to, Vector3 mouthWorld, Vector3 outward, float width)
@@ -545,14 +566,16 @@ namespace GlorifiedBody.Editor.Act1
             Box(front, "Front_Frame_Sill_W", new Vector3((xa + d0) * 0.5f, y + kerb + 0.03f, line), new Vector3(d0 - xa, 0.06f, wl * 0.6f), GreenSteel);
             Box(front, "Front_Frame_Sill_E", new Vector3((d1 + xb) * 0.5f, y + kerb + 0.03f, line), new Vector3(xb - d1, 0.06f, wl * 0.6f), GreenSteel);
             Box(front, "Front_Frame_Head", new Vector3((xa + xb) * 0.5f, y + head - 0.04f, line), new Vector3(xb - xa, 0.08f, wl * 0.6f), GreenSteel);
-            // The glass: one pane for each bay, no collider (the old wall colliders keep her in).
+            // The glass: one pane for each bay, a destructible pane of round 500 (round 729, Bruno: "destructible"; GlassPanes.Make): its
+            // thin box takes the hits, and the old wall colliders still keep her in when it breaks.
             Material glass = Act1Art.GlassMaterial();
             int panes = 0;
             for (int i = 0; i + 1 < xs.Count; i++)
             {
                 float a = xs[i] + mull * 0.5f, b = xs[i + 1] - mull * 0.5f, mid = (a + b) * 0.5f;
                 if (b - a < 0.1f || (mid > d0 && mid < d1)) continue;
-                GameObject pane = Box(front, $"Front_Glass_{panes++}", new Vector3(mid, y + (kerb + head) * 0.5f, line), new Vector3(b - a, head - kerb - 0.06f, 0.02f), glass, shadows: false);
+                GameObject pane = GlorifiedBody.Editor.Destruction.GlassPanes.Make(front.gameObject, $"Front_Glass_{panes++}", new Vector3(mid, y + (kerb + head) * 0.5f, line),
+                    Quaternion.identity, new Vector3(b - a, head - kerb - 0.06f, 0.02f), GlorifiedBody.Destruction.GlassPane.Kind.Destructible, look: glass).gameObject;
                 pane.GetComponent<Renderer>().receiveShadows = false;
             }
             // The stripe band and the lit shop sign on the outer face of the header (round 212), over the doorway.

@@ -34,6 +34,8 @@ namespace GlorifiedBody.Editor.Act1
     public static class Act1DiningShutters
     {
         public const string DownFlag = "g18_shutters_down", UpFlag = "g18_breaker_on";
+        /// <summary>The rooms the hall lock holds: the hall, the dock, and the two rooms off the hall (G22, G23: round 729).</summary>
+        public static readonly string[] LockedRooms = { "G18", "G21", "G22", "G23" };
         public const string PropsGroup = "G18_Lock", LockName = "Hall_Lock_G18", CameraName = "Cam_G18_stair", ZoneName = "Zone_G18_stair";
         public const string ShutterG2 = "Shutter_G2", ShutterG19 = "Shutter_G19", BreakerName = "Breaker_DB_G18", PanelName = "Shutter_Panel_G18";
         public const string PanelSign = "Sign_Shutter_Panel", BreakerSign = "Sign_Breaker_DB_G18";
@@ -166,7 +168,7 @@ namespace GlorifiedBody.Editor.Act1
             lockObj.transform.position = W(47.5f, 0f, 6.5f);
             HallLock hl = lockObj.AddComponent<HallLock>();
             hl.roomId = "G18";
-            hl.lockedRooms = new[] { "G18", "G21" };
+            hl.lockedRooms = LockedRooms;
             hl.shutters = new[] { g2, g19 };
             hl.downFlag = DownFlag;
             hl.upFlag = UpFlag;

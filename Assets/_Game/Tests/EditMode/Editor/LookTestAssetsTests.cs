@@ -74,16 +74,17 @@ namespace GlorifiedBody.Tests.EditMode
                 Assert.IsTrue(File.Exists(path), $"{path} (tools/look_textures.sh then import, or tools/look_textures_procedural.py)");
                 var importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 Assert.IsNotNull(importer, name);
-                Assert.AreEqual(LookTestSetup.TextureSize, importer.maxTextureSize, name + ": 2K (Bruno: clarity)");
+                // Round 730 (Bruno: "1K is fine"): the Act1TextureBudget rule (rounds 305 and 449) imports them at 1K, CompressedHQ.
+                Assert.AreEqual(1024, importer.maxTextureSize, name + ": 1K (round 730, the Act1TextureBudget rule)");
                 Assert.AreEqual(FilterMode.Trilinear, importer.filterMode, name + ": clean filtering");
                 Assert.AreEqual(LookTestSetup.TextureAniso, importer.anisoLevel, name + ": the floors stay sharp at a low angle");
-                Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression, name + ": no compression");
+                Assert.AreEqual(TextureImporterCompression.CompressedHQ, importer.textureCompression, name + ": high quality compression (round 730)");
                 bool stretched = LookTestSetup.StretchedTextures.Contains(name);
                 Assert.AreEqual(stretched ? TextureWrapMode.Clamp : TextureWrapMode.Mirror, importer.wrapMode, name + ": the wrap");
                 Assert.AreEqual(name == "fern", importer.alphaIsTransparency, name + ": only the fern card has a cutout");
                 var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 Assert.IsNotNull(texture, name);
-                Assert.GreaterOrEqual(Mathf.Max(texture.width, texture.height), 2048, name + ": the picture is 2K");
+                Assert.GreaterOrEqual(Mathf.Max(texture.width, texture.height), 1024, name + ": the picture imports at 1K (round 730)");
             }
         }
 

@@ -283,6 +283,16 @@ namespace GlorifiedBody.Tutorial
 
         private void OnInventoryOpened() => inventoryOpened = true;
 
+        /// <summary>
+        /// The guard of the east room stands down before the map step (round 729, Bruno: "calm down"): he saw her through the open
+        /// door and hunted her, and the map does not open while an alerted guard hunts her (MapScreen, round 254). He waits, passive,
+        /// until the edgar_guard step raises GuardWakeFlag.
+        /// </summary>
+        private void CalmGuard()
+        {
+            if (Guard != null) Guard.Calm(GuardWakeFlag);
+        }
+
         private void OnMapOpened() => mapOpened = true;
 
         private void OnMapClosed()
@@ -423,7 +433,8 @@ namespace GlorifiedBody.Tutorial
             steps.Add(new TutorialStep("map",
                 "Where are you? Look at your map.",
                 "{Map} shows the map in the corner, and you can still move. It shows the rooms you know, and the doors, items and logs in them. {Map} hides it.",
-                () => mapClosed));
+                () => mapClosed,
+                onEnter: CalmGuard));
             // The audio log (Bruno, 2026-10-31): it plays while she walks, a fight pauses it. PLACEHOLDER lines.
             steps.Add(new TutorialStep("tape",
                 "A tape lies where the record was. Take it. Listen while you walk.",
@@ -475,7 +486,11 @@ namespace GlorifiedBody.Tutorial
                 "A guard will not kneel for you unhurt. Hurt him first. A boss never kneels.",
                 "Lock the guard in the east room. {PowerBlast}: a short blast. Then {PowerDomination}: a full circle. A hit on you breaks it. He follows you and fights for you. One mind at a time.",
                 () => Guard == null || Guard.IsDominated || Guard.Current == SoldierBrain.Phase.Dead,
-                onEnter: () => SetFigureSelectable(Guard != null ? Guard.gameObject : null, true)));
+                onEnter: () =>
+                {
+                    SetFigureSelectable(Guard != null ? Guard.gameObject : null, true);
+                    GlorifiedBody.Saving.StoryFlags.Raise(GuardWakeFlag); // the guard calmed before the map step wakes (CalmGuard)
+                }));
             steps.Add(new TutorialStep("short",
                 "The overflow. Your SHORT bar is full: the next faculty shorts. Every faculty you use brings it closer. Below half your body, a short kills you. A second wind saves you once, and the short then takes no more HP. The SHORT capsule ends it.",
                 "{Charge} starts the short. {UseDrug} opens your drugs on the SHORT capsule: {Interact} twice ends it.",

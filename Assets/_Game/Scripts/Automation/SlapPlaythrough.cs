@@ -116,6 +116,8 @@ namespace GlorifiedBody.Automation
                 if (b != armour) b.gameObject.SetActive(false);
             DummyShooter gun = armour.Gun;
             EnemyGun arm = armour.GetComponent<EnemyGun>();
+            Vector3 post = armour.transform.position;
+            Quaternion postTurn = armour.transform.rotation;
             Record("the_armour_slaps", gun.Slaps && gun.MeleeKillerId == DummyShooter.SlapKillerId,
                 $"{gun.EnemyId}: damage {gun.MeleeDamage:0} range {gun.MeleeRange:0.0} reach {gun.MeleeReach:0.0} killer {gun.MeleeKillerId}");
 
@@ -213,18 +215,76 @@ namespace GlorifiedBody.Automation
             }
             yield return BotClock.Wait(2.5f);
 
-            // 2. The fatal slap: at 1 HP with no second wind.
-            yield return StandInFront(armour, tank, lucy, 1.6f);
-            t0 = BotClock.Now;
-            while (!(gun.HoldsSlot && gun.CurrentAttack == DummyShooter.Attack.Melee) && BotClock.Now - t0 < 12f) yield return null;
-            DevlogClip.Close(Prefix + "slap_kills", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f);
+            // 2. The fatal slap: at 1 HP with no second wind. A killer id left from before does not count. She stands in front of him
+            // and waits for his melee aim; when no aim comes, or the strike does not kill her, she stands in front again: 3 strikes at most.
+            GlorifiedBody.UI.DeathMenuUI.LastKillerId = "";
             health.SetSecondWindEnabled(false);
-            health.SetInvulnerable(false);
-            health.SetHealth(1f);
-            strikes = gun.MeleeStrikes;
-            t0 = BotClock.Now;
-            while (gun.MeleeStrikes == strikes && BotClock.Now - t0 < 4f) yield return null;
-            yield return BotClock.Wait(0.5f);
+            int fatalTries = 0, fatalAims = 0;
+            var fatalLog = new List<string>();
+            bool clipOpen = false;
+            while (fatalTries < 3 && !health.IsDead)
+            {
+                fatalTries++;
+                health.SetInvulnerable(true);
+                health.SetHealth(health.MaxHealth);
+                t0 = BotClock.Now;
+                while (down.IsDown && BotClock.Now - t0 < 6f) yield return null; // up again after a strike that did not kill
+                // He walks back after the first slap, at times with his back on Wall_North: the line from his muzzle to her chest then
+                // goes through the wall and DummyShooter starts no aim (Sees). He goes back to his post in the open first.
+                UnityEngine.AI.NavMeshAgent nav = armour.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (nav != null && nav.enabled && nav.isOnNavMesh) nav.Warp(post); else armour.transform.position = post;
+                armour.transform.rotation = postTurn;
+                yield return BotClock.Wait(0.3f);
+                yield return StandInFront(armour, tank, lucy, 1.6f);
+                t0 = BotClock.Now;
+                int restands = 0, frames = 0, holdF = 0, sheathF = 0, downF = 0, blindF = 0, reachF = 0;
+                float far = 0f;
+                var phases = new HashSet<string>();
+                string blocker = null;
+                while (!(gun.HoldsSlot && gun.CurrentAttack == DummyShooter.Attack.Melee) && BotClock.Now - t0 < 12f)
+                {
+                    // The gates of DummyShooter's aim, counted by frame (the log of a try with no aim).
+                    frames++;
+                    if (gun.HoldFire) holdF++;
+                    if (gun.Sheathed) sheathF++;
+                    if (PlayerKnockdown.Down(lucy)) downF++;
+                    Vector3 herChest = lucy.transform.position + Vector3.up * GlorifiedBody.Characters.Body.ChestHeight;
+                    if (!gun.Sees(herChest))
+                    {
+                        blindF++;
+                        if (blocker == null && Physics.Linecast(gun.FromCover ? armour.transform.position + Vector3.up * GlorifiedBody.Characters.Body.MuzzleHeight : gun.Muzzle, herChest, out RaycastHit bh, 1, QueryTriggerInteraction.Ignore))
+                            blocker = $"{bh.collider.name} (layer {LayerMask.LayerToName(bh.collider.gameObject.layer)}, {bh.distance:0.00} m, cover {gun.FromCover}, muzzle override {(gun.MuzzleOverride != null ? gun.MuzzleOverride.name : "none")})";
+                    }
+                    if (gun.HerInReach) reachF++;
+                    phases.Add(armour.Current.ToString());
+                    // He walks back to his post after the first slap: she stands in front of him again when he is out of his reach.
+                    float apart = Vector3.Distance(lucy.transform.position, armour.transform.position);
+                    far = Mathf.Max(far, apart);
+                    if (apart > gun.MeleeRange * 0.9f && !gun.HoldsSlot)
+                    {
+                        restands++;
+                        yield return StandInFront(armour, tank, lucy, 1.6f);
+                        continue;
+                    }
+                    yield return null;
+                }
+                if (!(gun.HoldsSlot && gun.CurrentAttack == DummyShooter.Attack.Melee))
+                {
+                    fatalLog.Add($"strike {fatalTries}: no melee aim in 12 s (attack {gun.CurrentAttack}, state {gun.Current}, {restands} stands again, at most {far:0.0} m apart; of {frames} frames: hold fire {holdF}, sheathed {sheathF}, she down {downF}, no sight {blindF}, in reach {reachF}; phases {string.Join("/", phases)}; the sight hits {blocker ?? "-"})");
+                    continue;
+                }
+                fatalAims++;
+                if (!clipOpen) { DevlogClip.Close(Prefix + "slap_kills", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f); clipOpen = true; }
+                health.SetInvulnerable(false);
+                health.SetHealth(1f);
+                strikes = gun.MeleeStrikes;
+                t0 = BotClock.Now;
+                while (gun.MeleeStrikes == strikes && BotClock.Now - t0 < 4f) yield return null;
+                yield return BotClock.Wait(0.5f);
+                fatalLog.Add($"strike {fatalTries}: {(gun.MeleeStrikes != strikes ? "struck" : "no strike in 4 s")}, dead {health.IsDead}");
+            }
+            Record("the_fatal_wind_up", fatalAims > 0, $"{fatalAims} melee aims in {fatalTries} tries: {string.Join("; ", fatalLog)}");
+            if (!clipOpen) DevlogClip.Close(Prefix + "slap_kills", focus, t => shotFrom - t.position, Vector3.Distance(shotFrom, shotAt), 0f);
             yield return Shot("7_fatal_fall");
             PlayerDeathFall fall = lucy.GetComponent<PlayerDeathFall>();
             Record("the_fatal_slap", health.IsDead && GlorifiedBody.UI.DeathMenuUI.LastKillerId == DummyShooter.SlapKillerId && fall != null && fall.Fallen,

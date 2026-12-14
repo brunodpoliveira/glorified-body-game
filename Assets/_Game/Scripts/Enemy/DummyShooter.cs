@@ -523,7 +523,9 @@ namespace GlorifiedBody.Enemy
             Current = State.Aiming;
             timer = aim;
             aimPoint = IsLobbed(attack) ? new Vector3(place.x, player.position.y, place.z) : place;
-            laser.enabled = attack != Attack.Power;
+            // Round 736: a shotgun shows its cone here too (round 125: its telegraph is a short wide cone), not the laser line.
+            // Before, a shotgunner who suppressed the place where she was seen drew the laser (the shotgun test, 1 run in 3).
+            laser.enabled = attack != Attack.Power && attack != Attack.Spread;
             RunTelemetry.Event("enemy_suppress", $"{enemyId}:{place.x:0.0},{place.z:0.0}");
             OnAimStarted?.Invoke();
             return true;
@@ -650,7 +652,7 @@ namespace GlorifiedBody.Enemy
 
         private void DrawLaser()
         {
-            if (CurrentAttack == Attack.Spread && !Suppressing)
+            if (CurrentAttack == Attack.Spread) // the cone at her, or at the place in a suppression (round 736)
             {
                 // The wedge: the muzzle, the two edges at the gun's range.
                 Vector3 to = aimPoint - Muzzle;

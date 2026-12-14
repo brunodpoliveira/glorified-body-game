@@ -31,4 +31,4 @@ MonoBehaviour:
   audioClip: {fileID: 0}
   tapeLines: []
   neededToProgress: 0
-  datedDays: 0
+  datedDays: -30

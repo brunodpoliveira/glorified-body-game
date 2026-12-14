@@ -182,6 +182,10 @@ namespace GlorifiedBody.Tests.PlayMode
             gunner.Alert("test", callOthers: false);
             bool cone = false, line = false;
             var attacks = new System.Collections.Generic.List<string>();
+            // Round 736: he fires in the hall before she comes (the five deaths alert him while she stands at the door), so the counts
+            // start here. Before, RoundsFired was already 14 at this point, the wait ended in its first frame, and no telegraph was seen.
+            int rounds0 = gun.RoundsFired, shots0 = gun.ShotsFired;
+            if (gun.Current != DummyShooter.State.Idle) attacks.Add($"{gun.CurrentAttack} already {gun.Current} when she comes, suppressing {gun.Suppressing}");
             DummyShooter.State last = gun.Current;
             float nextNote = 0f;
             var trail = new System.Collections.Generic.List<string>();
@@ -195,16 +199,16 @@ namespace GlorifiedBody.Tests.PlayMode
                     trail.Add($"{Time.time - t0:0.00}s {gunner.Current} at {Flat(gunner.transform.position - lucy.transform.position).magnitude:0.0} m, spot {Flat(gunner.Spot - lucy.transform.position).magnitude:0.0} m, {heading}, reach {gun.HerInReach}");
                 }
                 if (gun.Current != last && gun.Current == DummyShooter.State.Aiming)
-                    attacks.Add($"{gun.CurrentAttack} at {Vector3.Distance(Flat(gunner.transform.position), Flat(lucy.transform.position)):0.0} m, {gunner.Current}");
+                    attacks.Add($"{gun.CurrentAttack} at {Vector3.Distance(Flat(gunner.transform.position), Flat(lucy.transform.position)):0.0} m, {gunner.Current}, suppressing {gun.Suppressing}");
                 last = gun.Current;
                 if (gun.Current == DummyShooter.State.Telegraph) { cone |= gun.ConeShown; line |= gun.GetComponentsInChildren<LineRenderer>().Any(l => l.name == "Laser" && l.enabled); }
-                return gun.RoundsFired >= DummyShooter.Pellets;
+                return gun.RoundsFired - rounds0 >= DummyShooter.Pellets;
             }, 25f);
-            Debug.Log($"[DiningHallTests] the shotgun: cone shown {cone}, laser line shown {line}, pellets {gun.RoundsFired}, attacks {gun.ShotsFired}: " + string.Join("; ", attacks) + $"; her at {lucy.transform.position}, he at {gunner.transform.position}; trail: " + string.Join(" | ", trail));
+            Debug.Log($"[DiningHallTests] the shotgun: cone shown {cone}, laser line shown {line}, pellets {gun.RoundsFired - rounds0} (before she came {rounds0}), attacks {gun.ShotsFired - shots0} (before {shots0}): " + string.Join("; ", attacks) + $"; her at {lucy.transform.position}, he at {gunner.transform.position}; trail: " + string.Join(" | ", trail));
             Assert.IsTrue(cone, "the telegraph is a cone");
             Assert.IsFalse(line, "no laser line for the shotgun");
-            Assert.GreaterOrEqual(gun.RoundsFired, DummyShooter.Pellets, "seven pellets in one shot");
-            Assert.AreEqual(1, gun.ShotsFired, "one shot");
+            Assert.GreaterOrEqual(gun.RoundsFired - rounds0, DummyShooter.Pellets, "seven pellets in one shot");
+            Assert.AreEqual(1, gun.ShotsFired - shots0, "one shot");
         }
 
         [UnityTest]

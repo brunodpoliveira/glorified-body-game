@@ -85,8 +85,9 @@ namespace GlorifiedBody.Automation
             yield return BotClock.Wait(1f);
             GameManager gm = GameManager.Instance;
             if (gm != null) gm.LoadLevel(TutorialDirector.SceneName); else SceneManager.LoadScene(TutorialDirector.SceneName);
-            float t0 = BotClock.Now;
-            while (SceneManager.GetActiveScene().name != TutorialDirector.SceneName && BotClock.Now - t0 < 30f) yield return null;
+            // The end of the load (BotLoad, 2026-12-13): the scene and !LoadingScreen.Busy, in real time, 120 s cap.
+            yield return BotLoad.WaitForLevel(TutorialDirector.SceneName, Record, "tutorial_load_end");
+            if (!BotLoad.Ended) { Finish(); yield break; }
             yield return BotClock.Wait(0.5f);
             yield return new WaitForSeconds(0.3f);
 

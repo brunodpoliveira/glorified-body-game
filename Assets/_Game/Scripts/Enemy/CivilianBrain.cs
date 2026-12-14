@@ -459,6 +459,64 @@ namespace GlorifiedBody.Enemy
             RunTelemetry.Event("civilian_flee", $"{name} to {Spot.x:0.0},{Spot.z:0.0}");
         }
 
+        /// <summary>A runner to a fixed spot that stands still this long (s) takes its path again (T84).</summary>
+        public const float StuckSeconds = 1f;
+        private const int MostUnsticks = 8;
+        private float stillSince = -1f;
+        private Vector3 stillAt;
+        private int unsticks;
+        /// <summary>How many times this one took its path again on its fixed run; the tests read it.</summary>
+        public int Unsticks => unsticks;
+
+        /// <summary>
+        /// The fixed run (EnemySpawn.escapeTo: the flight of the gallery H7, round 569) must reach its spot. T84 (2026-12-13): two of the
+        /// four runners jammed at the fire door H7 to H8 (one off the NavMesh 0.4 m from the door, one cowered when its time ran out).
+        /// A runner that stands still for StuckSeconds, far from its spot, runs to the spot again; one off the NavMesh, or still after
+        /// that, goes onto the nearest NavMesh point 0.5 m on along its way (NavMeshAgent.Warp). Each try gives the run 1.5 s more.
+        /// </summary>
+        private void FlightUnstuck()
+        {
+            if (EnemyNav.Flat(transform.position, Spot) <= 1f || unsticks >= MostUnsticks) { stillSince = -1f; return; }
+            if (stillSince < 0f || EnemyNav.Flat(transform.position, stillAt) > 0.15f)
+            {
+                stillSince = Time.time;
+                stillAt = transform.position;
+                return;
+            }
+            if (Time.time - stillSince < StuckSeconds) return;
+            stillSince = Time.time;
+            unsticks++;
+            var agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            bool warped = false;
+            if (agent != null && agent.enabled && (!agent.isOnNavMesh || unsticks >= 2))
+            {
+                Vector3 from = transform.position, on = from;
+                var path = new UnityEngine.AI.NavMeshPath();
+                if (UnityEngine.AI.NavMesh.SamplePosition(from, out UnityEngine.AI.NavMeshHit near, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) on = near.position;
+                if (UnityEngine.AI.NavMesh.CalculatePath(on, Spot, UnityEngine.AI.NavMesh.AllAreas, path) && path.corners.Length > 1)
+                {
+                    // 0.5 m on along the way.
+                    float left = 0.5f;
+                    for (int i = 1; i < path.corners.Length && left > 0f; i++)
+                    {
+                        float leg = Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                        on = Vector3.MoveTowards(path.corners[i - 1], path.corners[i], left);
+                        left -= leg;
+                    }
+                }
+                if (UnityEngine.AI.NavMesh.SamplePosition(on, out UnityEngine.AI.NavMeshHit hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas))
+                {
+                    agent.Warp(hit.position);
+                    transform.position = hit.position;
+                    warped = true;
+                }
+            }
+            stillAt = transform.position;
+            body.MoveTo(Spot, MoveSpeed.Sprint);
+            timer += 1.5f;
+            RunTelemetry.Event("civilian_unstuck", $"{name}:{(warped ? "warp" : "path")} at {transform.position.x:0.0},{transform.position.z:0.0}");
+        }
+
         private void Cower()
         {
             Current = Phase.Cower;
@@ -546,6 +604,7 @@ namespace GlorifiedBody.Enemy
                     break;
                 case Phase.Flee:
                     timer -= Time.deltaTime;
+                    if (escapeRun) FlightUnstuck();
                     if (gap <= begRange * 0.7f) Beg("caught");
                     else if (timer <= 0f || (timer < fleeSeconds - 0.6f && EnemyNav.Flat(transform.position, Spot) <= 1f)) Cower();
                     break;

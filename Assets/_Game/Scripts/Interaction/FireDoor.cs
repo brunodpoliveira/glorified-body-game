@@ -39,6 +39,14 @@ namespace GlorifiedBody.Interaction
         public bool startsJammed;
         [Tooltip("Her levers do nothing until this story flag goes up (a script opens the door first). Empty: always.")]
         public string leverFlag = "";
+        [Tooltip("Her levers refuse while this story flag is up and leverClearFlag is not (SC2 in the dining hall lock: shut until the breaker, round 729). Empty: never.")]
+        public string leverHoldFlag = "";
+        [Tooltip("The flag that ends leverHoldFlag (the breaker DB-G18 on).")]
+        public string leverClearFlag = "";
+
+        /// <summary>The levers refuse now: the hold flag is up and the clear flag is not.</summary>
+        public bool LeverHeld => !string.IsNullOrEmpty(leverHoldFlag) && GlorifiedBody.Saving.StoryFlags.Has(leverHoldFlag)
+            && (string.IsNullOrEmpty(leverClearFlag) || !GlorifiedBody.Saving.StoryFlags.Has(leverClearFlag));
         [Tooltip("The door shuts and jams when this story flag goes up (the W5 to W9 door at code silver: DEMO_PLAN §10.5, the route switch). Several flags: commas. Empty: never.")]
         public string jamFlag = "";
         [Tooltip("The door opens when this flag goes up (the guard post opens the door of H2, round 118). Several flags: commas (the runner's door of H2). Empty: never.")]

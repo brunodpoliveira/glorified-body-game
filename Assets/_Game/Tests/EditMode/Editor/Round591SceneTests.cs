@@ -40,10 +40,17 @@ namespace GlorifiedBody.Tests.EditMode
             Assert.Greater(plate.transform.position.y, sw.transform.position.y, "over it");
 
             EnemySpawn runner = Object.FindObjectsByType<EnemySpawn>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .First(s => s.kind == "labworker" && s.escapeLines != null && s.escapeLines.Length == 2 && !string.IsNullOrEmpty(s.giveLine));
+                .FirstOrDefault(s => s.kind == "labworker" && s.escapeLines != null && s.escapeLines.Length == 2);
+            Assert.IsNotNull(runner, "the runner with his two escape lines");
             Assert.AreEqual("The subject is loose and he's down and he isn't moving!", runner.escapeLines[0]);
             Assert.AreEqual("I'm in the stores, I'm in the corner, is anybody watching the monitors?", runner.escapeLines[1]);
-            Assert.AreEqual("My card opens the glass door at the airlock, so just go.", runner.giveLine);
+            // Round 633: the card moves to the nurse of the Theater booth, so the runner has no give line now (Act1Round633).
+            Assert.IsEmpty(runner.giveLine ?? "", "round 633: the runner has no card, so no give line");
+            // Round 638 CANON (take A2 and B1): the nurse's card lines.
+            EnemySpawn nurse = Named<EnemySpawn>("Nurse_Booth");
+            Assert.IsNotNull(nurse, "the nurse of the booth (round 633)");
+            Assert.AreEqual("Take my card, it opens the glass door at the airlock, just go.", nurse.giveLine, "round 638: the nurse's give line");
+            Assert.AreEqual("They don't give the nurses cards, okay, so I can't help you.", nurse.denyLine, "round 638: the nurse's deny line");
 
             foreach ((string name, string room, string id) in new[] { ("L42_Ons_Email", "G8", "l42_ons_invoice"), ("L43_Ons_Schedule", "G9", "l43_ons_schedule") })
             {

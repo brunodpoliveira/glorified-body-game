@@ -43,6 +43,7 @@ These models are free to share under their licences. We changed their size, pivo
 - “Sci-Fi Computer Desk Console” by dradnon, Sketchfab, CC BY 4.0
 - “Training Dummy” by Duznot, Sketchfab, CC BY 4.0
 - “Showerhead with Temperature Handles” by Dylan Davies s4101141, Sketchfab, CC BY 4.0
+- “Flashing Light «MAYAK C12-55M»” by epavlenko, Sketchfab, CC BY 4.0
 - “Cryopod” by epilogueronin, Sketchfab, CC BY 4.0
 - “School Chair 01” by Ethan Place, Poly Haven, CC0 1.0
 - “Champagne Bottle” by ethan_garden, Sketchfab, CC BY 4.0
@@ -60,6 +61,7 @@ These models are free to share under their licences. We changed their size, pivo
 - “Hospital Stretcher” by Gunnar Correa, Sketchfab, CC BY 4.0
 - “Truck Wheels” by HGowl, Sketchfab, CC BY 4.0
 - “Flat Screen Television” by HippoStance, Sketchfab, CC BY 4.0
+- “C Arm Neurosurgery Operating Table” by INGSOC1984, Sketchfab, CC BY 4.0
 - “SET DUCHA ESSENZA NEGRO-ORO ROSA” by Inmersivo S.A.S, Sketchfab, CC BY 4.0
 - “Potted Plant 04” by James Ray Cock, Poly Haven, CC0 1.0
 - “Steel Frame Shelves 01” by James Ray Cock, Poly Haven, CC0 1.0
@@ -113,10 +115,12 @@ These models are free to share under their licences. We changed their size, pivo
 - “Pizza Box Blank” by Scott VanArsdale, Sketchfab, CC BY 4.0
 - “Commercial Fridge” by Sean Thomas, Sketchfab, CC BY 4.0
 - “Fluorecent lights” by Sean Thomas, Sketchfab, CC BY 4.0
+- “Operating Table” by shashkinv1ad, Sketchfab, CC BY 4.0
 - “Sci-Fi Wall Panels” by Shawn.Moore, Sketchfab, CC BY 4.0
 - “File Cabinet” by Siberia, Sketchfab, CC BY 4.0
 - “Fire Alarm” by Slinc, Poly Haven, CC0 1.0
 - “Corkboard” by Sousinho, Sketchfab, CC BY 4.0
+- “Old Nasa Style Computer Console” by SUrquh613, Sketchfab, CC BY 4.0
 - “Shower And Tub Chair” by TapvigoEDU, Sketchfab, CC BY 4.0
 - “Water cooler” by tboiston, Sketchfab, CC BY 4.0
 - “Blood Bank C” by The_Sketchup_Dude, Sketchfab, CC BY 4.0
@@ -135,6 +139,7 @@ These models are free to share under their licences. We changed their size, pivo
 - “M79 grenade launcher” by Murky_Order, Sketchfab, CC BY 4.0
 - “Pair of Scalpels” by Sousinho, Sketchfab, CC BY 4.0
 - “9mm Pistol” by TORI106, Sketchfab, CC BY 4.0
+- “Fire Axe” by TORI106, Sketchfab, CC BY 4.0
 - “Ar15” by wburton, Sketchfab, CC BY 4.0
 
 ## CHARACTER PARTS

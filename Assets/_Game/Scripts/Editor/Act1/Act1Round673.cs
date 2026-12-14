@@ -594,14 +594,19 @@ namespace GlorifiedBody.Editor.Act1
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        /// <summary>Clear, glossy plastic: the page shows through it.</summary>
-        private static Material SleeveMaterial()
+        /// <summary>
+        /// Clear plastic: the page shows through it. Unlit, as every document (round 618, item 1: the things she takes or uses get no room
+        /// light), and transparent (Act1Logs.PickupMaterial is not used here: it sets the alpha to 1). The asset keeps its path, so both
+        /// scenes take the change with no new link (T84, 2026-12-13: it was Lit since round 678).
+        /// </summary>
+        internal static Material SleeveMaterial()
         {
             string path = $"{Act1Art.LitFolder}/M_Act1_u1_memo_sleeve.mat";
+            Shader unlit = Shader.Find(ItemAssets.UnlitShaderName);
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            if (m == null) { m = new Material(unlit); AssetDatabase.CreateAsset(m, path); }
+            else if (m.shader != unlit) m.shader = unlit;
             m.SetColor("_BaseColor", new Color(0.92f, 0.95f, 1f, 0.14f));
-            m.SetFloat("_Smoothness", 0.85f);
             m.SetFloat("_Surface", 1f);
             m.SetFloat("_Blend", 0f);
             m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);

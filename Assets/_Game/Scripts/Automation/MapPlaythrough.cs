@@ -158,6 +158,8 @@ namespace GlorifiedBody.Automation
         {
             GameManager gm = GameManager.Instance;
             gm.LoadLevel(scene);
+            // The end of the load (BotLoad, 2026-12-13): the scene and !LoadingScreen.Busy, in real time, 120 s cap.
+            yield return BotLoad.WaitForLevel(scene, Record, "load_end_" + scene);
             float t0 = BotClock.Now;
             while ((SceneManager.GetActiveScene().name != scene || !gm.IsPlaying) && BotClock.Now - t0 < 30f) yield return null;
             yield return BotClock.Wait(0.5f);
@@ -171,6 +173,8 @@ namespace GlorifiedBody.Automation
             bool used = exit != null && exit.Use();
             float t0 = BotClock.Now;
             while ((SaveSystem.Arrivals <= arrivals || WorldState.Travelling) && BotClock.Now - t0 < 30f) yield return null;
+            // The travel loads the next scene: its load ends too (BotLoad, 2026-12-13).
+            yield return BotLoad.WaitForLevel(scene, Record, "load_end_" + scene);
             yield return BotClock.Wait(0.5f);
             Hers();
             Record("cross_" + scene, used && SceneManager.GetActiveScene().name == scene, exitName);
@@ -182,11 +186,16 @@ namespace GlorifiedBody.Automation
             if (lucy != null) lucy.GetComponentInChildren<Health>()?.SetInvulnerable(true);
         }
 
+        /// <summary>The map key opens the map. A tap that did not change the map state (a lost key press) is tapped again once.</summary>
         private IEnumerator OpenMap()
         {
-            pad.Tap(InputManager.GameAction.Map);
-            float t0 = BotClock.Now;
-            while (!MapScreen.Instance.IsOpen && BotClock.Now - t0 < 3f) yield return null;
+            for (int tap = 0; tap < 2 && !(MapScreen.Instance != null && MapScreen.Instance.IsOpen); tap++)
+            {
+                if (tap > 0) Debug.LogWarning("[MapPlaythrough] the map did not open: the bot taps the map key again");
+                pad.Tap(InputManager.GameAction.Map);
+                float t0 = BotClock.Now;
+                while (!(MapScreen.Instance != null && MapScreen.Instance.IsOpen) && BotClock.Now - t0 < 3f) yield return null;
+            }
             yield return BotClock.Wait(0.2f);
         }
 
@@ -202,11 +211,16 @@ namespace GlorifiedBody.Automation
             yield return GlorifiedBody.UI.OverlayShot.Capture(map.Canvas, $"map_{shotIndex:00}_{moment}.png", 0f);
         }
 
+        /// <summary>The map key closes the map. A tap that did not change the map state (a lost key press) is tapped again once.</summary>
         private IEnumerator CloseMap()
         {
-            pad.Tap(InputManager.GameAction.Map);
-            float t0 = BotClock.Now;
-            while (MapScreen.Instance.IsOpen && BotClock.Now - t0 < 3f) yield return null;
+            for (int tap = 0; tap < 2 && MapScreen.Instance != null && MapScreen.Instance.IsOpen; tap++)
+            {
+                if (tap > 0) Debug.LogWarning("[MapPlaythrough] the map did not close: the bot taps the map key again");
+                pad.Tap(InputManager.GameAction.Map);
+                float t0 = BotClock.Now;
+                while (MapScreen.Instance != null && MapScreen.Instance.IsOpen && BotClock.Now - t0 < 3f) yield return null;
+            }
             yield return BotClock.Wait(0.2f);
         }
 
