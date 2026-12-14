@@ -48,7 +48,7 @@ namespace GlorifiedBody.UI
         /// <summary>The killer id and the person who dealt the hit: the death line follows his personality (round 138).</summary>
         public static void SetKiller(string killerId, GameObject who)
         {
-            LastKillerId = killerId;
+            LastKillerId = GlorifiedBody.Story.ResponseTeam.KillerId(killerId); // round 732: after beat 14 a guard shoots to kill (guard_lethal_*)
             GlorifiedBody.Enemy.BarkVoice voice = who != null ? GlorifiedBody.Enemy.BarkVoice.Of(who) : null;
             LastKillerPersonality = voice != null ? voice.Personality : "";
             LastKillWhen = WhenOf(who);

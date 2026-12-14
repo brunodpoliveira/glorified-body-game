@@ -615,6 +615,22 @@ namespace GlorifiedBody.Enemy
             if (Current == Phase.Move || Current == Phase.Shoot || Current == Phase.Duck) Current = Phase.Idle;
         }
 
+        /// <summary>
+        /// The fight ends for this one, and it forgets her: unaware again, its gun down, and it waits where it stands, passive (a sight
+        /// of her does not wake it), until the flag goes up. The tutorial guard before the map step (round 729, Bruno: "calm down"):
+        /// the map does not open while an alerted guard hunts her (MapScreen, round 254).
+        /// </summary>
+        public void Calm(string untilFlag)
+        {
+            if (Current == Phase.Dead || IsDominated) return;
+            StandDown();
+            gun.SetTarget(null);
+            body.Stop();
+            Alerted = false;
+            AlertReason = "";
+            PassiveUntil(untilFlag);
+        }
+
         /// <summary>The nearer of her and the dominated figure, or the figure when he has no line to her. It changes only between aims.</summary>
         private void PickQuarry()
         {

@@ -659,3 +659,33 @@ MonoBehaviour:
     - any
     - any
     - any
+  - killerId: guard_lethal
+    picture: {fileID: 0}
+    pictureNote: 'from the floor: the pistol still pointed down at her in both hands,
+      the goggles and the respirator above it, spent casings on the black tile, the
+      laser line gone dark'
+    hint: The red line is where the shot goes. Step out of it before the ring closes.
+      Once he has aimed, he cannot aim again.
+    moreHints: []
+    voiceLine: {fileID: 0}
+    voiceText: 'GUARD: Ma''am, you were supposed to go the other way. That was the
+      whole plan, you go the other way.'
+    moreLines:
+    - "GUARD: Copy, Dispatch, no pulse, I checked, I checked twice. Lethal force
+      was recommended, I'm just \u2014 copy."
+    - 'GUARD: Dispatch, I did it, you said recommended, you said it was recommended,
+      so please, please just say that''s okay.'
+    - "GUARD: See? One confused patient, no gun, that's all she\u2014 that's all
+      she ever was."
+    - 'GUARD: Great. She falls over on her own and I shoot her anyway. That''s going
+      on my review.'
+    linePersonalities:
+    - professional
+    - broken
+    - overconfident
+    - sarcastic
+    lineWhens:
+    - any
+    - any
+    - any
+    - after a short

@@ -44,6 +44,9 @@ namespace GlorifiedBody.Enemy
         [Tooltip("A guard with a pistol who always takes the baton at his alert, whatever his personality (Bruno, 2026-11-15: the guards early in the act carry a baton and a pistol, the later ones the pistol only).")]
         public bool baton;
 
+        [Tooltip("A post's own barks (round 733): the situations of barks.csv start with this (\"W2 post: \"), and PostBarks plays the idle talk and the hold of the post. Empty: the plain rows of the class.")]
+        public string barkPrefix = "";
+
         [Tooltip("A test room with its AI off: it stands still whatever she does to it, until this story flag goes up or mk_edgar takes it.")]
         public string passiveUntilFlag = "";
         [Tooltip("A post: he fights inside his room and does not leave it until this flag goes up (the Dining Hall team: the duty key). Empty: none.")]
@@ -104,7 +107,12 @@ namespace GlorifiedBody.Enemy
             figure.name = figureName;
             figure.transform.SetSiblingIndex(transform.GetSiblingIndex());
             if (variant >= 0 && figure.TryGetComponent(out CivilianBrain civilian)) civilian.SetVariant(variant);
-            BarkVoice.Of(figure); // its personality for the night, from the room it spawns in (rounds 133 and 134)
+            BarkVoice voice = BarkVoice.Of(figure); // its personality for the night, from the room it spawns in (rounds 133 and 134)
+            if (!string.IsNullOrEmpty(barkPrefix) && voice != null)
+            {
+                voice.SituationPrefix = barkPrefix;
+                figure.AddComponent<PostBarks>();
+            }
             if (drop != null) figure.AddComponent<GlorifiedBody.Interaction.ItemCarrier>().Bind(drop);
             // Bruno, 2026-11-02: she can also ask an unarmed civilian for the item.
             if (drop != null && figure.TryGetComponent(out CivilianBrain _))

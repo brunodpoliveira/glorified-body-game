@@ -331,12 +331,16 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1Round647.World(world);
             // Round 673: the cameras of the cold room W16 (the low cameras, the close-up through the frosted port of bay 2), and L48 and L49 in U1.
             if (art) Act1Round673.World(world);
+            // Round 732: the enemy ladder of act 1: the call 1B in W9, the W9 fireteam from W12, the W2 lift post, the W5 guards to W13, the G5 shotgun, the G2 grenadier.
+            if (art) Act1Round732.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
             var camRooms = rooms.Concat(lower.Where(kv => !rooms.ContainsKey(kv.Key))).ToDictionary(kv => kv.Key, kv => kv.Value);
             foreach (string line in Act1Cameras.ExitsAndFrames(camRooms, world)) Debug.Log("[Act1Exits] " + line);
             foreach (string row in Act1Cameras.MoveRows) Debug.Log("[Act1ExitsTsv]\t" + row);
+            // 2026-12-14 (Bruno): the dressing of W5, W2 and G1 (T86), after the last camera pass: it judges each prop by the final frames.
+            if (art) Act1DressingW5W2G1.World(world, whole);
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies();
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();

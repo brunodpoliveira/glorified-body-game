@@ -97,7 +97,7 @@ namespace GlorifiedBody.Editor.Demo
             GameObject after = r.Group(ReinforcementGroup, Reinforced);
             after.GetComponent<FlagGate>().waitUnseen = false; // TeamReinforcement waits until she is out of this room
             r.Figure("Reinforcement_A", "soldier_rifle", new Vector3(16f, 0f, 1f), 90f, parent: after);
-            r.Figure("Reinforcement_B", "soldier_pistol", new Vector3(24.5f, 0f, 1f), 270f, parent: after);
+            r.Figure("Reinforcement_B", "soldier_grenades", new Vector3(24.5f, 0f, 1f), 270f, parent: after); // round 732: the grenade launcher, its first appearance before the Dining Hall
             r.Figure("Reinforcement_C", "soldier_rifle", new Vector3(16f, 0f, 4f), 90f, parent: after);
             r.Figure("Reinforcement_D", "soldier_shield", new Vector3(24.5f, 0f, 4f), 270f, parent: after);
             // The mission statement (the plan names the company: it waits for the name check, so only the motto for now).
@@ -327,7 +327,7 @@ namespace GlorifiedBody.Editor.Demo
             ArtPuzzle(r);
             Lift(r);
             r.Figure("Soldier_A", "soldier_rifle", new Vector3(22f, 0f, -12f), 0f);
-            r.Figure("Soldier_B", "soldier_pistol", new Vector3(17f, 0f, -13f), 20f);
+            r.Figure("Soldier_B", "soldier_shotgun", new Vector3(17f, 0f, -13f), 20f); // round 732: the shotgun in place of the pistol, its first appearance
             r.Figure("Lab_Pistol_A", "labworker_pistol", new Vector3(24f, 0f, -7f), 300f);
             r.Figure("Lab_Pistol_B", "labworker_pistol", new Vector3(14f, 0f, -7f), 60f);
             r.Figure("Civilian_A", "labworker", new Vector3(20.9f, 0f, -4.6f), 200f, variant: 0); // inside the ring since the foyer

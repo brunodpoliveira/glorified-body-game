@@ -141,6 +141,12 @@ namespace GlorifiedBody.Enemy
 
         // ── The decks ─────────────────────────────────────────────────
 
+        /// <summary>
+        /// The start of the situations of a post's own rows (round 733: "W2 post: " for the two guards of the W2 lift landing). A situation with
+        /// a row of its own ("W2 post: fires") plays that row; one with none plays the plain row of the class. Empty: the plain rows.
+        /// </summary>
+        public string SituationPrefix { get; set; } = "";
+
         /// <summary>The next line of the situation, or null (a pair the code does not ask for, or no row).</summary>
         public string Next(string situation) => Next(situation, "");
 
@@ -148,8 +154,19 @@ namespace GlorifiedBody.Enemy
         public string Next(string situation, string civ)
         {
             Ready();
-            if (!BarkBook.IsAsked(enemy, situation)) return null;
             civFor = civ ?? "";
+            // A post's own rows first (round 733: "W2 post: fires"), then the plain rows of the class.
+            if (SituationPrefix.Length > 0 && BarkBook.IsAsked(enemy, SituationPrefix + situation))
+            {
+                try
+                {
+                    string own = NextOf(enemy, personality, SituationPrefix + situation);
+                    if (own != null) return own;
+                }
+                finally { civFor = ""; }
+                civFor = civ ?? "";
+            }
+            if (!BarkBook.IsAsked(enemy, situation)) { civFor = ""; return null; }
             try { return NextOf(enemy, personality, situation); }
             finally { civFor = ""; }
         }

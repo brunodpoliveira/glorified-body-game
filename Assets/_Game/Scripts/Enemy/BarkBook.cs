@@ -58,6 +58,11 @@ namespace GlorifiedBody.Enemy
         public const string EdgarVoiceTake = "edgar: voice take";
         public const string EdgarVoiceSent = "edgar: voice sent";
         public const string EdgarVoiceSnap = "edgar: voice snap";
+        // A post's own rows (round 733): the two guards of the W2 lift landing say "W2 post: <situation>" (BarkVoice.SituationPrefix,
+        // EnemySpawn.barkPrefix). Idle and HoldsThePost have no plain rows: only a post asks for them (PostBarks).
+        public const string W2PostPrefix = "W2 post: ";
+        public const string Idle = "idle";
+        public const string HoldsThePost = "holds the post";
     }
 
     /// <summary>One row of the writer's barks.csv.</summary>
@@ -127,6 +132,10 @@ namespace GlorifiedBody.Enemy
             ("guard", BarkSituation.PartnerDown), ("guard", BarkSituation.SeesFeed), ("guard", BarkSituation.Retreats), ("guard", BarkSituation.Cower),
             ("guard", BarkSituation.StartsCare), ("guard", BarkSituation.Drags), ("guard", BarkSituation.Cpr),
             ("guard", BarkSituation.Baton), ("guard", BarkSituation.Chases), ("guard", BarkSituation.DrawsGun), // overconfident only
+            // The two guards of the W2 lift landing (round 733; BarkVoice.SituationPrefix, PostBarks). The idle exchanges have no personality.
+            ("guard", BarkSituation.W2PostPrefix + BarkSituation.Idle), ("guard", BarkSituation.W2PostPrefix + BarkSituation.SpotsLucy),
+            ("guard", BarkSituation.W2PostPrefix + BarkSituation.HoldsThePost), ("guard", BarkSituation.W2PostPrefix + BarkSituation.Fires),
+            ("guard", BarkSituation.W2PostPrefix + BarkSituation.Hit), ("guard", BarkSituation.W2PostPrefix + BarkSituation.PartnerDown),
             // The soldier (SoldierBrain, CorpseCare, EnemyMorale, FireTeam, TeamReinforcement).
             ("soldier", BarkSituation.SpotsLucy), ("soldier", BarkSituation.Shock), ("soldier", BarkSituation.PartnerDown), ("soldier", BarkSituation.SeesFeed),
             ("soldier", BarkSituation.StartsCare), ("soldier", BarkSituation.Drags), ("soldier", BarkSituation.Cpr),
@@ -393,7 +402,10 @@ namespace GlorifiedBody.Enemy
         public static bool CanSay(GameObject who, string situation)
         {
             BarkVoice voice = BarkVoice.Of(who);
-            return voice != null && IsAsked(voice.Enemy, situation) && Has(voice.Enemy, voice.Personality, situation);
+            if (voice == null) return false;
+            string own = voice.SituationPrefix + situation; // a post's own rows first (round 733)
+            if (voice.SituationPrefix.Length > 0 && IsAsked(voice.Enemy, own) && Has(voice.Enemy, voice.Personality, own)) return true;
+            return IsAsked(voice.Enemy, situation) && Has(voice.Enemy, voice.Personality, situation);
         }
 
         /// <summary>A line of a group (mk_edgar's "fighter", "civilian", "any"), said as the person, no repeat for the person.</summary>
