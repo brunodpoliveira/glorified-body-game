@@ -43,7 +43,13 @@ namespace GlorifiedBody.Editor.Act1
         }
         public sealed class Rig { public string room, shell; public int cameras; public List<Obj> objs = new List<Obj>(); }
         /// <summary>What Read takes from the saved scene: the camera rig of each room and the hand-fix poses (PoseRows).</summary>
-        public sealed class Saved { public List<Rig> rigs = new List<Rig>(); public List<Pose> poses = new List<Pose>(); }
+        public sealed class Saved
+        {
+            public List<Rig> rigs = new List<Rig>();
+            public List<Pose> poses = new List<Pose>();
+            // The name of the saved scene (Act1, Act1_Ward). In a build the new scene has no name before its first save.
+            public string scene = "";
+        }
 
         private static readonly HashSet<string> SkipProps = new HashSet<string> { "m_GameObject", "m_PrefabInstance", "m_CorrespondingSourceObject", "m_PrefabAsset", "m_Script" };
 
@@ -128,7 +134,7 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The rig of every room of the saved scene. It opens the scene, then an empty one.</summary>
         public static Saved Read(string scenePath)
         {
-            var saved = new Saved();
+            var saved = new Saved { scene = Path.GetFileNameWithoutExtension(scenePath) };
             List<Rig> rigs = saved.rigs;
             if (!On || !File.Exists(scenePath)) return saved;
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
@@ -164,6 +170,10 @@ namespace GlorifiedBody.Editor.Act1
             }
             return cur;
         }
+
+        /// <summary>The scene's own name, or the saved scene's name when the scene is new (a build, before its first save).</summary>
+        private static string SceneName(GameObject world, Saved saved) =>
+            !string.IsNullOrEmpty(world.scene.name) ? world.scene.name : !string.IsNullOrEmpty(saved.scene) ? saved.scene : "unnamed";
 
         /// <summary>
         /// The saved rigs back in the built world (the open scene, not saved here). demoRooms (may be null): their Cameras lists take the
@@ -287,10 +297,10 @@ namespace GlorifiedBody.Editor.Act1
                     if (dirty) so.ApplyModifiedPropertiesWithoutUndo();
                 }
             foreach (GameObject g in olds) Object.DestroyImmediate(g);
-            string head = $"{world.scene.name}: {carried} room rigs carried ({cams} cameras), {kept} rooms keep the build's cameras (a new shell), {remapped} references moved to the carried objects, {dangling} left with no twin, {unresolved} unresolved";
+            string head = $"{SceneName(world, saved)}: {carried} room rigs carried ({cams} cameras), {kept} rooms keep the build's cameras (a new shell), {remapped} references moved to the carried objects, {dangling} left with no twin, {unresolved} unresolved";
             lines.Insert(0, head);
             string dir = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbRunDir", Path.GetFullPath("runs"));
-            try { Directory.CreateDirectory(dir); File.WriteAllLines(Path.Combine(dir, $"camera_carry_{world.scene.name}.txt"), lines); } catch (IOException) { }
+            try { Directory.CreateDirectory(dir); File.WriteAllLines(Path.Combine(dir, $"camera_carry_{SceneName(world, saved)}.txt"), lines); } catch (IOException) { }
             foreach (string l in lines.Take(60)) Debug.Log("[Act1CameraCarry] " + l);
             return head;
         }
@@ -363,7 +373,7 @@ namespace GlorifiedBody.Editor.Act1
                 moved++;
             }
             foreach (string l in lines.Take(60)) Debug.Log("[Act1CameraCarry] " + l);
-            return $"{world.scene.name}: {moved} hand-fix poses put back, {same} already the same, {missing} not in the build";
+            return $"{SceneName(world, saved)}: {moved} hand-fix poses put back, {same} already the same, {missing} not in the build";
         }
 
         private static Transform FindUnder(Transform root, string rel)
