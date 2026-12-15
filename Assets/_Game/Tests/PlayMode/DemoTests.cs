@@ -1929,6 +1929,8 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreNotEqual(spot, ducking.HeldCover, "she stands on his side: he leaves that spot");
         }
 
+        private const float MeleeLine = 3f; // m: round 385, SoldierBrain.CoverMinRange and TeamMinRange
+
         private IEnumerator InG2(System.Action<SoldierBrain[], PsychicStats> ready)
         {
             yield return WaitUntil(() => CutscenePlayer.IsPlaying && CutscenePlayer.ShotIndex >= 0, 10f);
@@ -1952,11 +1954,60 @@ namespace GlorifiedBody.Tests.PlayMode
             PsychicStats stats = null;
             yield return InG2((t, s) => { team = t; stats = s; });
             Assert.AreEqual(4, team.Length);
-            yield return WaitUntil(() => team.All(b => b.Team != null), 8f);
+            // The trace of 2026-12-15 (the old check, an average of 4.2 m to the nearest soldier, failed in 6 of 31 runs): for each
+            // soldier his orders (phase, spot, cover) from the time she comes, the first time he stands inside 3 m of her, and how
+            // long he stays there. 18 of those runs had the trace: the 3 that failed had one soldier inside the 3 m line of round 385, the 15 that passed had none.
+            GameObject her = GameObject.FindGameObjectWithTag("Player");
+            float came = Time.time;
+            var trail = new Dictionary<SoldierBrain, List<string>>();
+            var lastOrder = new Dictionary<SoldierBrain, (Vector3 spot, SoldierBrain.Phase phase)>();
+            var inside = new Dictionary<SoldierBrain, float>();
+            var least = new Dictionary<SoldierBrain, float>();
+            var crossed = new Dictionary<SoldierBrain, string>();
+            var charges = new List<string>();
+            FireTeam traced = null;
+            // His path: a sample each 0.25 s (the time, x and z, the phase), the last 10 s; the first one inside 3 m keeps the paths of all four.
+            var path = new Dictionary<SoldierBrain, List<string>>();
+            float nextSample = 0f;
+            string paths = null;
+            System.Action track = () =>
+            {
+                bool sample = Time.time >= nextSample;
+                if (sample) nextSample = Time.time + 0.25f;
+                foreach (SoldierBrain b in team)
+                {
+                    if (b == null) continue;
+                    if (!trail.ContainsKey(b)) { trail[b] = new List<string>(); path[b] = new List<string>(); inside[b] = 0f; least[b] = float.MaxValue; lastOrder[b] = (new Vector3(float.NaN, 0f, 0f), SoldierBrain.Phase.Idle); }
+                    float d = Flat(b.transform.position - her.transform.position).magnitude;
+                    if (sample)
+                    {
+                        path[b].Add($"{Time.time - came:0.0}:{b.transform.position.x:0.0},{b.transform.position.z:0.0},{b.Current.ToString()[0]}{(b.Current == SoldierBrain.Phase.Duck ? "u" : "")}");
+                        if (path[b].Count > 40) path[b].RemoveAt(0);
+                    }
+                    if (b.Spot != lastOrder[b].spot || b.Current != lastOrder[b].phase)
+                    {
+                        lastOrder[b] = (b.Spot, b.Current);
+                        // A charge by order: he stands outside the line (0.3 m for the walk of the frame), and his walk goes to a spot inside it.
+                        if (b.Current == SoldierBrain.Phase.Move && d >= MeleeLine + 0.3f && Flat(b.Spot - her.transform.position).magnitude < MeleeLine)
+                            charges.Add($"{b.name} at {Time.time - came:0.0} s, from {d:0.0} m to a spot {Flat(b.Spot - her.transform.position).magnitude:0.0} m from her");
+                        trail[b].Add($"{Time.time - came:0.0} s {b.Current} at {d:0.0} m, spot {Flat(b.Spot - her.transform.position).magnitude:0.0} m" +
+                                     (b.HeldCover != null ? $", {(b.HeldCover.Low ? "low" : "corner")} cover, fire point {Flat(b.HeldCover.FirePoint - her.transform.position).magnitude:0.0} m" : "") +
+                                     (traced != null ? $", his element {traced.ElementOf(b)}, moving {traced.MovingElement}" : ""));
+                    }
+                    least[b] = Mathf.Min(least[b], d);
+                    if (d >= MeleeLine) continue;
+                    inside[b] += Time.deltaTime;
+                    if (!crossed.ContainsKey(b)) crossed[b] = $"{Time.time - came:0.0} s, at {b.transform.position}, her at {her.transform.position}";
+                    if (paths == null) paths = $"{b.name} came inside 3 m of her at {Time.time - came:0.0} s, his spot {b.Spot.x:0.0},{b.Spot.z:0.0}, her at {her.transform.position.x:0.0},{her.transform.position.z:0.0}; the paths before it: " + string.Join(" | ", team.Where(o => o != null && path.ContainsKey(o)).Select(o => o.name + " (spot " + $"{o.Spot.x:0.0},{o.Spot.z:0.0}" + ") " + string.Join(" ", path[o])));
+                }
+            };
+            yield return WaitUntil(() => { track(); return team.All(b => b.Team != null); }, 8f);
             FireTeam fire = team[0].Team;
+            traced = fire;
             Assert.IsNotNull(fire, "they join a team");
             Assert.IsTrue(team.All(b => b.Team == fire), "one team");
-            yield return new WaitForSeconds(3f); // others near hear the fight and join (the fireteam of G5)
+            // Others near hear the fight and join (the fireteam of G5).
+            for (float wait = Time.time; Time.time - wait < 3f;) { track(); yield return null; }
             team = fire.Members.ToArray();
             Assert.GreaterOrEqual(team.Length, 4);
             Assert.LessOrEqual(Mathf.Abs(team.Count(b => fire.ElementOf(b) == 0) - team.Count(b => fire.ElementOf(b) == 1)), 1, "two even elements");
@@ -1975,8 +2026,12 @@ namespace GlorifiedBody.Tests.PlayMode
                 bool e1 = team.Any(b => fire.ElementOf(b) == 1 && b.Current == SoldierBrain.Phase.Move);
                 if (e0 && e1) bothMoving++;
                 nearestSum += team.Min(b => Vector3.Distance(b.transform.position, lucy.transform.position));
+                track();
                 yield return null;
             }
+            if (paths != null) Debug.Log("[DemoTests] " + paths);
+            foreach (SoldierBrain b in team)
+                Debug.Log($"[DemoTests] near her, {b.name}: least {least[b]:0.0} m, {inside[b]:0.0} s inside 3 m{(crossed.TryGetValue(b, out string first) ? ", first at " + first : "")}; the count started at {t0 - came:0.0} s; his orders: {string.Join(" > ", trail[b])}");
             for (int i = 0; i < team.Length; i++)
             {
                 int el = fire.ElementOf(team[i]);
@@ -1990,8 +2045,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Greater(moves0, 0, "the first element moves");
             Assert.Greater(moves1, 0, "the second element moves");
             Assert.Greater(shots0 + shots1, 2, "they fire");
-            // The door to G5 lies 4 m from where she stands: the two who come from G5 pass near her. The runs gave 4.5 to 4.6 m.
-            Assert.Greater(nearest, 4.2f, "no charge: they stay off her");
+            // Bruno, 2026-12-15: "A, test only". Round 385: a soldier inside 3 m of her goes for a melee attack. She stands still here
+            // and takes no hurt, so a soldier whose walk ends inside the line (he goes round a teammate, 3 m north of her) stays on
+            // her to the end: 3 of 18 runs with the trace. That is the ruling, not a charge. A charge is an order that sends a
+            // soldier from outside the line to a spot inside it, and the team gives none.
+            Assert.IsEmpty(charges, "no charge: no soldier outside the 3 m line gets a spot inside it");
         }
 
         /// <summary>
