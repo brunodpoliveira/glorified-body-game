@@ -595,8 +595,8 @@ MonoBehaviour:
     - any
   - killerId: cryo_hybrid
     picture: {fileID: 0}
-    pictureNote: 'PROPOSED: her white eyes over the frost of the open pods, the vapor
-      on the floor'
+    pictureNote: her white eyes over the frost of the open pods, the vapor on the
+      floor
     hint: 'The cold comes from the pods venting. Get past them to the vent valve
       at the far end and turn it. Then leave the room and pull the door control:
       the locked door holds her.'
