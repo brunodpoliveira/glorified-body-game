@@ -224,8 +224,8 @@ namespace GlorifiedBody.Enemy
             if (Time.time < nextCowerLine) return;
             Vector3 her = TargetPosition;
             if (Flat(transform.position, her) > CowerLineRange || !GlorifiedBody.Rooms.Room.Same(transform.position, her)) return;
-            nextCowerLine = Time.time + CowerLineGap;
-            BarkBook.Say(gameObject, BarkSituation.Cower, CowerLineSeconds);
+            // The gap starts only when the line plays: the two-voice rule can refuse it, and a refused line must not cost 6 s (T84, round 736).
+            if (BarkBook.Say(gameObject, BarkSituation.Cower, CowerLineSeconds)) nextCowerLine = Time.time + CowerLineGap;
         }
 
         private bool IsArmedCivilian => TryGetComponent(out EnemyMorale m) && m.RankOf == EnemyMorale.Rank.ArmedCivilian;

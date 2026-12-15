@@ -859,6 +859,65 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>One camera's frame to the T84 stills: -gbCam name, -gbTag before|after (Act1.unity).</summary>
+        /// <summary>
+        /// T84 (round 742): what the pixels of a still show. -gbCam one camera, -gbPx "x:y,..." (pixels of the 1280x720 still, y from
+        /// the top). Each mesh within 12 m of the lens gets a mesh collider in memory, then each pixel ray names its first hits. It also
+        /// lists the room faces of the camera's room with their mesh. Nothing is saved.
+        /// </summary>
+        public static void PixelProbe()
+        {
+            string camName = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbCam", "Cam_G22_00");
+            string pxs = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbPx", "30:100,60:300,150:400,250:450,300:520,100:650,500:100");
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            FixedCamera fc = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(c => c.name == camName);
+            if (fc == null) { Debug.LogError("[PixelProbe] no " + camName); return; }
+            var go = new GameObject("[Probe]");
+            Camera cam = go.AddComponent<Camera>();
+            cam.transform.SetPositionAndRotation(fc.transform.position, fc.transform.rotation);
+            cam.fieldOfView = fc.fieldOfView; cam.nearClipPlane = FixedCamera.NearClip; cam.farClipPlane = 200f; cam.aspect = 1280f / 720f;
+            Vector3 eye = cam.transform.position;
+            var owner = new Dictionary<Collider, MeshRenderer>();
+            int noMesh = 0;
+            foreach (MeshFilter mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+                if (mr == null || Vector3.Distance(mr.bounds.ClosestPoint(eye), eye) > 12f) continue;
+                if (mf.sharedMesh == null) { noMesh++; Debug.Log($"[PixelProbe] no mesh: {PathOf(mf.transform)}"); continue; }
+                var hit = new GameObject("[ProbeHit]");
+                hit.transform.SetParent(mf.transform, false);
+                var mc = hit.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                owner[mc] = mr;
+            }
+            Physics.SyncTransforms();
+            Debug.Log($"[PixelProbe] {camName} at {eye:F2} fov {cam.fieldOfView:0}: {owner.Count} meshes within 12 m, {noMesh} with no mesh");
+            Room room = fc.GetComponentInParent<Room>(true);
+            if (room != null)
+                foreach (GlorifiedBody.Rendering.RoomFace f in room.GetComponentsInChildren<GlorifiedBody.Rendering.RoomFace>(true))
+                {
+                    MeshFilter mf = f.GetComponent<MeshFilter>(); MeshRenderer mr = f.GetComponent<MeshRenderer>();
+                    Mesh m = mf != null ? mf.sharedMesh : null;
+                    Debug.Log($"[PixelProbe] face {f.name}: active {f.gameObject.activeInHierarchy}, renderer {(mr != null && mr.enabled)}, mesh {(m == null ? "none" : m.name + " " + m.vertexCount + " verts")}, bounds {(mr != null ? mr.bounds.min.ToString("F2") + ".." + mr.bounds.max.ToString("F2") : "-")}, material {(mr != null && mr.sharedMaterial != null ? mr.sharedMaterial.name + " / " + mr.sharedMaterial.shader.name : "none")}");
+                }
+            foreach (string px in pxs.Split(','))
+            {
+                string[] xy = px.Split(':');
+                float x = float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), y = float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture);
+                Ray ray = cam.ViewportPointToRay(new Vector3((x + 0.5f) / 1280f, 1f - (y + 0.5f) / 720f, 0f));
+                RaycastHit[] hits = Physics.RaycastAll(ray, 60f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance).Take(4).ToArray();
+                var sb = new StringBuilder($"[PixelProbe] pixel {px}:");
+                if (hits.Length == 0) sb.Append(" nothing within 60 m");
+                foreach (RaycastHit h in hits)
+                {
+                    if (owner.TryGetValue(h.collider, out MeshRenderer mr))
+                        sb.Append($" | mesh {PathOf(mr.transform)} at {h.distance:F2} m {h.point:F2} (renderer {mr.enabled}, material {(mr.sharedMaterial != null ? mr.sharedMaterial.name : "none")}, front {Vector3.Dot(h.normal, ray.direction) < 0f})");
+                    else
+                        sb.Append($" | collider {PathOf(h.collider.transform)} {h.collider.GetType().Name} at {h.distance:F2} m");
+                }
+                Debug.Log(sb.ToString());
+            }
+        }
+
         public static void CamStill()
         {
             string name = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbCam", "Cam_W3_00"), tag = GlorifiedBody.Editor.Automation.AutomationArgs.Get("-gbTag", "after");

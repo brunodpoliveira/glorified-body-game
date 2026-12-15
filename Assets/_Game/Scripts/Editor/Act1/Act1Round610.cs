@@ -757,7 +757,9 @@ namespace GlorifiedBody.Editor.Act1
             Transform surf = room.transform.Find("[Room]/[Surfaces]");
             Vector3 o = room.transform.position;
             float wl = DemoRoom.Wall, h = room.height, head = DemoRoom.DoorHeight;
-            float ix0 = o.x + room.rect.x + wl * 0.5f, ix1 = o.x + room.rect.z - wl * 0.5f, iz0 = o.z + room.rect.y + wl * 0.5f, y = o.y;
+            // The faces stand 4 mm into the room: on the face of the neighbour's wall box they fought it for the depth test, and its dark
+            // steel won in patches (T84, round 742: a black wedge on the south wall of G22 in Cam_G22_00).
+            float ix0 = o.x + room.rect.x + wl * 0.5f, ix1 = o.x + room.rect.z - wl * 0.5f, iz0 = o.z + room.rect.y + wl * 0.5f + 0.004f, y = o.y;
             float d0 = o.x + doorX - width * 0.5f, d1 = o.x + doorX + width * 0.5f;
             Face(surf, "Face_Wall_S_00", new Vector3((ix0 + d0) * 0.5f, y + h * 0.5f, iz0), Vector3.forward, d0 - ix0, h, wall, wallTile);
             Face(surf, "Face_Over_S_01", new Vector3((d0 + d1) * 0.5f, y + (head + h) * 0.5f, iz0), Vector3.forward, d1 - d0, h - head, wall, wallTile, 0f);
@@ -906,9 +908,21 @@ namespace GlorifiedBody.Editor.Act1
             {
                 float cx = sx0 + (i + 0.5f) * sw;
                 bool ajar = i == (ladies ? stalls - 1 : 1);
-                // The door: shut, or ajar on one stall (it shows the toilet): the last of the ladies, the middle of the gentlemen (its door
-                // swings clear of the urinals on the east wall).
+                // The door: shut, or ajar on one stall (it shows the toilet): the last of the ladies (swung out), the middle of the
+                // gentlemen (swung in, T84).
                 if (!ajar) veneer.Box(new Vector3(cx, y + 1.16f, front), new Vector3(sw - 0.06f, 2.08f, 0.04f));
+                else if (!ladies)
+                {
+                    // T84 (Bruno, 2026-12-14: "swing it inward"): the gentlemen's middle door swung out 70 degrees into the room, and its top
+                    // stood 0.4 m beside the lens of Cam_G22_00 (the dark wedge). A full-width leaf (1.67 m) cannot swing into a stall 1.6 m
+                    // deep with a toilet in it, so the front keeps a fixed panel on the west and a 0.66 m leaf at the east jamb, swung 80
+                    // degrees into the stall along the east partition. The stall solid holds it.
+                    const float leaf = 0.66f;
+                    float jambW = cx - sw * 0.5f + 0.03f, jambE = cx + sw * 0.5f - 0.03f, panelW = jambE - leaf - 0.04f - jambW;
+                    veneer.Box(new Vector3(jambW + panelW * 0.5f, y + 1.16f, front), new Vector3(panelW, 2.08f, 0.04f));
+                    Vector3 hingeE = new Vector3(jambE - 0.02f, y + 1.16f, front + 0.03f), swungIn = Quaternion.Euler(0f, -100f, 0f) * Vector3.right;
+                    veneer.Box(hingeE + swungIn * (leaf * 0.5f), new Vector3(leaf, 2.08f, 0.04f), Quaternion.Euler(0f, -100f, 0f));
+                }
                 else
                 {
                     // Hinged at the west jamb and swung 70 degrees out into the room.
