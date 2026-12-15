@@ -386,6 +386,7 @@ namespace GlorifiedBody.Editor.Act1
             // change. A room with a new shell keeps the cameras of the passes above. Report: runs/camera_carry_<scene>.txt.
             if (art && cameraRigs != null) Debug.Log("[Act1World] camera carry: " + Act1CameraCarry.Apply(world, cameraRigs, camRooms));
             if (art) Act1DressingW5W2G1.World(world, whole);
+            if (art) Act1DressingPass2.World(world, whole); // 2026-12-15 (Bruno): the dressing pass 2 of ten rooms (T87), after T86
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies();
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();

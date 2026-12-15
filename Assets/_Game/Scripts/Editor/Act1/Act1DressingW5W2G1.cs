@@ -46,10 +46,38 @@ namespace GlorifiedBody.Editor.Act1
 
         public static string StillsRoot => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "MEGA/glorified/renders/tests/T86_dressing_w5_w2_g1");
 
-        private enum Kind { Static, Thin, Mover, Deco }
+        /// <summary>
+        /// One dressing pass (2026-12-15): its log tag, its rooms, the names it owns, the most props of each room, the list of each room,
+        /// its own clear zones and its stills folder. T86 is this class's pass (W5, W2, G1); Act1DressingPass2 (T87) uses the same engine.
+        /// </summary>
+        internal sealed class Set
+        {
+            public string Tag;
+            public string[] RoomIds;
+            public Regex Owned;
+            public Dictionary<string, int> Caps;
+            public string StillsRoot;
+            public Dictionary<string, System.Action<Ctx>> Build;
+            /// <summary>The clear zones of a room of this pass (null: the zones of the T86 rooms only).</summary>
+            public System.Func<string, List<(string what, float x0, float z0, float x1, float z1, float maxTop)>> Zones;
+            /// <summary>The touch test meets each mesh of an old prop, not its whole box (a big group, as the entrance of G13b, holds the room).</summary>
+            public bool FineTouch;
+        }
+
+        internal static readonly Set T86 = new Set
+        {
+            Tag = "[T86]", RoomIds = RoomIds, Owned = Owned, Caps = new Dictionary<string, int> { { "W5", 38 }, { "W2", 45 }, { "G1", 15 } },
+            StillsRoot = StillsRoot,
+            Build = new Dictionary<string, System.Action<Ctx>> { { "W5", W5 }, { "W2", W2 }, { "G1", G1 } },
+        };
+
+        /// <summary>The pass that runs now (each entry sets it).</summary>
+        private static Set S = T86;
+
+        internal enum Kind { Static, Thin, Mover, Deco }
 
         /// <summary>A camera that sees the room: its hits of the 84 rays of the frame rule before this pass, the most it may have, its lens.</summary>
-        private sealed class Eye
+        internal sealed class Eye
         {
             public FixedCamera cam;
             public Room room;
@@ -57,11 +85,8 @@ namespace GlorifiedBody.Editor.Act1
             public bool lensBefore;
         }
 
-        /// <summary>The most props this pass puts in each room (the target of the rule and a few more; the maximum of the rule is 50).</summary>
-        private static readonly Dictionary<string, int> Caps = new Dictionary<string, int> { { "W5", 38 }, { "W2", 45 }, { "G1", 15 } };
-
         /// <summary>One room being dressed: its [Props], its inner wall faces (world), the log.</summary>
-        private sealed class Ctx
+        internal sealed class Ctx
         {
             public Room room;
             public Transform props;
@@ -72,6 +97,8 @@ namespace GlorifiedBody.Editor.Act1
             public readonly Dictionary<GameObject, (string thing, Kind kind)> what = new Dictionary<GameObject, (string, Kind)>();
             /// <summary>The host of the thing being placed (the cart under a crate, the board under a paper): it may touch it.</summary>
             public GameObject host;
+            /// <summary>A second thing the unit may touch (the collider root of an old model, as "Counter" beside "Counter_Model").</summary>
+            public GameObject host2;
             /// <summary>The most props this pass puts in the room.</summary>
             public int cap;
             /// <summary>The names to keep with no test (the ward slice takes the set of Act1); null: each prop is judged.</summary>
@@ -89,27 +116,33 @@ namespace GlorifiedBody.Editor.Act1
         // ── Batch entries ───────────────────────────────────────────
 
         /// <summary>The room report, the measures and the stills before, then a dry run of the dressing with its measures and stills. No save.</summary>
-        public static void Probe()
+        public static void Probe() => ProbeOf(T86);
+
+        internal static void ProbeOf(Set set)
         {
+            S = set;
             Scene scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
-            Debug.Log("[T86] the rooms before:\n" + Report());
-            Debug.Log("[T86] measures before:\n" + Measure("before"));
+            Debug.Log(S.Tag + " the rooms before:\n" + Report());
+            Debug.Log(S.Tag + " measures before:\n" + Measure("before"));
             // The stills before are taken once (a later probe keeps them: they show the rooms before this pass).
-            string before = Path.Combine(StillsRoot, "before");
+            string before = Path.Combine(S.StillsRoot, "before");
             if (!Directory.Exists(before) || Directory.GetFiles(before, "*.png").Length == 0)
             {
                 CopyStills("before");
                 scene = EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single); // the stills turned lamps off: a fresh copy
             }
-            Debug.Log("[T86] the dry run: " + Apply(out string details, out _, null) + "\n" + details);
-            Debug.Log("[T86] measures of the dry run:\n" + Measure("draft"));
-            Stills("draft");
-            Debug.Log("[T86] the probe is done; the scene is not saved");
+            Debug.Log(S.Tag + " the dry run: " + Apply(out string details, out _, null) + "\n" + details);
+            Debug.Log(S.Tag + " measures of the dry run:\n" + Measure("draft"));
+            if (System.Environment.GetEnvironmentVariable("GB_DRESS_NODRAFT") != "1") Stills("draft");
+            Debug.Log(S.Tag + " the probe is done; the scene is not saved");
         }
 
         /// <summary>Both scenes from disk: dress, the NavMesh again, save. Then the measures and the stills of the saved Act1.</summary>
-        public static void Patch()
+        public static void Patch() => PatchOf(T86);
+
+        internal static void PatchOf(Set set)
         {
+            S = set;
             // Act1 first: each prop is judged there. The ward slice (W5 and W2 at the same place) takes the same set with no test.
             Dictionary<string, HashSet<string>> kept = null;
             foreach ((string path, string nav) in new[] { (Act1World.ScenePath, Act1World.NavPath), (Act1World.WardScenePath, Act1World.WardNavPath) })
@@ -121,61 +154,70 @@ namespace GlorifiedBody.Editor.Act1
                 if (!string.IsNullOrEmpty(snap)) { Directory.CreateDirectory(snap); File.Copy(path, Path.Combine(snap, stem + "_before.unity"), true); }
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 bool first = kept == null;
-                string done = Apply(out string details, out Dictionary<string, HashSet<string>> set, kept);
-                if (first) kept = set;
-                Debug.Log($"[T86] {scene.name}: {done}\n{details}");
-                if (first && details.Contains("FAULT")) { Debug.LogError("[T86] a FAULT in the dressing of Act1: no save"); return; }
+                string done = Apply(out string details, out Dictionary<string, HashSet<string>> made, kept);
+                if (first) kept = made;
+                Debug.Log($"{S.Tag} {scene.name}: {done}\n{details}");
+                if (first && details.Contains("FAULT")) { Debug.LogError(S.Tag + " a FAULT in the dressing of Act1: no save"); return; }
                 GameObject navRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.GetComponent<NavMeshSurface>() != null);
-                if (navRoot == null) { Debug.LogError("[T86] no NavMeshSurface in " + path); continue; }
+                if (navRoot == null) { Debug.LogError(S.Tag + " no NavMeshSurface in " + path); continue; }
                 // The breakable props of the three rooms carve while they stand (Act1NavProps); the other rooms are not touched.
                 int carved = 0;
                 foreach (Room r in Rooms()) carved += Act1NavProps.OutOfTheBake(r.gameObject);
                 Physics.SyncTransforms();
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 RoomKit.BakeNavMesh(navRoot, nav);
-                Debug.Log($"[T86] {scene.name}: {carved} breakable props carve, the NavMesh baked again in {watch.Elapsed.TotalSeconds:0} s to {nav}");
-                if (path == Act1World.ScenePath) Debug.Log("[T86] the R2 to R3 door after the bake: " + Act1Audit.DoorRow(88.5f, -11f));
-                Debug.Log($"[T86] {scene.name} paths:\n" + Paths());
+                Debug.Log($"{S.Tag} {scene.name}: {carved} breakable props carve, the NavMesh baked again in {watch.Elapsed.TotalSeconds:0} s to {nav}");
+                if (path == Act1World.ScenePath) Debug.Log(S.Tag + " the R2 to R3 door after the bake: " + Act1Audit.DoorRow(88.5f, -11f));
+                Debug.Log($"{S.Tag} {scene.name} paths:\n" + Paths());
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 if (!string.IsNullOrEmpty(snap)) File.Copy(path, Path.Combine(snap, stem + "_after.unity"), true);
             }
-            AssetDatabase.SaveAssets();
+            // No AssetDatabase.SaveAssets here: SaveScene and CreateAsset wrote the scene and the NavMesh. SaveAssets also wrote the two dynamic
+            // sign fonts (SDF_Arimo600, SDF_RobotoCondensed700), which get their atlas when a scene opens (2026-12-15).
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
-            Debug.Log("[T86] measures after (the saved scene):\n" + Measure("after"));
-            CopyStills("after");
-            Debug.Log("[T86] the patch is done");
+            Debug.Log(S.Tag + " measures after (the saved scene):\n" + Measure("after"));
+            // GB_DRESS_NOSTILLS=1: the stills in their own runs (StillsOnly), a few rooms at a time. On 2026-12-15 the stills of ten rooms after
+            // a patch took all the memory of the PC.
+            if (System.Environment.GetEnvironmentVariable("GB_DRESS_NOSTILLS") != "1") CopyStills("after");
+            Debug.Log(S.Tag + " the patch is done");
         }
 
         /// <summary>The set that the whole level kept in this session, for the ward slice that BuildAll builds next.</summary>
-        private static Dictionary<string, HashSet<string>> wholeKept;
+        private static readonly Dictionary<string, Dictionary<string, HashSet<string>>> wholeKept = new Dictionary<string, Dictionary<string, HashSet<string>>>();
 
         /// <summary>
         /// The full build (Act1World.Build, Bruno 2026-12-14): the dressing on the open scene, after the last camera pass, as Patch did on
         /// the saved scene. The whole level judges each prop. The ward slice takes the set of the whole level with no test, as Patch did.
         /// The breakable props carve. The NavMesh takes the props at the next bake (BakeAllProbes bakes it again in a fresh session).
         /// </summary>
-        public static void World(GameObject world, bool whole)
+        public static void World(GameObject world, bool whole) => WorldOf(T86, world, whole);
+
+        internal static void WorldOf(Set set, GameObject world, bool whole)
         {
-            Dictionary<string, HashSet<string>> forced = whole ? null : wholeKept;
+            S = set;
+            Dictionary<string, HashSet<string>> forced = whole ? null : wholeKept.TryGetValue(set.Tag, out var k) ? k : null;
             string done = Apply(out string details, out Dictionary<string, HashSet<string>> kept, forced);
-            if (whole) wholeKept = kept;
-            Debug.Log($"[T86] the build, {(whole ? "the whole level" : "the ward slice")}: {done}\n{details}");
-            if (details.Contains("FAULT")) Debug.LogError("[T86] a FAULT in the dressing in the build");
+            if (whole) wholeKept[set.Tag] = kept;
+            Debug.Log($"{S.Tag} the build, {(whole ? "the whole level" : "the ward slice")}: {done}\n{details}");
+            if (details.Contains("FAULT")) Debug.LogError(S.Tag + " a FAULT in the dressing in the build");
             int carved = 0;
             foreach (Room r in Rooms()) carved += Act1NavProps.OutOfTheBake(r.gameObject);
-            Debug.Log($"[T86] the build: {carved} breakable props carve");
+            Debug.Log($"{S.Tag} the build: {carved} breakable props carve");
         }
 
         /// <summary>
         /// The frame rule for every camera of W5, W2, G1 and their neighbours on the saved scene: the hits with this pass's props, and with
-        /// them hidden (the same scene without them). No save. One line for each camera: "[T86] frame".
+        /// them hidden (the same scene without them). No save. One line for each camera: S.Tag + " frame".
         /// </summary>
-        public static void FrameReport()
+        public static void FrameReport() => FrameReportOf(T86);
+
+        internal static void FrameReportOf(Set set)
         {
+            S = set;
             EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
-            var ids = new HashSet<string>(RoomIds);
+            var ids = new HashSet<string>(S.RoomIds);
             foreach (Room r in Rooms()) if (r.neighbours != null) ids.UnionWith(r.neighbours);
             var cams = new List<(FixedCamera cam, Room room)>();
             foreach (Room r in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(x => ids.Contains(x.id)).OrderBy(x => x.id))
@@ -183,7 +225,7 @@ namespace GlorifiedBody.Editor.Act1
                     if (cam.GetComponentInParent<Room>(true) == r) cams.Add((cam, r));
             int solid = 1 << LayerMask.NameToLayer("Default");
             List<GameObject> owned = Rooms().Select(r => r.transform.Find("[Props]")).Where(t => t != null)
-                .SelectMany(t => t.Cast<Transform>()).Where(t => Owned.IsMatch(t.name)).Select(t => t.gameObject).ToList();
+                .SelectMany(t => t.Cast<Transform>()).Where(t => S.Owned.IsMatch(t.name)).Select(t => t.gameObject).ToList();
             var with = new Dictionary<FixedCamera, int>();
             var without = new Dictionary<FixedCamera, int>();
             foreach (bool shown in new[] { true, false })
@@ -194,8 +236,16 @@ namespace GlorifiedBody.Editor.Act1
                 try { foreach ((FixedCamera cam, Room r) in cams) (shown ? with : without)[cam] = Hits(cam, r, solid); }
                 finally { CameraCoverage.DropSightProxies(); }
             }
-            foreach (GameObject g in owned) g.SetActive(true);
             var sb = new StringBuilder();
+            // The floor points out of frame, without and with the props (each point names its camera).
+            foreach (bool shown in new[] { false, true })
+            {
+                foreach (GameObject g in owned) g.SetActive(shown);
+                Physics.SyncTransforms();
+                CameraCoverage.Report rep = CameraCoverage.Check(null, CameraCoverage.GameRoomNear, false);
+                sb.AppendLine($"{S.Tag} coverage {(shown ? "with" : "without")} the props: {rep.Uncovered.Count} of {rep.Total} floor points of the level out of frame");
+                foreach (string line in rep.Uncovered.Take(60)) sb.AppendLine($"{S.Tag} uncovered {(shown ? "with" : "without")}: {line}");
+            }
             int changed = 0;
             foreach ((FixedCamera cam, Room r) in cams)
             {
@@ -203,14 +253,17 @@ namespace GlorifiedBody.Editor.Act1
                 int a = without[cam], b = with[cam];
                 string pass(int h) => h / 84f >= limit ? "FAIL" : "pass";
                 if (a != b) changed++;
-                sb.AppendLine($"[T86] frame\t{r.id}\t{cam.name}\twithout {a}/84 {a / 84f:P1} {pass(a)}\twith {b}/84 {b / 84f:P1} {pass(b)}\tlimit {limit:P0}{(a != b ? "\tCHANGED" : "")}");
+                sb.AppendLine($"{S.Tag} frame\t{r.id}\t{cam.name}\twithout {a}/84 {a / 84f:P1} {pass(a)}\twith {b}/84 {b / 84f:P1} {pass(b)}\tlimit {limit:P0}{(a != b ? "\tCHANGED" : "")}");
             }
-            Debug.Log($"[T86] the frame rule of {cams.Count} cameras of W5, W2, G1 and their neighbours, without and with the {owned.Count} props of this pass ({changed} change):\n" + sb);
+            Debug.Log($"{S.Tag} the frame rule of {cams.Count} cameras of W5, W2, G1 and their neighbours, without and with the {owned.Count} props of this pass ({changed} change):\n" + sb);
         }
 
         /// <summary>The stills of the saved scene only (GB_T86_STAGE, default "after").</summary>
-        public static void StillsOnly()
+        public static void StillsOnly() => StillsOnlyOf(T86);
+
+        internal static void StillsOnlyOf(Set set)
         {
+            S = set;
             string stage = System.Environment.GetEnvironmentVariable("GB_T86_STAGE");
             CopyStills(string.IsNullOrEmpty(stage) ? "after" : stage);
         }
@@ -218,7 +271,7 @@ namespace GlorifiedBody.Editor.Act1
         // ── The dressing ─────────────────────────────────────────────
 
         private static IEnumerable<Room> Rooms() =>
-            Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => RoomIds.Contains(r.id)).OrderBy(r => System.Array.IndexOf(RoomIds, r.id));
+            Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => S.RoomIds.Contains(r.id)).OrderBy(r => System.Array.IndexOf(S.RoomIds, r.id));
 
         /// <summary>
         /// The dressing on the open scene: each room's own props are removed and made again. Each prop (with the small things on it) is
@@ -236,7 +289,7 @@ namespace GlorifiedBody.Editor.Act1
             {
                 Transform props = room.transform.Find("[Props]");
                 if (props == null) { parts.Add(room.id + ": no [Props]"); continue; }
-                var c = new Ctx { room = room, props = props, cap = Caps[room.id] };
+                var c = new Ctx { room = room, props = props, cap = S.Caps[room.id] };
                 if (forced != null) c.forced = forced.TryGetValue(room.id, out HashSet<string> f) ? f : new HashSet<string>();
                 Vector3 o = room.transform.position;
                 float half = DemoRoom.Wall * 0.5f;
@@ -244,20 +297,18 @@ namespace GlorifiedBody.Editor.Act1
                 c.south = o.z + room.rect.y + half; c.north = o.z + room.rect.w - half;
                 c.floorY = room.BaseY;
                 int removed = 0;
-                foreach (Transform t in props.Cast<Transform>().Where(t => Owned.IsMatch(t.name)).ToList()) { Object.DestroyImmediate(t.gameObject); removed++; }
+                foreach (Transform t in props.Cast<Transform>().Where(t => S.Owned.IsMatch(t.name)).ToList()) { Object.DestroyImmediate(t.gameObject); removed++; }
                 Physics.SyncTransforms();
                 if (c.forced == null)
                 {
                     CameraCoverage.MakeSightProxies();
                     c.proxyRoot = new GameObject("[T86 sight proxies]") { hideFlags = HideFlags.DontSave };
                     c.eyes = Eyes(room);
-                    foreach (Eye e in c.eyes) c.log.AppendLine($"[T86] {room.id} sees it: {e.cam.name} ({e.room.id}) {e.before} of 84 hits before, it may have {e.allowed}{(e.lensBefore ? "" : ", its lens was blocked before")}");
+                    foreach (Eye e in c.eyes) c.log.AppendLine($"{S.Tag} {room.id} sees it: {e.cam.name} ({e.room.id}) {e.before} of 84 hits before, it may have {e.allowed}{(e.lensBefore ? "" : ", its lens was blocked before")}");
                 }
                 try
                 {
-                    if (room.id == "W5") W5(c);
-                    else if (room.id == "W2") W2(c);
-                    else if (room.id == "G1") G1(c);
+                    S.Build[room.id](c);
                 }
                 finally
                 {
@@ -270,43 +321,43 @@ namespace GlorifiedBody.Editor.Act1
                     Bounds b = Act1Audit.Bounds(g);
                     Vector3 lo = c.Plan(b.min), hi = c.Plan(b.max);
                     (string thing, Kind kind) = c.what[g];
-                    c.log.AppendLine($"[T86] {room.id}\t{g.name}\t{thing}\t{kind}\tx {lo.x:0.00}..{hi.x:0.00}\tz {lo.z:0.00}..{hi.z:0.00}\ty {b.min.y - c.floorY:0.00}..{b.max.y - c.floorY:0.00}");
+                    c.log.AppendLine($"{S.Tag} {room.id}\t{g.name}\t{thing}\t{kind}\tx {lo.x:0.00}..{hi.x:0.00}\tz {lo.z:0.00}..{hi.z:0.00}\ty {b.min.y - c.floorY:0.00}..{b.max.y - c.floorY:0.00}");
                 }
                 kept[room.id] = new HashSet<string>(c.made.Select(g => g.name));
                 parts.Add($"{room.id}: {c.made.Count} props kept, {c.left} left out ({removed} old ones removed), {faults} faults");
                 sb.Append(c.log);
             }
             details = sb.ToString();
-            return parts.Count == 0 ? "none of W5, W2, G1 in this scene" : string.Join("; ", parts);
+            return parts.Count == 0 ? $"none of {string.Join(", ", S.RoomIds)} in this scene" : string.Join("; ", parts);
         }
 
         /// <summary>
         /// One unit of the list: a prop and what it places with it. It stays when Judge finds nothing against it; else it is removed and the
         /// reason is written down. Returns its first prop, or null.
         /// </summary>
-        private static GameObject U(Ctx c, System.Func<GameObject> place)
+        internal static GameObject U(Ctx c, System.Func<GameObject> place)
         {
             int start = c.made.Count;
-            c.host = null;
+            c.host = null; c.host2 = null;
             GameObject first = place();
-            GameObject host = c.host;
-            c.host = null;
+            GameObject host = c.host, host2 = c.host2;
+            c.host = null; c.host2 = null;
             List<GameObject> unit = c.made.Skip(start).ToList();
             if (unit.Count == 0) return null;
             Act1PlayFixes.Unhide(unit.SelectMany(g => g.GetComponentsInChildren<Renderer>(true)));
             Physics.SyncTransforms();
-            string why = Judge(c, unit, host);
+            string why = Judge(c, unit, host, host2);
             if (why == null) return first;
             string names = string.Join(", ", unit.Select(g => g.name));
             foreach (GameObject g in unit) { c.made.Remove(g); c.what.Remove(g); Object.DestroyImmediate(g); }
             Physics.SyncTransforms();
             c.left++;
-            c.log.AppendLine($"[T86] {c.room.id} left out {names}: {why}");
+            c.log.AppendLine($"{S.Tag} {c.room.id} left out {names}: {why}");
             return null;
         }
 
         /// <summary>Null when the unit may stay; else the reason.</summary>
-        private static string Judge(Ctx c, List<GameObject> unit, GameObject host)
+        private static string Judge(Ctx c, List<GameObject> unit, GameObject host, GameObject host2 = null)
         {
             if (c.forced != null) return unit.All(g => c.forced.Contains(g.name)) ? null : "not in the set of Act1";
             if (c.made.Count - unit.Count >= c.cap) return $"the room has its {c.cap} props";
@@ -316,11 +367,17 @@ namespace GlorifiedBody.Editor.Act1
                 if (zone != null) return zone;
             }
             // Another prop of the room (an old one or a kept one) in the same box: the host of the unit is allowed.
-            var others = c.props.Cast<Transform>().Select(t => t.gameObject).Where(g => !unit.Contains(g) && g != host && g.name != "[Sprinklers]").ToList();
+            var others = c.props.Cast<Transform>().Select(t => t.gameObject).Where(g => !unit.Contains(g) && g != host && g != host2 && g.name != "[Sprinklers]").ToList();
             foreach (GameObject g in unit)
             {
                 Bounds b = Act1Audit.Bounds(g);
                 b.Expand(-0.02f);
+                if (S.FineTouch)
+                {
+                    string fine = FineTouch(c, g, b, others, host, host2);
+                    if (fine != null) return fine;
+                    continue;
+                }
                 foreach (GameObject o in others)
                 {
                     Bounds ob = Act1Audit.Bounds(o);
@@ -350,6 +407,61 @@ namespace GlorifiedBody.Editor.Act1
                 return why;
             }
             return null;
+        }
+
+        /// <summary>
+        /// The touch test mesh by mesh (Set.FineTouch): each renderer and each solid collider of the old props, but not a flat thing on the
+        /// floor (a mat, a decal: under 3 cm high and at the floor).
+        /// </summary>
+        private static string FineTouch(Ctx c, GameObject g, Bounds b, List<GameObject> others, GameObject host, GameObject host2)
+        {
+            // A host inside a group (a row of seats in the entrance of G13b) may be touched: its meshes are skipped.
+            bool Hosted(Transform t) => (host != null && t.IsChildOf(host.transform)) || (host2 != null && t.IsChildOf(host2.transform));
+            foreach (GameObject o in others)
+            {
+                foreach (Renderer r in o.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy || Hosted(r.transform)) continue;
+                    Bounds rb = r.bounds;
+                    if (rb.size == Vector3.zero || (rb.size.y < 0.03f && rb.min.y - c.floorY < 0.05f)) continue;
+                    rb.Expand(-0.02f);
+                    // One mesh that holds the whole hall (the steel frames of G13b): its triangles, not its box.
+                    if (b.Intersects(rb) && (rb.size.x < 2.5f || rb.size.z < 2.5f || MeshTouches(r, b))) return $"{g.name} touches {o.name} ({r.name})";
+                }
+                foreach (Collider col in o.GetComponentsInChildren<Collider>(true))
+                {
+                    if (!col.enabled || col.isTrigger || !col.gameObject.activeInHierarchy || Hosted(col.transform)) continue;
+                    Bounds cb = col.bounds;
+                    if (cb.size == Vector3.zero || (cb.size.y < 0.03f && cb.min.y - c.floorY < 0.05f)) continue;
+                    cb.Expand(-0.02f);
+                    if (b.Intersects(cb)) return $"{g.name} touches {o.name} ({col.name}, its collider)";
+                }
+            }
+            return null;
+        }
+
+        /// <summary>True when the box of a triangle of the renderer's mesh meets b.</summary>
+        private static bool MeshTouches(Renderer r, Bounds b)
+        {
+            MeshFilter mf = r.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) return true;
+            Vector3[] v = mf.sharedMesh.vertices;
+            int[] t = mf.sharedMesh.triangles;
+            for (int i = 0; i < v.Length; i++) v[i] = mf.transform.TransformPoint(v[i]);
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 lo = Vector3.Min(v[t[i]], Vector3.Min(v[t[i + 1]], v[t[i + 2]])), hi = Vector3.Max(v[t[i]], Vector3.Max(v[t[i + 1]], v[t[i + 2]]));
+                if (lo.x <= b.max.x && hi.x >= b.min.x && lo.y <= b.max.y && hi.y >= b.min.y && lo.z <= b.max.z && hi.z >= b.min.z) return true;
+            }
+            return false;
+        }
+
+        /// <summary>An old prop of the room by name (a host for the small things on it), or null.</summary>
+        internal static GameObject Old(Ctx c, string name)
+        {
+            Transform t = c.props.Find(name);
+            if (t == null) c.log.AppendLine($"{S.Tag} {c.room.id}: no old prop {name}");
+            return t != null ? t.gameObject : null;
         }
 
         /// <summary>The cameras of the room and of its neighbours, with their hits now (the room has none of this pass's props).</summary>
@@ -569,8 +681,8 @@ namespace GlorifiedBody.Editor.Act1
         /// wall). "flat": a thin thing on the wall (a board, a clock, a card): it is stood up if its import lies flat. "also": a second wall
         /// its side goes to (a corner).
         /// </summary>
-        private static GameObject AtWall(Ctx c, string thing, string name, char side, float along, Kind kind, float turn = 0f, float bottom = 0f,
-                                         bool flat = false, char also = ' ', float gap = 0.02f, float? face = null, float roll = 0f)
+        internal static GameObject AtWall(Ctx c, string thing, string name, char side, float along, Kind kind, float turn = 0f, float bottom = 0f,
+                                         bool flat = false, char also = ' ', float gap = 0.02f, float? face = null, float roll = 0f, bool tight = false)
         {
             Vector3 n = Normal(side);
             Vector3 p = side == 'N' || side == 'S' ? c.P(along, 0f) : c.P(0f, along);
@@ -584,7 +696,7 @@ namespace GlorifiedBody.Editor.Act1
                 // The thin axis must lie along the wall's normal: try the turns of the import until it does.
                 foreach (Vector3 e in new[] { Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(-90f, 0f, 0f), new Vector3(0f, 90f, 0f), new Vector3(0f, 0f, 90f), new Vector3(90f, 0f, 90f) })
                 {
-                    m = Act1Details.Stock(c.props.gameObject, thing, name + "_Model", foot, yaw * Quaternion.Euler(e), 0f);
+                    m = Stock(c.props.gameObject, thing, name + "_Model", foot, yaw * Quaternion.Euler(e), 0f);
                     if (m == null) break;
                     Bounds b = Act1Audit.Bounds(m);
                     float depth = Mathf.Abs(Vector3.Dot(b.size, new Vector3(Mathf.Abs(n.x), 0f, Mathf.Abs(n.z))));
@@ -593,15 +705,15 @@ namespace GlorifiedBody.Editor.Act1
                     Object.DestroyImmediate(m);
                     m = null;
                 }
-                if (m == null) m = Act1Details.Stock(c.props.gameObject, thing, name + "_Model", foot, yaw, 0f);
+                if (m == null) m = Stock(c.props.gameObject, thing, name + "_Model", foot, yaw, 0f);
             }
-            else m = Act1Details.Stock(c.props.gameObject, thing, name + "_Model", foot, yaw, 0f);
+            else m = Stock(c.props.gameObject, thing, name + "_Model", foot, yaw, 0f);
             if (m == null) { c.log.AppendLine($"FAULT {c.room.id} {name}: no stock prop {thing}"); return null; }
             // A lean in the plane of the wall (a paper pinned a little askew).
             if (roll != 0f) m.transform.RotateAround(Act1Audit.Bounds(m).center, n, roll);
             Bounds mb = Act1Audit.Bounds(m);
             // The chrome hand rails of the ward stand 0.05 to 0.1 m off the wall at 0.89 to 0.95 m: a floor thing as tall stands clear of them.
-            if (bottom < 0.05f && mb.size.y > 0.86f && gap < 0.1f) gap = 0.11f;
+            if (!tight && bottom < 0.05f && mb.size.y > 0.86f && gap < 0.1f) gap = 0.11f; // tight: a room with no rail
             Vector3 d = Vector3.zero;
             if (side == 'S') d.z = wall + gap - mb.min.z;
             else if (side == 'N') d.z = wall - gap - mb.max.z;
@@ -615,24 +727,37 @@ namespace GlorifiedBody.Editor.Act1
             return Finish(c, m, name, thing, kind);
         }
 
-        /// <summary>A small thing on the top of a host (a cart): u and v are metres from the host's middle along x and z, on its top surface.</summary>
-        private static GameObject OnTop(Ctx c, GameObject host, string thing, string name, float u, float v, float yaw)
+        /// <summary>A stock prop that stands free (a table, a pallet): its middle at plan (x, z), turned by yaw (degrees), its bottom "bottom" m over the floor.</summary>
+        internal static GameObject Free(Ctx c, string thing, string name, float x, float z, float yaw, Kind kind, float bottom = 0f)
         {
+            Vector3 p = c.P(x, z);
+            GameObject m = Stock(c.props.gameObject, thing, name + "_Model", new Vector3(p.x, c.floorY + bottom, p.z), Quaternion.Euler(0f, yaw, 0f), 0f);
+            if (m == null) { c.log.AppendLine($"FAULT {c.room.id} {name}: no stock prop {thing}"); return null; }
+            return Finish(c, m, name, thing, kind);
+        }
+
+        /// <summary>A small thing on the top of a host (a cart): u and v are metres from the host's middle along x and z, on its top surface.</summary>
+        internal static GameObject OnTop(Ctx c, GameObject host, string thing, string name, float u, float v, float yaw, GameObject also = null)
+        {
+            Record(c, host, name, "OnTop");
             if (host == null) return null;
             c.host = host;
+            c.host2 = also;
             Bounds hb = Act1Audit.Bounds(host);
             float x = hb.center.x + u, z = hb.center.z + v;
-            float top = TopY(host, x, z, hb.max.y + 0.01f, hb.max.y);
-            GameObject m = Act1Details.Stock(c.props.gameObject, thing, name + "_Model", new Vector3(x, top + 0.003f, z), Quaternion.Euler(0f, yaw, 0f), 0f);
+            GameObject m = Stock(c.props.gameObject, thing, name + "_Model", new Vector3(x, hb.max.y + 0.003f, z), Quaternion.Euler(0f, yaw, 0f), 0f);
             if (m == null) { c.log.AppendLine($"FAULT {c.room.id} {name}: no stock prop {thing}"); return null; }
+            if (!Rest(c, host, m, hb.max.y + 0.01f, name)) return null;
             return Finish(c, m, name, thing, Kind.Deco);
         }
 
         /// <summary>A small thing on a seat of a bank of seats: "along" metres from its middle along the bank, on the seat (not the back).</summary>
-        private static GameObject OnSeat(Ctx c, GameObject seats, string thing, string name, float along, float yaw)
+        internal static GameObject OnSeat(Ctx c, GameObject seats, string thing, string name, float along, float yaw, GameObject also = null)
         {
+            Record(c, seats, name, "OnSeat");
             if (seats == null) return null;
             c.host = seats;
+            c.host2 = also;
             Bounds sb = Act1Audit.Bounds(seats);
             // The bank's long axis and its front (away from the wall it stands on).
             bool alongX = sb.size.x >= sb.size.z;
@@ -640,14 +765,75 @@ namespace GlorifiedBody.Editor.Act1
             Vector3 room = c.room.Centre - mid;
             float frontOff = 0.12f;
             Vector3 at = alongX ? new Vector3(mid.x + along, 0f, mid.z + Mathf.Sign(room.z) * frontOff) : new Vector3(mid.x + Mathf.Sign(room.x) * frontOff, 0f, mid.z + along);
-            float top = TopY(seats, at.x, at.z, c.floorY + 0.7f, c.floorY + 0.45f);
-            GameObject m = Act1Details.Stock(c.props.gameObject, thing, name + "_Model", new Vector3(at.x, top + 0.003f, at.z), Quaternion.Euler(0f, yaw + (alongX ? 0f : 90f), 0f), 0f);
+            GameObject m = Stock(c.props.gameObject, thing, name + "_Model", new Vector3(at.x, c.floorY + SeatUnder, at.z), Quaternion.Euler(0f, yaw + (alongX ? 0f : 90f), 0f), 0f);
             if (m == null) { c.log.AppendLine($"FAULT {c.room.id} {name}: no stock prop {thing}"); return null; }
+            if (!Rest(c, seats, m, c.floorY + SeatUnder, name)) return null;
             return Finish(c, m, name, thing, Kind.Deco);
         }
 
+        /// <summary>A stock prop, or a shape of one shared folder ("dressing2/coat_red": Shared/Props/dressing2/PF_Shared_coat_red.prefab).</summary>
+        private static GameObject Stock(GameObject parent, string thing, string name, Vector3 foot, Quaternion turn, float height)
+        {
+            int cut = thing.LastIndexOf('/');
+            if (cut < 0) return Act1Details.Stock(parent, thing, name, foot, turn, height);
+            string path = $"{Act1Art.PropsFolder}/{thing.Substring(0, cut)}/PF_Shared_{thing.Substring(cut + 1)}.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null) { Debug.LogWarning("[T87] no shape " + path); return null; }
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = name;
+            model.transform.SetParent(parent.transform, false);
+            Vector3 lossy = parent.transform.lossyScale;
+            model.transform.localScale = new Vector3(1f / lossy.x, 1f / lossy.y, 1f / lossy.z);
+            model.transform.SetPositionAndRotation(Vector3.zero, turn);
+            Bounds b = Act1Audit.Bounds(model);
+            model.transform.position = new Vector3(foot.x - b.center.x, foot.y - b.min.y, foot.z - b.center.z);
+            return model;
+        }
+
+        /// <summary>
+        /// A shape made in the measures of the seat of waiting_seats (a coat over the back, a bag on the pan): its own origin goes to the middle
+        /// of the seat (along: metres from the middle of the bank, seen from behind it to the right), y over the floor, forward to the front.
+        /// The front of the bank is the side away from its back (the mesh tells it), so a row that looks away from the room works too.
+        /// </summary>
+        internal static GameObject InSeat(Ctx c, GameObject seats, string thing, string name, float along, float y = 0f, float forward = 0f, float yaw = 0f, GameObject also = null)
+        {
+            if (seats == null) return null;
+            c.host = seats;
+            c.host2 = also;
+            Bounds sb = Act1Audit.Bounds(seats);
+            bool alongX = sb.size.x >= sb.size.z;
+            float sum = 0f; int count = 0;
+            foreach (MeshFilter mf in seats.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (Vector3 lv in mf.sharedMesh.vertices)
+                {
+                    Vector3 v = mf.transform.TransformPoint(lv);
+                    if (v.y < c.floorY + 0.75f) continue;
+                    sum += alongX ? v.z - sb.center.z : v.x - sb.center.x;
+                    count++;
+                }
+            }
+            if (count == 0) { c.log.AppendLine($"FAULT {c.room.id} {name}: no back on {seats.name}"); return null; }
+            float face = alongX ? (sum < 0f ? 0f : 180f) : (sum < 0f ? 90f : 270f);
+            Quaternion bank = Quaternion.Euler(0f, face, 0f);
+            GameObject m = Stock(c.props.gameObject, thing, name + "_Model", Vector3.zero, bank * Quaternion.Euler(0f, yaw, 0f), 0f);
+            if (m == null) { c.log.AppendLine($"FAULT {c.room.id} {name}: no shape {thing}"); return null; }
+            m.transform.position = new Vector3(sb.center.x, c.floorY, sb.center.z) + bank * new Vector3(along, y, forward);
+            return Finish(c, m, name, thing, Kind.Deco);
+        }
+
+        /// <summary>A small thing at a height that the list gives (a board of a shelf, the rail under a counter): plan (x, z), bottom m over the floor.</summary>
+        internal static GameObject On(Ctx c, GameObject host, string thing, string name, float x, float z, float bottom, float yaw, GameObject also = null)
+        {
+            if (host == null) return null;
+            c.host = host;
+            c.host2 = also;
+            return Free(c, thing, name, x, z, yaw, Kind.Deco, bottom);
+        }
+
         /// <summary>A pinned paper on a board: u along the board from its middle, h up from its bottom, a small lean.</summary>
-        private static GameObject Pinned(Ctx c, GameObject board, string tag, float u, float h, float lean)
+        internal static GameObject Pinned(Ctx c, GameObject board, string tag, float u, float h, float lean)
         {
             if (board == null) return null;
             Bounds b = Act1Audit.Bounds(board);
@@ -663,7 +849,7 @@ namespace GlorifiedBody.Editor.Act1
         }
 
         /// <summary>The model under its own root (the root at the middle of what it shows, no turn), the collider or the body of its kind.</summary>
-        private static GameObject Finish(Ctx c, GameObject model, string name, string thing, Kind kind)
+        internal static GameObject Finish(Ctx c, GameObject model, string name, string thing, Kind kind)
         {
             Bounds b = Act1Audit.Bounds(model);
             var root = new GameObject(name);
@@ -697,20 +883,218 @@ namespace GlorifiedBody.Editor.Act1
             return root;
         }
 
-        /// <summary>The highest point of the host's meshes near (x, z) under a height: where a small thing stands. The fallback when none.</summary>
-        private static float TopY(GameObject host, float x, float z, float under, float fallback)
+        private const float SeatUnder = 0.7f;   // m over the floor: the part of a bank of seats over this is the back, not a place for a thing
+        private const float RestSpace = 0.003f; // m: a thing stands this much over the surface, so the two faces do not flicker
+
+        /// <summary>
+        /// Lets the thing down on the real surface of its host. A FAULT and false (and the thing is gone) when the host has no surface under it:
+        /// the old code took the mesh points within 7 cm, and with none there it used 0.45 m with no word, so six things floated 11 cm over
+        /// the seats (2026-12-15).
+        /// </summary>
+        private static bool Rest(Ctx c, GameObject host, GameObject m, float under, string name)
         {
-            float best = float.NegativeInfinity;
-            foreach (MeshFilter mf in host.GetComponentsInChildren<MeshFilter>(true))
+            Bounds plan = Act1Audit.Bounds(m);
+            List<Vector3> surface = Triangles(host, plan);
+            // What this pass put there before counts too: a crate beside a clipboard stands on its edge, it does not cut into it.
+            if (surface.Count > 0)
+                foreach (GameObject g in c.made)
+                    if (g != null && g != host && g.activeInHierarchy) surface.AddRange(Triangles(g, plan));
+            float space = SpaceUnder(m, surface, under, out _, out _);
+            if (float.IsNaN(space))
             {
-                if (mf.sharedMesh == null) continue;
-                foreach (Vector3 lv in mf.sharedMesh.vertices)
+                c.log.AppendLine($"FAULT {c.room.id} {name}: {host.name} has no surface under it");
+                Object.DestroyImmediate(m);
+                return false;
+            }
+            m.transform.position += Vector3.down * (space - RestSpace);
+            return true;
+        }
+
+        /// <summary>The triangles (3 points each, world space) of the shown meshes of an object that meet a plan box.</summary>
+        private static List<Vector3> Triangles(GameObject g, Bounds plan)
+        {
+            var list = new List<Vector3>();
+            foreach (MeshFilter mf in g.GetComponentsInChildren<MeshFilter>(false))
+            {
+                Renderer r = mf.GetComponent<Renderer>();
+                if (mf.sharedMesh == null || r == null || !r.enabled) continue;
+                Bounds rb = r.bounds;
+                if (rb.max.x < plan.min.x || rb.min.x > plan.max.x || rb.max.z < plan.min.z || rb.min.z > plan.max.z) continue;
+                Vector3[] v = mf.sharedMesh.vertices;
+                int[] t = mf.sharedMesh.triangles;
+                for (int i = 0; i < v.Length; i++) v[i] = mf.transform.TransformPoint(v[i]);
+                for (int i = 0; i < t.Length; i += 3)
                 {
-                    Vector3 v = mf.transform.TransformPoint(lv);
-                    if (v.y < under && v.y > best && Mathf.Abs(v.x - x) < 0.07f && Mathf.Abs(v.z - z) < 0.07f) best = v.y;
+                    Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                    if (Mathf.Max(a.x, Mathf.Max(b.x, c.x)) < plan.min.x || Mathf.Min(a.x, Mathf.Min(b.x, c.x)) > plan.max.x) continue;
+                    if (Mathf.Max(a.z, Mathf.Max(b.z, c.z)) < plan.min.z || Mathf.Min(a.z, Mathf.Min(b.z, c.z)) > plan.max.z) continue;
+                    list.Add(a); list.Add(b); list.Add(c);
                 }
             }
-            return float.IsNegativeInfinity(best) ? fallback : best;
+            return list;
+        }
+
+        /// <summary>The height of the triangles on the vertical line through (x, z): the highest one not over "under", or the lowest one. NaN when none.</summary>
+        private static float LineY(List<Vector3> t, float x, float z, float under, bool lowest = false)
+        {
+            float best = float.NaN;
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 a = t[i], b = t[i + 1], c = t[i + 2];
+                float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                if (Mathf.Abs(d) < 1e-10f) continue; // edge on from above
+                float u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d, v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+                if (u < -1e-5f || v < -1e-5f || u + v > 1.00001f) continue;
+                float y = u * a.y + v * b.y + (1f - u - v) * c.y;
+                if (y > under) continue;
+                if (float.IsNaN(best) || (lowest ? y < best : y > best)) best = y;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// How far the thing is over the real surface of its host (the triangles, on a 1 cm grid under the whole thing): the smallest space
+        /// between its underside and the host, so a thing over a gap rests on the edges and a thing on a curve does not cut into it.
+        /// Less than 0: it cuts in. NaN: no surface of the host is under it. "under": the host over this height does not count (the back of a seat).
+        /// </summary>
+        private static float SpaceUnder(GameObject thing, List<Vector3> host, float under, out float low, out float high)
+        {
+            Bounds b = Act1Audit.Bounds(thing);
+            List<Vector3> mine = Triangles(thing, b);
+            float space = float.NaN;
+            low = float.PositiveInfinity; high = float.NegativeInfinity;
+            for (float x = b.min.x + 0.003f; x < b.max.x; x += 0.01f)
+                for (float z = b.min.z + 0.003f; z < b.max.z; z += 0.01f)
+                {
+                    float bottom = LineY(mine, x, z, float.PositiveInfinity, true);
+                    if (float.IsNaN(bottom)) continue;
+                    float top = LineY(host, x, z, under);
+                    if (float.IsNaN(top)) continue;
+                    low = Mathf.Min(low, top); high = Mathf.Max(high, top);
+                    if (float.IsNaN(space) || bottom - top < space) space = bottom - top;
+                }
+            return space;
+        }
+
+        // ── The heights of the things that stand on a host ───────────
+
+        /// <summary>One call of OnTop or OnSeat: the thing, its host (the path under [Props]) and the things of the pass that stood before it.</summary>
+        private sealed class Stand
+        {
+            public string pass, room, thing, host, by;
+            public List<string> before;
+        }
+
+        /// <summary>The calls of one run of the lists (null: not recorded).</summary>
+        private static List<Stand> stands;
+
+        private static void Record(Ctx c, GameObject host, string name, string by)
+        {
+            if (stands == null) return;
+            string path = null;
+            if (host != null)
+            {
+                path = host.name;
+                Transform t = host.transform.parent;
+                while (t != null && t != c.props) { path = t.name + "/" + path; t = t.parent; }
+                if (t == null) path = "outside [Props]: " + path;
+            }
+            stands.Add(new Stand { pass = S.Tag, room = c.room.id, thing = name, host = path, by = by, before = c.made.Where(g => g != null).Select(g => g.name).ToList() });
+        }
+
+        private const float HeightFault = 0.008f; // m over the surface, or into it
+
+        /// <summary>The table of every thing that OnTop and OnSeat placed, in the two saved scenes and in a rebuild in memory (GB_HEIGHTS_OUT: the file). No save.</summary>
+        public static void Heights() => HeightsOf(false);
+
+        /// <summary>
+        /// The same, and then each thing more than 8 mm wrong goes up or down to its surface (what stands on it goes with it), in the two saved
+        /// scenes. Only heights change. A thing with a collider that is on does not move: the NavMesh takes it. No bake.
+        /// </summary>
+        public static void HeightsFix() => HeightsOf(true);
+
+        private static void HeightsOf(bool fix)
+        {
+            string file = System.Environment.GetEnvironmentVariable("GB_HEIGHTS_OUT");
+            var table = new StringBuilder("stage\tscene\tpass\troom\tthing\tplaced by\thost\tbottom m\thost surface m\tspace to host mm\tspace to support mm\tsupport\tcollider\tverdict\n");
+            // The lists run once on Act1 in memory: they say which thing stands on which host.
+            EditorSceneManager.OpenScene(Act1World.ScenePath, OpenSceneMode.Single);
+            stands = new List<Stand>();
+            foreach (Set set in new[] { T86, Act1DressingPass2.T87 })
+            {
+                S = set;
+                string done = Apply(out string details, out _, null);
+                Debug.Log($"{S.Tag} the lists in memory (no save): {done}\n{details}");
+            }
+            List<Stand> all = stands;
+            stands = null;
+            MeasureStands(all, "rebuild", "Act1 (memory)", table, false);
+            foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
+            {
+                string name = Path.GetFileNameWithoutExtension(path);
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                int moved = MeasureStands(all, fix ? "before" : "saved", name, table, fix);
+                if (!fix) continue;
+                if (moved > 0) { EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); }
+                Debug.Log($"[heights] {name}: {moved} things moved{(moved > 0 ? " and saved" : "")}");
+                EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                MeasureStands(all, "after", name, table, false);
+            }
+            Debug.Log($"[heights] {all.Count} things\n{table}");
+            if (!string.IsNullOrEmpty(file)) File.WriteAllText(file, table.ToString());
+        }
+
+        private static int MeasureStands(List<Stand> all, string stage, string scene, StringBuilder table, bool fix)
+        {
+            int moved = 0;
+            Dictionary<string, Room> rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).GroupBy(r => r.id).ToDictionary(g => g.Key, g => g.First());
+            string Mm(float v) => float.IsNaN(v) ? "none" : (v * 1000f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            string M(float v) => v.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+            foreach (Stand s in all)
+            {
+                string line = $"{stage}\t{scene}\t{s.pass}\t{s.room}\t{s.thing}\t{s.by}\t{s.host ?? "none"}\t";
+                const string no = "\t\t\t\t\t\t";
+                Transform props = rooms.TryGetValue(s.room, out Room r) ? r.transform.Find("[Props]") : null;
+                if (props == null) { table.AppendLine(line + no + "THE ROOM IS NOT IN THIS SCENE"); continue; }
+                Transform t = props.Find(s.thing), h = s.host != null ? props.Find(s.host) : null;
+                if (t == null || h == null) { table.AppendLine(line + no + (t == null ? "THE THING IS MISSING" : "") + (h == null ? "THE HOST IS MISSING" : "")); continue; }
+                Bounds b = Act1Audit.Bounds(t.gameObject);
+                float under = s.by == "OnSeat" ? r.BaseY + SeatUnder : Act1Audit.Bounds(h.gameObject).max.y + 0.01f;
+                float toHost = SpaceUnder(t.gameObject, Triangles(h.gameObject, b), under, out _, out float high);
+                float space = toHost;
+                string support = h.name;
+                foreach (string n in s.before)
+                {
+                    Transform o = props.Find(n);
+                    if (o == null || o == t || o == h || h.IsChildOf(o)) continue;
+                    float k = SpaceUnder(t.gameObject, Triangles(o.gameObject, b), under, out _, out _);
+                    if (!float.IsNaN(k) && (float.IsNaN(space) || k < space)) { space = k; support = n; }
+                }
+                List<Collider> cols = t.GetComponentsInChildren<Collider>(true).ToList();
+                bool on = cols.Any(x => x.enabled);
+                string verdict = float.IsNaN(toHost) ? "NO HOST SURFACE UNDER IT" : space > HeightFault ? "FLOATS" : space < -HeightFault ? "CUTS IN" : "ok";
+                table.AppendLine(line + $"{M(b.min.y - r.BaseY)}\t{(float.IsNaN(toHost) ? "none" : M(high - r.BaseY))}\t{Mm(toHost)}\t{Mm(space)}\t{support}\t{(cols.Count == 0 ? "none" : on ? "ON" : "off")}\t{verdict}");
+                if (!fix || verdict == "ok") continue;
+                if (float.IsNaN(toHost) || on) { Debug.LogError($"[heights] FAULT {scene} {s.thing}: {(on ? "its collider is on" : "no host surface")}, not moved"); continue; }
+                float up = RestSpace - space;
+                // What stands on it: by the lists, or any other prop with its underside at this top.
+                foreach (Transform o in props.Cast<Transform>().Where(o => o != t && o != h && !h.IsChildOf(o)).ToList())
+                {
+                    bool listed = all.Any(x => x.room == s.room && x.thing == o.name && x.host != null && x.host.Split('/')[0] == t.name);
+                    Bounds ob = Act1Audit.Bounds(o.gameObject);
+                    bool rests = ob.size != Vector3.zero && ob.Intersects(new Bounds(new Vector3(b.center.x, b.max.y, b.center.z), new Vector3(b.size.x, 0.02f, b.size.z))) && Mathf.Abs(ob.min.y - b.max.y) < 0.02f;
+                    if (!listed && !rests) continue;
+                    if (o.GetComponentsInChildren<Collider>(true).Any(x => x.enabled)) { Debug.LogError($"[heights] FAULT {scene} {o.name} on {t.name}: its collider is on, not moved"); continue; }
+                    o.position += Vector3.up * up;
+                    EditorUtility.SetDirty(o);
+                    moved++;
+                    Debug.Log($"[heights] {scene} {o.name} goes with {t.name}: {up * 1000f:0.0} mm");
+                }
+                t.position += Vector3.up * up;
+                EditorUtility.SetDirty(t);
+                moved++;
+            }
+            return moved;
         }
 
         // ── The checks ──────────────────────────────────────────────
@@ -719,6 +1103,7 @@ namespace GlorifiedBody.Editor.Act1
         private static List<(string what, float x0, float z0, float x1, float z1, float maxTop)> Zones(string id)
         {
             var z = new List<(string, float, float, float, float, float)>();
+            if (S.Zones != null) { var own = S.Zones(id); if (own != null) z.AddRange(own); }
             switch (id)
             {
                 case "W5":
@@ -912,7 +1297,7 @@ namespace GlorifiedBody.Editor.Act1
                         float fill = CameraCoverage.FrameFill(t.position, t.rotation, cam.fieldOfView, solid, CameraCoverage.WallNear, r.BaseY, r);
                         float limit = DemoRoom.LimitOf(r, cam.name);
                         bool lens = CameraCoverage.LensClear(t.position, t.rotation, cam.fieldOfView, solid);
-                        sb.AppendLine($"[T86] {stage}\t{r.id}\t{cam.name}\tfill {fill:P0}\tlimit {limit:P0}\t{(fill >= limit ? "OVER" : "ok")}\tlens {(lens ? "clear" : "BLOCKED")}");
+                        sb.AppendLine($"{S.Tag} {stage}\t{r.id}\t{cam.name}\tfill {fill:P0}\tlimit {limit:P0}\t{(fill >= limit ? "OVER" : "ok")}\tlens {(lens ? "clear" : "BLOCKED")}");
                     }
             }
             finally { CameraCoverage.DropSightProxies(); }
@@ -923,18 +1308,20 @@ namespace GlorifiedBody.Editor.Act1
             int total = 0;
             foreach (string line in rep.Uncovered)
             {
-                string[] xz = line.Split(' ')[0].Split(',');
-                if (xz.Length < 2 || !float.TryParse(xz[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x)
-                    || !float.TryParse(xz[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float z)) continue;
+                // "19.1,-36.4 camera", or "19,1,-36,4 camera" on a PC with a decimal comma.
+                System.Text.RegularExpressions.Match at = System.Text.RegularExpressions.Regex.Match(line, @"^(-?\d+)[.,](\d),(-?\d+)[.,](\d) ");
+                if (!at.Success) { sb.AppendLine($"{S.Tag} {stage} uncovered, the place is not read: {line}"); continue; }
+                float Num(int k) => float.Parse(at.Groups[k].Value + "." + at.Groups[k + 1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                float x = Num(1), z = Num(3);
                 foreach (Room r in rooms)
                 {
                     Vector3 o = r.transform.position;
                     if (x >= o.x + r.rect.x && x <= o.x + r.rect.z && z >= o.z + r.rect.y && z <= o.z + r.rect.w) { ours[r.id].Add(line); total++; }
                 }
             }
-            sb.AppendLine($"[T86] {stage} coverage: {rep.Uncovered.Count} of {rep.Total} floor points of the level out of frame (edit mode); in W5, W2, G1: {total}");
+            sb.AppendLine($"{S.Tag} {stage} coverage: {rep.Uncovered.Count} of {rep.Total} floor points of the level out of frame (edit mode); in {string.Join(", ", S.RoomIds)}: {total}");
             foreach (KeyValuePair<string, List<string>> p in ours)
-                foreach (string line in p.Value) sb.AppendLine($"[T86] {stage} uncovered {p.Key}: {line}");
+                foreach (string line in p.Value) sb.AppendLine($"{S.Tag} {stage} uncovered {p.Key}: {line}");
             return sb.ToString();
         }
 
@@ -971,11 +1358,14 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The stills of the saved scene from the stock tool (Act1Stills.Room: every fixed camera of the room, Lucy hidden, the far lamps off), copied to the stage folder.</summary>
         private static void CopyStills(string stage)
         {
-            string dest = Path.Combine(StillsRoot, stage);
+            string dest = Path.Combine(S.StillsRoot, stage);
             Directory.CreateDirectory(dest);
             int n = 0;
-            foreach (string id in RoomIds)
+            string only = System.Environment.GetEnvironmentVariable("GB_DRESS_ROOMS"); // "G7,G10": only these rooms
+            foreach (string id in S.RoomIds)
             {
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(id)) continue;
+                EditorUtility.UnloadUnusedAssetsImmediate(); // Room opens the scene again for each room: free the last one
                 Act1Stills.Room(id, new (string, Vector3, Vector3, float)[0]);
                 string src = Path.GetFullPath($"runs/stills/{id}");
                 if (!Directory.Exists(src)) continue;
@@ -986,13 +1376,13 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 Directory.Delete(src, true);
             }
-            Debug.Log($"[T86] {n} stills ({stage}) in {dest}");
+            Debug.Log($"{S.Tag} {n} stills ({stage}) in {dest}");
         }
 
         /// <summary>The same frames of the open scene (the dry run is not saved, so Act1Stills.Room cannot read it): the far lamps off, Lucy hidden.</summary>
         private static void Stills(string stage)
         {
-            string dest = Path.Combine(StillsRoot, stage);
+            string dest = Path.Combine(S.StillsRoot, stage);
             Directory.CreateDirectory(dest);
             foreach (GameObject p in GameObject.FindGameObjectsWithTag("Player")) p.SetActive(false);
             int n = 0;
@@ -1013,7 +1403,7 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 foreach (Light l in off) l.enabled = true;
             }
-            Debug.Log($"[T86] {n} stills ({stage}) in {dest}");
+            Debug.Log($"{S.Tag} {n} stills ({stage}) in {dest}");
         }
 
         /// <summary>One frame at 1280 x 720 (as Act1Stills.Shot).</summary>
