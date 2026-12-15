@@ -30,98 +30,112 @@ namespace GlorifiedBody.Editor.Act1
             foreach (string path in new[] { Act1World.ScenePath, Act1World.WardScenePath })
             {
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                int n = 0, off = 0;
-                foreach (Room room in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                {
-                    bool want = Hospital(room.id);
-                    bool has = room.TryGetComponent(out RoomTint tint);
-                    if (!want)
-                    {
-                        if (has) { Object.DestroyImmediate(tint); off++; }
-                        continue;
-                    }
-                    if (!has) tint = room.gameObject.AddComponent<RoomTint>();
-                    tint.strength = Strength;
-                    n++;
-                }
+                string done = World(scene.GetRootGameObjects().First(g => g.GetComponentInChildren<Room>(true) != null));
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
-                Debug.Log($"[Act1Tint] {scene.name}: the tint on {n} rooms, {off} taken off, saved");
+                Debug.Log($"[Act1Tint] {scene.name}: {done}, saved");
             }
         }
 
+        /// <summary>
+        /// The tint on the rooms of the open scene (the build of the ward slice, Act1World: 2026-12-14, the slice had its tint only from Apply,
+        /// so a rebuild lost it). The whole level takes its tint from the zone light (Act1ZoneLight, round 655) instead.
+        /// </summary>
+        public static string World(GameObject world)
+        {
+            int n = 0, off = 0;
+            foreach (Room room in world.GetComponentsInChildren<Room>(true))
+            {
+                bool want = Hospital(room.id);
+                bool has = room.TryGetComponent(out RoomTint tint);
+                if (!want)
+                {
+                    if (has) { Object.DestroyImmediate(tint); off++; }
+                    continue;
+                }
+                if (!has) tint = room.gameObject.AddComponent<RoomTint>();
+                tint.strength = Strength;
+                n++;
+            }
+            return $"the tint on {n} rooms, {off} taken off";
+        }
+
         public static void Reflections()
+        {
+            foreach ((string path, string folder) in new[] { (Act1World.ScenePath, Act1World.ProbeFolder), (Act1World.WardScenePath, Act1World.WardProbeFolder) })
+                Reflections(path, folder);
+        }
+
+        /// <summary>The tinted reflections of one scene (Act1World.BakeProbes and ReuseProbes run it on the ward slice after its probes).</summary>
+        public static void Reflections(string path, string folder)
         {
             // Cubemap.GetPixels gives the rows of a face in the other order from the strip of the EXR file (the check below: 0.002 to 0.016
             // off with the flip, 0.07 to 1.1 without). GB_TINT_FLIP=0 turns it off.
             bool flip = System.Environment.GetEnvironmentVariable("GB_TINT_FLIP") != "0";
             Color baseAmbient = GlorifiedBody.Story.Act1WalkMode.Ambient;
-            foreach ((string path, string folder) in new[] { (Act1World.ScenePath, Act1World.ProbeFolder), (Act1World.WardScenePath, Act1World.WardProbeFolder) })
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            int n = 0;
+            var missing = new System.Collections.Generic.List<string>();
+            foreach (Room room in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(r => r.id))
             {
-                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                int n = 0;
-                var missing = new System.Collections.Generic.List<string>();
-                foreach (Room room in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(r => r.id))
+                if (!room.TryGetComponent(out RoomTint tint)) continue;
+                ReflectionProbe probe = room.GetComponentInChildren<ReflectionProbe>(true);
+                Texture plain = tint.plainReflection != null ? tint.plainReflection : probe != null ? probe.customBakedTexture : null;
+                string src = plain != null ? AssetDatabase.GetAssetPath(plain) : "";
+                var cube = plain as Cubemap;
+                if (probe == null || cube == null || !src.EndsWith(".exr")) { missing.Add(room.id); continue; }
+                string dst = $"{folder}/RP_{room.id}_tint.exr";
+                if (AssetDatabase.LoadAssetAtPath<Texture>(dst) == null && !AssetDatabase.CopyAsset(src, dst)) { missing.Add(room.id + " (copy)"); continue; }
+                int size = cube.width;
+                var strip = new Texture2D(size * 6, size, TextureFormat.RGBAFloat, false, true);
+                var want = new Color[6][];
+                for (int f = 0; f < 6; f++)
                 {
-                    if (!room.TryGetComponent(out RoomTint tint)) continue;
-                    ReflectionProbe probe = room.GetComponentInChildren<ReflectionProbe>(true);
-                    Texture plain = tint.plainReflection != null ? tint.plainReflection : probe != null ? probe.customBakedTexture : null;
-                    string src = plain != null ? AssetDatabase.GetAssetPath(plain) : "";
-                    var cube = plain as Cubemap;
-                    if (probe == null || cube == null || !src.EndsWith(".exr")) { missing.Add(room.id); continue; }
-                    string dst = $"{folder}/RP_{room.id}_tint.exr";
-                    if (AssetDatabase.LoadAssetAtPath<Texture>(dst) == null && !AssetDatabase.CopyAsset(src, dst)) { missing.Add(room.id + " (copy)"); continue; }
-                    int size = cube.width;
-                    var strip = new Texture2D(size * 6, size, TextureFormat.RGBAFloat, false, true);
-                    var want = new Color[6][];
-                    for (int f = 0; f < 6; f++)
-                    {
-                        Color[] px = cube.GetPixels((CubemapFace)f, 0);
-                        for (int j = 0; j < size; j++)
+                    Color[] px = cube.GetPixels((CubemapFace)f, 0);
+                    for (int j = 0; j < size; j++)
+                        for (int i = 0; i < size; i++)
+                        {
+                            float sc = (i + 0.5f) / size * 2f - 1f, tc = (j + 0.5f) / size * 2f - 1f;
+                            px[j * size + i] += tint.ReflectionAdd(Direction(f, sc, tc), baseAmbient);
+                        }
+                    want[f] = (Color[])px.Clone();
+                    if (flip)
+                        for (int j = 0; j < size / 2; j++)
                             for (int i = 0; i < size; i++)
-                            {
-                                float sc = (i + 0.5f) / size * 2f - 1f, tc = (j + 0.5f) / size * 2f - 1f;
-                                px[j * size + i] += tint.ReflectionAdd(Direction(f, sc, tc), baseAmbient);
-                            }
-                        want[f] = (Color[])px.Clone();
-                        if (flip)
-                            for (int j = 0; j < size / 2; j++)
-                                for (int i = 0; i < size; i++)
-                                    (px[j * size + i], px[(size - 1 - j) * size + i]) = (px[(size - 1 - j) * size + i], px[j * size + i]);
-                        strip.SetPixels(f * size, 0, size, size, px);
-                    }
-                    System.IO.File.WriteAllBytes(dst, strip.EncodeToEXR(Texture2D.EXRFlags.CompressZIP));
-                    Object.DestroyImmediate(strip);
-                    AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
-                    var made = AssetDatabase.LoadAssetAtPath<Cubemap>(dst);
-                    if (made == null) { missing.Add(room.id + " (import)"); continue; }
-                    // The check of the face order: the new faces against the wanted ones, and against the wanted ones upside down.
-                    float same = 0f, upside = 0f;
-                    for (int f = 0; f < 6; f++)
-                    {
-                        Color[] got = made.GetPixels((CubemapFace)f, 0);
-                        for (int j = 0; j < size; j++)
-                            for (int i = 0; i < size; i++)
-                            {
-                                Color g = got[j * size + i];
-                                same += Diff(g, want[f][j * size + i]);
-                                upside += Diff(g, want[f][(size - 1 - j) * size + i]);
-                            }
-                    }
-                    tint.probe = probe;
-                    tint.plainReflection = plain;
-                    tint.tintReflection = made;
-                    probe.customBakedTexture = made;
-                    EditorUtility.SetDirty(tint);
-                    EditorUtility.SetDirty(probe);
-                    n++;
-                    Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[Act1Tint] {0}: {1}, the faces off by {2:0.000} (upside down {3:0.000})",
-                        room.id, dst, same / (6f * size * size), upside / (6f * size * size)));
+                                (px[j * size + i], px[(size - 1 - j) * size + i]) = (px[(size - 1 - j) * size + i], px[j * size + i]);
+                    strip.SetPixels(f * size, 0, size, size, px);
                 }
-                EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene);
-                Debug.Log($"[Act1Tint] {scene.name}: {n} tinted reflections" + (missing.Count > 0 ? "; none for " + string.Join(", ", missing) : ""));
+                System.IO.File.WriteAllBytes(dst, strip.EncodeToEXR(Texture2D.EXRFlags.CompressZIP));
+                Object.DestroyImmediate(strip);
+                AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
+                var made = AssetDatabase.LoadAssetAtPath<Cubemap>(dst);
+                if (made == null) { missing.Add(room.id + " (import)"); continue; }
+                // The check of the face order: the new faces against the wanted ones, and against the wanted ones upside down.
+                float same = 0f, upside = 0f;
+                for (int f = 0; f < 6; f++)
+                {
+                    Color[] got = made.GetPixels((CubemapFace)f, 0);
+                    for (int j = 0; j < size; j++)
+                        for (int i = 0; i < size; i++)
+                        {
+                            Color g = got[j * size + i];
+                            same += Diff(g, want[f][j * size + i]);
+                            upside += Diff(g, want[f][(size - 1 - j) * size + i]);
+                        }
+                }
+                tint.probe = probe;
+                tint.plainReflection = plain;
+                tint.tintReflection = made;
+                probe.customBakedTexture = made;
+                EditorUtility.SetDirty(tint);
+                EditorUtility.SetDirty(probe);
+                n++;
+                Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[Act1Tint] {0}: {1}, the faces off by {2:0.000} (upside down {3:0.000})",
+                    room.id, dst, same / (6f * size * size), upside / (6f * size * size)));
             }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Act1Tint] {scene.name}: {n} tinted reflections" + (missing.Count > 0 ? "; none for " + string.Join(", ", missing) : ""));
         }
 
         private static float Diff(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);

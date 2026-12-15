@@ -10,6 +10,9 @@ namespace GlorifiedBody.Cameras
     /// (priority, then the zone entered last), and cuts the camera to that zone's FixedCamera. No zone = the
     /// room's default camera at the start, then the camera of the moment stays. A cut is instant, as in Galerians: the plate changes, the input does not.
     /// </summary>
+    // Bruno, 2026-12-15: "Yes, fix B1": it runs after the default scripts, so it tests the zones after she moves and
+    // after RoomTracker gives her room. Before, the order in the scene file decided, and a teleport could keep the old room's camera.
+    [DefaultExecutionOrder(100)]
     public sealed class FixedCameraDirector : MonoBehaviour
     {
         public static FixedCameraDirector Instance { get; private set; }

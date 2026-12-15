@@ -91,6 +91,10 @@ namespace GlorifiedBody.Editor.Act1
         private static void Build(bool art, bool whole)
         {
             string scenePath = whole ? ScenePath : WardScenePath, navPath = whole ? NavPath : WardNavPath;
+            // 2026-12-14: the baked camera sight (round 449) of the saved scene, read before the build replaces it (Act1SightCarry).
+            List<Act1SightCarry.Cam> sightBakes = art ? Act1SightCarry.Read(scenePath) : null;
+            // 2026-12-14 (Bruno: "Build the carry"): the camera rigs of the saved scene, put back after the last camera pass (Act1CameraCarry).
+            Act1CameraCarry.Saved cameraRigs = art ? Act1CameraCarry.Read(scenePath) : null;
             Directory.CreateDirectory(Folder);
             List<RoomSpec> lowerSpecs = whole ? LowerRooms() : new List<RoomSpec>();
             // The cameras of the greybox, first (round 279: "use them"): the copy of the Demo.unity cameras (Act1Cameras.GreyboxJsonPath).
@@ -266,6 +270,9 @@ namespace GlorifiedBody.Editor.Act1
                 Act1Rooms399.Upper(rooms); // round 399: the landing H6
                 if (rooms.TryGetValue("W3", out DemoRoom w3)) Act1WardDoor.Build(w3.Root); // 2026-11-27: the double door of W3 and the ward beyond
                 Act1InductionRoom.World(world); // rounds 569 to 572: the chair P114c and its program, the door to W9 and its keypad, the computer room W8b
+                // Round 610 (2026-12-07): the bathrooms G22 and G23 off the Dining Hall, the clinic G24, the G13b waiting hall and the slides to G1.
+                // Before the last bake (its props are out of it, its doorways in it); its camera pass comes after the last exit pass (WorldCameras).
+                if (whole) Act1Round610.World(world);
                 Debug.Log("[Act1World] the H4 table: " + Act1TheaterFixes.FitTable()); // 2026-12-06: the table's box under the drapes, the back rest its own box (the switch reaches the drapes)
                 Act1NavProps.OutOfTheBake(world); // 2026-11-26: a prop that breaks carves its hole, and the hole goes with the prop
                 // Round 286: the colliders took the true sizes of the props: the NavMesh again, on them.
@@ -361,15 +368,38 @@ namespace GlorifiedBody.Editor.Act1
             var camRooms = rooms.Concat(lower.Where(kv => !rooms.ContainsKey(kv.Key))).ToDictionary(kv => kv.Key, kv => kv.Value);
             foreach (string line in Act1Cameras.ExitsAndFrames(camRooms, world)) Debug.Log("[Act1Exits] " + line);
             foreach (string row in Act1Cameras.MoveRows) Debug.Log("[Act1ExitsTsv]\t" + row);
+            // Rounds 610 and 736 to 739: the camera passes of the new rooms G22, G23 and G24 (the reframe, the 180 rule, the exit pass) and the G22
+            // corner (MenCorner), as Act1Round610.PatchNewRooms ran them on the saved scene. Those rooms are not DemoRooms, so the last exit pass
+            // above leaves them out. The cameras of G18, G13b and G1 keep the poses of the build's own passes (their exit pass in Cameras() ran
+            // over 30 minutes in batch). The exit pass looks at the whole world: about 30 minutes with no log line (check the CPU).
+            if (art && whole)
+            {
+                Act1Round610.WorldNewRoomCameras(world);
+                // T84 steps 2 and F: the exit and frame pass on G4 and G11 with the frame rule on (Cam_G4_08, Cam_G11_03; the pass above runs
+                // after DemoRoom.FrameRule.Clear), as Act1OldFailures.Patch ran it on the saved scenes.
+                foreach (string line in Act1Round610.ExitCameras("G4", "G11")) Debug.Log("[Act1World] T84 " + line);
+                GlorifiedBody.Automation.CameraCoverage.MakeSightProxies(); // WorldNewRoomCameras drops the proxies: the dressing below needs them
+            }
             // 2026-12-14 (Bruno): the dressing of W5, W2 and G1 (T86), after the last camera pass: it judges each prop by the final frames.
+            // 2026-12-14 (Bruno: "Build the carry"): the camera passes are searches, so a fresh build finds other cameras than the saved
+            // scene holds. The saved rig of each room (its [Cameras] group and ShotPoint_ markers) comes back if the room's shell did not
+            // change. A room with a new shell keeps the cameras of the passes above. Report: runs/camera_carry_<scene>.txt.
+            if (art && cameraRigs != null) Debug.Log("[Act1World] camera carry: " + Act1CameraCarry.Apply(world, cameraRigs, camRooms));
             if (art) Act1DressingW5W2G1.World(world, whole);
             GlorifiedBody.Automation.CameraCoverage.DropSightProxies();
             MenuLoopSetup.EnsureGameplaySystems();
             MenuLoopSetup.EnsureRuntimeUi();
             if (art) Act1Grade.Add(scene); // round 404: the strong grade, the dark rooms lifted
             if (art && whole) Act1ZoneLight.World(world); // round 655: the zone light (after the grade: G18 copies it for its local volume)
+            if (art && !whole) Debug.Log("[Act1Tint] " + Act1Tint.World(world)); // round 470: the ward slice keeps the purple and blue tint (no zone light there)
+            // 2026-12-14: the breakable props out of the bake again. The first pass (above, after the art) runs before the props of the later
+            // passes (Act1PlacedArt: the R1 snack shelves, the H7 console row ...), so those kept their colliders in the bake. The pass keeps a carve that is there.
+            if (art) Act1NavProps.OutOfTheBake(world);
+            // The hand fixes of the saved scene that no builder makes (Act1CameraCarry.PoseRows), last, before the save.
+            if (art && cameraRigs != null) Debug.Log("[Act1World] hand-fix poses: " + Act1CameraCarry.ApplyPoses(world, cameraRigs));
             EditorSceneManager.SaveScene(scene, scenePath);
             Resight(scenePath);
+            if (art) Act1SightCarry.Apply(scenePath, sightBakes); // the bakes back on the cameras that did not move; the rest listed for a new bake
             if (art && !skipProbes) BakeProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
             else if (art) ReuseProbes(scenePath, whole ? ProbeFolder : WardProbeFolder);
             MenuLoopSetup.CleanBuildSettings();
@@ -377,6 +407,26 @@ namespace GlorifiedBody.Editor.Act1
             AssetDatabase.SaveAssets();
             int cameras = Object.FindObjectsByType<FixedCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
             Debug.Log($"[Act1World] built {scenePath}: {rooms.Count + lower.Count + 1} rooms, {cameras} cameras, art {(art ? "on" : "off")}");
+        }
+
+        /// <summary>
+        /// The second Act1NavProps pass of Build on the saved scenes, with no build (2026-12-14: for the scenes of a build that ran before that
+        /// pass was in Build). Run BakeAllProbes after it: its fresh NavMesh bake uses the new modifiers.
+        /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.NavPropsAgain
+        /// </summary>
+        public static void NavPropsAgain()
+        {
+            foreach (string path in new[] { ScenePath, WardScenePath })
+            {
+                if (!File.Exists(path)) continue;
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                GameObject world = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "[World]");
+                if (world == null) { Debug.LogError("[Act1World] no [World] in " + path); continue; }
+                Act1NavProps.OutOfTheBake(world);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log("[Act1World] the breakable props out of the bake again: " + path);
+            }
         }
 
         public const string LightingPath = "Assets/_Game/Rendering/GB_Act1Bake.lighting";
@@ -498,6 +548,7 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {probeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
             if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
             if (scenePath == ScenePath) Act1ZoneLight.Reflections(scenePath, probeFolder); // round 655: the zone rooms' tinted cubemaps
+            else if (scenePath == WardScenePath) Act1Tint.Reflections(scenePath, probeFolder); // round 471: the ward slice's tinted cubemaps
         }
 
         /// <summary>The mean light a probe may give, linear (round 399, PROPOSED).</summary>
@@ -567,6 +618,7 @@ namespace GlorifiedBody.Editor.Act1
             Debug.Log($"[Act1World] reflection probes: {set} take the cubemap of the last bake in {probeFolder}" + (missing.Count > 0 ? $"; none for {string.Join(", ", missing)}" : "") +
                       " (run BakeAllProbes for fresh ones)");
             if (scenePath == ScenePath) Act1ZoneLight.Reflections(scenePath, probeFolder); // round 655: the zone rooms' tinted cubemaps
+            else if (scenePath == WardScenePath) Act1Tint.Reflections(scenePath, probeFolder); // round 471: the ward slice's tinted cubemaps
         }
 
         /// <summary>The sight lists of the cameras, on the saved scene (as DemoWorld.Resight did before the Demo scene was retired).</summary>
