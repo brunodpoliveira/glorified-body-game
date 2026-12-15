@@ -10,6 +10,7 @@ Out: <dir>/final.mp4, <dir>/contact_sheet.png, <dir>/REVIEW.md, <dir>/seg/ (the 
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -197,6 +198,24 @@ def contact_sheet(final, sections, starts, out):
     sheet.save(out)
 
 
+def mix_music(voice_wav, music, under, out):
+    """The music bed under the narration (`music:` in the front matter). The narration is at -16 LUFS. The bed is
+    measured, set `under` LU below it, looped to the length, faded at both ends, and ducked more while the voice
+    speaks (the same side chain as the tutorials: tutorials/tools/lib/build.py)."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", music, "-af", "ebur128", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    found = re.findall(r"I:\s+(-?\d+(?:\.\d+)?) LUFS", r.stderr)
+    bed_i = float(found[-1]) if found else -23.0
+    gain = (-16.0 - under) - bed_i
+    t = probe_seconds(voice_wav)
+    run("ffmpeg", "-loglevel", "error", "-y", "-i", voice_wav, "-stream_loop", "-1", "-i", music, "-filter_complex",
+        f"[1:a]volume={gain:.1f}dB,aformat=channel_layouts=stereo,aresample=48000,atrim=0:{t:.3f},"
+        f"afade=t=in:st=0:d=1,afade=t=out:st={max(0, t - 3):.3f}:d=3[bed];"
+        "[0:a]asplit=2[v][sc];[bed][sc]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=400[duck];"
+        "[v][duck]amix=inputs=2:normalize=0[m]", "-map", "[m]", "-t", f"{t:.3f}", "-ar", "48000", out)
+    return bed_i, gain
+
+
 def review_md(timing, sections, starts, out_dir, label, total):
     meta = timing.get("meta", {})
     lines = [f"# Review: episode {meta.get('episode', '?')}, {meta.get('kind', 'long')}, {label}", "",
@@ -210,7 +229,7 @@ def review_md(timing, sections, starts, out_dir, label, total):
         vis = "; ".join(v.get("id") or " / ".join(v.get("lines", [])) for v in s["visuals"]) or "(none)"
         lines.append(f"| {s['index']:02d} | {int(t0) // 60}:{int(t0) % 60:02d} | {s['name']} | {s['seconds_total']:.1f} | {vis} | {s['text']} |")
     lines += ["", "## Upload checklist (T13)", "",
-              "- Paid promotion: ON. Altered or synthetic content: YES (the voice is a clone). Audience: not for kids.",
+              "- Paid promotion: ON. Altered or synthetic content: YES (an AI voice). Audience: not for kids.",
               "- The description starts with the sponsor line and the link. The open card says and shows it.",
               "- Title and thumbnail: calm, no shock words."]
     with open(os.path.join(out_dir, "REVIEW.md"), "w") as f:
@@ -276,6 +295,17 @@ def main():
     run("ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(seg, "video.txt"), "-c", "copy", video)
     run("ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(seg, "audio.txt"),
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", audio)
+    music = timing.get("meta", {}).get("music")
+    if music:
+        music_path = music if os.path.isabs(music) else os.path.join(a.renders, music)
+        if os.path.exists(music_path):
+            under = float(timing["meta"].get("music_under", 15))
+            mixed = os.path.join(seg, "mix.wav")
+            bed_i, gain = mix_music(audio, music_path, under, mixed)
+            audio = mixed
+            print(f"MUSIC {music}: {bed_i:.1f} LUFS, gain {gain:+.1f} dB, {under:.0f} LU under the voice")
+        else:
+            print(f"MISSING music {music}: the video has the narration only")
     final = os.path.join(out_dir, "final.mp4")
     run("ffmpeg", "-loglevel", "error", "-y", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a",
         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", final)
