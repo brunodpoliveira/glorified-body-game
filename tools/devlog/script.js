@@ -33,6 +33,7 @@ function parseVisual(line) {
   if (kind === 'clip' || kind === 'still' || kind === 'seq') {
     const [, id, range] = rest.match(/^\w+\s+(\S+)(?:\s+(\S+))?/);
     const v = { kind, id };
+    if (range === 'hold') v.hold = true;   // a still with no push-in: a menu or a sheet keeps its edges
     if (range && range.includes('-')) {
       const [a, b] = range.split('-');
       v.start = parseTime(a);

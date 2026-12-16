@@ -25,11 +25,14 @@ voice: me             a name in ~/MEGA/glorified/renders/devlog/voices.json (RFa
 speed: 1.3            optional. The narration plays at this speed (0.5 to 2). Default 1.3 (Bruno, 2026-11-13).
 music: devlog/music/devlog_bed_v1_loop.mp3   optional. A music bed under the narration, a path under ~/MEGA/glorified/renders/.
 music_under: 15       optional. How many LU the bed sits under the voice before the duck. Default 15.
+cards: star           optional. The card look from devlog 11 on: the game font over a dark picture of the section, a strip
+                      with the STAR part, a red band for the rule of a chapter. Without it, the plain cards of devlogs 0 to 10.
 ---
 
 ## 1. Cold open
 VISUAL: clip T12/edit/T12_slice_1080.mp4 0:10-0:18
 VISUAL: still game/step3/telegraph.png
+VISUAL: still game/menu/options.png hold      (no push-in: a menu, a sheet or a HUD keeps its edges)
 VISUAL: card "This video is sponsored by RFab.ai" "More at the end."
 NARRATION:
 The words the voice reads. Several lines are fine. A section is one idea, 20 to 60 words.

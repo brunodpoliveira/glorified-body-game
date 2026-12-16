@@ -16,7 +16,7 @@ import subprocess
 import sys
 import textwrap
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 FPS = 30
 PAD_S = 0.6          # silence after each section
@@ -25,6 +25,10 @@ MIN_VISUAL_S = 1.5
 BG = (12, 12, 14)
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT_GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "../../Assets/_Game/Resources/UI/Fonts/ArchivoNarrow-wght450.ttf")
+RED = (200, 32, 38)
+STAR = ["SITUATION", "TASK", "ACTION", "RESULT"]
 
 
 def run(*cmd):
@@ -83,6 +87,108 @@ def card_png(lines, w, h, out):
     img.save(out)
 
 
+def star_info(lines, section_name):
+    """What a card is in the `cards: star` look: the STAR part, the chapter line, the rule line."""
+    m = re.match(r"^(?:(\d+)\. )?(SITUATION|TASK|ACTION|RESULT)$", lines[0])
+    chapter = section_name.split(":")[0] if ":" in section_name else ""
+    if chapter.upper() in STAR:     # the short names its sections "Action: draw"
+        chapter = ""
+    if m:
+        head = f"{m.group(1)}. {chapter.upper()}" if m.group(1) and chapter else chapter.upper()
+        return {"part": STAR.index(m.group(2)), "head": head, "body": lines[1:], "rule": False}
+    if re.search(r"(^|: )Result\b", section_name):
+        last = lines[-1] if re.match(r"^Rule \d+ of \d+$", lines[-1]) else ""
+        return {"part": 3, "head": last.upper(), "body": lines[:-1] if last else lines, "rule": True}
+    return {"part": None, "head": "", "body": lines, "rule": False}
+
+
+def star_card_png(lines, section_name, back, w, h, out):
+    """The card look from devlog 11 on (`cards: star` in the front matter): the font of the game over a dark, blurred
+    picture of the section, a strip that shows the STAR part, and a red band for the rule of a chapter."""
+    tall = w < 1600
+    k = w / 1920 * (1.5 if tall else 1.0)     # larger type in the short's band
+    img = Image.new("RGB", (w, h), BG)
+    if back:
+        im = Image.open(back).convert("RGB")
+        s = max(w / im.width, h / im.height)
+        im = im.resize((int(im.width * s) + 1, int(im.height * s) + 1))
+        x, y = (im.width - w) // 2, (im.height - h) // 2
+        im = im.crop((x, y, x + w, y + h)).filter(ImageFilter.GaussianBlur(14 * w / 1920))
+        img = ImageEnhance.Brightness(im).enhance(0.26)
+    dr = ImageDraw.Draw(img)
+    info = star_info(lines, section_name)
+    left, room = int(w * 0.073), int(w * 0.854)
+
+    def font(px):
+        return ImageFont.truetype(FONT_GAME, max(8, int(px * k)))
+
+    def wrap(text, f):
+        rows, cur = [], ""
+        for word in text.split():
+            if cur and dr.textlength(cur + " " + word, font=f) > room:
+                rows.append(cur)
+                cur = word
+            else:
+                cur = (cur + " " + word).strip()
+        return rows + [cur]
+
+    top = int(h * 0.12)
+    if info["part"] is not None:
+        f, x = font(40), left
+        for i, p in enumerate(STAR):
+            on = i == info["part"]
+            dr.text((x, top), p, font=f, fill=(255, 255, 255) if on else (130, 130, 128))
+            tw = dr.textlength(p, font=f)
+            if on:
+                dr.rectangle((x, top + 54 * k, x + tw, top + 62 * k), fill=RED)
+            x += tw + 70 * k
+        top += int(100 * k)
+
+    # The sizes: the main line, then the other lines. They shrink together until the block fits.
+    plain = info["part"] is None
+    scale = 1.0
+    while True:
+        rows = [("head", info["head"], font(54 * scale))] if info["head"] else []
+        for i, ln in enumerate(info["body"]):
+            big = 128 if info["rule"] else (112 if plain and i == 0 else (60 if plain else 88))
+            f = font(big * scale)
+            if plain and i == 1:
+                rows.append(("gap", "", font(20 * scale)))
+            rows += [("big" if big > 60 else "small", r, f) for r in wrap(ln, f)]
+        heights = [int(f.size * (1.5 if kind == "head" else 1.22)) for kind, _, f in rows]
+        block = sum(heights)
+        if block <= h * 0.94 - top or scale < 0.3:
+            break
+        scale *= 0.95
+    y = top + (int(h * 0.94) - top - block) // 2 - (int(h * 0.03) if not plain else 0)
+    y = max(y, top)
+    if info["rule"]:
+        pad = int(46 * k)
+        dr.rectangle((0, y - pad, w, y + block + pad), fill=RED)
+    for (kind, text, f), hgt in zip(rows, heights):
+        x = left
+        if kind == "head" and not info["rule"]:
+            dr.rectangle((left, y + f.size * 0.1, left + 14 * k, y + f.size * 1.1), fill=RED)
+            x += int(40 * k)
+        fill = (255, 222, 220) if kind == "head" else ((245, 245, 242) if kind == "big" else (205, 205, 200))
+        dr.text((x, y), text, font=f, fill=fill)
+        y += hgt
+    img.save(out)
+
+
+def back_picture(visuals, k, renders, last, tmp):
+    """The picture behind card k: the next still or clip of the section, else the one before, else the last one used."""
+    for v in visuals[k:] + visuals[:k][::-1]:
+        src = os.path.join(renders, v.get("id", ""))
+        if v["kind"] == "still" and os.path.isfile(src):
+            return src
+        if v["kind"] == "clip" and os.path.isfile(src):
+            run("ffmpeg", "-loglevel", "error", "-y", "-ss", f"{v.get('start', 0) + 1:.2f}", "-i", src, "-frames:v", "1", tmp)
+            if os.path.isfile(tmp):
+                return tmp
+    return last
+
+
 def text_overlay_png(frame, title, caption, out):
     """The short's title (top) and caption (under the band) as one RGBA layer, drawn with PIL."""
     img = Image.new("RGBA", (frame.w, frame.h), (0, 0, 0, 0))
@@ -125,7 +231,10 @@ def render_visual(v, frames, frame, renders, out, tmp):
     seconds = frames / FPS
     if v["kind"] == "card":
         png = out + ".card.png"
-        card_png(v.get("lines") or [""], bw, bh, png)
+        if "section" in v:
+            star_card_png(v.get("lines") or [""], v["section"], v.get("back"), bw, bh, png)
+        else:
+            card_png(v.get("lines") or [""], bw, bh, png)
         run("ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-framerate", str(FPS), "-i", png,
             "-vf", fit_filter(bw, bh), *encode_args(frames), out)
         return
@@ -134,6 +243,10 @@ def render_visual(v, frames, frame, renders, out, tmp):
         # A missing file never stops the night build: a card names it, the review shows it.
         print(f"  MISSING {v['kind']} {v['id']}: a card stands in")
         return render_visual({"kind": "card", "lines": ["MISSING", v["id"]]}, frames, frame, renders, out, tmp)
+    if v["kind"] == "still" and v.get("hold"):
+        run("ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-framerate", str(FPS), "-i", src,
+            "-vf", fit_filter(bw, bh), *encode_args(frames), out)
+        return
     if v["kind"] == "still":
         # Letterbox to the band, then a slow push-in (zoompan makes `frames` frames from one picture).
         zoom = f"zoompan=z='min(1+0.00045*on,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={bw}x{bh}:fps={FPS}"
@@ -162,6 +275,79 @@ def render_visual(v, frames, frame, renders, out, tmp):
         run("ffmpeg", "-loglevel", "error", "-y", *inp, "-vf", vf, *encode_args(frames), out)
         return
     raise SystemExit(f"unknown visual {v}")
+
+
+def caption_chunks(text, frames, limit=62):
+    """The narration of a section as short phrases, each with its first and last frame. The time of a phrase follows its
+    length, so the captions stay close to the voice. A pause counts as a few letters."""
+    phrases = []
+    for sentence in re.split(r"(?<=[.?!:])\s+", text.strip()):
+        if len(sentence) <= limit:
+            parts = [sentence]
+        else:
+            parts = []
+            for clause in re.split(r"(?<=,)\s+", sentence):     # break at a comma before the middle of a clause
+                if parts and len(parts[-1]) + 1 + len(clause) <= limit:
+                    parts[-1] += " " + clause
+                else:
+                    n = -(-len(clause) // limit)
+                    parts += textwrap.wrap(clause, len(clause) // n + 8) if n > 1 else [clause]
+        phrases += parts
+    weights = [len(x) + (8 if x[-1:] in ".?!:" else 0) for x in phrases]
+    spoken = frames - int(PAD_S * FPS)
+    out, at = [], 0.0
+    for i, (x, wt) in enumerate(zip(phrases, weights)):
+        end = at + spoken * wt / sum(weights)
+        out.append((x, int(round(at)), frames if i == len(phrases) - 1 else int(round(end))))
+        at = end
+    return out
+
+
+def star_text_png(frame, text, y, px, plate, out):
+    """One centred text layer for the tall frame, in the font of the game (`cards: star`)."""
+    img = Image.new("RGBA", (frame.w, frame.h), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(img)
+    f = ImageFont.truetype(FONT_GAME, px)
+
+    def wrap(room):
+        rows, cur = [], ""
+        for word in text.split():
+            if cur and dr.textlength(cur + " " + word, font=f) > room:
+                rows.append(cur)
+                cur = word
+            else:
+                cur = (cur + " " + word).strip()
+        return rows + [cur]
+
+    # The narrowest width that keeps the number of lines: no line with one lost word.
+    room = frame.w * 0.84
+    rows = wrap(room)
+    while len(rows) > 1 and len(wrap(room - 20)) == len(rows) and room > 300:
+        room -= 20
+        rows = wrap(room)
+    if plate:
+        dr.rectangle((frame.w // 2 - 60, y - 34, frame.w // 2 + 60, y - 26), fill=RED)
+    for r in rows:
+        dr.text(((frame.w - dr.textlength(r, font=f)) // 2, y), r, font=f, fill=(255, 255, 255, 255))
+        y += int(px * 1.2)
+    img.save(out)
+
+
+def short_compose_star(band_mp4, start, frames, frame, title, chunks, out, tmp):
+    """The short from devlog 11 on: the title above, the band, and one phrase of the narration at a time."""
+    head = tmp + ".title.png"
+    star_text_png(frame, title, 330, 100, False, head)
+    inputs, graph, last = ["-i", band_mp4, "-i", head], [f"[0:v][1:v]overlay=0:{frame.band_y}:shortest=1[b]", "[b][2:v]overlay=0:0[t0]"], "t0"
+    live = [(x, a - start, b - start) for x, a, b in chunks if b > start and a < start + frames]
+    for i, (x, a, b) in enumerate(live):
+        png = f"{tmp}.cap{i}.png"
+        star_text_png(frame, x, frame.band_y + frame.band_h + 130, 84, True, png)
+        inputs += ["-i", png]
+        graph.append(f"[{last}][{i + 3}:v]overlay=0:0:enable='between(n,{max(a, 0)},{b - 1})'[t{i + 1}]")
+        last = f"t{i + 1}"
+    run("ffmpeg", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", f"color=c=0x0c0c0e:s={frame.w}x{frame.h}:r={FPS}", *inputs,
+        "-filter_complex", ";".join(graph), "-map", f"[{last}]", *encode_args(frames), out)
 
 
 def short_compose(band_mp4, frames, frame, title, caption, out, tmp):
@@ -255,6 +441,8 @@ def main():
     os.makedirs(seg)
     sections = timing["sections"]
 
+    star_cards = timing.get("meta", {}).get("cards") == "star"
+    back = None
     video_parts, audio_parts, starts = [], [], []
     t = 0.0
     for s in sections:
@@ -266,12 +454,19 @@ def main():
         t += s["seconds_total"]
         share = [total_frames // len(visuals)] * len(visuals)
         share[-1] += total_frames - sum(share)
+        chunks = caption_chunks(s["text"], total_frames) if star_cards and frame.kind == "short" and s["text"] else []
         for k, (v, n) in enumerate(zip(visuals, share)):
             band = os.path.join(seg, f"{s['index']:02d}_{k}.band.mp4")
+            if star_cards and v["kind"] == "card":
+                back = back_picture(visuals, k, a.renders, back, band + ".back.png")
+                v = {**v, "section": s["name"], "back": back}
             render_visual(v, n, frame, a.renders, band, band)
             if frame.kind == "short":
                 part = os.path.join(seg, f"{s['index']:02d}_{k}.mp4")
-                short_compose(band, n, frame, title, s["text"], part, band)
+                if star_cards:
+                    short_compose_star(band, sum(share[:k]), n, frame, title, chunks, part, band)
+                else:
+                    short_compose(band, n, frame, title, s["text"], part, band)
             else:
                 part = band
             video_parts.append(part)
