@@ -133,7 +133,7 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return WaitUntil(() => music.TrackFrom == MusicDirector.ViolinKey, 3f);
             Assert.AreEqual(MusicDirector.ViolinKey, music.TrackFrom, "after the hall fight: the violin");
             Assert.AreEqual("ambient", music.CurrentClip.name, "exploration");
-            Assert.AreEqual(4551111, music.CurrentClip.samples, "the 32-bar loop at 81 BPM");
+            Assert.AreEqual(6582857, music.CurrentClip.samples, "the 60-bar loop at 105 BPM");
             yield return new WaitForSecondsRealtime(MusicDirector.FadeSeconds + 0.3f);
             yield return Stand(tank, "W6");
             yield return new WaitForSeconds(0.5f);

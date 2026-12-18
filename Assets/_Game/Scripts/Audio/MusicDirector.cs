@@ -31,7 +31,7 @@ namespace GlorifiedBody.Audio
     /// - The room tone (a hum, vents) loops under it on the SFX channel: &lt;room key&gt;/room_tone, else the placeholder.
     /// - The guitar track (rounds 662, 666 and round 681, T78 take F): the challenge maps play Resources/Audio/Music/_guitar/&lt;state&gt;
     ///   in place of the room's key (MusicKey, TrackKey). Act 1 from the last kill of the Dining Hall fight until U1 plays
-    ///   _violin/&lt;state&gt; (round 681, the T44 violin take, 81 BPM) the same way. Each has its own tempo: each source keeps the
+    ///   _violin/&lt;state&gt; (round 759, the T88 Lyria take, 105 BPM) the same way. Each has its own tempo: each source keeps the
     ///   bar length of its track, so a set piece starts on its bar lines.
     /// </summary>
     public sealed partial class MusicDirector : MonoBehaviour
@@ -67,11 +67,12 @@ namespace GlorifiedBody.Audio
         public const string GuitarKey = "_guitar";
         /// <summary>T78 take F: 120.00 BPM, one bar = 2.000 s = 96,000 samples at 48 kHz. The loop is 56 bars.</summary>
         public const double GuitarBpm = 120.0;
-        /// <summary>The violin track of act 1 after the Dining Hall fight (CANON, round 681, Bruno: "change the post dining hall music
-        /// to eleven_continue_60_cut.wav"; tools/music_violin_import.sh). The T44 states.</summary>
+        /// <summary>The violin track of act 1 after the Dining Hall fight (CANON, round 759, Bruno: "it is a better fit to the post
+        /// setpiece battle soundtrack, so replace the current one with this one": T88 Lyria take t88d_lyria_order_3, in place of
+        /// the T44 violin take of round 681; tools/music_violin_import.sh). The T44 states.</summary>
         public const string ViolinKey = "_violin";
-        /// <summary>The T44 violin take: 81.00 BPM, one bar = 2.963 s. The loop is bars 4 to 35 (32 bars, 4,551,111 samples).</summary>
-        public const double ViolinBpm = 81.0;
+        /// <summary>The T88 take: 105.00 BPM, one bar = 2.2857 s. The loop is bars 1 to 60 (60 bars, 6,582,857 samples).</summary>
+        public const double ViolinBpm = 105.0;
         /// <summary>The act 1 keys that take the violin after the Dining Hall fight (the ground floor and the ward; not the coda).</summary>
         public static readonly string[] AfterHallKeys = { "public", "ward" };
         /// <summary>RoomScore raises it at the last kill of the Dining Hall fight (G18): the violin starts (round 662).</summary>
@@ -96,7 +97,7 @@ namespace GlorifiedBody.Audio
         public static string ExtraKey(string roomKey) =>
             GlorifiedBody.Story.ChallengeMode.Active ? GuitarKey : Array.IndexOf(AfterHallKeys, roomKey) >= 0 ? ViolinKey : null;
 
-        /// <summary>The bar length of a key's track: the guitar at 120 BPM, the violin at 81 BPM, the rest on the demo's 83 BPM.</summary>
+        /// <summary>The bar length of a key's track: the guitar at 120 BPM, the violin at 105 BPM, the rest on the demo's 83 BPM.</summary>
         public static double BarSecondsOf(string key) =>
             key == GuitarKey ? 240.0 / GuitarBpm : key == ViolinKey ? 240.0 / ViolinBpm : BarSeconds;
 

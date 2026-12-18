@@ -161,14 +161,14 @@ namespace GlorifiedBody.Tests.PlayMode
         /// <summary>
         /// The violin after the Dining Hall fight (rounds 662, 668 and 681): an act 1 room key ("public") plays the demo track; the
         /// set piece's last kill raises g18_fight_won; on the set piece's last bar line the state comes back as the violin
-        /// (_violin, 81 BPM, a 32-bar loop). Its three states lock (one length). A set piece over the violin starts on a bar
-        /// line of the violin's own 2.963 s grid. The violin has no arc: no demo break cuts into it. U1 ends the violin.
+        /// (_violin, 105 BPM, a 60-bar loop, round 759). Its three states lock (one length). A set piece over the violin starts on a bar
+        /// line of the violin's own 2.2857 s grid. The violin has no arc: no demo break cuts into it. U1 ends the violin.
         /// </summary>
         [UnityTest]
         public IEnumerator AfterTheHallFight_TheViolinComesBackOnTheLastBarLine_OnItsOwnGrid_WithNoDemoArc_UntilU1()
         {
             MusicDirector music = MusicDirector.Instance;
-            const double ViolinBar = 240.0 / 81.0;
+            const double ViolinBar = 240.0 / 105.0;
             StoryFlags.Drop(MusicDirector.HallWonFlag);
             StoryFlags.Drop(MusicDirector.AfterHallEndFlag);
             RoomMusic[] keys = UnityEngine.Object.FindObjectsByType<RoomMusic>(FindObjectsSortMode.None);
@@ -202,7 +202,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(MusicState.Ambient, music.State, "the room decides again: exploration");
             Assert.AreEqual(MusicDirector.ViolinKey, music.TrackFrom, "the violin comes back, not the demo track");
             Assert.AreEqual("ambient", music.CurrentClip.name);
-            Assert.AreEqual(4551111, music.CurrentClip.samples, "the 32-bar loop at 48 kHz");
+            Assert.AreEqual(6582857, music.CurrentClip.samples, "the 60-bar loop at 48 kHz");
             Assert.AreEqual(48000, music.CurrentClip.frequency);
             Assert.AreEqual(ViolinBar, music.CurrentBarSeconds, 1e-12, "the source keeps the violin's bar");
             Assert.AreEqual(done, music.CurrentStartAt, 1e-9, "it starts on the last bar line of the end section");
