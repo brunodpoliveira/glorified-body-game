@@ -11,7 +11,7 @@ namespace GlorifiedBody.Editor.Act1
 {
     /// <summary>
     /// The T54 unique props in the slice (round 283, Bruno: "Yes, import them"), imported by tools/props_stock.sh into
-    /// Art/Shared/Props: the restraint frame of H1 in parts (the frame, the cage, the drain line, three straps) wired to the
+    /// Art/Shared/Props: the restraint frame of H1 in parts (the frame, the cage, the drain line; round 752: the straps are Act1Round752's) wired to the
     /// break-free beat of the frame (UprightRestraint: the straps let go, the line tears out, the cage falls), the collar
     /// computer on the H2 bench, the security card (the item the H2 scientist drops), the save machine v2 at every save
     /// point (its LED glows red), and the sign plates under the words of every sign. Act1 only: the greybox keeps its boxes
@@ -90,16 +90,16 @@ namespace GlorifiedBody.Editor.Act1
             UprightRestraint restraint = frame != null ? frame.GetComponent<UprightRestraint>() : null;
             if (restraint == null || restraint.point == null) return 0;
             Vector3 f = restraint.point.position + new Vector3(0.05f, 0f, 0f); // her place in the frame (DemoHold.H1)
-            // The model's front faces +Z: the greybox frame faces -x (she faces west). The backboard stands 0.37 m behind her,
-            // the base 0.1 m into the floor so her feet stand on its grating.
+            // The model's front faces +Z: the greybox frame faces -x (she faces west). The backboard stands 0.37 m behind her here,
+            // the base 0.1 m into the floor so her feet stand on its grating. Round 752 (Act1Round752) moves it onto her back.
             var root = new GameObject("Restraint_Model");
             root.transform.SetParent(frame, false);
             root.transform.SetPositionAndRotation(f + new Vector3(0.37f, -0.1f, 0f), Quaternion.Euler(0f, -90f, 0f));
             GameObject body = Spawn("restraint_frame", root.transform, "Restraint_Frame_Model");
             GameObject drain = Spawn("restraint_drain", root.transform, "Restraint_Drain_Model");
-            var straps = new[] { Spawn("restraint_strap_2", root.transform, "Restraint_Strap_Wrists"), Spawn("restraint_strap_1", root.transform, "Restraint_Strap_Chest"), Spawn("restraint_strap_3", root.transform, "Restraint_Strap_Hips") };
+            // Round 752: no T54 straps on the steel. The straps round her body are built by Act1Round752 (after this, in the build).
             GameObject cage = Spawn("restraint_cage", root.transform, "Restraint_Cage_Model");
-            if (body == null || drain == null || cage == null || straps.Any(s => s == null)) return 0;
+            if (body == null || drain == null || cage == null) return 0;
             if (body != null) GlowSlot(body, "filter_display", Glow("filter_readout", new Color(1f, 0.25f, 0.08f), 2f));
             // The cage falls about its own middle: a pivot there (the model's origin is the floor of the backboard).
             Bounds cb = cage.GetComponentInChildren<Renderer>().bounds;
@@ -110,7 +110,6 @@ namespace GlorifiedBody.Editor.Act1
             // The beat: the model's parts in place of the greybox pieces, which stop drawing.
             foreach (string n in new[] { "Frame_Base", "Frame_Back", "Frame_Brace", "Filter_Box", "Strap_Wrists", "Strap_Chest", "Strap_Hips", "Drain_Line", "Crown_Cage" })
                 HideRenderers(frame.Find(n));
-            restraint.straps = straps;
             restraint.drainLine = drain;
             restraint.cage = pivot.transform;
             EditorUtility.SetDirty(restraint);

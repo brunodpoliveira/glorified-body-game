@@ -63,13 +63,14 @@ namespace GlorifiedBody.Subtitles
 
         public static void Hide(string key)
         {
-            if (lines.RemoveAll(l => l.Owner == key) > 0) Version++;
+            if (lines.RemoveAll(l => l.Owner == key) > 0) { Version++; lastEnd = Mathf.Max(lastEnd, Time.time); }
         }
 
         public static void Clear()
         {
             if (lines.Count == 0) return;
             lines.Clear();
+            lastEnd = Mathf.Max(lastEnd, Time.time);
             Version++;
         }
 
@@ -81,6 +82,26 @@ namespace GlorifiedBody.Subtitles
             int before = lines.Count;
             for (int i = lines.Count - 1; i >= 0; i--) if (lines[i].Until <= now) lines.RemoveAt(i);
             if (lines.Count != before) Version++;
+        }
+
+        private static float lastEnd = float.NegativeInfinity;
+
+        /// <summary>
+        /// No line shows now and none ended in the last gap seconds (round 752: an audio log waits for clear air). The lines of the
+        /// owner except do not count (the speaker's own lines).
+        /// </summary>
+        public static bool QuietFor(float gap, string except = null)
+        {
+            float now = Time.time;
+            bool busy = false;
+            foreach (Line l in lines)
+            {
+                if (l.Owner == except) continue;
+                if (l.Until > now) busy = true;
+                else lastEnd = Mathf.Max(lastEnd, l.Until);
+            }
+            if (busy) lastEnd = now;
+            return !busy && now >= lastEnd + gap;
         }
 
         /// <summary>The time to read the words: 1 s plus 55 ms a letter, 7 s at most. PROPOSED.</summary>

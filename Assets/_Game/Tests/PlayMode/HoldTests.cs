@@ -71,9 +71,8 @@ namespace GlorifiedBody.Tests.PlayMode
                 Assert.AreEqual(0f, stats.Mk(k), 0.01f, $"the drain line: the {k} bar at zero");
             Assert.AreEqual(90f, stats.Short, 3f, "round 119: the SHORT bar almost full (about 90 percent, PROPOSED)");
             Assert.IsTrue(Feeding.Locked, "the feed is locked");
-            // Round 647: the tableau of the Theater first, the pull after it.
-            yield return WaitUntil(() => StoryFlags.Has(DemoFlags.Tableau), 60f);
-            Assert.IsTrue(StoryFlags.Has(DemoFlags.Tableau), "the tableau ends");
+            // Round 752: no tableau, the pull is open at once.
+            Assert.IsTrue(frame.Ready, "the pull is open at once");
             Assert.AreSame(frame, hand.FindFocus(), "the Interact key reaches the frame");
             Vector3 start = lucy.transform.position;
             for (int i = 1; i < UprightRestraint.PressesNeeded; i++)
@@ -96,9 +95,10 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.Less(Vector3.Distance(start, lucy.transform.position), 0.3f, "she stands where the frame held her");
             Assert.IsNotNull(GameObject.Find("Capsule_H1"), "the morning dose on the tray");
             Assert.AreEqual(GameObject.Find("Gate_Lockdown").GetComponentInChildren<Light>(true).gameObject.activeInHierarchy, true, "the red lamps of the airlock");
-            // Rounds 647 and 648: after the frame alarm, Stevens on the speaker (take C), she stands free in the cell; then she walks.
-            yield return WaitUntil(() => StoryFlags.Has(DemoFlags.StevensDone), 60f);
-            Assert.IsTrue(StoryFlags.Has(DemoFlags.StevensDone), "his speech ends");
+            // Round 752: after the frame alarm the cell is quiet (Stevens speaks in H3, after the guards), and she walks.
+            yield return new WaitForSeconds(4f);
+            Assert.IsFalse(GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "STEVENS"), "no line of his in the cell");
+            Assert.IsFalse(StoryFlags.Has(DemoFlags.StevensDone), "his speech waits for the guards");
             Assert.IsFalse(tank.MovementLocked, "she walks");
         }
 
@@ -670,14 +670,19 @@ namespace GlorifiedBody.Tests.PlayMode
         private static string PathOf(Transform t) => t.parent == null ? t.name : PathOf(t.parent) + "/" + t.name;
 
         [UnityTest]
-        public IEnumerator StevensNote_IsInHerInventory_WhenTheFrameLetsGo_AndOpensNoMap()
+        public IEnumerator StevensNote_IsInHerInventory_AfterHisSpeechInH3_AndOpensNoMap()
         {
             // Bruno, 2026-11-15: "the note starts in the inventory ... to signal that this game has inventory. like he instructs,
-            // the full instruction thing/map is on a printer in a room".
+            // the full instruction thing/map is on a printer in a room". Round 752: it comes at the end of his speech in H3, after the guards.
             yield return Freed();
             GameObject lucy = Her();
             ItemInventory items = lucy.GetComponent<ItemInventory>();
-            yield return WaitUntil(() => items.Has("stevens_note"), 3f);
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(items.Has("stevens_note"), "not at the wake (round 752)");
+            lucy.GetComponent<TankController>().Teleport(new Vector3(13.8f, 0f, 35.5f), 270f);
+            yield return new WaitForSeconds(0.5f);
+            foreach (Health g in UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None).Where(h => h.name.StartsWith("Guard_H3"))) g.TakeDamage(9999f);
+            yield return WaitUntil(() => items.Has("stevens_note"), 90f);
             Interactor hand = lucy.GetComponent<Interactor>();
             Debug.Log($"[HoldTests] Stevens' note: in the inventory {items.Has("stevens_note")}, the toast '{SaveSystem.LastToast}', the printout {items.Has("demo_plan")}");
             Assert.IsTrue(items.Has("stevens_note"), "the note is in her inventory");
@@ -1429,7 +1434,7 @@ namespace GlorifiedBody.Tests.PlayMode
             public const string GuardsDone = "demo_h3_guards", Alarm = "hold_h4_alarm", GlassBroken = "hold_h4_glass_broken", TapeDone = "demo_h4_tape";
             public const string TubeOut = "hold_tube_out", CardScanned = "hold_c11", VoiceUrge = "demo_h5_voice_urge", VoiceFed = "demo_h5_voice_fed";
             public const string TheaterLocked = "hold_h4_locked", TheaterRelease = "hold_h4_release";
-            public const string Tableau = "hold_h1_tableau", StevensDone = "demo_h1_stevens", Forced = "hold_free_forced"; // rounds 647 and 648
+            public const string StevensDone = "demo_h3_stevens", Forced = "hold_free_forced"; // rounds 648 and 752
         }
 
         /// <summary>The subtitle lines on screen now, as "SPEAKER: words", added to the set.</summary>

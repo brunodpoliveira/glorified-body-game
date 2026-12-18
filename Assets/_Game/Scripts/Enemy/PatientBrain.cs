@@ -125,6 +125,7 @@ namespace GlorifiedBody.Enemy
 
         private void OnDeath()
         {
+            Bark.Silence(gameObject); // a death stops his line at once, its clip and its subtitle (Bruno, round 752: "Stop it at once"; as a stun, 2026-11-16)
             tremble.Amount = 0f;
             if (posed) pose.Halt();
             posed = false;

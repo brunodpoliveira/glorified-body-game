@@ -274,7 +274,7 @@ namespace GlorifiedBody.Editor.Act1
                 }
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
-            // Every other reference of the scene to an old rig object goes to the carried one (FixedCameraDirector, WakeTableau ...).
+            // Every other reference of the scene to an old rig object goes to the carried one (FixedCameraDirector ...).
             var oldSet = new HashSet<Object>();
             foreach (GameObject g in olds) foreach (Component c in g.GetComponentsInChildren<Component>(true)) if (c != null) { oldSet.Add(c); oldSet.Add(c.gameObject); }
             int remapped = 0, dangling = 0;

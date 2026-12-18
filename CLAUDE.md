@@ -718,7 +718,7 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   fire door jams behind her (`hold_h4_locked`) and nothing breaks it (`FireDoor.canBreak` false stops her powers too); fire on the nurse or the
   drapes opens both doors (`hold_h4_release`), two blasts or the thrown gurney break the glass (`GlassDoor`), the booth's button opens the door.
   The gap is 12 m (`DemoHold.TubeX0/X1`; H6 and H7 6 m further west), a floor sign and `Cam_H5_gap`. Stevens' note goes into her inventory
-  when the frame lets go (`ScriptStep.Give` with a notice); the map stays on the printer of H9. A ridden thing is never culled
+  at the end of his speech in H3 (round 752; `ScriptStep.Give` with a notice); the map stays on the printer of H9. A ridden thing is never culled
   (`RoomTracker.Travels`). Soldiers skip firing spots with a person on the line (`SoldierBrain.PersonOnLine`). Numbers PROPOSED.
 
 - 2026-11-15, THE SHORT'S TARGETS, THE WARSPITE WAVE (`devlog-notes/2026-11-15_short_targets_warspite_wave.md`): with no enemy in reach, a
@@ -1206,3 +1206,10 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   W11 and W16 fades it out; her return while the hybrid lives starts it again from the entry, muffled behind the jammed door (round
   714, `entry_muffled`). The set piece cancel now stops the cut track that faded out (a death in the first bar played it on).
   Proof: `HybridFightMusicTests`, `HybridFightMusicLevelTests` (PlayMode), `HybridMusicKitTests` (EditMode).
+- 2026-12-18, ROUND 752, THE INTRO (`devlog-notes/2026-12-18_r752_intro.md`, stills `~/MEGA/glorified/renders/game/act1_slice/r752_intro/`):
+  no nurse walk (`WakeTableau` deleted; the frame takes Interact at once; the booth nurse stays in H4; the Theater shows the end state:
+  `Theater_Tray_Laid`, the Font turned, `Theater_Clipboard`). Stevens speaks in H3 when both guards die (`DemoHold.StevensSteps`, beat
+  `H3_Stevens`, flag `demo_h3_stevens`): subtitles over play, no lock, his note at the end. The frame (`Act1Round752`): the board on her
+  back, the head pads behind her helmet, three leather straps round her body (`Restraint_Body_Straps`, wrists, chest, hips), fitted to
+  her idle; `UprightRestraint.placeHer` puts her root where they were fitted. Saved scenes: `tools/unity.sh exec
+  GlorifiedBody.Editor.Act1.Act1Round752.Patch`. Proof: `Round752Tests`, `HoldTests`, the bot `wake`.

@@ -82,10 +82,25 @@ namespace GlorifiedBody.Enemy
         /// <summary>A line the player asked for, or a line of a story beat: it always plays, and it cuts the oldest voice when it needs the place.</summary>
         public static bool SayForced(GameObject who, string line, float seconds = 1.6f) => Speak(who, line, seconds, true);
 
+        /// <summary>Barks heard before this time drop (round 752: no bark over an audio log while it plays). Forced lines still play.</summary>
+        public static float HushedUntil { get; private set; } = float.NegativeInfinity;
+        /// <summary>Barks that dropped for the hush (tests).</summary>
+        public static int Hushed { get; private set; }
+        public static bool IsHushed => Time.time < HushedUntil;
+
+        /// <summary>No gated bark is heard until the time (the longest hush wins).</summary>
+        public static void Hush(float until) => HushedUntil = Mathf.Max(HushedUntil, until);
+
         private static bool Speak(GameObject who, string line, float seconds, bool forced)
         {
             if (who == null || string.IsNullOrEmpty(line)) return false;
             bool heard = Voice.Heard(who);
+            if (heard && !forced && IsHushed)
+            {
+                Hushed++;
+                RunTelemetry.Event("bark_hushed", $"{who.name}:{ArchetypeOf(who)}");
+                return false;
+            }
             if (heard && !forced && !CanSpeak(who))
             {
                 Dropped++;
@@ -163,6 +178,10 @@ namespace GlorifiedBody.Enemy
         }
 
         /// <summary>A test starts with no voice.</summary>
-        public static void ResetVoices() => speaking.Clear();
+        public static void ResetVoices()
+        {
+            speaking.Clear();
+            HushedUntil = float.NegativeInfinity;
+        }
     }
 }

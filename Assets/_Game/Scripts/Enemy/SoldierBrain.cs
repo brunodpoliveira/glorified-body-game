@@ -478,8 +478,11 @@ namespace GlorifiedBody.Enemy
         private void OnHurt(float amount)
         {
             if (health.IsDead) return;
-            BarkVoice.Of(gameObject)?.SayNow(BarkSituation.Hit, HitLineGap);
-            DrawGun("hurt", say: true);
+            // Round 752: the killing blow raises OnDamaged before Die, at 0 HP. A dead man says no "hit" line (a dying H3 guard said
+            // "I can't see her" over Stevens' speech in a lit room).
+            bool dying = health.CurrentHealth <= 0f;
+            if (!dying) BarkVoice.Of(gameObject)?.SayNow(BarkSituation.Hit, HitLineGap);
+            DrawGun("hurt", say: !dying);
             Alert("hurt", callOthers: true);
             Team?.Heard(player != null ? player.position : transform.position); // she did this: he knows where she is
         }
@@ -509,6 +512,7 @@ namespace GlorifiedBody.Enemy
 
         private void OnDeath()
         {
+            Bark.Silence(gameObject); // a death stops his line at once, its clip and its subtitle (Bruno, round 752: "Stop it at once"; as a stun, 2026-11-16)
             DrawGun("death", say: false);
             Current = Phase.Dead;
             ReleaseCover();

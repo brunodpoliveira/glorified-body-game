@@ -362,6 +362,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1Round673.World(world);
             // Round 732: the enemy ladder of act 1: the call 1B in W9, the W9 fireteam from W12, the W2 lift post, the W5 guards to W13, the G5 shotgun, the G2 grenadier.
             if (art) Act1Round732.World(world);
+            // Round 752: no tableau in the wake, Stevens' speech in H3 after the guards, her back on the backboard and the straps round her body.
+            if (art) Act1Round752.World(world);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();

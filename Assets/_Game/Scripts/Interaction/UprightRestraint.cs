@@ -17,28 +17,34 @@ namespace GlorifiedBody.Interaction
     public sealed class UprightRestraint : Interactable
     {
         public const int PressesNeeded = 12; // PROPOSED (cutscene 01, version 3)
-        /// <summary>Raised when a test, a bot or a start past the wake frees her at once (ForceBreak): the speech after the break does not play.</summary>
+        /// <summary>Raised when a test, a bot or a start past the wake frees her at once (ForceBreak).</summary>
         public const string ForcedFlag = "hold_free_forced";
 
         public string freeFlag = "hold_free";
         public string lockdownFlag = "hold_lockdown";
-        [Tooltip("The straps, in the order they give (the wrists, the chest, the hips).")]
+        [Tooltip("The straps, in the order they give (the wrists, the chest, the hips). Round 752: bands round her body (Act1Round752).")]
         public GameObject[] straps = new GameObject[0];
         public GameObject drainLine;
         public Transform cage;
         [Tooltip("Where the cage lies after it falls.")]
         public Vector3 cageFallen;
-        [Tooltip("The pull waits for this story flag (round 647: the tableau of the Theater plays first). Empty: at once.")]
+        [Tooltip("The pull waits for this story flag. Empty: at once (round 752: the tableau of round 647 is cut, the pull is open at once).")]
         public string readyFlag = "";
-        [Tooltip("The frame alarm (round 647: it sounds once when she is free, then Stevens speaks). A sound key of Sfx; empty: none.")]
+        [Tooltip("The frame alarm (round 647: it sounds once when she is free; round 752: then the cell is quiet). A sound key of Sfx; empty: none.")]
         public string alarmSound = "";
         public float alarmVolume = 0.9f;
+        [Tooltip("Round 752: the frame puts her root at herPlace (yaw herYaw) when it holds her: there her back is on the backboard and the straps fit her body (Act1Round752 fits them there).")]
+        public bool placeHer;
+        public Vector3 herPlace;
+        public float herYaw;
 
         public bool Holding { get; private set; }
         /// <summary>The presses that free her this time: PressesNeeded at the wake.</summary>
         public int Needed { get; private set; } = PressesNeeded;
         public bool Broken { get; private set; }
         public int Presses { get; private set; }
+        /// <summary>How far the hold moved her root to her place in the frame, in metres (the tests log it).</summary>
+        public float PlacedBy { get; private set; }
 
         private TankController tank;
 
@@ -61,10 +67,21 @@ namespace GlorifiedBody.Interaction
             if (Holding || Broken || her == null) return;
             tank = her.GetComponent<TankController>();
             tank?.LockMovement(true);
+            if (placeHer)
+            {
+                // Her place in the frame: the controller is off for the move, as TankController.Teleport does (no floor snap: the place is on the floor).
+                var body = her.GetComponent<CharacterController>();
+                bool on = body != null && body.enabled;
+                if (body != null) body.enabled = false;
+                PlacedBy = Vector3.Distance(her.transform.position, herPlace);
+                her.transform.SetPositionAndRotation(herPlace, Quaternion.Euler(0f, herYaw, 0f));
+                Physics.SyncTransforms();
+                if (body != null) body.enabled = on;
+            }
             her.GetComponent<PsychicStats>()?.EmptyMk();
             Holding = true;
             Presses = 0;
-            RunTelemetry.Event("restraint_hold", name);
+            RunTelemetry.Event("restraint_hold", $"{name}, placed by {PlacedBy:0.000} m");
         }
 
         public override string Confirm(Interactor who)

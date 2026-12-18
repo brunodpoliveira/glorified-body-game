@@ -168,33 +168,29 @@ namespace GlorifiedBody.Editor.Demo
                 ScriptStep.Raise(Feeding.LockFlag), // round 18: the feed starts locked
                 ScriptStep.SetShort(90f),           // round 119: the SHORT bar about 90 percent (PROPOSED)
                 ScriptStep.LockHer(),
-                ScriptStep.Play(WakeOpening()),     // round 647: the title card and the black; his speech plays after the break (StevensSteps)
+                ScriptStep.Play(WakeOpening()),     // round 647: the title card and the black; round 752: his speech plays in H3 (StevensSteps)
                 ScriptStep.FreeHer(),
                 ScriptStep.Restraint(frame),        // the frame holds her: every MK bar at zero, the Interact key frees her
-                ScriptStep.Give(DemoItems.StevensNote().itemId, "Stevens' note added to the inventory."), // 2026-11-15: the inventory exists; the map is on the printer of H9
+                // Round 752: Stevens' note comes with his speech in H3 (StevensSteps), not here.
             };
             r.Beat("H1_Wake", WakeDone, Vector3.zero, Vector3.zero, wake.ToArray()).startsBlack = true;
             restraint.alarmSound = GlorifiedBody.Audio.Sfx.HalonHorn; // round 647: the frame alarm, once (PLACEHOLDER: the halon horn, as the alarm of the Hold in 02c)
-            restraint.readyFlag = TableauDone; // round 647: the pull waits for the tableau of the Theater (Act1Round647 builds it in the level)
+            restraint.readyFlag = ""; // round 752: no tableau, the pull is open at once
             EditorUtility.SetDirty(restraint);
-            r.Beat(StevensBeat, StevensDone, Vector3.zero, Vector3.zero, StevensSteps().ToArray());
             // The frame's camera: in front of her, a little low, the frame and the door to H2 in view.
             r.ExtraCamera("frame", new Vector3(26.0f, 1.05f, 34.2f), f + new Vector3(0f, 1.2f, 0f), 60f, f + new Vector3(-0.2f, 1.5f, 0f), new Vector3(1.4f, 3f, 1.4f));
         }
 
-        /// <summary>The tableau of the Theater H4 seen from the frame (round 647) is over: the pull opens (UprightRestraint.readyFlag).</summary>
-        public const string TableauDone = "hold_h1_tableau";
-        /// <summary>A test or a bot freed her at once (UprightRestraint.ForceBreak): Stevens' speech does not play.</summary>
-        public const string FreedByForce = UprightRestraint.ForcedFlag;
-        public const string StevensBeat = "H1_Stevens", StevensDone = "demo_h1_stevens";
+        /// <summary>Stevens' speech in the guard post H3 (round 752): the beat and its done flag.</summary>
+        public const string StevensBeat = "H3_Stevens", StevensDone = "demo_h3_stevens";
         public const string WakeFile = "cutscenes/01_the_wake.md";
         /// <summary>The ids of his lines (round 648, take C). New ids: no clip of the round 138 take (cs01_*) can play over the new words.</summary>
         public const string StevensPrefix = "cs01c";
 
         /// <summary>
-        /// Cutscene 01 in the order of round 647: it ends on S8 with no voice (the writer's file, "Needs from production" 0). The title
-        /// card, then a black card. The stills S1 to S5 and the flashbacks are not made (round 592: no cutscenes now); S6 to S8 play in the
-        /// level, as the tableau. A clip of the wake (FmvFolder/01_the_wake.webm) is the whole cutscene when it exists.
+        /// Cutscene 01: the title card, then a black card. The stills S1 to S5 and the flashbacks are not made (round 592: no cutscenes
+        /// now). Round 752 cut S6 to S8 (the tableau of the Theater). A clip of the wake (FmvFolder/01_the_wake.webm) is the whole cutscene
+        /// when it exists.
         /// </summary>
         public static CutsceneAsset WakeOpening()
         {
@@ -212,27 +208,26 @@ namespace GlorifiedBody.Editor.Demo
         }
 
         /// <summary>
-        /// Stevens' speech after the break (rounds 647 and 648, CANON): when she is free the frame alarm sounds once, then his voice on the
-        /// ceiling speaker while she stands free in the cell. Take C, whole, from the writer's file (its "## The script" holds only his
-        /// four lines). No voice is made for take C (round 592: voices later): the lines are subtitles, on ids no old clip has.
-        /// Her feet stop for the speech, as for the old cutscene. A test or a bot that frees her at once skips it (FreedByForce).
+        /// Stevens' speech (take C, round 648) in the guard post H3 (round 752, CANON): when she has killed the two guards, his voice on
+        /// the Hold speaker. It plays as an audio log plays: the subtitles (and his voice, when a clip exists) run while the player keeps
+        /// control; no step locks her feet. Take C, whole, from the writer's file (the STEVENS lines of its "## The script", ids cs01c_NN).
+        /// No voice is made for take C (round 592: voices later). His note comes at the end of the speech.
         /// </summary>
-        public static List<ScriptStep> StevensSteps()
+        public static List<ScriptStep> StevensSteps(GameObject guards)
         {
             var steps = new List<ScriptStep>
             {
-                ScriptStep.WaitFlag(Free),
-                ScriptStep.StopIfFlag(FreedByForce),
-                ScriptStep.Wait(2.2f), // the frame alarm (2 s), then the speaker
-                ScriptStep.LockHer(),
+                ScriptStep.WaitFlag(Free),       // never in the cell: the frame has let her go
+                ScriptStep.WaitDead(guards),     // both guards of H3 dead
+                ScriptStep.Wait(1.2f),           // the last body down, then the speaker clicks on (PROPOSED)
             };
             List<ScriptStep> lines = DemoScripts.Steps(WakeFile, StevensPrefix);
             for (int i = 0; i < lines.Count; i++)
             {
                 if (i == lines.Count - 1 && lines.Count > 1) steps.Add(ScriptStep.Wait(0.6f)); // the radio squelch behind him, cut off hard
-                steps.Add(lines[i]);
+                steps.Add(lines[i].ClearAir()); // round 752: an audio log: it waits for clear air, no bark over it
             }
-            steps.Add(ScriptStep.FreeHer());
+            steps.Add(ScriptStep.Give(DemoItems.StevensNote().itemId, "Stevens' note added to the inventory.")); // 2026-11-15: the inventory exists; the map is on the printer of H9
             return steps;
         }
 
@@ -339,6 +334,7 @@ namespace GlorifiedBody.Editor.Demo
             r.Item("L9_Chart", DemoItems.L9(), new Vector3(10.2f, 0.78f, 37.2f), new Vector3(0.24f, 0.03f, 0.32f)); // the text log of the Hold (round 118)
             r.Prop("Monitor_Wall", new Vector3(12f, 1.0f, 33.25f), new Vector3(3.2f, 1.1f, 0.2f), 0.12f); // every room of the box
             r.Prop("Chair", new Vector3(10.4f, 0f, 36.4f), new Vector3(0.5f, 0.9f, 0.5f), 0.3f);
+            r.Beat(StevensBeat, StevensDone, Vector3.zero, Vector3.zero, StevensSteps(guards).ToArray()); // round 752: he speaks when both guards are dead
         }
 
         // ── H3b, the scrub room ───────────────────────────────────────

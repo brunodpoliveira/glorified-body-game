@@ -538,7 +538,8 @@ namespace GlorifiedBody.Enemy
         {
             Current = State.Dead;
             if (spray != null) spray.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            Say("fireman_down");
+            Bark.Silence(gameObject); // a death stops his line at once, its clip and its subtitle (Bruno, round 752: "Stop it at once"; as a stun, 2026-11-16)
+            Say("fireman_down"); // his line at his death (barks.csv "fireman_down"): it plays after the cut, on purpose
         }
 
         // ── Lines ─────────────────────────────────────────────────────

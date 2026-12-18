@@ -25,9 +25,8 @@ namespace GlorifiedBody.Editor.Act1
     ///   empty, its asphalt dry inside the lines while the rain wets the rest. Visual only: no collider on the walk, the NavMesh as it was.
     /// - G9, the security office: Stevens' chair empty, his desk microphone still bent toward it, half a sandwich on a paper on the
     ///   desk, and one monitor shows the empty cell H1 (a render of the cell from a corner, in the look of a security feed).
-    /// - H1 and H4, the wake in the new order: the tableau of the Theater through the clear walls (WakeTableau: the nurse in red lays
-    ///   out the tray, sets the arms, checks a clipboard, goes back into the booth), then the pull, then the frame alarm and Stevens'
-    ///   speech on the speaker (take C, DemoHold.StevensSteps; subtitles only, no voice yet).
+    /// - H1, the wake: the opening (the title card and the black), the pull, then the frame alarm. Round 752 cut the tableau of the
+    ///   Theater (the nurse walk) and moved Stevens' speech to the guard post H3 (Act1Round752).
     /// Batch: tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1Round647.Patch (safe to run again).
     /// The feed picture: GlorifiedBody.Editor.Act1.Act1Round647.RenderCellFeed (a raw render; production cctv_feed.py makes the look).
     /// </summary>
@@ -430,28 +429,23 @@ namespace GlorifiedBody.Editor.Act1
         public const float FeedFov = 70f;
 
 
-        // ── H1 and H4: the wake in the new order (rounds 647 and 648, item 4) ──
-
-        /// <summary>The view of the tableau from the cell: from its north-west corner, eye high, through the clear walls to the Theater (the look test of 2026-12-09: the clearest of five views through the glass).</summary>
-        public const string BoothNurse = "Nurse_Booth"; // DemoHold.H4: r.Figure("Nurse_Booth", ...)
-        public static readonly Vector3 ViewAt = new Vector3(26.0f, 1.6f, 37.6f), ViewLook = new Vector3(11.8f, 1.1f, 45.4f);
-        public const float ViewFov = 19f;
+        // ── H1: the wake (rounds 647 and 752) ──
 
         /// <summary>
         /// The wake (DemoHold.H1 builds the same in the greybox; this keeps the saved scenes in step): cutscene 01 is the title card and the
-        /// black, the frame takes the Interact key after the tableau and sounds its alarm at the break, Stevens' speech (H1_Stevens, take C)
-        /// plays after the break, and the tableau of the Theater is in the cell (H1_Tableau, WakeTableau).
+        /// black, the frame takes the Interact key at once and sounds its alarm at the break. Round 752: no tableau, and Stevens' speech is
+        /// in H3 (Act1Round752 removes the old pieces of round 647 from a saved scene).
         /// </summary>
         private static string Wake()
         {
-            Room h1 = RoomOf("H1"), h4 = RoomOf("H4");
-            if (h1 == null || h4 == null) return "wake: no H1 or H4 in this scene";
+            Room h1 = RoomOf("H1");
+            if (h1 == null) return "wake: no H1 in this scene";
             UprightRestraint frame = h1.GetComponentInChildren<UprightRestraint>(true);
             Transform story = Part(h1, "[Story]");
             if (frame == null || story == null) return "wake: no frame or [Story] in H1";
             CutsceneAsset opening = DemoHold.WakeOpening();
             frame.alarmSound = GlorifiedBody.Audio.Sfx.HalonHorn;
-            frame.readyFlag = DemoHold.TableauDone;
+            frame.readyFlag = ""; // round 752: the pull at once
             EditorUtility.SetDirty(frame);
             ScriptedSequence wake = story.GetComponentsInChildren<ScriptedSequence>(true).FirstOrDefault(q => q.name == "H1_Wake");
             int plays = 0;
@@ -460,118 +454,9 @@ namespace GlorifiedBody.Editor.Act1
                 foreach (ScriptStep st in wake.steps.Where(st => st.kind == StepKind.Cutscene)) { st.cutscene = opening; plays++; }
                 EditorUtility.SetDirty(wake);
             }
-            Transform oldBeat = story.Find(DemoHold.StevensBeat);
-            if (oldBeat != null) Object.DestroyImmediate(oldBeat.gameObject);
-            ScriptedSequence stevens = RoomKit.Sequence(DemoHold.StevensBeat, DemoHold.StevensDone, DemoHold.StevensSteps().ToArray());
-            stevens.transform.SetParent(story, true);
-            stevens.runOnStart = true;
-            EditorUtility.SetDirty(stevens);
-            string tableau = Tableau(h1, h4, frame, story);
             return $"wake: cutscene 01 {opening.shots.Length} shots ({string.Join(", ", opening.shots.Select(sh => sh.still != null ? sh.still.name : "clip"))}), {plays} play step(s) on it; "
-                + $"the frame: ready on {frame.readyFlag}, alarm {frame.alarmSound}; H1_Stevens {stevens.steps.Count} steps, lines {string.Join(" | ", stevens.steps.Where(st => st.kind == StepKind.Say).Select(st => st.id))}; {tableau}";
+                + $"the frame: ready at once, alarm {frame.alarmSound}";
         }
-
-        /// <summary>
-        /// The tableau of the Theater (WakeTableau): the laid-out tray on the tray stand by the table, the Font as the arms she sets, a
-        /// clipboard on the table, the booth door, and the walk of the nurse: out of the booth, the tray, the arms (two settings), the
-        /// clipboard, back into the booth. The booth nurse (Nurse_Booth, rounds 633 to 640) stays where she is.
-        /// </summary>
-        private static string Tableau(Room h1, Room h4, UprightRestraint frame, Transform story)
-        {
-            Transform props = Part(h4, "[Props]");
-            Transform tray = props != null ? props.Find("Tray") : null, table = props != null ? props.Find("Surgery_Table") : null;
-            Transform font = props != null ? props.Find("Font_Machine") : null, door = props != null ? props.Find("Booth_Door") : null;
-            Transform drapes = props != null ? props.Find("Drapes") : null;
-            Transform nurse = h4.GetComponentsInChildren<GlorifiedBody.Enemy.EnemySpawn>(true).Select(e => e.transform).FirstOrDefault(t => t.name.StartsWith(BoothNurse));
-            if (tray == null || table == null || font == null || door == null || nurse == null) return $"tableau: missing tray {tray != null}, table {table != null}, Font {font != null}, door {door != null}, nurse {nurse != null}";
-            GameObject root = Fresh(story, "H1_Tableau");
-            WakeTableau t = root.AddComponent<WakeTableau>();
-            t.restraint = frame;
-            t.boothDoor = door.GetComponent<GlorifiedBody.Interaction.GlassDoor>();
-            t.boothNurse = BoothNurse;
-
-            // The laid-out tray: a sterile wrap and the instruments in a row, on the empty tray of the stand.
-            Bounds tb = Act1Audit.Bounds(tray.gameObject);
-            GameObject laid = Fresh(props, "Tableau_Tray");
-            laid.transform.position = new Vector3(tb.center.x, tb.max.y, tb.center.z);
-            Material wrap = Act1Art.LitColour("h4_sterile_wrap", new Color(0.42f, 0.62f, 0.66f), 0.15f);
-            Material chrome = Act1Art.LitColour("h4_instrument_steel", new Color(0.78f, 0.8f, 0.83f), 0.85f, 1f);
-            Piece(laid, "Wrap", PrimitiveType.Cube, laid.transform.position + Vector3.up * 0.002f, Quaternion.identity, new Vector3(tb.size.x * 0.92f, 0.004f, tb.size.z * 0.9f), wrap, false);
-            float[] lengths = { 0.16f, 0.14f, 0.18f, 0.13f, 0.15f, 0.12f };
-            for (int i = 0; i < lengths.Length; i++)
-            {
-                float x = Mathf.Lerp(-tb.size.x * 0.36f, tb.size.x * 0.36f, i / (lengths.Length - 1f));
-                Piece(laid, $"Instrument_{i}", PrimitiveType.Cube, laid.transform.position + new Vector3(x, 0.008f, 0f), Quaternion.identity, new Vector3(0.012f, 0.008f, lengths[i]), chrome, false);
-            }
-            t.tray = laid;
-
-            // The arms: the Font turns about its column (not static: it moves in play).
-            Transform column = font.Find("Column");
-            Vector3 pivot = column != null ? column.position : Act1Audit.Bounds(font.gameObject).center;
-            foreach (Transform x in font.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(x.gameObject, 0);
-            t.arms = new[] { font };
-            t.armPivot = new Vector3(pivot.x, 0f, pivot.z);
-
-            // The clipboard on the foot of the table (built: a board, a sheet, a steel clip; PLACEHOLDER, seen from 20 m).
-            Bounds top = Act1Audit.Bounds((drapes ?? table).gameObject);
-            Vector3 toCell = (h1.Centre - table.position); toCell.y = 0f; toCell.Normalize();
-            Vector3 restAt = new Vector3(top.max.x - 0.25f, top.max.y + 0.006f, top.min.z + 0.2f);
-            GameObject clip = Fresh(props, "Tableau_Clipboard");
-            clip.transform.SetPositionAndRotation(restAt, Quaternion.Euler(0f, 8f, 0f));
-            Material board = Act1Art.LitColour("h4_clipboard_board", new Color(0.36f, 0.24f, 0.14f), 0.3f);
-            Material sheet = Act1Art.LitColour("h4_clipboard_sheet", new Color(0.92f, 0.92f, 0.9f), 0.1f);
-            Piece(clip, "Board", PrimitiveType.Cube, restAt, clip.transform.rotation, new Vector3(0.23f, 0.008f, 0.32f), board, false);
-            Piece(clip, "Sheet", PrimitiveType.Cube, restAt + Vector3.up * 0.005f + clip.transform.rotation * new Vector3(0f, 0f, -0.01f), clip.transform.rotation, new Vector3(0.21f, 0.002f, 0.28f), sheet, false);
-            Piece(clip, "Clip", PrimitiveType.Cube, restAt + Vector3.up * 0.008f + clip.transform.rotation * new Vector3(0f, 0f, 0.14f), clip.transform.rotation, new Vector3(0.1f, 0.01f, 0.03f), chrome, false);
-            t.clipboard = clip;
-            t.clipboardRest = restAt;
-            t.clipboardRestEuler = new Vector3(0f, 8f, 0f);
-
-            // The walk (world points from the props, so a moved room keeps it): the booth door, the tray, the arms, the clipboard, back.
-            Vector3 d = door.position; d.y = h4.BaseY;
-            float boothZ = Mathf.Sign(nurse.position.z - d.z); // the booth side of the glass
-            Vector3 inside = d + new Vector3(0f, 0f, boothZ * 0.65f), outside = d - new Vector3(0f, 0f, boothZ * 0.65f);
-            Vector3 trayStop = new Vector3(tb.center.x, h4.BaseY, tb.center.z + boothZ * 0.55f);
-            Vector3 tableN = new Vector3(Act1Audit.Bounds(table.gameObject).min.x + 0.2f, h4.BaseY, Act1Audit.Bounds(table.gameObject).max.z + 0.55f);
-            Vector3 armA = new Vector3(pivot.x + 1.7f, h4.BaseY, pivot.z - 0.5f), armB = new Vector3(pivot.x + 0.9f, h4.BaseY, pivot.z - 1.5f);
-            Bounds tab = Act1Audit.Bounds(table.gameObject);
-            Vector3 aroundS = new Vector3(tb.center.x, h4.BaseY, tab.min.z - 0.7f);
-            Vector3 clipStop = new Vector3(restAt.x, h4.BaseY, tab.min.z - 0.45f);
-            Vector3 cornerSE = new Vector3(tab.max.x + 0.7f, h4.BaseY, tab.min.z - 0.2f);
-            float Yaw(Vector3 from, Vector3 to) => Quaternion.LookRotation(new Vector3(to.x - from.x, 0f, to.z - from.z)).eulerAngles.y;
-            float toCellYaw = Quaternion.LookRotation(toCell).eulerAngles.y;
-            t.stops = new[]
-            {
-                new WakeTableau.Stop { at = inside, yaw = boothZ > 0 ? 180f : 0f, hold = 0.9f, act = "door_open" },
-                new WakeTableau.Stop { at = outside, yaw = boothZ > 0 ? 180f : 0f, hold = 0f, act = "" },
-                new WakeTableau.Stop { at = tableN, yaw = 270f, hold = 0f, act = "" },
-                new WakeTableau.Stop { at = trayStop, yaw = Yaw(trayStop, tb.center), hold = 2.2f, act = "tray" },
-                new WakeTableau.Stop { at = armA, yaw = Yaw(armA, pivot), hold = 2.0f, act = "arm0" },
-                new WakeTableau.Stop { at = armB, yaw = Yaw(armB, pivot), hold = 2.0f, act = "arm1" },
-                new WakeTableau.Stop { at = aroundS, yaw = 90f, hold = 0f, act = "" },
-                new WakeTableau.Stop { at = clipStop, yaw = Yaw(clipStop, restAt), hold = 1.0f, act = "clipboard" },
-                new WakeTableau.Stop { at = clipStop, yaw = toCellYaw, hold = 3.2f, act = "" },
-                new WakeTableau.Stop { at = clipStop, yaw = Yaw(clipStop, restAt), hold = 0.8f, act = "clipboard_down" },
-                new WakeTableau.Stop { at = cornerSE, yaw = 0f, hold = 0f, act = "" },
-                new WakeTableau.Stop { at = outside, yaw = boothZ > 0 ? 0f : 180f, hold = 0f, act = "" },
-                new WakeTableau.Stop { at = inside, yaw = boothZ > 0 ? 0f : 180f, hold = 0.9f, act = "door_close" },
-            };
-
-            // The view: from the cell through the clear walls; the room cull draws the rooms between (the cameras' sees of H1, and H4 on the way).
-            t.viewAt = ViewAt;
-            t.viewLook = ViewLook;
-            t.viewFov = ViewFov;
-            var sees = new List<string> { "H1", "H2", "H2b", "H3", "H3b", "H4" };
-            foreach (GlorifiedBody.Cameras.FixedCamera c in h1.GetComponentsInChildren<GlorifiedBody.Cameras.FixedCamera>(true))
-                foreach (string id in c.sees) if (!sees.Contains(id)) sees.Add(id);
-            t.viewSees = sees.ToArray();
-            EditorUtility.SetDirty(t);
-            float walk = 0f;
-            for (int i = 1; i < t.stops.Length; i++) walk += Vector3.Distance(t.stops[i - 1].at, t.stops[i].at);
-            float time = walk / t.walkSpeed + t.stops.Sum(st => st.hold);
-            return $"tableau: {t.stops.Length} stops, {walk:0.0} m, about {time:0} s; the tray at {laid.transform.position:F2}; the Font about {t.armPivot:F2}; the clipboard at {restAt:F2}; the view {ViewAt:F2} fov {ViewFov}, sees {string.Join(",", sees)}";
-        }
-
     }
 }
 #endif

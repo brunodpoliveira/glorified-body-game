@@ -64,10 +64,14 @@ namespace GlorifiedBody.Story
         public CutsceneAsset cutscene;
         public Vector3 point;
         public string otherFlag = "";
+        [Tooltip("Round 752, a Say step: it waits until no other subtitle shows (ClearAirGap s of quiet), and no bark starts over the line.")]
+        public bool clearAir;
 
         public static ScriptStep Wait(float s) => new ScriptStep { kind = StepKind.Wait, seconds = s };
         public static ScriptStep Say(GameObject who, string id, string text) => new ScriptStep { kind = StepKind.Say, target = who, id = id, text = text };
         public static ScriptStep Radio(string speaker, string id, string text) => new ScriptStep { kind = StepKind.Say, speaker = speaker, id = id, text = text };
+        /// <summary>A line of an audio log (round 752): it waits for clear air and keeps barks off while it plays.</summary>
+        public ScriptStep ClearAir() { clearAir = true; return this; }
         public static ScriptStep PA(string id, string text) => new ScriptStep { kind = StepKind.PA, id = id, text = text };
         public static ScriptStep Raise(string flag) => new ScriptStep { kind = StepKind.Raise, id = flag };
         public static ScriptStep Drop(string flag) => new ScriptStep { kind = StepKind.Drop, id = flag };
@@ -119,6 +123,8 @@ namespace GlorifiedBody.Story
     public sealed class ScriptedSequence : MonoBehaviour
     {
         public const float LineGap = 0.25f;
+        /// <summary>Round 752: a clearAir line waits for this much quiet after another subtitle, and for no more than ClearAirMax s.</summary>
+        public const float ClearAirGap = 0.5f, ClearAirMax = 15f;
 
         public List<ScriptStep> steps = new List<ScriptStep>();
         [Tooltip("The flag raised at the end (empty: \"seq_\" + the object's name). A raised flag means it ran.")]
@@ -212,6 +218,22 @@ namespace GlorifiedBody.Story
                 case StepKind.Say:
                 {
                     float seconds = LineSeconds(step.id, step.text);
+                    if (step.clearAir)
+                    {
+                        // An audio log (round 752): it waits for clear air (no bark, no other voice on screen) and no bark starts over it.
+                        // The player keeps control: only this sequence waits. A line that never goes (a held subtitle) stops the wait at ClearAirMax.
+                        string own = step.target != null ? "object:" + step.target.GetInstanceID() : "voice:" + (step.speaker ?? "");
+                        float waited = 0f;
+                        Bark.Hush(Time.time + 0.1f);
+                        while (!Subtitles.SubtitleService.QuietFor(ClearAirGap, own) && waited < ClearAirMax)
+                        {
+                            Bark.Hush(Time.time + 0.1f);
+                            waited += Time.deltaTime;
+                            yield return null;
+                        }
+                        if (waited > 0f) RunTelemetry.Event("line_waited", $"{step.id}: {waited:0.00} s for clear air");
+                        Bark.Hush(Time.time + seconds + LineGap + 1f); // to the next line, over a short pause (the squelch)
+                    }
                     if (step.target != null) Voice.Say(step.target, step.id, step.text, VoiceMode.World, seconds);
                     else Voice.SayAs(step.speaker, step.id, step.text, VoiceMode.Radio, seconds);
                     yield return new WaitForSeconds(seconds + LineGap);

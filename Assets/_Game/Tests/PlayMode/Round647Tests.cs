@@ -23,16 +23,14 @@ using TMPro;
 namespace GlorifiedBody.Tests.PlayMode
 {
     /// <summary>
-    /// Rounds 647, 648 and 656 in Act1.unity (Act1Round647): the wake in the new order (the tableau of the Theater through the clear walls,
-    /// then the pull, then the frame alarm and Stevens' speech, take C, as subtitles with no voice), the whiteboard L4 with the transfer
-    /// time, the mother's dry bay in the car park X1, and the empty chair of G9. Each test prints its numbers ("[Round647Tests]").
+    /// Rounds 647 and 656 in Act1.unity (Act1Round647): the whiteboard L4 with the transfer time, the mother's dry bay in the car park X1,
+    /// and the empty chair of G9. Each test prints its numbers ("[Round647Tests]"). Round 752 cut the tableau of the wake and moved
+    /// Stevens' speech to H3: those tests are in Round752Tests.
     /// Batch: tools/unity.sh test playmode GlorifiedBody.Tests.PlayMode.Round647Tests.
     /// </summary>
     public class Round647Tests
     {
         private const string World = "Act1";
-        private const string Tableau = "hold_h1_tableau", Free = "hold_free", StevensDone = "demo_h1_stevens", Forced = "hold_free_forced";
-        private const string TakeC = "../../glorified/dialogue/takes/cutscene_01_the_wake/202612082320_take_2.md";
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -51,137 +49,6 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return WaitUntil(() => !CutscenePlayer.IsPlaying, 5f);
             SaveSystem.Folder = null;
             yield return null;
-        }
-
-        [UnityTest]
-        public IEnumerator TheWake_TheTableauFirst_ThenThePull_ThenTheAlarmAndStevens_TakeC_AsSubtitlesWithNoVoice()
-        {
-            yield return LoadWorld();
-            yield return WaitUntil(() => CutscenePlayer.IsPlaying, 10f);
-            Assert.AreEqual("01_the_wake", CutscenePlayer.Current, "the opening is cutscene 01");
-            CutsceneAsset opening = Resources.Load<CutsceneAsset>("Cutscenes/cutscene_01_the_wake");
-            Assert.IsTrue(opening.shots.All(s => string.IsNullOrEmpty(s.text)), "round 647: cutscene 01 has no line of his (it ends on S8, no voice)");
-            CutscenePlayer.Skip();
-            UprightRestraint frame = UnityEngine.Object.FindFirstObjectByType<UprightRestraint>();
-            yield return WaitUntil(() => frame.Holding, 10f);
-            GameObject lucy = GameObject.FindGameObjectWithTag("Player");
-            Interactor hand = lucy.GetComponent<Interactor>();
-            TankController tank = lucy.GetComponent<TankController>();
-
-            // (a) The tableau: the nurse figure walks in the Theater, seen from the camera of the tableau; the pull waits.
-            WakeTableau tableau = WakeTableau.Instance;
-            Assert.IsNotNull(tableau, "the tableau is in the cell");
-            yield return WaitUntil(() => tableau.Figure != null, 5f);
-            Assert.IsNotNull(tableau.Figure, "the nurse of the tableau");
-            Assert.IsFalse(frame.Ready, "the pull waits for the tableau");
-            Assert.AreNotSame(frame, hand.FindFocus(), "no Interact prompt on the frame during the tableau");
-            Assert.AreEqual("Cam_H1_tableau", FixedCameraDirector.Instance.CurrentName, "the view of the tableau");
-            Room h4 = Room.Of("H4");
-            Camera cam = Camera.main;
-            int seen = 0, frames = 0;
-            float nearest = float.MaxValue;
-            Vector3 table = GameObject.Find("Tableau_Tray") != null ? GameObject.Find("Tableau_Tray").transform.position : h4.Centre;
-            var boothNurse = GameObject.FindObjectsByType<GlorifiedBody.Enemy.CivilianBrain>(FindObjectsSortMode.None).FirstOrDefault(c => c.name == "Nurse_Booth");
-            Assert.IsNotNull(boothNurse, "the booth nurse of round 633");
-            Vector3 boothAt = boothNurse.transform.position;
-            bool boothHidden = boothNurse.GetComponentsInChildren<Renderer>().All(r => r.forceRenderingOff);
-            float t0 = Time.realtimeSinceStartup, clipMax = 0f;
-            while (!StoryFlags.Has(Tableau) && Time.realtimeSinceStartup - t0 < 60f)
-            {
-                if (tableau.clipboard != null)
-                    foreach (Renderer r in tableau.clipboard.GetComponentsInChildren<Renderer>()) clipMax = Mathf.Max(clipMax, r.bounds.size.magnitude);
-                if (tableau.Figure != null)
-                {
-                    frames++;
-                    Vector3 v = cam.WorldToViewportPoint(tableau.Figure.transform.position + Vector3.up * 1.2f);
-                    if (v.z > 0f && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f && h4.Contains(tableau.Figure.transform.position, 0.2f)) seen++;
-                    nearest = Mathf.Min(nearest, Vector3.Distance(Flat(tableau.Figure.transform.position), Flat(table)));
-                }
-                yield return null;
-            }
-            float tableauSeconds = Time.realtimeSinceStartup - t0;
-            Debug.Log($"[Round647Tests] the tableau: {tableauSeconds:0.0} s, acts {string.Join(",", tableau.Done)}, the figure in the frame and in H4 {seen} of {frames} frames, nearest the tray {nearest:0.00} m, the booth nurse hidden {boothHidden}");
-            Debug.Log($"[Round647Tests] the clipboard: at most {clipMax:0.00} m across, in her hand and on the table");
-            Assert.IsTrue(StoryFlags.Has(Tableau), "the tableau ends");
-            Assert.Less(clipMax, 0.7f, "the clipboard keeps its size in her hand (no wall over the view)");
-            CollectionAssert.IsSubsetOf(new[] { "door_open", "tray", "arm0", "arm1", "clipboard", "door_close" }, tableau.Done, "she lays out the tray, sets the arms, checks the clipboard, goes back");
-            Assert.Greater(seen, frames / 2, "the nurse is in the frame of the view and in the Theater for most of it");
-            Assert.Less(nearest, 1.2f, "she works at the tray");
-            Assert.IsTrue(boothHidden, "the booth nurse is hidden while the figure walks");
-            Assert.IsNull(tableau.Figure, "the figure is gone at the end");
-            Assert.IsTrue(boothNurse.GetComponentsInChildren<Renderer>().All(r => !r.forceRenderingOff), "the booth nurse shows again");
-            Assert.Less(Vector3.Distance(boothAt, boothNurse.transform.position), 0.05f, "the booth nurse never moved (rounds 633 to 640)");
-            Assert.IsNotNull(boothNurse.GetComponent<CarrierTalk>(), "she still carries the card");
-            Assert.IsTrue(GameObject.Find("Tableau_Tray").activeInHierarchy, "the tray stays out, the lights on");
-            yield return null;
-            Assert.AreNotEqual("Cam_H1_tableau", FixedCameraDirector.Instance.CurrentName, "the room's camera again");
-
-            // (b) The pull.
-            Assert.IsTrue(frame.Ready, "the pull opens");
-            Assert.AreSame(frame, hand.FindFocus(), "the Interact key reaches the frame");
-            Assert.IsFalse(StoryFlags.Has(StevensDone), "he has not spoken before the pull");
-            Assert.IsFalse(GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "STEVENS"), "no line of his before the pull");
-            for (int i = 0; i < UprightRestraint.PressesNeeded; i++) { frame.Confirm(hand); yield return null; }
-            Assert.IsTrue(StoryFlags.Has(Free), "free");
-            Assert.IsFalse(StoryFlags.Has(Forced), "freed by the presses, not by force");
-            float freeAt = Time.realtimeSinceStartup;
-
-            // (c) The frame alarm, then Stevens on the speaker while she stands free in the cell.
-            var heard = new List<string>();
-            float firstLine = -1f;
-            bool lockedDuring = true, inCell = true;
-            t0 = Time.realtimeSinceStartup;
-            while (!StoryFlags.Has(StevensDone) && Time.realtimeSinceStartup - t0 < 60f)
-            {
-                foreach (var l in GlorifiedBody.Subtitles.SubtitleService.Lines.Where(l => l.Speaker == "STEVENS"))
-                    if (!heard.Contains(l.Text))
-                    {
-                        heard.Add(l.Text);
-                        if (firstLine < 0f) firstLine = Time.realtimeSinceStartup - freeAt;
-                        lockedDuring &= tank.MovementLocked; // at the start of each line (FreeHer ends the beat a frame before its flag)
-                    }
-                if (heard.Count > 0) inCell &= RoomTracker.CurrentId == "H1";
-                yield return null;
-            }
-            Debug.Log($"[Round647Tests] Stevens: first line {firstLine:0.0} s after the break, {heard.Count} lines, her feet held {lockedDuring}, in H1 {inCell}:\n  " + string.Join("\n  ", heard));
-            Assert.IsTrue(StoryFlags.Has(StevensDone), "his speech ends");
-            Assert.GreaterOrEqual(firstLine, 1.5f, "the frame alarm first (2 s), then his voice");
-            Assert.AreEqual(4, heard.Count, "take C has four lines");
-            StringAssert.StartsWith("Lucy. Lucy, okay, I saw it", heard[0], "take C, line 1");
-            StringAssert.StartsWith("I can't walk you there, Lucy", heard[3], "take C, line 4");
-            if (File.Exists(TakeC))
-            {
-                string take = File.ReadAllText(TakeC);
-                foreach (string line in heard) StringAssert.Contains(line, take, "every line is take C, whole");
-            }
-            Assert.IsTrue(lockedDuring && inCell, "she stands in the cell while he speaks");
-            for (int i = 0; i < 4; i++) Assert.IsNull(Voice.Clip($"cs01c_{i:00}"), "no voice for take C yet (round 592)");
-            for (int i = 0; i < 4; i++) Assert.IsNull(Voice.Clip($"cs01_{i:00}"), "no old voice of round 138 either");
-            Assert.IsFalse(tank.MovementLocked, "she walks after the speech");
-        }
-
-        [UnityTest]
-        public IEnumerator FreedAtOnce_ByATestOrABot_NoTableauWait_NoSpeech_TheNurseInHerBooth()
-        {
-            yield return LoadWorld();
-            yield return WaitUntil(() =>
-            {
-                if (CutscenePlayer.IsPlaying) CutscenePlayer.Skip();
-                UprightRestraint.FreeAll();
-                return StoryFlags.Has("demo_h1_wake") && !CutscenePlayer.IsPlaying;
-            }, 20f);
-            Assert.IsTrue(StoryFlags.Has("demo_h1_wake"), "free at once");
-            yield return new WaitForSeconds(4f);
-            TankController tank = GameObject.FindGameObjectWithTag("Player").GetComponent<TankController>();
-            Debug.Log($"[Round647Tests] forced: tableau {StoryFlags.Has(Tableau)}, forced {StoryFlags.Has(Forced)}, speech done {StoryFlags.Has(StevensDone)}, feet held {tank.MovementLocked}, camera {FixedCameraDirector.Instance.CurrentName}");
-            Assert.IsTrue(StoryFlags.Has(Tableau), "the tableau ends in its last state");
-            Assert.IsNull(WakeTableau.Instance.Figure, "no figure");
-            Assert.IsFalse(tank.MovementLocked, "no speech holds her");
-            Assert.IsFalse(GlorifiedBody.Subtitles.SubtitleService.Lines.Any(l => l.Speaker == "STEVENS"), "no line of his");
-            Assert.AreNotEqual("Cam_H1_tableau", FixedCameraDirector.Instance.CurrentName);
-            var boothNurse = GameObject.FindObjectsByType<GlorifiedBody.Enemy.CivilianBrain>(FindObjectsSortMode.None).FirstOrDefault(c => c.name == "Nurse_Booth");
-            Assert.IsNotNull(boothNurse);
-            Assert.IsTrue(boothNurse.GetComponentsInChildren<Renderer>().All(r => !r.forceRenderingOff), "the booth nurse shows");
         }
 
         [UnityTest]

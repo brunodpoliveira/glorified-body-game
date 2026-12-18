@@ -343,7 +343,7 @@ namespace GlorifiedBody.Enemy
         {
             if (health.IsDead) return;
             if (Mind != null) return;
-            BarkVoice.Of(gameObject)?.SayNow(BarkSituation.Hit, 4f); // a nurse has no "hit" rows: no line
+            if (health.CurrentHealth > 0f) BarkVoice.Of(gameObject)?.SayNow(BarkSituation.Hit, 4f); // a nurse has no "hit" rows: no line; round 752: no line on the killing blow
             Alert("hurt", callOthers: true); // a hurt alerts it; only a kill makes it run (Bruno, 2026-10-25)
         }
 
@@ -366,6 +366,7 @@ namespace GlorifiedBody.Enemy
 
         private void OnDeath()
         {
+            Bark.Silence(gameObject); // a death stops his line at once, its clip and its subtitle (Bruno, round 752: "Stop it at once"; as a stun, 2026-11-16)
             Current = Phase.Dead;
             tremble.Amount = 0f;
             plea.On = false;

@@ -914,6 +914,7 @@ namespace GlorifiedBody.Enemy
         private void Die()
         {
             if (IsDead) return;
+            Bark.Silence(gameObject); // a death stops his line at once, its clip and its subtitle (Bruno, round 752: "Stop it at once"; as a stun, 2026-11-16)
             CancelAim(State.Dead, 0f);
             GameObject playerObject = GameObject.FindWithTag(playerTag);
             PsychicStats stats = playerObject != null ? playerObject.GetComponent<PsychicStats>() : null;
