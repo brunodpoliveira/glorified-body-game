@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l54_visitor_book
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l54_visitor_book
+  displayName: THE VISITOR BOOK
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the visitor book.
+  logText: "EXECUTIVE FLOOR. VISITORS SIGN IN AND OUT. NO VISITOR WITHOUT AN ESCORT.\n30
+    DEC\nIN \u2014 NAME \u2014 TO \u2014 ESCORT \u2014 OUT\n22:40 \u2014 DE HOMEM-CRISTO,
+    H. \u2014 G12 \u2014 THE CHIEF \u2014 01:15\n22:40 \u2014 Driver, for the above
+    \u2014 waits in reception \u2014 \u2014 01:15\n22:55 \u2014 Dr. Colton \u2014
+    G12 \u2014 by telephone, signed for him \u2014 23:20\n00:30 \u2014 Night manager,
+    the lodge \u2014 E3 \u2014 THE CHIEF \u2014 00:34\n(the next line is blank. Under
+    it, in pencil, very small) the lady brought her own cup."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l64_speakerphone
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l64_speakerphone
+  displayName: THE SPEAKERPHONE
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the speakerphone.
+  logText: 'PLACEHOLDER (L64, an audio log; round 775): Brief: Dr. Colton calls back
+    from his family trip after the meeting ends, and he gets the machine. He is tired
+    and polite. He asks the chief to tell Mrs. de Homem-Cristo that the dose change
+    held, and that he will sign whatever she needs when he is back on the 4th. Children
+    in the background, far away. No word of what the dose did'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

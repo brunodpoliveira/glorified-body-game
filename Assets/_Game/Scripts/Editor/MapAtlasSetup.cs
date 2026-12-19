@@ -45,6 +45,8 @@ namespace GlorifiedBody.Editor
             (Demo.DemoItems.Floor1, "THE PUBLIC FLOOR"),
             (Demo.DemoItems.FloorRoad, "THE ROAD"),
             (Demo.DemoItems.FloorBrain, "THE BRAIN"),
+            (Act1.Act1Wing.FloorTops, "THE TOWERS"),
+            (Act1.Act1Wing.FloorRecords, "THE RECORDS FLOOR"),
         };
 
         /// <summary>
@@ -162,6 +164,7 @@ namespace GlorifiedBody.Editor
             Scene scene = EditorSceneManager.OpenScene(Act1.Act1World.ScenePath, OpenSceneMode.Single);
             Act1.Act1Layout layout = Act1.Act1World.Layout();
             var specs = Demo.DemoWard.Rooms().Select(g => layout.Stretch(g)).Concat(Act1.Act1World.LowerRooms()).ToDictionary(r => r.Id);
+            Act1.Act1Wing.MapSpecs(specs); // round 778: the wing, the tops, the records floor; the cold room moved, the old conference room is G25
             var rooms = new List<MapRoom>();
             foreach (GlorifiedBody.Rooms.Room r in Object.FindObjectsByType<GlorifiedBody.Rooms.Room>(FindObjectsSortMode.None).OrderBy(r => r.transform.GetSiblingIndex()))
             {

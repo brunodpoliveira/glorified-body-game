@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l52_letter_home
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l52_letter_home
+  displayName: A LETTER HOME
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a letter home.
+  logText: 'Dear Ma,
+
+    They moved my date again, to after New Year, so you can
+    stop worrying about missing it. Everyone here is kind. The TV in the lounge only
+    plays the program, and I know it by heart now, which the night nurse thinks is
+    funny. I''m not scared. I would tell you if I was.
+
+    This morning they measured
+    my hands, every finger and every joint, and wrote it all down. I asked what it
+    was for, and the nurse said it''s so that nothing is lost. I thought that was
+    a beautiful way to put it.
+
+    Don''t bring the photos yet. Bring them after,
+    when I can see them properly.
+
+    All my love,
+
+    Nell
+
+    (on the envelope,
+    in another hand) HOLD. NOT BEFORE HER DATE.'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

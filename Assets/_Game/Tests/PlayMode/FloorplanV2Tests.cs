@@ -52,7 +52,7 @@ namespace GlorifiedBody.Tests.PlayMode
         /// <summary>The rooms behind the doors of each room, as the map draws them. W13's second door is W10 (the built ward has no wall of W8 by W12). Its third door is the drug store W18 (round 510).</summary>
         private static readonly (string id, string[] doors)[] Map =
         {
-            ("W13", new[] { "W12", "W10", "W18" }), ("W14", new[] { "W2", "W6" }), ("W15", new[] { "W2" }), ("W16", new[] { "W11" }), ("W17", new[] { "W11" }),
+            ("W13", new[] { "W12", "W10", "W18" }), ("W14", new[] { "W2", "W6" }), ("W15", new[] { "W2" }), ("W16", new[] { "P1" }), ("W17", new[] { "W11" }),
             ("G9b", new[] { "G9", "G19", "G17b" }), // G19's service exit opens into G9b: G9 has no free wall (2026-11-10, the Dining Hall); the shortcut SC1 from G17b (round 598) ("G10", new[] { "G2", "G5" }), ("G11", new[] { "G8", "G15" }), ("G12", new[] { "G5" }), ("G13", new[] { "G2", "G7" }),
             ("G14", new[] { "U1" }), ("G15", new[] { "G11" }), ("G6", new[] { "G5" }), ("G8", new[] { "G5", "G11" }),
         };
@@ -129,7 +129,7 @@ namespace GlorifiedBody.Tests.PlayMode
                 ("G5", new Vector4(12, -16, 28, 0)), ("G9", new Vector4(28, -16, 34, -9)), ("U1", new Vector4(14, -33, 26, -21)), // round 510: 5 m south, the dust tunnel U0 between it and G5
             })
                 Assert.AreEqual(rect, Room.Of(id).rect, id + " stands where it stood");
-            Assert.AreEqual(67, Room.All.Count, "the computer room W8b (rounds 569 to 572), the forecourt R1b (2026-12-07), the bathrooms G22 and G23 and the clinic G24 (round 610), the four pace rooms G20, W18, G21 and U0 (round 510), the main entrance G13b (2026-11-14), the Hold (H1 to H9, H2b and H3b of 2026-11-15, and the tube HT, map v3, 2026-11-13) in place of W1 and W1B, 38 more rooms, the stair, the brain sector B1 with its door B2 (2026-11-09), the Dining Hall G18 and its kitchen G19, the halon room G17 and G17b (2026-11-10)");
+            Assert.AreEqual(80, Room.All.Count, "the patient wing P0 to P5, the tops E1, E5, G12, E2, E3 and E4 and the records floor T2b (round 778: 13 rooms; the old conference room is the open offices G25), the computer room W8b (rounds 569 to 572), the forecourt R1b (2026-12-07), the bathrooms G22 and G23 and the clinic G24 (round 610), the four pace rooms G20, W18, G21 and U0 (round 510), the main entrance G13b (2026-11-14), the Hold (H1 to H9, H2b and H3b of 2026-11-15, and the tube HT, map v3, 2026-11-13) in place of W1 and W1B, 38 more rooms, the stair, the brain sector B1 with its door B2 (2026-11-09), the Dining Hall G18 and its kitchen G19, the halon room G17 and G17b (2026-11-10)");
         }
 
         [UnityTest]
@@ -293,10 +293,14 @@ namespace GlorifiedBody.Tests.PlayMode
             lucy.GetComponent<TankController>().Teleport(at, yaw);
         }
 
-        /// <summary>Lucy north-east of the table's end, 1.3 m from the head card, facing it.</summary>
+        /// <summary>
+        /// Lucy 1.3 m from the head card, facing it. Round 778: the room is on tower 1 with a quarter turn, the table runs north to
+        /// south and its head is the north end. She stands north-west of that end, between the head chair and the first side chair.
+        /// </summary>
         private static void StandBefore(GameObject lucy, Room room, Vector3 point)
         {
-            Vector3 at = room.transform.position + new Vector3(36.6f, 0f, -18.2f);
+            Vector3 at = point + new Vector3(-0.9f, 0f, 0.9f);
+            at.y = room.BaseY;
             float yaw = Quaternion.LookRotation(Vector3.ProjectOnPlane(point - at, Vector3.up)).eulerAngles.y;
             lucy.GetComponent<TankController>().Teleport(at, yaw);
         }

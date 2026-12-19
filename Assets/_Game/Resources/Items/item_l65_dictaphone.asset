@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l65_dictaphone
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l65_dictaphone
+  displayName: A DICTAPHONE
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a dictaphone.
+  logText: 'PLACEHOLDER (L65, an audio log; round 775): Brief: the chief rehearses
+    his welcome for 06:00, alone, twice. Sincere, warm, a little nervous. He thanks
+    the guests for coming before dawn, he says that V3 has served the work well and
+    retires with their gratitude, and he says that the V4 is what comes next. He
+    stops once and starts the line again. He never says her name'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

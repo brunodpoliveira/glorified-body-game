@@ -21,9 +21,9 @@ namespace GlorifiedBody.Tests.PlayMode
 {
     /// <summary>
     /// The music of the hybrid fight in the real level (CANON, rounds 675 and 713): the trap of W16 gets its HybridFightMusic at the load
-    /// (no scene edit), which finds the hybrid and the fire door W11-W16. Lucy in W16 when the trap springs: her wake starts the W16 set
-    /// piece; the fight loop; Lucy in W11 with the door open: clear; the lever jams it: muffled; Lucy goes on to W12: it stops and the
-    /// room's music comes back; she comes back into W11 with the door still jammed: it starts again, muffled (round 714). The training room tests (HybridFightMusicTests) cover the numbers of each rule.
+    /// (no scene edit), which finds the hybrid and the fire door P1-W16. Lucy in W16 when the trap springs: her wake starts the W16 set
+    /// piece; the fight loop; Lucy in P1 with the door open: clear; the lever jams it: muffled; Lucy goes on to P2: it stops and the
+    /// room's music comes back; she comes back into P1 with the door still jammed: it starts again, muffled (round 714). The training room tests (HybridFightMusicTests) cover the numbers of each rule.
     /// Batch: tools/unity.sh test playmode HybridFightMusicLevelTests.
     /// </summary>
     public class HybridFightMusicLevelTests
@@ -89,7 +89,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest, Timeout(1200000)]
-        public IEnumerator InW16_TheWakeStartsIt_TheJammedDoorMuffles_AndLeavingW11StopsIt()
+        public IEnumerator InW16_TheWakeStartsIt_TheJammedDoorMuffles_AndLeavingP1StopsIt()
         {
             MusicDirector music = MusicDirector.Instance;
             ColdTrap trap = UnityEngine.Object.FindFirstObjectByType<ColdTrap>();
@@ -102,8 +102,8 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return null;
             Assert.IsNotNull(rig.Kit, "the W16 files");
             Assert.AreSame(hybrid, rig.hybrid, "it watches the hybrid");
-            Assert.IsNotNull(rig.door, "the fire door W11-W16");
-            Assert.Contains(rig.door.name, HybridFightMusic.DoorNames, "the door between W11 and W16: " + rig.door.name);
+            Assert.IsNotNull(rig.door, "the fire door P1-W16");
+            Assert.Contains(rig.door.name, HybridFightMusic.DoorNames, "the door between P1 and W16: " + rig.door.name);
             FireDoor door = rig.door;
             Assert.AreEqual(FireDoor.State.Open, door.Current, "the door stands open at the start");
 
@@ -124,10 +124,10 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(SetPieceMusic.FightLoop, music.CurrentClip.name, "the fight loop");
             Assert.AreEqual(MusicState.Score, music.State, "the fight does not take the music back");
 
-            // W11, the door open: clear.
-            yield return GoTo(Beside(door, "W11", 1.8f));
-            Assert.AreEqual("W11", RoomTracker.CurrentId, "Lucy is in W11");
-            Assert.IsTrue(music.SetPieceActive, "W11 keeps it");
+            // P1, the door open: clear.
+            yield return GoTo(Beside(door, "P1", 1.8f));
+            Assert.AreEqual("P1", RoomTracker.CurrentId, "Lucy is in P1");
+            Assert.IsTrue(music.SetPieceActive, "P1 keeps it");
             Assert.IsFalse(rig.Muffled, "the door is open");
             // The lever jams it: muffled.
             Assert.IsTrue(door.Jam("test", instant: true), "the door jams");
@@ -143,13 +143,13 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(0f, clear.volume, 1e-4f, "the clear loop is silent");
             Assert.Less(Math.Abs(clear.timeSamples - muffled.timeSamples), 0.05 * 48000, "in step");
 
-            // W12: she left W11, it stops.
-            Room w12 = Room.Of("W12");
-            Assert.IsNotNull(w12, "W12");
+            // P2: she left P1, it stops.
+            Room w12 = Room.Of("P2");
+            Assert.IsNotNull(w12, "P2");
             Vector3 c = w12.Centre;
             yield return GoTo(new Vector3(c.x, w12.BaseY, c.z));
-            Assert.AreEqual("W12", RoomTracker.CurrentId, "Lucy is in W12");
-            Assert.IsFalse(music.SetPieceActive, "it stops when she leaves W11");
+            Assert.AreEqual("P2", RoomTracker.CurrentId, "Lucy is in P2");
+            Assert.IsFalse(music.SetPieceActive, "it stops when she leaves P1");
             Assert.AreEqual("left", rig.EndedBy);
             yield return new WaitForSeconds(MusicDirector.FadeSeconds + 0.5f);
             foreach (Transform child in music.transform)
@@ -161,9 +161,9 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsNotNull(music.CurrentClip, "the room's music again");
             string after = $"{music.State} from {music.TrackFrom} ({music.CurrentClip.name})";
 
-            // Round 714: she comes back into W11, the door still jammed: it starts again from the entry, muffled.
-            yield return GoTo(Beside(door, "W11", 1.8f));
-            Assert.AreEqual("W11", RoomTracker.CurrentId, "Lucy is back in W11");
+            // Round 714: she comes back into P1, the door still jammed: it starts again from the entry, muffled.
+            yield return GoTo(Beside(door, "P1", 1.8f));
+            Assert.AreEqual("P1", RoomTracker.CurrentId, "Lucy is back in P1");
             Assert.IsFalse(hybrid.GetComponent<Health>().IsDead, "the hybrid lives");
             Assert.AreEqual(HybridFightMusic.Phase.Playing, rig.Current, "her return starts it again");
             Assert.AreEqual(2, rig.Starts);
@@ -171,7 +171,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(SetPieceMusic.Entry, music.SetPieceLog[0].Name, "from the entry");
             Assert.IsTrue(rig.Muffled, "behind the jammed door");
             Assert.AreEqual(1f, music.SetPieceMuffleLevel, 1e-4f, "it starts muffled");
-            Debug.Log($"[HybridFightMusicLevelTests] the door {door.name}; after W12: {after}; back in W11: {music.CurrentClip.name}, muffle {music.SetPieceMuffleLevel:0.00}, {rig.Starts} starts");
+            Debug.Log($"[HybridFightMusicLevelTests] the door {door.name}; after P2: {after}; back in P1: {music.CurrentClip.name}, muffle {music.SetPieceMuffleLevel:0.00}, {rig.Starts} starts");
         }
 
         private static AudioSource Playing(MusicDirector music, string clip) =>

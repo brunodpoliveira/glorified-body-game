@@ -20,7 +20,11 @@ MonoBehaviour:
   description: the key log.
   logText: 'DUTY KEY. 27 DEC: OUT 18:00, IN 06:00. 28 DEC: OUT 18:00, IN 06:00. 29
     DEC: OUT 18:00. 02:10 SHOWN TO SECURITY ON REQUEST (STEVENS). 02:14 BACK ON THE
-    HOOK. IN 06:00. 30 DEC: OUT 18:00. IN: (empty)'
+    HOOK. IN 06:00. 30 DEC: OUT 18:00. 00:30 TAKEN UP TO THE EXECUTIVE FLOOR BY HAND,
+    ON THE INSTRUCTION OF THE CHIEF. IN: (empty)
+
+    (by hand, under it) He asked
+    for it himself. He has never once asked for it.'
   readFlag: 
   mapFloor: 
   audioClip: {fileID: 0}

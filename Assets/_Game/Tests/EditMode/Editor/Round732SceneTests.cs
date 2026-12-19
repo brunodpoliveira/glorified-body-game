@@ -89,16 +89,22 @@ namespace GlorifiedBody.Tests.EditMode
             Room g5 = Get("G5"), g2 = Get("G2");
             EnemySpawn shotgun = g5.GetComponentsInChildren<EnemySpawn>(true).Single(s => s.name == "Soldier_B");
             Assert.AreEqual("soldier_shotgun", shotgun.kind, "G5 Soldier_B carries the shotgun");
-            EnemySpawn[] reinforcements = g2.transform.Find("[Figures]/Group_Reinforcements").GetComponentsInChildren<EnemySpawn>(true);
-            Assert.AreEqual(4, reinforcements.Length);
-            Assert.AreEqual(1, reinforcements.Count(s => s.kind == "soldier_grenades"), "one grenadier in the reinforcements");
-            Assert.AreEqual("soldier_grenades", reinforcements.Single(s => s.name == "Reinforcement_B").kind);
-            // Round 735: the CONTROL repeat when the reinforcements enter G2.
+            // Round 785 (Bruno: "yes, always four at the door"): the reinforcement group of G2 is gone. The new men of the sector C door
+            // stand in the foyer: for each of the four spots a plain man and a man with the grenade launcher, each under his own gate.
+            Assert.IsNull(g2.transform.Find("[Figures]/Group_Reinforcements"), "no reinforcement group in G2");
+            Assert.IsNull(g2.transform.Find("[Story]/Team_Reinforcement"), "no TeamReinforcement in G2");
+            Transform men = g5.transform.Find("[Figures]/G5_Door_Men");
+            Assert.IsNotNull(men, "the new men of the sector C door");
+            EnemySpawn[] reinforcements = men.GetComponentsInChildren<EnemySpawn>(true);
+            Assert.AreEqual(8, reinforcements.Length, "two markers for each of the four spots");
+            Assert.AreEqual(4, reinforcements.Count(s => s.kind == "soldier_grenades"), "a man with the grenade launcher for each spot (the first new man is he)");
+            Assert.AreEqual(4, men.GetComponentsInChildren<FlagGate>(true).Count(g => g.flag.EndsWith("_new_g")), "his gate");
+            // Round 735: the CONTROL repeat. Since round 785 it plays when a new man stands at the door.
             TriggerSpawn radio = g2.transform.Find("[Story]/" + Act1Round732.G2RadioName).GetComponent<TriggerSpawn>();
             Assert.AreEqual(Act1Round732.G2RadioFlag, radio.flag, "once (its flag)");
-            CollectionAssert.Contains(radio.needFlags, GlorifiedBody.Editor.Demo.DemoPublic.Reinforced, "after the reinforcements are released");
-            Assert.AreEqual(g2.transform.Find("[Figures]/Group_Reinforcements"), radio.group);
-            Assert.AreEqual(g2, radio.groupIn, "when they stand in G2");
+            CollectionAssert.Contains(radio.needFlags, GlorifiedBody.Editor.Demo.DemoPublic.Released, "after the release of sector C");
+            Assert.AreEqual(men, radio.group);
+            Assert.AreEqual(g5, radio.groupIn, "when they stand in the foyer");
             Assert.AreEqual(TriggerSpawn.Then.Radio, radio.then);
             Assert.AreEqual("CONTROL", radio.radioSpeaker);
             Assert.AreEqual(Act1Round732.G2RepeatId, radio.radioId);

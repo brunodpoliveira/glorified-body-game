@@ -38,7 +38,8 @@ namespace GlorifiedBody.Tests.PlayMode
             "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16",
             "G17", "G17b", "G18", "G19", "U1", "B1", "B2", "X1", "R1", "R1b", "R2", "R3", // R1b: the forecourt (2026-12-07)
             "G20", "W18", "G21", "U0", // the four pace rooms (round 510)
-            "G22", "G23", "G24" }; // round 610: the two bathrooms off G18 and the clinic off G13b
+            "G22", "G23", "G24",
+            "P0", "P1", "P2", "P3", "P4", "P5", "E1", "E5", "E2", "E3", "E4", "T2b", "G25" }; // round 778: the patient wing, the tops of the towers, the records floor, the open offices (the old conference room) // round 610: the two bathrooms off G18 and the clinic off G13b
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -155,8 +156,12 @@ namespace GlorifiedBody.Tests.PlayMode
             {
                 if (cam.GetComponentInParent<GlorifiedBody.Rooms.Room>() == null || !cell.IsMatch(cam.name)) continue;
                 Vector3 p = cam.transform.position;
-                if (p.y <= TallThing) continue;
-                Collider[] under = Physics.OverlapBox(new Vector3(p.x, (p.y + TallThing) * 0.5f, p.z), new Vector3(0.15f, (p.y - TallThing) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+                // The heights are world heights from 0, the floor of the ward. A room over it (the tops of the towers at 52 m, the records
+                // floor at 26 m: round 778) counts from its own floor, or its floor slab is "a tall thing" under every camera. The rooms
+                // under the ward (floor 1 at -4 m) keep the old count: their cameras hang under 1.4 m, so this test skips them (an old gap).
+                float floor = Mathf.Max(0f, cam.GetComponentInParent<GlorifiedBody.Rooms.Room>().BaseY);
+                if (p.y - floor <= TallThing) continue;
+                Collider[] under = Physics.OverlapBox(new Vector3(p.x, (p.y + floor + TallThing) * 0.5f, p.z), new Vector3(0.15f, (p.y - floor - TallThing) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
                 under = under.Where(c => c.GetComponentInParent<GlassDoor>() == null && c.GetComponentInParent<FireDoor>() == null).ToArray(); // a door leaf moves (round 295: the booth door slid open under H4's lens)
                 if (under.Length > 0) failures.Add($"{cam.name} at {p}: over {string.Join(", ", under.Select(c => c.name))}");
             }
@@ -418,7 +423,7 @@ namespace GlorifiedBody.Tests.PlayMode
             ColdTrap trap = UnityEngine.Object.FindFirstObjectByType<ColdTrap>();
             Assert.IsNotNull(trap, "the trap of W16");
             GlorifiedBody.Rooms.Room w16 = GlorifiedBody.Rooms.Room.Of("W16");
-            GlorifiedBody.Rooms.Room.Exit door = w16.exits.First(e => e.to == "W11");
+            GlorifiedBody.Rooms.Room.Exit door = w16.exits.First(e => e.to == "P1");
             Vector3 her = w16.transform.position + door.mouth - door.outward * 1.6f;
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");
             lucy.GetComponent<GlorifiedBody.Player.TankController>().Teleport(her, 0f);

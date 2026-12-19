@@ -179,12 +179,12 @@ namespace GlorifiedBody.Tests.PlayMode
             yield return new WaitForSeconds(0.5f);
             yield return Into(closeZones[0]);
             Assert.AreNotSame(close, d.Current, "not back after she dies");
-            Room w11 = Room.Of("W11");
+            Room w11 = Room.Of("P1");
             yield return GoTo(w11.Centre, 0f, 0.8f);
-            Assert.AreEqual("W11", RoomTracker.CurrentId, "Lucy left W16");
+            Assert.AreEqual("P1", RoomTracker.CurrentId, "Lucy left W16");
             yield return Into(closeZones[closeZones.Length - 1]);
             Assert.AreEqual("W16", RoomTracker.CurrentId, "Lucy is back in W16");
-            Debug.Log($"[Round673Tests] back in W16 after the fight, the death and a visit to W11: {d.CurrentName}");
+            Debug.Log($"[Round673Tests] back in W16 after the fight, the death and a visit to P1: {d.CurrentName}");
             Assert.AreNotSame(close, d.Current, "not back when Lucy leaves and returns");
             GlorifiedBody.UI.CombatState.Override = null;
             yield return new WaitForSeconds(0.3f);

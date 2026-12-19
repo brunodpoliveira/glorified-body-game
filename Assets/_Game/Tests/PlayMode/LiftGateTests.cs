@@ -230,7 +230,7 @@ namespace GlorifiedBody.Tests.PlayMode
         private static IEnumerator LoadWorld()
         {
             GameManager.Instance.LoadLevel(World);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 30f);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == World && GameManager.Instance.IsPlaying, 240f); // the loading screen takes 26 to 64 s on a busy PC (2026-12-18, 402 cameras in its tour): 30 s cut it short, and the wake came after the test freed her
             yield return null;
             Assert.AreEqual(World, SceneManager.GetActiveScene().name, "the slice is in the build (Act1World.BuildAll)");
             GameObject lucy = GameObject.FindGameObjectWithTag("Player");

@@ -124,6 +124,11 @@ namespace GlorifiedBody.Editor.Act1
             Code("Halon_Display", null, "SCREEN", Plate.Lcd, fix: true),
             Code("Hub_Display_*", null, "SCREEN", Plate.Lcd, fix: true),
             Code("UPS_Label_*", null, "SCREEN", Plate.Lcd, fix: true),
+            // THE WING AND THE TOWERS (round 778, the words of round 788). PROPOSED plates until the art pass.
+            Code("P4_Sign_Private", "P4", "NOTICE", Plate.Paper),            // a card on the door
+            Code("W17_Note_Stacks", "W17", "NOTICE", Plate.Paper, fix: true), // a note by hand beside the plate
+            Code("E3_Stair_Sign_Exit", "E3", "SCREEN", Plate.Crt, fix: true), // EXIT, lit
+            Code("T2b_Stair_Sign_Exit", "T2b", "SCREEN", Plate.Crt, fix: true),
             // CODA: by the room; the licence plate is on the car.
             Code("Sign_Plate", "X1", "CODA", Plate.Coda, fix: true),
         };
@@ -145,7 +150,7 @@ namespace GlorifiedBody.Editor.Act1
                 : room.StartsWith("W") ? Plate.Ward
                 : room.StartsWith("R") || room == "X1" ? Plate.Coda
                 : BackOfHouse.Contains(room) ? Plate.Safety
-                : room.StartsWith("G") ? Plate.Brass : Plate.Ward;
+                : room.StartsWith("G") || room.StartsWith("E") ? Plate.Brass : Plate.Ward; // E: the executive floor of the towers (round 778)
             string group = p == Plate.Hold ? "HOLD" : p == Plate.Coda ? "CODA" : "WAY";
             return Code(name, room, group, p);
         }

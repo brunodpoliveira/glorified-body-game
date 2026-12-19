@@ -34,7 +34,8 @@ namespace GlorifiedBody.Tests.PlayMode
         // The flags of Act1Round732 (editor code: the test assembly does not see it).
         private const string Call1B = ResponseTeam.Call1BFlag, TeamFlag = "w9_fireteam", TeamGoFlag = "w9_fireteam_go", Marta = "demo_w9_marta", Lab = "demo_w11_lab";
         private const string Reinforced = "demo_g5_reinforced"; // DemoPublic.Reinforced
-        private static readonly string[] Flags = { Call1B, TeamFlag, TeamGoFlag, Marta, Lab, Reinforced, "marta_killed", "marta_spared", "marta_scanned", "ward_posts_released" };
+        private const string SectorReleased = "sector_c_released"; // DemoPublic.Released (round 785: the new men of the sector C door)
+        private static readonly string[] Flags = { Call1B, TeamFlag, TeamGoFlag, Marta, Lab, Reinforced, SectorReleased, "act1_g5_grenadier", "act1_g5_spot_0_new_g", "act1_g5_spot_1_new", "act1_g5_spot_2_new", "act1_g5_spot_3_new", "marta_killed", "marta_spared", "marta_scanned", "ward_posts_released" };
 
         private static string StillsFolder => System.Environment.GetEnvironmentVariable("GB_R732_STILLS");
 
@@ -290,29 +291,35 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(DummyShooter.Weapon.Shotgun, Gun(shotgun).WeaponKind);
             Assert.IsFalse(g5.GetComponentsInChildren<SoldierBrain>().Any(b => Gun(b) != null && Gun(b).EnemyId == "soldier_pistol"), "no soldier pistol in G5");
 
-            // The reinforcement fireteam of G2 (round 35): its flag shows it (she is not in G2); one grenadier among the four.
-            Assert.AreEqual(0, Brains(g2, "Group_Reinforcements").Length, "no reinforcements before their flag");
-            // Round 735 (Bruno: "the G2 repeat plays when the reinforcements enter G2"): the CONTROL repeat, once, when they appear in G2.
+            // Round 785 (Bruno: "yes, always four at the door"): the reinforcement fireteam of G2 (round 35) and its hunt are gone. The
+            // grenade launcher comes with the new men at the sector C door: the first team is dead, the release, four new men in the foyer.
+            Assert.IsNull(g2.transform.Find("[Figures]/Group_Reinforcements"), "no reinforcement group in G2 (round 785)");
+            Assert.AreEqual(0, Brains(g5, "G5_Door_Men").Length, "no new man at the door before the release");
+            // Round 735 (Bruno: "the G2 repeat plays when the reinforcements enter G2"): the CONTROL repeat, once. Since round 785 the
+            // reinforcements are the new men of the door, so it plays when they stand in the foyer.
             TriggerSpawn radio = g2.transform.Find("[Story]/G2_Reinforcements_Radio").GetComponent<TriggerSpawn>();
-            Assert.IsFalse(radio.Fired, "no G2 repeat before the reinforcements");
+            Assert.IsFalse(radio.Fired, "no repeat before the new men");
             Assert.AreEqual(0, radio.RadioCount);
-            StoryFlags.Raise(Reinforced);
+            string[] firstTeam = { "Soldier_Pair1_A", "Soldier_Pair1_B", "Soldier_Pair2_A", "Soldier_Pair2_B" };
+            yield return HoldSoftlockTests.WaitUntil(() => firstTeam.All(n => g2.transform.Find("[Figures]/" + n) != null && g2.transform.Find("[Figures]/" + n).GetComponent<Health>() != null), 10f);
+            foreach (string n in firstTeam) g2.transform.Find("[Figures]/" + n).GetComponent<Health>().Kill();
+            StoryFlags.Raise(SectorReleased);
             float appeared = -1f;
-            for (float until = Time.time + 10f; Time.time < until && Brains(g2, "Group_Reinforcements").Length < 4; )
+            for (float until = Time.time + 15f; Time.time < until && Brains(g5, "G5_Door_Men").Length < 4; )
             {
-                if (Brains(g2, "Group_Reinforcements").Length == 0) Assert.AreEqual(0, radio.RadioCount, "no G2 repeat while no reinforcement is in G2");
+                if (Brains(g5, "G5_Door_Men").Length == 0) Assert.AreEqual(0, radio.RadioCount, "no repeat while no new man stands at the door");
                 yield return null;
             }
             appeared = Time.time;
-            SoldierBrain[] four = Brains(g2, "Group_Reinforcements");
-            Assert.AreEqual(4, four.Length, "four reinforcements");
+            SoldierBrain[] four = Brains(g5, "G5_Door_Men");
+            Assert.AreEqual(4, four.Length, "four new men at the sector C door");
             string[] ids = four.Select(b => Gun(b).EnemyId).ToArray();
             Assert.AreEqual(1, ids.Count(i => i == "soldier_grenades"), "one grenadier: " + string.Join(", ", ids));
-            SoldierBrain grenadier = four.Single(b => b.name == "Reinforcement_B");
-            Assert.AreEqual("soldier_grenades", Gun(grenadier).EnemyId, "Reinforcement_B carries the grenade launcher");
+            SoldierBrain grenadier = four.Single(b => Gun(b).EnemyId == "soldier_grenades");
+            Assert.AreEqual("G5_Door_Grenadier_0", grenadier.name, "the first new man carries the grenade launcher");
             Assert.AreEqual(DummyShooter.Weapon.GrenadeLauncher, Gun(grenadier).WeaponKind);
             yield return HoldSoftlockTests.WaitUntil(() => radio.RadioCount > 0, 2f);
-            Assert.AreEqual(1, radio.RadioCount, "the G2 repeat plays when they enter G2");
+            Assert.AreEqual(1, radio.RadioCount, "the repeat plays when they stand at the door");
             Assert.LessOrEqual(radio.FiredAt - appeared, 1f, "at once");
             Assert.AreEqual("Control. All teams, containment has failed. Lethal force is recommended.", radio.radioLine, "the repeat row of T5_pa.md (round 733)");
             Assert.AreEqual("r735_control_g2", radio.radioId);
@@ -323,11 +330,11 @@ namespace GlorifiedBody.Tests.PlayMode
             Put(g5, shotgun.transform.position - g5.transform.position + new Vector3(0f, 0f, 5f), 180f);
             yield return new WaitForSeconds(3f);
             Still("g5_shotgunner");
-            Put(g2, grenadier.transform.position - g2.transform.position + new Vector3(-7f, 0f, 0f), 90f);
+            Put(g5, grenadier.transform.position - g5.transform.position + new Vector3(0f, 0f, 5f), 180f);
             yield return new WaitForSeconds(3f);
-            Still("g2_grenadier");
-            Assert.AreEqual(1, radio.RadioCount, "the G2 repeat plays once, also when she comes into G2");
-            Debug.Log($"[Round732] public floor: G5 Soldier_B {Gun(shotgun).EnemyId} ({Gun(shotgun).WeaponKind}); G2 reinforcements {string.Join(", ", four.Select(b => b.name + "=" + Gun(b).EnemyId))}; G2 repeat {radio.RadioCount} time(s), {firedAt - appeared:0.00} s after all four stood in G2 ('{radio.radioLine}')");
+            Still("g5_door_grenadier");
+            Assert.AreEqual(1, radio.RadioCount, "the repeat plays once, also when she comes to the door");
+            Debug.Log($"[Round732] public floor: G5 Soldier_B {Gun(shotgun).EnemyId} ({Gun(shotgun).WeaponKind}); the new men of the door {string.Join(", ", four.Select(b => b.name + "=" + Gun(b).EnemyId))}; G2 repeat {radio.RadioCount} time(s), {firedAt - appeared:0.00} s after all four stood in G2 ('{radio.radioLine}')");
         }
     }
 }

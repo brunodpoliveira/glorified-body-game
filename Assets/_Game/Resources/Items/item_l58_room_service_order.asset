@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l58_room_service_order
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l58_room_service_order
+  displayName: A ROOM-SERVICE ORDER
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: a room-service order.
+  logText: "ROOM SERVICE. EXECUTIVE FLOOR. SERVE AT 05:15, BEFORE THE SHOWCASE.\nROOM
+    1 \u2014 2 guests of the foundation \u2014 two full breakfasts, black coffee\nROOM
+    2 \u2014 1 guest, Splendor Solis \u2014 dry toast, water at room temperature\nROOM
+    3 \u2014 1 guest. No name on the door, at his request \u2014 nothing. Do not
+    knock.\nOFFICE OF THE CHIEF EXECUTIVE \u2014 as usual, and lay a second place.\nBy
+    hand: A second place for who?\n(in another hand) Don't ask. Lay it."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

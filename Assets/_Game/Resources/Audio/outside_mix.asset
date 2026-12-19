@@ -1,0 +1,118 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf3f984bfd56681d19d258aac5b4dd65, type: 3}
+  m_Name: outside_mix
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Audio.OutsideMixTable
+  fadeSeconds: 2
+  rainGlassVolume: 1
+  rainWallVolume: 1
+  sirensVolume: 1
+  sirenFloors:
+  - demo_1
+  - act1_towers
+  - act1_records
+  singleGap: {x: 30, y: 90}
+  rows:
+  - room: G13b
+    rainGlass: 0.4
+    rainWall: 0
+    sirens: 1
+    note: 'the entrance hall: its glass roof (round 782), the street at the shutters.
+      Round 791.'
+  - room: E2
+    rainGlass: 1
+    rainWall: 0
+    sirens: 0.35
+    note: 'the sky bridge: glass walls and a glass roof. Round 791.'
+  - room: E1
+    rainGlass: 0
+    rainWall: 0.5
+    sirens: 0.2
+    note: the top of tower 1. Round 791.
+  - room: E5
+    rainGlass: 0
+    rainWall: 0.5
+    sirens: 0.2
+    note: the top of tower 1. Round 791.
+  - room: G12
+    rainGlass: 0
+    rainWall: 0.5
+    sirens: 0.2
+    note: the top of tower 1. Round 791.
+  - room: E3
+    rainGlass: 0
+    rainWall: 0.5
+    sirens: 0.2
+    note: the top of tower 2. Round 791.
+  - room: E4
+    rainGlass: 0
+    rainWall: 0.5
+    sirens: 0.2
+    note: the top of tower 2. Round 791.
+  - room: T2b
+    rainGlass: 0
+    rainWall: 0.3
+    sirens: 0.1
+    note: 'PROPOSED: the records floor, half the height of the tower, no window.'
+  - room: G5
+    rainGlass: 0.5
+    rainWall: 0
+    sirens: 0.3
+    note: 'PROPOSED: the foyer, its skylight (Foyer_Skylight), a spoke door on the
+      entrance hall.'
+  - room: G18
+    rainGlass: 0.45
+    rainWall: 0
+    sirens: 0.15
+    note: 'PROPOSED: the Dining Hall, its skylights and the honeycomb window on the
+      garden (T72).'
+  - room: G4
+    rainGlass: 0.35
+    rainWall: 0
+    sirens: 0
+    note: 'PROPOSED: the chapel, its skylight disc.'
+  - room: P1
+    rainGlass: 0.3
+    rainWall: 0
+    sirens: 0.15
+    note: 'PROPOSED: the wing corridor, the window at its east end (P1_End_Window).'
+  - room: W9
+    rainGlass: 0.3
+    rainWall: 0
+    sirens: 0.25
+    note: 'PROPOSED: the ward counter, the window on the yard and its vans. The sirens
+      wait for floor 1.'
+  - room: G20
+    rainGlass: 0
+    rainWall: 0.15
+    sirens: 0.45
+    note: 'PROPOSED: no window; the gallery opens on the entrance hall.'
+  - room: G7
+    rainGlass: 0
+    rainWall: 0.15
+    sirens: 0.45
+    note: 'PROPOSED: no window; it opens on the entrance hall.'
+  - room: G1
+    rainGlass: 0
+    rainWall: 0.15
+    sirens: 0.45
+    note: 'PROPOSED: no window; the stair landing opens on the entrance hall.'
+  - room: G24
+    rainGlass: 0
+    rainWall: 0.1
+    sirens: 0.3
+    note: 'PROPOSED: no window; the clinic opens on the entrance hall.'
+  - room: G13
+    rainGlass: 0
+    rainWall: 0.1
+    sirens: 0.3
+    note: 'PROPOSED: no window; admissions opens on the entrance hall.'

@@ -29,6 +29,10 @@ MonoBehaviour:
     title: THE ROAD
   - id: demo_brain
     title: THE BRAIN
+  - id: act1_towers
+    title: THE TOWERS
+  - id: act1_records
+    title: THE RECORDS FLOOR
   rooms:
   - scene: TrainingRoom
     world: 
@@ -578,13 +582,13 @@ MonoBehaviour:
       targetScene: G11
     marks:
     - kind: 2
-      path: '[World]/[G8]/[Props]/Note_G8_IT'
-      position: {x: 21, y: -49.7275}
-      label: IT NOTE
-    - kind: 2
       path: '[World]/[G8]/[Props]/L42_Ons_Email'
       position: {x: 25.2, y: -49.649998}
       label: A THREAD OF TWO EMAILS
+    - kind: 2
+      path: '[World]/[G8]/[Props]/Note_G8_IT'
+      position: {x: 21, y: -49.7275}
+      label: IT NOTE
     - kind: 2
       path: '[World]/[G8]/[Props]/Firemen_Case_G8/L13_Standing_Order'
       position: {x: 23.4, y: -47.65}
@@ -622,13 +626,13 @@ MonoBehaviour:
       position: {x: 42.1, y: -40.182}
       label: A ROSTER
     - kind: 2
-      path: '[World]/[G9]/[Props]/L30_Release_Card'
-      position: {x: 46.317997, y: -44.1}
-      label: A FACILITIES CARD
-    - kind: 2
       path: '[World]/[G9]/[Props]/L43_Ons_Schedule'
       position: {x: 42.7, y: -40.332}
       label: A SERVICE SCHEDULE
+    - kind: 2
+      path: '[World]/[G9]/[Props]/L30_Release_Card'
+      position: {x: 46.317997, y: -44.1}
+      label: A FACILITIES CARD
     - kind: 3
       path: '[World]/[G9]/[Props]/Save_G9'
       position: {x: 45.9, y: -41}
@@ -765,10 +769,10 @@ MonoBehaviour:
       path: '[World]/[G11]/[Props]/L37_Union_Sheet'
       position: {x: 18.285292, y: -48.75}
       label: A SIGN-UP SHEET
-  - scene: G12
+  - scene: G25
     world: Act1
     floor: demo_1
-    title: CONFERENCE
+    title: OPEN OFFICES
     offset: {x: 0, y: 0}
     areas:
     - serializedVersion: 2
@@ -782,17 +786,13 @@ MonoBehaviour:
       width: 11.699997
       height: 5.699997
     exits:
-    - path: G12/G5
+    - path: G25/G5
       position: {x: 39.5, y: -47}
       targetScene: G5
-    - path: G12/G17
+    - path: G25/G17
       position: {x: 50.5, y: -51.4}
       targetScene: G17
-    marks:
-    - kind: 2
-      path: '[World]/[G12]/[Props]/L16_Counsel_Note'
-      position: {x: 42.8, y: -49.8}
-      label: A NOTE FROM COUNSEL
+    marks: []
   - scene: G13
     world: Act1
     floor: demo_1
@@ -851,7 +851,11 @@ MonoBehaviour:
     - path: G13b/G13
       position: {x: 12.5, y: -40}
       targetScene: G13
-    marks: []
+    marks:
+    - kind: 2
+      path: '[World]/[G13b]/[Props]/L62_Message_Pad'
+      position: {x: 10.9, y: -38.4}
+      label: THE MESSAGE PAD
   - scene: G14
     world: Act1
     floor: demo_1
@@ -1160,10 +1164,6 @@ MonoBehaviour:
       path: '[World]/[G19]/[Props]/L33_Chef_Note'
       position: {x: 53.5825, y: -33.3}
       label: A NOTE FROM THE CHEF
-    - kind: 1
-      path: '[World]/[G19]/[Props]/Duty_Key'
-      position: {x: 52.535, y: -42.807995}
-      label: THE DUTY KEY
     - kind: 2
       path: '[World]/[G19]/[Props]/L34_Key_Log'
       position: {x: 53.05, y: -42.817997}
@@ -1973,9 +1973,9 @@ MonoBehaviour:
     - path: W11/W9
       position: {x: 8, y: -10}
       targetScene: W9
-    - path: W11/W16
+    - path: W11/W17
       position: {x: 5.25, y: -18}
-      targetScene: W16
+      targetScene: W17
     - path: W11/W17
       position: {x: 11.25, y: -18}
       targetScene: W17
@@ -2125,28 +2125,25 @@ MonoBehaviour:
       label: PIZZA BOX NOTES
   - scene: W16
     world: Act1
-    floor: demo_2
+    floor: demo_1
     title: COLD ROOM
     offset: {x: 0, y: 0}
     areas:
     - serializedVersion: 2
-      x: -6
-      y: -31
+      x: -30
+      y: -17
       width: 14
       height: 13
     - serializedVersion: 2
-      x: -5.85
-      y: -30.85
-      width: 13.7
-      height: 12.700001
-    exits:
-    - path: W16/W11
-      position: {x: 5.25, y: -18}
-      targetScene: W11
+      x: -29.85
+      y: -16.850002
+      width: 13.700001
+      height: 12.700004
+    exits: []
     marks:
     - kind: 2
       path: '[World]/[W16]/[Props]/L40_Temperature_Log'
-      position: {x: 1.4004024, y: -18.273909}
+      position: {x: -23.400402, y: -16.726091}
       label: THE LOG OF TEMPERATURES
   - scene: W17
     world: Act1
@@ -2164,11 +2161,28 @@ MonoBehaviour:
       y: -21.85
       width: 4.700001
       height: 3.7000008
+    - serializedVersion: 2
+      x: 0
+      y: -26
+      width: 8
+      height: 8
     exits:
     - path: W17/W11
       position: {x: 11.25, y: -18}
       targetScene: W11
-    marks: []
+    marks:
+    - kind: 1
+      path: '[World]/[W17]/[Props]/W17_Stacks/W17_Stack_Capsule'
+      position: {x: 0.6, y: -23.299988}
+      label: WARSPITE CAPSULE
+    - kind: 1
+      path: '[World]/[W17]/[Props]/W17_Stacks/W17_Stack_Short'
+      position: {x: 0.6, y: -24.099976}
+      label: SHORT CAPSULE
+    - kind: 1
+      path: '[World]/[W17]/[Props]/W17_Stacks/W17_Stack_Second_Wind'
+      position: {x: 0.6, y: -24.900024}
+      label: SECOND WIND PILL
   - scene: W18
     world: Act1
     floor: demo_2
@@ -2300,7 +2314,11 @@ MonoBehaviour:
       width: 4
       height: 6
     exits: []
-    marks: []
+    marks:
+    - kind: 2
+      path: '[World]/[G24]/[Props]/L60_Referral_Slip'
+      position: {x: 11.75, y: -28.75}
+      label: A REFERRAL SLIP
   - scene: R1b
     world: Act1
     floor: demo_road
@@ -2314,3 +2332,334 @@ MonoBehaviour:
       height: 9
     exits: []
     marks: []
+  - scene: P0
+    world: Act1
+    floor: demo_1
+    title: THE WING DOOR
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 8
+      y: -25
+      width: 4
+      height: 4
+    exits:
+    - path: P0/G24
+      position: {x: 10.5, y: -25}
+      targetScene: G24
+    - path: P0/P1
+      position: {x: 10.5, y: -21}
+      targetScene: P1
+    marks:
+    - kind: 2
+      path: '[World]/[P0]/[Props]/L61_Lockdown_Order'
+      position: {x: 11.82, y: -23}
+      label: THE LOCKDOWN ORDER
+  - scene: P1
+    world: Act1
+    floor: demo_1
+    title: THE WING CORRIDOR
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: -30
+      y: -21
+      width: 42
+      height: 4
+    exits:
+    - path: P1/P0
+      position: {x: 10.5, y: -21}
+      targetScene: P0
+    - path: P1/P2
+      position: {x: -2, y: -21}
+      targetScene: P2
+    - path: P1/P4
+      position: {x: -16, y: -21}
+      targetScene: P4
+    - path: P1/P3
+      position: {x: -5, y: -17}
+      targetScene: P3
+    - path: P1/P5
+      position: {x: 6, y: -17}
+      targetScene: P5
+    - path: P1/W16
+      position: {x: -27.25, y: -17}
+      targetScene: W16
+    marks: []
+  - scene: P2
+    world: Act1
+    floor: demo_1
+    title: THE FOUR-BED BAY
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: -8
+      y: -31
+      width: 12
+      height: 10
+    exits:
+    - path: P2/P1
+      position: {x: -2, y: -21}
+      targetScene: P1
+    marks:
+    - kind: 2
+      path: '[World]/[P2]/[Props]/L51_Bed_Chart'
+      position: {x: 1.65, y: -28.599976}
+      label: A BED CHART
+  - scene: P3
+    world: Act1
+    floor: demo_1
+    title: THE DAY LOUNGE
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: -12
+      y: -17
+      width: 13
+      height: 10
+    exits:
+    - path: P3/P1
+      position: {x: -5, y: -17}
+      targetScene: P1
+    marks:
+    - kind: 2
+      path: '[World]/[P3]/[Props]/L52_Letter_Home'
+      position: {x: -11, y: -13}
+      label: A LETTER HOME
+    - kind: 3
+      path: '[World]/[P3]/P3_Save_Machine'
+      position: {x: -8, y: -7.5999756}
+      label: SAVE
+  - scene: P4
+    world: Act1
+    floor: demo_1
+    title: THE PRIVATE ROOM
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: -20
+      y: -29
+      width: 8
+      height: 8
+    exits:
+    - path: P4/P1
+      position: {x: -16, y: -21}
+      targetScene: P1
+    marks:
+    - kind: 2
+      path: '[World]/[P4]/[Props]/L53_Executive_Chart'
+      position: {x: -19.55, y: -26.599976}
+      label: THE EXECUTIVE'S CHART
+  - scene: P5
+    world: Act1
+    floor: demo_1
+    title: THE NURSES' STATION
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 2
+      y: -17
+      width: 8
+      height: 6
+    exits:
+    - path: P5/P1
+      position: {x: 6, y: -17}
+      targetScene: P1
+    marks:
+    - kind: 2
+      path: '[World]/[P5]/[Props]/L50_Patient_Board'
+      position: {x: 6, y: -11.200012}
+      label: THE PATIENT BOARD
+    - kind: 2
+      path: '[World]/[P5]/[Props]/L63_Dictaphone'
+      position: {x: 6, y: -15}
+      label: A DICTAPHONE
+    - kind: 2
+      path: '[World]/[P5]/[Props]/L67_Review_Binder'
+      position: {x: 8.9, y: -12.200012}
+      label: THE REVIEW BINDER
+    - kind: 1
+      path: '[World]/[P5]/[Props]/P5_Capsule'
+      position: {x: 7.3, y: -15}
+      label: WARSPITE CAPSULE
+  - scene: E1
+    world: Act1
+    floor: act1_towers
+    title: THE EXECUTIVE RECEPTION
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 150
+      y: -36
+      width: 6
+      height: 16
+    exits:
+    - path: E1/E2
+      position: {x: 154, y: -36}
+      targetScene: E2
+    - path: E1/E5
+      position: {x: 156, y: -23}
+      targetScene: E5
+    - path: E1/G12
+      position: {x: 156, y: -31}
+      targetScene: G12
+    marks:
+    - kind: 2
+      path: '[World]/[E1]/[Props]/L54_Visitor_Book'
+      position: {x: 151.4, y: -28.400024}
+      label: THE VISITOR BOOK
+  - scene: E5
+    world: Act1
+    floor: act1_towers
+    title: THE C-SUITE OFFICES
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 156
+      y: -26
+      width: 10
+      height: 6
+    exits:
+    - path: E5/E1
+      position: {x: 156, y: -23}
+      targetScene: E1
+    marks:
+    - kind: 2
+      path: '[World]/[E5]/[Props]/L55_Memorandum'
+      position: {x: 163.2, y: -20.5}
+      label: A MEMORANDUM
+  - scene: G12
+    world: Act1
+    floor: act1_towers
+    title: CONFERENCE
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 156
+      y: -36
+      width: 10
+      height: 10
+    exits:
+    - path: G12/E1
+      position: {x: 156, y: -31}
+      targetScene: E1
+    marks:
+    - kind: 2
+      path: '[World]/[G12]/[Props]/L16_Counsel_Note'
+      position: {x: 160.8, y: -33.200012}
+      label: A NOTE FROM COUNSEL
+    - kind: 2
+      path: '[World]/[G12]/[Props]/L59_Chief_Notebook'
+      position: {x: 161.45, y: -27.900024}
+      label: THE CHIEF'S NOTEBOOK
+    - kind: 2
+      path: '[World]/[G12]/[Props]/L64_Speakerphone'
+      position: {x: 160.9, y: -33.900024}
+      label: THE SPEAKERPHONE
+  - scene: E2
+    world: Act1
+    floor: act1_towers
+    title: THE SKY BRIDGE
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 152
+      y: -56
+      width: 4
+      height: 20
+    exits:
+    - path: E2/E1
+      position: {x: 154, y: -36}
+      targetScene: E1
+    - path: E2/E3
+      position: {x: 154, y: -56}
+      targetScene: E3
+    marks: []
+  - scene: E3
+    world: Act1
+    floor: act1_towers
+    title: THE CHIEF'S SUITE
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 150
+      y: -72
+      width: 9
+      height: 16
+    exits:
+    - path: E3/E2
+      position: {x: 154, y: -56}
+      targetScene: E2
+    - path: E3/E4
+      position: {x: 159, y: -64}
+      targetScene: E4
+    marks:
+    - kind: 1
+      path: '[World]/[E3]/[Props]/R778/E3_Safe_Inside/Duty_Key'
+      position: {x: 152.37, y: -67.78003}
+      label: THE DUTY KEY
+    - kind: 2
+      path: '[World]/[E3]/[Props]/R778/E3_Safe_Inside/L56_Chief_Note'
+      position: {x: 152.55, y: -67.79999}
+      label: THE CHIEF'S NOTE
+    - kind: 2
+      path: '[World]/[E3]/[Props]/L65_Dictaphone'
+      position: {x: 156.2, y: -71.400024}
+      label: A DICTAPHONE
+  - scene: E4
+    world: Act1
+    floor: act1_towers
+    title: THE EXECUTIVE ROOMS
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 159
+      y: -72
+      width: 7
+      height: 16
+    exits:
+    - path: E4/E3
+      position: {x: 159, y: -64}
+      targetScene: E3
+    marks:
+    - kind: 1
+      path: '[World]/[E4]/[Props]/E4_Pill_Second_Wind'
+      position: {x: 164.8, y: -69.79999}
+      label: SECOND WIND PILL
+    - kind: 1
+      path: '[World]/[E4]/[Props]/E4_Capsule_A'
+      position: {x: 164.4, y: -69.5}
+      label: WARSPITE CAPSULE
+    - kind: 1
+      path: '[World]/[E4]/[Props]/E4_Capsule_B'
+      position: {x: 164.4, y: -70.099976}
+      label: ORZABAL CAPSULE
+    - kind: 2
+      path: '[World]/[E4]/[Props]/L58_Room_Service'
+      position: {x: 161, y: -57.200012}
+      label: A ROOM-SERVICE ORDER
+  - scene: T2b
+    world: Act1
+    floor: act1_records
+    title: THE RECORDS FLOOR
+    offset: {x: 0, y: 0}
+    areas:
+    - serializedVersion: 2
+      x: 150
+      y: -72
+      width: 14
+      height: 14
+    exits: []
+    marks:
+    - kind: 2
+      path: '[World]/[T2b]/[Props]/L57_Records_Index'
+      position: {x: 161.25, y: -62.400024}
+      label: THE RECORDS INDEX
+    - kind: 2
+      path: '[World]/[T2b]/[Props]/L66_Recorder'
+      position: {x: 163.1, y: -64.900024}
+      label: A RECORDER
+    - kind: 1
+      path: '[World]/[T2b]/[Props]/T2b_Capsule'
+      position: {x: 152, y: -71.04999}
+      label: EREBUS CAPSULE

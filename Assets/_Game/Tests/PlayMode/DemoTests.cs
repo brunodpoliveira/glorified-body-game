@@ -47,7 +47,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
         private const string World = "Act1"; // the act 1 level (Bruno, 2026-11-21: "make START load Act1 and retire the Demo scene")
         private static readonly string[] Rooms = { "H1", "H2", "H2b", "H3", "H3b", "H4", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W8b", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "S1",
-            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R1b", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17", "G20", "W18", "G21", "U0", "G22", "G23", "G24" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10), the four pace rooms (round 510), the bathrooms G22 and G23 and the clinic G24 (round 610)
+            "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9b", "G10", "G11", "G12", "G13", "G13b", "G14", "G15", "G16", "X1", "R1", "R1b", "R2", "R3", "U1", "B1", "B2", "G18", "G19", "G17b", "G17", "G20", "W18", "G21", "U0", "G22", "G23", "G24", "P0", "P1", "P2", "P3", "P4", "P5", "E1", "E5", "E2", "E3", "E4", "T2b", "G25" }; // the floorplan v2 (2026-11-05), the brain sector (2026-11-09), the Dining Hall and the halon room (2026-11-10), the four pace rooms (round 510), the bathrooms G22 and G23 and the clinic G24 (round 610)
         private static readonly string[] MainWay = { "H1", "H2", "H2b", "H3", "H5", "HT", "H6", "H7", "H8", "H9", "W2", "W5", "W7", "W8", "W9", "W11", "W9", "W12", "S1", "G1", "G20", "G2", "G5", "G9", "G5", "U0", "U1" }; // round 510: the gallery G20 between G1 and G2, the dust tunnel U0 between G5 and U1
 
         [UnitySetUp]
@@ -149,13 +149,13 @@ namespace GlorifiedBody.Tests.PlayMode
             // Bruno, 2026-11-03: fire doors "in selected chokepoints"; his pick: W2 to W5, W5 to W7, G2 to G5.
             yield return LoadWorld();
             var names = GlorifiedBody.Interaction.FireDoor.All.Select(d => d.name).OrderBy(n => n).ToArray();
-            CollectionAssert.AreEqual(new[] { "FireDoor_G12_G17", "FireDoor_G16_G4", "FireDoor_G17b_G17", "FireDoor_G17b_G9b", "FireDoor_G18_G10", "FireDoor_G2_G5", "FireDoor_G9b_G19", "FireDoor_H2_H2b", "FireDoor_H2b_H3", "FireDoor_H3b_H4", "FireDoor_H7_H8", "FireDoor_H8_H9", "FireDoor_W11_W12", "FireDoor_W11_W16", "FireDoor_W2_W5", "FireDoor_W5_W7", "FireDoor_W5_W9", "FireDoor_W6_W14" }, names, "the fire doors (the Hold: H2 to the stores the runner's door, the stores to H3 the guard post opens it, the scrub room to H4 the theater's door that shuts behind her, H7 to H8, H8 to H9 the hidden door; W5 to W9: the route switch, §10.5; G19 to G9b: the service exit; G17: the halon door, §10.4; the shortcuts S1 G17 to G12 and S3 W14 to W6, and SC1 to SC4 of round 598; Act1: W11 to W16, the cold room's door with its lever in W11, §10.5c)");
+            CollectionAssert.AreEqual(new[] { "FireDoor_G12_G17", "FireDoor_G16_G4", "FireDoor_G17b_G17", "FireDoor_G17b_G9b", "FireDoor_G18_G10", "FireDoor_G2_G5", "FireDoor_G9b_G19", "FireDoor_H2_H2b", "FireDoor_H2b_H3", "FireDoor_H3b_H4", "FireDoor_H7_H8", "FireDoor_H8_H9", "FireDoor_P0_G24", "FireDoor_P1_W16", "FireDoor_W11_W12", "FireDoor_W2_W5", "FireDoor_W5_W7", "FireDoor_W5_W9", "FireDoor_W6_W14" }, names, "the fire doors (the Hold: H2 to the stores the runner's door, the stores to H3 the guard post opens it, the scrub room to H4 the theater's door that shuts behind her, H7 to H8, H8 to H9 the hidden door; W5 to W9: the route switch, §10.5; G19 to G9b: the service exit; G17: the halon door, §10.4; the shortcuts S1 G17 to G12 and S3 W14 to W6, and SC1 to SC4 of round 598; Act1: W11 to W16, the cold room's door with its lever in W11, §10.5c)");
             var failures = new List<string>();
             int solid = LayerMask.GetMask("Default");
             foreach (GlorifiedBody.Interaction.FireDoor door in GlorifiedBody.Interaction.FireDoor.All)
             {
                 // Shut at the start: the runner's door and the guard post's door (H2, the stores, H3), the hidden door H8 to H9, the service exit. The others stand open.
-                if (door.name == "FireDoor_H2_H2b" || door.name == "FireDoor_H2b_H3" || door.name == "FireDoor_H8_H9" || door.name == "FireDoor_G9b_G19" || door.name == "FireDoor_G12_G17" || door.name == "FireDoor_W6_W14" || Round598Shortcut(door.name)) door.Open("test", instant: true);
+                if (door.name == "FireDoor_H2_H2b" || door.name == "FireDoor_H2b_H3" || door.name == "FireDoor_H8_H9" || door.name == "FireDoor_G9b_G19" || door.name == "FireDoor_G12_G17" || door.name == "FireDoor_W6_W14" || door.name == "FireDoor_P0_G24" || Round598Shortcut(door.name)) door.Open("test", instant: true); // the wing door (round 778): shut until the Dining Hall falls
                 if (door.Current != GlorifiedBody.Interaction.FireDoor.State.Open) failures.Add(door.name + ": not open at the start");
                 var rooms = new HashSet<string>();
                 foreach (GlorifiedBody.Interaction.DoorLever lever in door.GetComponentsInChildren<GlorifiedBody.Interaction.DoorLever>())
@@ -166,7 +166,7 @@ namespace GlorifiedBody.Tests.PlayMode
                     else rooms.Add(room.id);
                     if (Physics.Linecast(front, lever.transform.position + lever.transform.forward * 0.05f, solid, QueryTriggerInteraction.Ignore)) failures.Add($"{door.name}/{lever.name}: buried");
                 }
-                int sides = door.name == "FireDoor_G17b_G17" || door.name == "FireDoor_H2_H2b" || door.name == "FireDoor_H2b_H3" || door.name == "FireDoor_H3b_H4" ? 0 : door.name == "FireDoor_W5_W9" || door.name == "FireDoor_G9b_G19" || door.name == "FireDoor_H8_H9" || door.name == "FireDoor_G12_G17" || door.name == "FireDoor_W6_W14" || door.name == "FireDoor_W11_W16" || Round598Shortcut(door.name) ? 1 : 2; // one lever (Act1: the cold room's lever in W11): the route switch (W9 side), the service exit (G19 side), the hidden door (H8 side), the shortcuts (G17 side, W14 side); none: the halon door, the runner's door, the guard post's door, the theater's door
+                int sides = door.name == "FireDoor_P0_G24" || door.name == "FireDoor_G17b_G17" || door.name == "FireDoor_H2_H2b" || door.name == "FireDoor_H2b_H3" || door.name == "FireDoor_H3b_H4" ? 0 : door.name == "FireDoor_W5_W9" || door.name == "FireDoor_G9b_G19" || door.name == "FireDoor_H8_H9" || door.name == "FireDoor_G12_G17" || door.name == "FireDoor_W6_W14" || door.name == "FireDoor_P1_W16" || Round598Shortcut(door.name) ? 1 : 2; // one lever (Act1: the cold room's lever in W11): the route switch (W9 side), the service exit (G19 side), the hidden door (H8 side), the shortcuts (G17 side, W14 side); none: the halon door, the runner's door, the guard post's door, the theater's door
                 if (rooms.Count != sides) failures.Add($"{door.name}: its levers in {rooms.Count} rooms ({string.Join(",", rooms)})");
                 // The open leaf lies in its wall pocket: a line to it from each side meets the wall.
                 Vector3 leafCentre = door.leaf.position + Vector3.up * 1.1f;
@@ -188,7 +188,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Interactor hands = GameObject.FindGameObjectWithTag("Player").GetComponent<Interactor>();
             foreach ((string name, string a, string b, string barRoom, string flag) in new[]
             {
-                ("FireDoor_G12_G17", "G12", "G17", "G17", "demo_g17_burned"), // S1: after the halon room, a bar on the G17 side
+                ("FireDoor_G12_G17", "G25", "G17", "G17", "demo_g17_burned"), // S1: after the halon room, a bar on the G17 side
                 ("FireDoor_W6_W14", "W6", "W14", "W14", ""),                   // S3: from the code of the W14 TV to the lockers
                 ("FireDoor_G17b_G9b", "G17b", "G9b", "G17b", ""),              // SC1 (round 598): after the halon room, back to the G9 save
                 ("FireDoor_G18_G10", "G18", "G10", "G18", ""),                 // SC2: after the Dining Hall, out to G10
@@ -355,7 +355,7 @@ namespace GlorifiedBody.Tests.PlayMode
 
             var pickups = UnityEngine.Object.FindObjectsByType<ItemPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             string RoomOfItem(string id) => pickups.FirstOrDefault(p => p.item != null && p.item.itemId == id)?.GetComponentInParent<GlorifiedBody.Rooms.Room>()?.id ?? "none";
-            Assert.AreEqual("G19", RoomOfItem("duty_key"), "the duty key on its hook in the kitchen office");
+            Assert.AreEqual("E3", RoomOfItem("duty_key"), "the duty key in the desk safe of the chief (round 778: the hook of the kitchen office is empty)");
             Assert.AreEqual("G9", RoomOfItem("l30_release_card"));
             Assert.AreEqual("G18", RoomOfItem("l31_reservation_book"));
             Assert.AreEqual("G18", RoomOfItem("l32_comment_card"));
@@ -2240,6 +2240,7 @@ namespace GlorifiedBody.Tests.PlayMode
         }
 
         [UnityTest]
+        [Ignore("Round 785 (Bruno, 2026-12-18: \"yes, always four at the door\"): the level has no TeamReinforcement now. After sector C is released, four soldiers hold the sector C door (Story/DoorPost). SectorDoorTests checks that.")]
         public IEnumerator TheFourDie_SectorCIsReleased_AndASecondFireteamComes_AfterASilence()
         {
             // Bruno, 2026-11-06: "if the player kills all four soldiers, then spawn in more soldiers".
@@ -2408,6 +2409,9 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (pickup.item == null || pickup.item.kind != ItemKind.Drug) continue;
                 // The reserve cage of G17 is a reward behind the box wall, not on the way: the halon tests reach it after the fire.
                 if (halon != null && pickup.transform.IsChildOf(halon.cage.transform)) continue;
+                // The three pills of the rolling stacks of W17 (round 778) are the reward of an optional puzzle: each lies under a shelf
+                // that carves the mesh until she rolls it away.
+                if (pickup.transform.parent != null && pickup.transform.parent.name == "W17_Stacks") continue;
                 counts[pickup.item.drugType] = counts.TryGetValue(pickup.item.drugType, out int n) ? n + 1 : 1;
                 Assert.IsNotNull(GlorifiedBody.Rooms.Room.At(pickup.transform.position), pickup.name + " lies in a room");
                 Vector3 floor = pickup.transform.position;
@@ -2574,8 +2578,10 @@ namespace GlorifiedBody.Tests.PlayMode
                 if (cam.GetComponentInParent<GlorifiedBody.Rooms.Room>() == null || !cell.IsMatch(cam.name)) continue;
                 cameras++;
                 Vector3 p = cam.transform.position;
-                if (p.y <= TallThing) continue;
-                Collider[] under = Physics.OverlapBox(new Vector3(p.x, (p.y + TallThing) * 0.5f, p.z), new Vector3(0.15f, (p.y - TallThing) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+                // A room over the ward (the tops at 52 m, the records floor at 26 m: round 778) counts from its own floor, as in Act1Tests.
+                float floor = Mathf.Max(0f, cam.GetComponentInParent<GlorifiedBody.Rooms.Room>().BaseY);
+                if (p.y - floor <= TallThing) continue;
+                Collider[] under = Physics.OverlapBox(new Vector3(p.x, (p.y + floor + TallThing) * 0.5f, p.z), new Vector3(0.15f, (p.y - floor - TallThing) * 0.5f, 0.15f), Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
                 if (under.Length > 0) failures.Add($"{cam.name} at {p}: over {string.Join(", ", under.Select(c => c.name))}");
             }
             Debug.Log($"[DemoTests] cell cameras {cameras}, over a tall thing {failures.Count}: {string.Join("; ", failures)}");

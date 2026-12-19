@@ -1213,3 +1213,43 @@ memory and three psychic powers, escapes the cult's lab. Started 2026-10-20 (the
   back, the head pads behind her helmet, three leather straps round her body (`Restraint_Body_Straps`, wrists, chest, hips), fitted to
   her idle; `UprightRestraint.placeHer` puts her root where they were fitted. Saved scenes: `tools/unity.sh exec
   GlorifiedBody.Editor.Act1.Act1Round752.Patch`. Proof: `Round752Tests`, `HoldTests`, the bot `wake`.
+- 2026-12-18, ROUND 778, THE GREYBOX OF THE ACT 1 EXPANSION (`devlog-notes/2026-12-18_r778_wing_towers_greybox.md`, Bruno: "accepted,
+  start greyboxing now"; stills `~/MEGA/glorified/renders/game/act1_slice/r778_wing_towers/`): `Editor/Act1/Act1Wing*.cs` (six files,
+  one class; `Act1World.BuildAll` ends with `Act1Wing.World`; on the saved scenes `tools/unity.sh exec
+  GlorifiedBody.Editor.Act1.Act1Wing.Patch -gbScene both -gbSave 1`, a run with no `-gbSave 1` is dry: routes, stills in
+  `runs/stills/wing/`, a dump). THE WING on floor 1: P0 (the lobby behind `FireDoor_P0_G24`, the glass back door of the clinic, 4 m
+  wide: at 2 m no camera passed the frame rule), P1 the corridor, P2, P3 (save), P4 (the executive on `P4_Bed`), P5, and W16 moved
+  whole with a half turn to the west end of P1 (`FireDoor_P1_W16`, `HybridFightMusic.CorridorId` P1). The ward slice `Act1_Ward.unity` has no
+  cold room now. The old place of W16 is a storage
+  hall of W17 (a cage, the rolling shelves `Interaction/RailShelf`, PROPOSED). The old conference room is G25 THE OPEN OFFICES (CANON,
+  round 788); the id G12 is the conference room on tower 1. THE TOPS stand far east (x 150..166, z -72..-20, y 52: E1, E5, G12, E2,
+  E3, E4) and the records floor T2b at y 26; the lifts T1 and T2 in G13b and the fire stair are fades (`LiftRide`, with `cargo`: what
+  stands in the car rides too; no NavMesh link). THE GATES: `Story/SquadFallen` (`act1_g18_fallen`) opens the wing and shows four
+  soldiers (`act1_wing_open`); `Interaction/PalmReader` reads the executive within 1.8 m, alive or dead (`Interaction/BedRider` keeps
+  him on the bed she carries), flag `act1_t1_palm`; `Interaction/DeskSafe` + `UI/SafeKeypadUI` (code 7349, the digits on the keys, the
+  scan C14 on the mirror too dim to read: round 783) hold the DUTY KEY and L56, the beat `E3_Duty_Key` raises `demo_duty_key_taken`:
+  T2 opens, four soldiers in G13b, two guards on E2 (they appear when she steps onto the bridge: `FlagGate.waitUnseen`). The hook of
+  G19 is empty (the new L34). THE SECTOR C DOOR (round 785, Bruno: "yes, always four at the door"): `Story/DoorPost`
+  `G5_Sector_C_Hold` keeps four soldiers at four spots in front of the U0 door in G5 after `sector_c_released` (a living man of the
+  first G2 team goes to his spot, a new man fills a dead man's spot, nobody appears in her view, the first new man has the grenade
+  launcher); `TeamReinforcement` stays in Demo.unity only. E4: three power armours; T2b: four guards; U0: `Boss/TunnelGrabbers` (fixed
+  mouths, no NavMesh agent). Logs L50 to L67, scans C14 to C17 (audio logs show their brief). THE SIGN WORDS are round 788
+  (`Act1Wing.Signs.cs`; rounds 789 and 790: the P4 name card, L58); a new plate takes the T59 look by `Act1Signs.DressNew` (rows for
+  the wing in `Act1Signs.Rows`; E rooms are brass). THE CAMERAS: `Act1Wing.CameraMend` runs the camera rules on the new rooms in their
+  place in the level, and the frame rule on G13b, G24 and U0 (`FrameOnlyRooms`), then the exit rule on a room with an exit out of view
+  (`Act1Cameras.ExitsAndFrames`). A low camera of W16 keeps its pose: a point it does not frame goes to a standing camera by a
+  small zone (`LowCameraSteps`). The patch ends with the sight lists of every camera (`Act1World.SightAll`). THE NAVMESH PROOF: `tools/unity.sh exec
+  GlorifiedBody.Editor.Act1.Act1Wing.NavProof` writes `runs/stills/wing/nav_proof.tsv` and `.json`; `python3 -I
+  tools/act1_wing_nav_plan.py <json> <folder>` draws the plans. Map floors THE TOWERS, THE RECORDS FLOOR (`Act1Wing.MapSpecs`).
+  `Act1World.BakeProbes(scene, folder, only)` bakes the probes of some rooms (`Act1Wing.ColdProbe`). Tests `Act1WingTests` (8),
+  `SectorDoorTests` (4); `DemoTests.TheFourDie_...` is on `Ignore` (round 785: the level has no `TeamReinforcement`). The level loads in 26 to 64 s in play on a busy PC: a level test waits 240 s. NOT RUN: a full `BuildAll`
+  with the hook. Numbers PROPOSED.
+- 2026-12-18, ROUNDS 791 AND 792, THE RAIN AND THE SIRENS BY ROOM (`devlog-notes/2026-12-18_outside_mix.md`, Bruno: "they sirens
+  should be louder when on the entrance, the rain louder when on the skybridge. so the sound effects need to be separate so volume
+  mixing can be done smoothly"): `Audio/OutsideMix` (one object under "[GameAudio]", no scene change) has three 2D loops on the SFX
+  channel (`rain_glass_loop`, `rain_wall_loop`, `sirens_far_loop`) and fades each to the level of her room in 2 s of real time
+  (`RoomTracker.OnChanged`). The levels are data: `Resources/Audio/outside_mix.asset` (`OutsideMixTable`; `tools/unity.sh exec
+  GlorifiedBody.Editor.OutsideMixSetup.Build` adds missing rows and keeps the others, `-gbReset 1` writes all again). A room with no
+  row is silent. Each layer plays at volume 1 (the T91 loops come at -20 LUFS), so the number of a room alone is the mix. The sirens wait until she is or was on floor 1 (`RoomTracker.Visited`, no flag). The six T91 files of round 794 are in `Resources/Audio/Sfx/<key>/`
+  (a missing file is no error). The single sounds (`siren_burst`, `ambulance_far`, `thunder_far`) play each 30 to 90 s where their layer
+  sounds. Tests `OutsideMixTests` (7), `OutsideMixLevelTests` (1). Numbers PROPOSED.

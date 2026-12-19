@@ -23,7 +23,7 @@ namespace GlorifiedBody.Tests.PlayMode
     /// The trap of the cold room W16 as a player meets it (DEMO_PLAN §10.5c; round 553, Bruno: "trigger the hybrid fight in w16 after
     /// conditions are met"). She lifts the statue copy off its cart with mk_orzabal and the defend key (the input of the game, not a
     /// flag), the trap springs, the hybrid leaps out of the hatch bay of the centre machine onto the floor, goes to her and strikes.
-    /// The vent valve stops the blast. She jams the fire door from the W11 side with its lever, and the door holds the hybrid in the
+    /// The vent valve stops the blast. She jams the fire door from the P1 side with its lever, and the door holds the hybrid in the
     /// room: it bangs on the leaf and does not pass. The scene: Act1World.BuildAll. Batch: tools/unity.sh test playmode ColdTrapPlayerTests.
     /// </summary>
     public class ColdTrapPlayerTests
@@ -78,7 +78,7 @@ namespace GlorifiedBody.Tests.PlayMode
             GlorifiedBody.Rooms.Room w16 = GlorifiedBody.Rooms.Room.Of("W16");
             Transform machine = w16.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Cryo_Machine");
             Assert.IsNotNull(machine, "the centre machine");
-            // The armed figures of W11 next door stay out of it (the test is the trap).
+            // The armed figures of P1 next door stay out of it (the test is the trap).
             foreach (Health h in UnityEngine.Object.FindObjectsByType<Health>(FindObjectsSortMode.None))
                 if (h.gameObject != lucy && !h.transform.IsChildOf(lucy.transform) && h.GetComponent<Sleeper>() == null && Vector3.Distance(h.transform.position, trap.copy.position) < 30f) h.Kill();
 
@@ -155,15 +155,15 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual("switch:" + ColdTrap.ValveFlag, turned);
             Assert.IsFalse(trap.Blowing || trap.blast.activeSelf, "the valve stops the blast");
 
-            // Out to W11, the lever jams the fire door: the hybrid comes to the leaf, bangs, and stays in the cold room.
-            GlorifiedBody.Rooms.Room.Exit exit = w16.exits.First(e => e.to == "W11");
+            // Out to P1, the lever jams the fire door: the hybrid comes to the leaf, bangs, and stays in the cold room.
+            GlorifiedBody.Rooms.Room.Exit exit = w16.exits.First(e => e.to == "P1");
             Vector3 mouth = w16.transform.position + exit.mouth;
             FireDoor door = FireDoor.All.OrderBy(d => Flat(d.transform.position, mouth)).FirstOrDefault();
             Assert.IsNotNull(door, "the fire door of the cold room");
-            Assert.Less(Flat(door.transform.position, mouth), 1f, "the fire door is in the W11 doorway");
+            Assert.Less(Flat(door.transform.position, mouth), 1f, "the fire door is in the P1 doorway");
             DoorLever lever = UnityEngine.Object.FindObjectsByType<DoorLever>(FindObjectsSortMode.None).FirstOrDefault(l => l.door == door);
             Assert.IsNotNull(lever, "its lever");
-            Assert.IsTrue(NavMesh.SamplePosition(mouth + exit.outward * 1.8f, out NavMeshHit outHit, 1f, NavMesh.AllAreas), "a floor point in W11 past the door");
+            Assert.IsTrue(NavMesh.SamplePosition(mouth + exit.outward * 1.8f, out NavMeshHit outHit, 1f, NavMesh.AllAreas), "a floor point in P1 past the door");
             tank.Teleport(outHit.position, Quaternion.LookRotation(-exit.outward).eulerAngles.y);
             yield return new WaitForSeconds(0.3f);
             string jam = "";
@@ -178,7 +178,7 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.IsTrue(hybrid.AtDoor || hybrid.Bangs > 0, "the hybrid comes to the door");
             yield return new WaitForSeconds(4f);
             float side = Vector3.Dot(hybrid.transform.position - mouth, exit.outward);
-            Debug.Log($"[ColdTrapPlayerTests] at the door: the hybrid {side:0.00} m on the W11 side of the doorway, bangs {hybrid.Bangs} (door {door.Bangs}, kicks {door.Kicks}), the door {door.Current}");
+            Debug.Log($"[ColdTrapPlayerTests] at the door: the hybrid {side:0.00} m on the P1 side of the doorway, bangs {hybrid.Bangs} (door {door.Bangs}, kicks {door.Kicks}), the door {door.Current}");
             Assert.Less(side, 0.1f, "the door holds it in the cold room");
             Assert.Greater(hybrid.Bangs, 0, "it bangs on the door");
             Assert.AreEqual(FireDoor.State.Jammed, door.Current, "the door holds");

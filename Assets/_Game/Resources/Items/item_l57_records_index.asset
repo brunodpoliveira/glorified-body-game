@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l57_records_index
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l57_records_index
+  displayName: THE RECORDS INDEX
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the records index.
+  logText: "PROGRAM RECORDS. INDEX. FLOOR 2B. NO RECORD LEAVES THIS FLOOR.\nCOHORT
+    A \u2014 9 ENROLLED \u2014 4 ACTIVE \u2014 5 COMPLETED\nCOHORT B \u2014 12 ENROLLED
+    \u2014 9 ACTIVE \u2014 3 COMPLETED\nCOHORT C \u2014 11 ENROLLED \u2014 11 ACTIVE\nCOHORT
+    D \u2014 8 ENROLLED \u2014 8 ACTIVE\nV SERIES (V3, V4): HELD BY ALTERIUS. NOT
+    IN THIS ROOM.\nINTAKE CARDS (PALMS): DRAWERS 40 TO 46. ONE CARD FOR EACH CHILD,
+    TAKEN ON THE FIRST DAY.\nCORE MAPS: ON REQUEST ONLY. TWO SIGNATURES.\n(by hand,
+    on the last line) The cohort A drawer sticks. Kick it."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

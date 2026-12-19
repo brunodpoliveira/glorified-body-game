@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l50_patient_board
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l50_patient_board
+  displayName: THE PATIENT BOARD
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the patient board.
+  logText: "WING 1. PATIENT BOARD. NIGHTS.\nBED \u2014 CANDIDATE \u2014 STAGE \u2014
+    TRANSLATION\nBAY 1 \u2014 0422 \u2014 MAPPING, DAY 19 \u2014 28 DEC (crossed
+    out) 2 JAN\nBAY 2 \u2014 0425 \u2014 MAPPING, DAY 21 \u2014 29 DEC (crossed out)
+    2 JAN\nBAY 3 \u2014 0431 \u2014 MAPPING, DAY 12 \u2014 30 DEC (crossed out) 5
+    JAN\nBAY 4 \u2014 0433 \u2014 ADMITTED \u2014 TBC\nLOUNGE \u2014 0409, 0411,
+    0418 \u2014 READY \u2014 27 DEC (crossed out) 29 DEC (crossed out) 3 JAN\nPRIVATE
+    \u2014 (no number: a white gear magnet covers the name) \u2014 IMPLANTS TODAY
+    \u2014 (blank)\n(by hand, at the bottom) THEATER CLOSED 30 AND 31 DEC FOR THE
+    V4 TRANSFER. EVERY DATE MOVES. IF THEY ASK, THE DATE MOVED. THAT IS ALL WE KNOW."
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

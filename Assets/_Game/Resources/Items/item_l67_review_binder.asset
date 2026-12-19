@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l67_review_binder
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l67_review_binder
+  displayName: THE REVIEW BINDER
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the review binder.
+  logText: 'WING 1. MORTALITY REVIEW.
+
+    CANDIDATE: 0414. BED: BAY 4. STAGE: MAPPING,
+    DAY 30. TRANSLATION WAS DUE 23 DEC.
+
+    DIED: 21 DEC, 03:40, IN HER SLEEP. FOUND
+    ON THE 04:00 ROUND.
+
+    CAUSE: PENDING. IN THE VIEW OF THE TEAM, THE MAPPING
+    DID NOT CAUSE IT.
+
+    THE MAP: COMPLETE AT DAY 30. KEPT IN FULL.
+
+    THE BODY:
+    GIVEN TO THE WORK, AS SHE CONSENTED (FORM 9, SIGNED AT ADMISSION).
+
+    THE FAMILY:
+    TOLD IN PERSON BY THE CHAPLAIN, 21 DEC, 11:00. THE WORDS USED: SHE IS NOT LOST.
+    SHE IS KEPT.
+
+    EFFECTS: RETURNED TO THE FAMILY, EXCEPT THE ITEMS SHE ASKED
+    US TO KEEP FOR AFTER. THOSE STAY HERE, BAG 7, AS SHE ASKED.
+
+    WHAT WE LEARNED:
+    AFTER DAY 25, OBSERVATIONS EVERY 30 MINUTES, ALL NIGHT.
+
+    THE BED: CLEANED
+    AND REASSIGNED, 26 DEC (0433).
+
+    (by hand, at the bottom) Do not tell the
+    other candidates it was this bed. They ask which one. Say it was another floor.'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

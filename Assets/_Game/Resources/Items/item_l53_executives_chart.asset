@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 202cb6532a4a7f80682b508098ca96f0, type: 3}
+  m_Name: item_l53_executives_chart
+  m_EditorClassIdentifier: Assembly-CSharp::GlorifiedBody.Interaction.ItemDefinition
+  itemId: l53_executives_chart
+  displayName: THE EXECUTIVE'S CHART
+  kind: 1
+  drugType: 0
+  colour: {r: 0.96, g: 0.95, b: 0.88, a: 1}
+  description: the executive's chart.
+  logText: 'PRIVATE ROOM. NOT ON THE BOARD.
+
+    PROCEDURE TODAY: IMPLANTS FOR MAPPING.
+    UNEVENTFUL. MAPPING, DAY 0.
+
+    CARE: SEDATED OVERNIGHT. OBSERVATIONS HOURLY.
+    NO VISITORS EXCEPT THE EXECUTIVE OFFICE. HE IS NOT TO SIGN ANYTHING BEFORE 06:00.
+
+    ACCESS:
+    HIS PALM STAYS ACTIVE ON THE EXECUTIVE FLOOR (HIS REQUEST, IN WRITING, BEFORE
+    SEDATION).
+
+    By hand: Asked me twice if it hurts. I told him the truth, the
+    same as we tell everyone.'
+  readFlag: 
+  mapFloor: 
+  audioClip: {fileID: 0}
+  tapeLines: []
+  neededToProgress: 0
+  datedDays: 0

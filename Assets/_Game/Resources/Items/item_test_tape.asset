@@ -43,3 +43,5 @@ MonoBehaviour:
     speaker: TAPE
     text: The tape key or the inventory plays it again.
     skipIfFlag: 
+  neededToProgress: 0
+  datedDays: 0

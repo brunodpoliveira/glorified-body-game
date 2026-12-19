@@ -410,7 +410,7 @@ namespace GlorifiedBody.Editor.Act1
         /// A doorway in the north wall of a room (plan x, width, head): every wall box, face and mesh of the room (and of the room on the
         /// other side) in the doorway is cut round it, and the casings go on both faces. Once: a marker under [Room] keeps it.
         /// </summary>
-        private static string Opening(string tag, Room owner, Room other, float atX, float width, float head, bool casings = true)
+        internal static string Opening(string tag, Room owner, Room other, float atX, float width, float head, bool casings = true)
         {
             Transform shell = owner.transform.Find("[Room]");
             if (shell.Find("Cut_" + tag) != null) return tag + ": cut before";
@@ -657,7 +657,7 @@ namespace GlorifiedBody.Editor.Act1
             AddExit(b, a.id, mouth, Vector3.back, width);
         }
 
-        private static void AddExit(Room room, string to, Vector3 mouthWorld, Vector3 outward, float width)
+        internal static void AddExit(Room room, string to, Vector3 mouthWorld, Vector3 outward, float width)
         {
             Vector3 mouth = room.transform.InverseTransformPoint(mouthWorld);
             mouth.y = 0f;
@@ -666,7 +666,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorUtility.SetDirty(room);
         }
 
-        private static void Sees(Room r, params string[] ids)
+        internal static void Sees(Room r, params string[] ids)
         {
             foreach (FixedCamera c in r.GetComponentsInChildren<FixedCamera>(true))
             {
@@ -1470,7 +1470,7 @@ namespace GlorifiedBody.Editor.Act1
             return lines;
         }
 
-        private static Dictionary<string, DemoRoom> Wrap(IEnumerable<Room> rooms)
+        internal static Dictionary<string, DemoRoom> Wrap(IEnumerable<Room> rooms)
         {
             var map = new Dictionary<string, DemoRoom>();
             System.Reflection.ConstructorInfo ctor = typeof(DemoRoom).GetConstructor(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null,

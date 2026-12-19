@@ -364,6 +364,8 @@ namespace GlorifiedBody.Editor.Act1
             if (art) Act1Round732.World(world);
             // Round 752: no tableau in the wake, Stevens' speech in H3 after the guards, her back on the backboard and the straps round her body.
             if (art) Act1Round752.World(world);
+            // Round 778: the act 1 expansion in greybox: the patient wing, the lifts T1 and T2, the tops of the towers, the records floor, with their gameplay.
+            if (art) Act1Wing.World(world, whole);
             // The last camera pass (2026-11-22, Bruno: "Fix the exits"), after the signs: their faces are in the sight proxies of the frame rule
             // (Act1FrameRuleTests). The frames over their limit, then every exit in the view of the camera of the floor in front of it.
             GlorifiedBody.Automation.CameraCoverage.MakeSightProxies();
@@ -481,13 +483,19 @@ namespace GlorifiedBody.Editor.Act1
         /// <summary>The probes of the whole level only (tools/unity.sh exec GlorifiedBody.Editor.Act1.Act1World.BakeWholeProbes), after BuildWhole.</summary>
         public static void BakeWholeProbes() => BakeProbes(ScenePath, ProbeFolder);
 
-        public static void BakeProbes(string scenePath, string probeFolder)
+        public static void BakeProbes(string scenePath, string probeFolder) => BakeProbes(scenePath, probeFolder, null);
+
+        /// <summary>
+        /// Round 778: with a list of room ids, only the probes of those rooms (a room that moved: Act1Wing.ColdProbe). Then there is no
+        /// NavMesh bake and no tint pass, so use it only for a room with no tinted cubemap.
+        /// </summary>
+        public static void BakeProbes(string scenePath, string probeFolder, ICollection<string> only)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath);
             // The NavMesh again in this fresh session (sweep 2026-11-20): the bake in the build session left the doorway R2 to R3 out
             // (its sources were the two floors only, and a bake of the same scene in a fresh session joins them). Then the probes.
             GameObject navRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.GetComponent<Unity.AI.Navigation.NavMeshSurface>() != null);
-            if (navRoot != null)
+            if (navRoot != null && only == null)
             {
                 RoomKit.BakeNavMesh(navRoot, scenePath == ScenePath ? NavPath : WardNavPath);
                 if (scenePath == ScenePath) Debug.Log("[Act1World] the R2 to R3 door after the fresh bake: " + Act1Audit.DoorRow(88.5f, -11f));
@@ -505,6 +513,7 @@ namespace GlorifiedBody.Editor.Act1
             {
                 Room room = probe.GetComponentInParent<Room>(true);
                 string id = room != null ? room.id : probe.gameObject.name;
+                if (only != null && !only.Contains(id)) continue;
                 string path = $"{probeFolder}/RP_{id}.exr";
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
                 // Round 399: the whole room, not only the pieces with a static flag. Without this the bake saw almost no wall or floor, and
@@ -550,6 +559,7 @@ namespace GlorifiedBody.Editor.Act1
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[Act1World] reflection probes: {baked} baked alone to {probeFolder}" + (failed.Count > 0 ? $"; failed: {string.Join(", ", failed)}" : ""));
             if (failed.Count > 0) Debug.LogError("[Act1World] reflection probes failed: " + string.Join(", ", failed));
+            if (only != null) return;
             if (scenePath == ScenePath) Act1ZoneLight.Reflections(scenePath, probeFolder); // round 655: the zone rooms' tinted cubemaps
             else if (scenePath == WardScenePath) Act1Tint.Reflections(scenePath, probeFolder); // round 471: the ward slice's tinted cubemaps
         }
@@ -631,6 +641,13 @@ namespace GlorifiedBody.Editor.Act1
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath);
             GameObject world = scene.GetRootGameObjects().First(g => g.GetComponentInChildren<Room>(true) != null);
+            SightAll(world);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>The sight lists of every camera of an open world (Resight, and Act1Wing after its camera pass). It does not save.</summary>
+        internal static void SightAll(GameObject world)
+        {
             DemoWorld.Sight(world);
             // The box of the Hold has clear walls (§5.0): its cameras draw the tube and the landing across the hall too. The wall
             // boxes stay solid for the sight scan, so this is added by hand. Only the cull reads it.
@@ -644,7 +661,6 @@ namespace GlorifiedBody.Editor.Act1
                 cam.sees = (cam.sees ?? new string[0]).Concat(new[] { own.id }).Concat(across).Distinct().OrderBy(id => id, System.StringComparer.Ordinal).ToArray();
                 EditorUtility.SetDirty(cam);
             }
-            EditorSceneManager.SaveScene(scene);
         }
 
         /// <summary>

@@ -27,11 +27,11 @@ namespace GlorifiedBody.Audio
     [DisallowMultipleComponent]
     public sealed class HybridFightMusic : MonoBehaviour
     {
-        public const string Key = "W16", RoomId = "W16", CorridorId = "W11";
+        public const string Key = "W16", RoomId = "W16", CorridorId = "P1";
         /// <summary>T80 J1 b: 170.00 BPM, one bar = 1.4118 s = 67,764.71 samples at 48 kHz.</summary>
         public const double Bpm = 170.0;
         /// <summary>The fire door between the cold room and the corridor (DemoRoom: FireDoor_&lt;room&gt;_&lt;to&gt;).</summary>
-        public static readonly string[] DoorNames = { "FireDoor_W11_W16", "FireDoor_W16_W11" };
+        public static readonly string[] DoorNames = { "FireDoor_P1_W16", "FireDoor_W16_P1", "FireDoor_W11_W16", "FireDoor_W16_W11" }; // round 778: the cold room is at the west end of the wing corridor P1
         /// <summary>With no door of those names: the fire door nearest the trap's blast, this near (m).</summary>
         public const float DoorReach = 4f;
 

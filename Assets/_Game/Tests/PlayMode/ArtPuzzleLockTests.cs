@@ -217,9 +217,12 @@ namespace GlorifiedBody.Tests.PlayMode
             Assert.AreEqual(0f, reward.Warmth, 0.001f);
         }
 
-        /// <summary>Round 584 item 5: she carries the small Modesty out of W16 and down the W12 stairs to the public floor.</summary>
+        /// <summary>
+        /// Round 584 item 5: she carries the small Modesty out of W16 to the public floor. Round 778: the cold room is at the west end
+        /// of the wing corridor P1, on the public floor, so the way is the wing and the clinic, with no stair.
+        /// </summary>
         [UnityTest, Timeout(480000)]
-        public IEnumerator SheCarriesTheSmallModesty_FromW16_DownTheW12Stairs()
+        public IEnumerator SheCarriesTheSmallModesty_FromW16_ThroughTheWing_ToG1()
         {
             yield return HoldSoftlockTests.LoadWorld();
             yield return HoldSoftlockTests.PastTheWake(); // the wake is a cutscene: past it before the counts
@@ -344,8 +347,9 @@ namespace GlorifiedBody.Tests.PlayMode
             string end = Room.At(copy.position + Vector3.up * 0.1f)?.id ?? "-";
             Debug.Log($"[ArtPuzzleLock] carry: the copy went {string.Join(" > ", rooms)} in {lifts} lifts ({lifts * PsychicPowers.LiftCost:0} MK), {Time.time - t0:0} s, ends in {end}, " +
                       $"upright {Vector3.Angle(copy.up, Vector3.up):0} deg");
-            Assert.AreEqual("G1", end, "down the W12 stairs to G1");
-            CollectionAssert.IsSubsetOf(new[] { "W12", "S1" }, rooms, "by the stairwell and the stair");
+            Assert.AreEqual("G1", end, "through the wing to G1");
+            CollectionAssert.IsSubsetOf(new[] { "P1", "P0", "G24" }, rooms, "by the wing corridor, the wing door and the clinic (round 778)");
+            CollectionAssert.DoesNotContain(rooms, "S1", "no stair on the way: the cold room is on the public floor");
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
