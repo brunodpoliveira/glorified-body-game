@@ -23,6 +23,8 @@ kind: long            long = 1920x1080. short = 1080x1920, the title on top, the
 title: Why the series became a game
 voice: me             a name in ~/MEGA/glorified/renders/devlog/voices.json (RFab voice ids, private)
 speed: 1.3            optional. The narration plays at this speed (0.5 to 2). Default 1.3 (Bruno, 2026-11-13).
+direction: Calm ...   optional. The accent and the tone, sent with every section (300 characters at most). `charon` has a
+                      default in narrate.js: a neutral General American accent.
 music: devlog/music/devlog_bed_v1_loop.mp3   optional. A music bed under the narration, a path under ~/MEGA/glorified/renders/.
 music_under: 15       optional. How many LU the bed sits under the voice before the duck. Default 15.
 cards: star           optional. The card look from devlog 11 on: the game font over a dark picture of the section, a strip
@@ -44,6 +46,8 @@ The words the voice reads. Several lines are fine. A section is one idea, 20 to 
 - A missing file does not stop the build: a card names it, and the review table shows it.
 - Voices (Bruno, 2026-12-15): from devlog 11 the narrator is `charon` (the stock voice `gem-charon`, the voice of the
   RFab tutorials), not the clone `me`. Its speed is 1.15 (Bruno, 2026-12-15): write `speed: 1.15`, the default 1.3 is the pick for the clone. `charon` reads about 219 words a minute at 1.15.
+- The name RFab (Bruno, 2026-12-16): write "RFab" and "RFab.ai" in the script. `narrate.js` sends "R Fab" and
+  "R Fab dot A I" to the voice, and the captions keep the script's spelling.
 - The music bed (Bruno, 2026-12-15): `assemble.py` measures the bed, sets it `music_under` LU under the voice, loops it,
   fades both ends, and ducks it while the voice speaks (about 21 LU under in speech at the default). A missing music
   file does not stop the build: the video has the narration only.
@@ -57,7 +61,7 @@ The words the voice reads. Several lines are fine. A section is one idea, 20 to 
 |---|---|
 | `catalog.py` | Lists the stills, clips and frame sequences the writer can name. `--copy <dir>` puts `VISUALS.md` in the writers' folder. |
 | `script.js` | Parses the script format. `node script.js file.md` prints the JSON. |
-| `narrate.js` | One WAV for each section through RFab Voice Scenes (`POST /api/audio/dialogue`), with the voice of the script. The cache `devlog/<ep>/audio_cache/` is keyed by the voice and the text, so an unchanged section is never billed again, in any version or position. The cache keeps the 1.0 take and a sped-up copy (`<hash>.x1.3.wav`, ffmpeg `atempo`, same pitch) for the video, so a new speed costs no tokens. Writes `timing.json`. |
+| `narrate.js` | One WAV for each section through RFab Voice Scenes (`POST /api/audio/dialogue`), with the voice of the script. The cache `devlog/<ep>/audio_cache/` is keyed by the voice, the direction and the text, so an unchanged section is never billed again, in any version or position. The cache keeps the 1.0 take and a sped-up copy (`<hash>.x1.3.wav`, ffmpeg `atempo`, same pitch) for the video, so a new speed costs no tokens. Writes `timing.json`. |
 | `assemble.py` | `timing.json` + the visuals -> `final.mp4`, `contact_sheet.png`, `REVIEW.md`, `NOTES.md`. |
 | `night.sh` | The whole night: optional bot video, catalog, narration, assembly, the packet `README.md`. |
 | `rfab_client.js` | The backend client. `BASE` (default the local backend, production `https://api.rfab.ai`) and `RFAB_TOKEN`. Prints no secret. |
